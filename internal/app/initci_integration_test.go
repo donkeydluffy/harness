@@ -187,9 +187,22 @@ func TestInit_AC_051_2_N1(t *testing.T) {
 	}
 }
 
+// 在不带 tag 的副本中构建：在打了 tag 的提交上，从源码构建也带模块版本。
 func TestInit_AC_051_2_E1(t *testing.T) {
+	bin := buildIn(t, untaggedCopy(t))
 	dir := t.TempDir()
-	r := runHarness(t, dir, "init", "--lang", "go")
+	cmd := exec.Command(bin, "init", "--lang", "go")
+	cmd.Dir = dir
+	var r result
+	var errb strings.Builder
+	cmd.Stderr = &errb
+	err := cmd.Run()
+	if ee, ok := err.(*exec.ExitError); ok {
+		r.Code = ee.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	r.Stderr = errb.String()
 	if r.Code == 0 || !strings.Contains(r.Stderr, "--ci-version") {
 		t.Fatalf("从源码构建的 harness 应拒绝并提示 --ci-version：%d %s", r.Code, r.Stderr)
 	}

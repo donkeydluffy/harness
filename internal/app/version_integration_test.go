@@ -48,13 +48,14 @@ func TestVersion_AC_049_1_N1(t *testing.T) {
 }
 
 // 在仓库中从源码构建：输出包含当前提交哈希的前 12 位。
+// 在不带 tag 的副本中构建：干净且被 tag 指向的提交，Go 取 tag 为模块版本。
 func TestVersion_AC_049_1_N2(t *testing.T) {
-	root := repoRoot
-	head, err := exec.Command("git", "-C", root, "rev-parse", "HEAD").Output()
+	dir := untaggedCopy(t)
+	head, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := runHarness(t, t.TempDir(), "version")
+	r := versionOf(t, buildIn(t, dir), "version")
 	if r.Code != 0 || !strings.HasPrefix(r.Stdout, "harness ") || !strings.Contains(r.Stdout, string(head[:12])) {
 		t.Errorf("退出码 %d，输出 %q，应包含 %s", r.Code, r.Stdout, head[:12])
 	}
@@ -62,33 +63,7 @@ func TestVersion_AC_049_1_N2(t *testing.T) {
 
 // 构建时工作区有未提交改动：输出以 -dirty 结尾。
 func TestVersion_AC_049_1_B1(t *testing.T) {
-	root := repoRoot
-	files, err := exec.Command("git", "-C", root, "ls-files", "-co", "--exclude-standard").Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	for _, rel := range strings.Fields(string(files)) {
-		b, err := os.ReadFile(filepath.Join(root, rel))
-		if err != nil {
-			continue // 已删除但未暂存的文件
-		}
-		p := filepath.Join(dir, rel)
-		os.MkdirAll(filepath.Dir(p), 0o755)
-		if err := os.WriteFile(p, b, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	git := func(args ...string) {
-		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
-		cmd.Dir = dir
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v：%v\n%s", args, err, out)
-		}
-	}
-	git("init", "-q")
-	git("add", "-A")
-	git("commit", "-q", "--no-verify", "-m", "snapshot")
+	dir := untaggedCopy(t)
 	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("改动\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -118,4 +93,38 @@ func TestVersion_AC_049_2_E1(t *testing.T) {
 	if r.Code == 0 || !strings.Contains(r.Stderr, "version") {
 		t.Errorf("未知命令的用法提示应列出 version：%q", r.Stderr)
 	}
+}
+
+// untaggedCopy 把仓库的已跟踪与未忽略文件复制到新的 git 仓库并提交一次，返回目录。
+// 副本没有 tag，从源码构建时取不到模块版本，版本信息来自提交哈希。
+func untaggedCopy(t *testing.T) string {
+	t.Helper()
+	root := repoRoot
+	files, err := exec.Command("git", "-C", root, "ls-files", "-co", "--exclude-standard").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, rel := range strings.Fields(string(files)) {
+		b, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			continue // 已删除但未暂存的文件
+		}
+		p := filepath.Join(dir, rel)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v：%v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-q", "--no-verify", "-m", "snapshot")
+	return dir
 }

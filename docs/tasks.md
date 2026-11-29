@@ -720,3 +720,13 @@ IF-018 After 恢复或删除文件前把当前内容另存到 `.harness/session/
 - Depends: T-072
 
 适配器的项目根取最近的含 harness.json 的目录，其次 git 仓库根，不再看 docs/PRD.md（DEBT-019）。
+
+### T-074 版本测试不依赖当前提交是否打了 tag
+- Status: Done
+- Covers: AC-049-1, AC-051-2
+- Design: IF-026, IF-037, FLOW-07
+- Flow: FLOW-07
+- Scope: internal/app/version_integration_test.go, internal/app/initci_integration_test.go
+- Depends: T-073
+
+Go 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本。AC-049-1/N2 与 AC-051-2/E1 的测试在仓库本身中构建，HEAD 打了 v0.2.0 后版本输出为 0.2.0，发布流程的 go test 失败。改为在不带 tag 的仓库副本中构建（同 AC-049-1/B1）。

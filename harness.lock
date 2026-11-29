@@ -3253,6 +3253,19 @@
         "IF-019": "sha256:ea2286385e20431666ed0f7a2a4e1d21f6a6fe9d860f216d64a3585d56ff136b"
       }
     },
+    "T-074": {
+      "at": "2026-11-29T04:12:44Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:6acfc15567868b3d0ae35881ddb24e80d07dd3f1752047403e67d5a4fa77d33e",
+      "text": "### T-074 版本测试不依赖当前提交是否打了 tag\n- Covers: AC-049-1, AC-051-2\n- Design: IF-026, IF-037, FLOW-07\n- Flow: FLOW-07\n- Scope: internal/app/version_integration_test.go, internal/app/initci_integration_test.go\n- Depends: T-073\n\nGo 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本。AC-049-1/N2 与 AC-051-2/E1 的测试在仓库本身中构建，HEAD 打了 v0.2.0 后版本输出为 0.2.0，发布流程的 go test 失败。改为在不带 tag 的仓库副本中构建（同 AC-049-1/B1）。",
+      "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FR-049": "sha256:765e0b6f3b403387ff75dcd60bef7dab96da73b623194fe1dbf91e23f6e7c367",
+        "FR-051": "sha256:5b19968302a9e20d4ae9e11bc13f88c21da0553654e0c2daf767a7bac2bcb16a",
+        "IF-026": "sha256:9b0bcb737b73ccc9389490608608ddc29f9553658671eb705ba17b18973a96e7",
+        "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

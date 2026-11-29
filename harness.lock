@@ -3266,6 +3266,18 @@
         "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73"
       }
     },
+    "T-075": {
+      "at": "2026-11-29T04:29:31Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:8a732031a8d2a3e34f3c40e6bbff23658724f6a1093cd5f55909e59f59dc75a1",
+      "text": "### T-075 集成测试的 harness 二进制不取 tag 版本\n- Covers: AC-051-3\n- Design: IF-026, IF-037, FLOW-07\n- Flow: FLOW-07\n- Scope: internal/app/prd_integration_test.go\n- Depends: T-074\n\nTestMain 在被测仓库中构建 harness；提交被 tag 指向时二进制带发布版本，用 `--ci-version 0.2.0` 生成 CI 的 16 个集成测试触发 cfg.02 的版本不一致，v0.2.1 的发布流程失败。构建时加 `-buildvcs=false`，测试用二进制的版本固定为 dev。",
+      "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FR-051": "sha256:5b19968302a9e20d4ae9e11bc13f88c21da0553654e0c2daf767a7bac2bcb16a",
+        "IF-026": "sha256:9b0bcb737b73ccc9389490608608ddc29f9553658671eb705ba17b18973a96e7",
+        "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

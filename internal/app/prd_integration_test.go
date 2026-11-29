@@ -22,7 +22,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	harnessBin = filepath.Join(dir, "harness")
-	args := []string{"build", "-o", harnessBin}
+	// -buildvcs=false：二进制版本固定为 dev。提交被 tag 指向时 Go 会取 tag 为模块版本，
+	// 用 --ci-version 生成 CI 的测试随之触发 cfg.02 的版本不一致（AC-051-3）。
+	args := []string{"build", "-buildvcs=false", "-o", harnessBin}
 	if d := os.Getenv("HARNESS_COVERDIR"); d != "" {
 		// harness check unit 采集覆盖率：子进程的覆盖率写入该目录，计入模块覆盖率（ADR-014）
 		args = append(args, "-cover", "-coverpkg=github.com/donkeydluffy/harness/...")

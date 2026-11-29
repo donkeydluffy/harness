@@ -730,3 +730,13 @@ IF-018 After 恢复或删除文件前把当前内容另存到 `.harness/session/
 - Depends: T-073
 
 Go 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本。AC-049-1/N2 与 AC-051-2/E1 的测试在仓库本身中构建，HEAD 打了 v0.2.0 后版本输出为 0.2.0，发布流程的 go test 失败。改为在不带 tag 的仓库副本中构建（同 AC-049-1/B1）。
+
+### T-075 集成测试的 harness 二进制不取 tag 版本
+- Status: Done
+- Covers: AC-051-3
+- Design: IF-026, IF-037, FLOW-07
+- Flow: FLOW-07
+- Scope: internal/app/prd_integration_test.go
+- Depends: T-074
+
+TestMain 在被测仓库中构建 harness；提交被 tag 指向时二进制带发布版本，用 `--ci-version 0.2.0` 生成 CI 的 16 个集成测试触发 cfg.02 的版本不一致，v0.2.1 的发布流程失败。构建时加 `-buildvcs=false`，测试用二进制的版本固定为 dev。

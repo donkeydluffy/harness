@@ -67,6 +67,27 @@ func TestGate_AC_025_2_B1(t *testing.T) {
 	wantAllow(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/a.go", "package api\n\n// 见提交 9f86d081884c7d659a2feaa0c55ad015\n")))
 }
 
+// 路径形状的 token 不按熵判定（T-076）；拼接构造，以免测试文件本身被门禁拦下。
+func TestGate_AC_025_2_B2(t *testing.T) {
+	dir := secDir(t)
+	p := "docs/architecture/modules/" + "MOD-11-gateSnapshotRestore2.md"
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool("cat "+p)))
+	wantAllow(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/a.go", "package api\n\n// 见 "+p+"\n")))
+}
+
+func TestGate_AC_025_2_B3(t *testing.T) {
+	dir := secDir(t)
+	v := "S=/private/tmp/claude-501/" + "-Users-x-Desktop-proj/" + "a913c174-9c27-4f97-b4b8-c6854aba3779/scratchpad"
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool(v+"; ls \"$S\"")))
+}
+
+func TestGate_AC_025_2_E3(t *testing.T) {
+	dir := secDir(t)
+	k := "wJalrXUtnFEMI" + "/K7MDENG/" + "bPxRfiCYEXAMPLEKEY"
+	wantDeny(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/k.go", "package api\n\nvar secret = \""+k+"\"\n")), "secret.entropy")
+	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("export AWS_SECRET_ACCESS_KEY="+k)), "secret.entropy")
+}
+
 // ---- AC-025-3 危险命令 ----
 
 func TestGate_AC_025_3_N1(t *testing.T) {

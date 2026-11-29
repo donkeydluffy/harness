@@ -58,7 +58,7 @@ func findSecret(text string) (id, desc string) {
 		}
 	}
 	for _, tok := range tokenRe.FindAllString(text, -1) {
-		if !pathLike(tok) && !wordIdentifier(tok) && highEntropy(tok) {
+		if !pathToken(tok) && !wordIdentifier(tok) && highEntropy(tok) {
 			return "secret.entropy", "高熵 token"
 		}
 	}
@@ -69,6 +69,59 @@ func findSecret(text string) (id, desc string) {
 // base64 密钥可能含 /（甚至多个），所以只按开头判断。
 func pathLike(tok string) bool {
 	return strings.HasPrefix(tok, "/") || strings.HasPrefix(tok, "./") || strings.HasPrefix(tok, "~/")
+}
+
+var (
+	assignPrefix = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
+	hexSegment   = regexp.MustCompile(`^[0-9a-f]+(-[0-9a-f]+)*$`)
+)
+
+// pathToken 判断 token 是文件路径，路径不按熵判定（AC-025-2）。先去掉开头的 `变量名=`；
+// 以 /、./、~/ 开头的是路径；否则须含 /，且按 / 分出的每一段都是十六进制串（提交哈希、UUID），
+// 或按 -、_ 与大小写边界切开后每一小段都是数字、不超过 3 个字母、像单词（首字母外全小写且含元音）
+// 或不超过 6 个字母且含元音的全大写缩写；像单词的小段至少 2 个且不少于不超过 3 个字母的小段，
+// 非全大写小段的元音占字母的 30% 以上。
+// 随机 base64 密钥中的 / 两侧是随机碎片，多半有不像单词的小段，或元音比例偏低（约 19%）。
+func pathToken(tok string) bool {
+	tok = assignPrefix.ReplaceAllString(tok, "")
+	if pathLike(tok) {
+		return true
+	}
+	if !strings.Contains(tok, "/") || strings.ContainsAny(tok, "+=") {
+		return false
+	}
+	letters, vowels, short, words := 0, 0, 0, 0
+	for _, seg := range strings.Split(tok, "/") {
+		if seg == "" || hexSegment.MatchString(seg) {
+			continue
+		}
+		for _, piece := range strings.FieldsFunc(seg, func(r rune) bool { return r == '-' || r == '_' }) {
+			for _, g := range identSegments(piece) {
+				low, up := strings.ToLower(g), strings.ToUpper(g)
+				vowel := strings.ContainsAny(low, "aeiou")
+				switch {
+				case g[0] >= '0' && g[0] <= '9':
+					continue
+				case len(g) <= 3:
+					short++
+				case low[1:] == g[1:] && vowel:
+					words++
+				case up == g && len(g) <= 6 && vowel:
+				default:
+					return false
+				}
+				if up != g {
+					letters += len(g)
+					for _, c := range low {
+						if strings.ContainsRune("aeiou", c) {
+							vowels++
+						}
+					}
+				}
+			}
+		}
+	}
+	return words >= 2 && short <= words && vowels*10 >= letters*3
 }
 
 // wordIdentifier 判断 token 是由英文单词拼成的标识符（如较长的测试名、常量名），这类 token 不按熵判定。

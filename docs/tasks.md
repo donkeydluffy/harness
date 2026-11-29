@@ -740,3 +740,43 @@ Go 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本�
 - Depends: T-074
 
 TestMain 在被测仓库中构建 harness；提交被 tag 指向时二进制带发布版本，用 `--ci-version 0.2.0` 生成 CI 的 16 个集成测试触发 cfg.02 的版本不一致，v0.2.1 的发布流程失败。构建时加 `-buildvcs=false`，测试用二进制的版本固定为 dev。
+
+### T-076 路径形状的 token 不按熵判定
+- Status: Done
+- Covers: AC-025-2
+- Design: IF-017, FLOW-02
+- Flow: FLOW-02
+- Scope: internal/gate/**, internal/app/security_integration_test.go
+- Depends: T-075
+
+去掉开头的 `变量名=` 后，按 `/` 分出的每一段都是单词形状或十六进制串的 token 视为路径，不按熵判定；带 `/` 的 base64 密钥仍命中（DEBT-014）。
+
+### T-077 写入目标含变量时交给命令后比对
+- Status: Done
+- Covers: AC-012-2
+- Design: IF-017, FLOW-02
+- Flow: FLOW-02
+- Scope: internal/gate/**, internal/app/gate_integration_test.go
+- Depends: T-076
+
+`cp`、`mv`、`install`、`ln` 的最后一个操作数含变量时目标无法判定，不以前面的操作数代替（DEBT-016）。
+
+### T-078 lint 不报告 .harness/ 下的文件
+- Status: Done
+- Covers: AC-014-4
+- Design: IF-030, FLOW-11
+- Flow: FLOW-11
+- Scope: internal/toolrun/**, internal/app/lint_integration_test.go
+- Depends: T-077
+
+工具输出中 `.harness/` 下的文件丢弃，门禁快照中的未格式化副本不报为 lint.01（DEBT-022）。
+
+### T-079 harness 自身仓库的 CI 构建前打临时 tag
+- Status: Done
+- Covers: AC-051-2
+- Design: IF-020, IF-021, FLOW-07
+- Flow: FLOW-07
+- Scope: internal/scaffold/**, internal/app/initci_integration_test.go
+- Depends: T-078
+
+自身仓库的 CI 模板在构建 harness 之前给当前提交打轻量 tag v0.0.0（只在 CI 工作区），每次推送都按发布构建的版本运行测试（DEBT-023）。模板改动后本仓库的 `.github/workflows/harness.yml` 由人删除并重新运行 harness init 生成。

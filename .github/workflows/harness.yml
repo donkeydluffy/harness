@@ -11,6 +11,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      - name: 打临时的发布版本 tag
+        run: git tag -f v0.0.0
       - name: 安装 harness
         run: go install ./cmd/harness
       - name: 测试（go）

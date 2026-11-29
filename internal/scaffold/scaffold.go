@@ -275,6 +275,10 @@ const releaseURL = "https://" + modulePath + "/releases/download/v"
 // installSteps 渲染 CI 中安装 harness 的步骤：harness 自身仓库从当前提交的源码构建；用户项目下载固定版本的
 // Linux amd64 发布归档并用 checksums.txt 校验，校验失败时步骤失败、后续检查不运行（AC-051-1）。
 // 需要 Go 工具链的只有 harness 自身仓库与 Go 项目（测试与 go vet）。
+// selfTag 在 harness 自身仓库的 CI 工作区给当前提交打临时的发布版本 tag（不推送）：Go 从源码构建时取 tag 为模块版本，
+// 未打 tag 的提交也按发布构建的版本运行测试，依赖构建版本的问题不必等到发布才暴露（AC-051-2）。
+const selfTag = "git tag -f v0.0.0"
+
 func installSteps(ci string, langs []string, opt InitOptions) string {
 	archive := "harness_" + opt.pin() + "_linux_amd64.tar.gz"
 	download := []string{
@@ -289,6 +293,7 @@ func installSteps(ci string, langs []string, opt InitOptions) string {
 			b.WriteString("      - uses: actions/setup-go@v5\n        with:\n          go-version: stable\n")
 		}
 		if opt.SelfHosted {
+			b.WriteString("      - name: 打临时的发布版本 tag\n        run: " + selfTag + "\n")
 			b.WriteString("      - name: 安装 harness\n        run: go install ./cmd/harness\n")
 			return b.String()
 		}
@@ -299,7 +304,7 @@ func installSteps(ci string, langs []string, opt InitOptions) string {
 		return b.String()
 	}
 	if opt.SelfHosted {
-		return "    - go install ./cmd/harness\n"
+		return "    - " + selfTag + "\n    - go install ./cmd/harness\n"
 	}
 	for _, l := range append(download, "install harness /usr/local/bin/harness") {
 		b.WriteString("    - " + l + "\n")

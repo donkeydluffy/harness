@@ -188,6 +188,28 @@ func TestInit_AC_051_2_N1(t *testing.T) {
 }
 
 // 在不带 tag 的副本中构建：在打了 tag 的提交上，从源码构建也带模块版本。
+// harness 自身仓库的 CI 在构建 harness 与运行测试之前给当前提交打临时的发布版本 tag（T-079）。
+func TestInit_AC_051_2_B2(t *testing.T) {
+	for ci, file := range map[string]string{"github": ".github/workflows/harness.yml", "gitlab": ".gitlab-ci.yml"} {
+		self := t.TempDir()
+		os.WriteFile(filepath.Join(self, "go.mod"), []byte("module github.com/donkeydluffy/harness\n\ngo 1.27\n"), 0o644)
+		if r := runHarness(t, self, "init", "--lang", "go", "--ci", ci); r.Code != 0 {
+			t.Fatalf("%s：%s", ci, r.Stderr)
+		}
+		y := readFile(t, self, file)
+		tag, build, test := strings.Index(y, "git tag -f v0.0.0"), strings.Index(y, "go install ./cmd/harness"), strings.Index(y, "go test")
+		if tag < 0 || build < 0 || test < 0 || tag > build || tag > test {
+			t.Fatalf("%s：应在构建与测试之前打临时 tag（tag %d，构建 %d，测试 %d）：\n%s", ci, tag, build, test, y)
+		}
+		wantPass(t, checkJSON(t, self, "cfg.02"))
+	}
+	other := t.TempDir()
+	initOK(t, other, "--lang", "go", "--ci-version", "0.2.0")
+	if strings.Contains(readFile(t, other, ".github/workflows/harness.yml"), "git tag") {
+		t.Fatal("用户项目的 CI 安装发布版本，不打临时 tag")
+	}
+}
+
 func TestInit_AC_051_2_E1(t *testing.T) {
 	bin := buildIn(t, untaggedCopy(t))
 	dir := t.TempDir()

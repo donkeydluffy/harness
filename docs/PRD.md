@@ -335,11 +335,12 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-012-1/E1: 没有 InProgress 任务时 Edit 源文件，门禁拒绝并说明原因
   - AC-012-1/E2: 没有 InProgress 任务时 Bash 执行 `echo x > src/a.go`，门禁拒绝
   - AC-012-1/B1: 没有 InProgress 任务时写入产物文件 `docs/PRD.md`，门禁放行
-- AC-012-2: 写入路径不在当前 InProgress 任务的文件范围内时被拒绝。
+- AC-012-2: 写入路径不在当前 InProgress 任务的文件范围内时被拒绝。Bash 命令的写入目标含变量、无法静态判定时，不以其他操作数代替，由命令后比对按实际改动判定。
   - AC-012-2/N1: 写入路径在 InProgress 任务文件范围内，放行
   - AC-012-2/E1: 写入路径在范围外，拒绝并给出任务的文件范围
   - AC-012-2/B1: 写入路径通过 `..` 或符号链接解析后落在范围外，拒绝
   - AC-012-2/E2: Bash 命令 `sed -i` 修改范围外文件，拒绝
+  - AC-012-2/B2: Bash 命令 `cp harness.json "$D"/` 的目标含变量，不把来源 `harness.json` 当作写入目标，执行前放行
 - AC-012-3: 写入产物文件后自动运行对应的检查，并把结果反馈给代理。
   - AC-012-3/N1: 代理写入 PRD.md 后，门禁运行 `harness check prd` 并把结果反馈给代理
   - AC-012-3/B1: 代理写入非产物文件，不运行产物检查
@@ -413,10 +414,11 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-014-3/N1: Go 项目未覆盖时，`harness check lint` 运行 `gofmt -l` 与 `go vet ./...`
   - AC-014-3/N2: 项目把 Go 的静态检查改为 `staticcheck ./...`，lint 运行 staticcheck 而不运行 go vet
   - AC-014-3/E1: 覆盖配置中出现项目未声明的语言，`harness check` 失败
-- AC-014-4: `harness check lint` 运行各语言的格式化检查与静态检查，把发现的问题（文件、行号、工具、消息）与生成时源码的内容哈希写入 `.harness/reports/lint.json`；有问题时退出码非 0。
+- AC-014-4: `harness check lint` 运行各语言的格式化检查与静态检查，把发现的问题（文件、行号、工具、消息）与生成时源码的内容哈希写入 `.harness/reports/lint.json`；有问题时退出码非 0。`.harness/` 下的文件（门禁的命令前快照等运行时副本）不检查、不报告。
   - AC-014-4/N1: 一个未格式化的 Go 文件，报告中列出该文件与工具 gofmt
   - AC-014-4/N2: `go vet` 发现的问题带文件与行号写入报告
   - AC-014-4/B1: 项目声明了 Python 但没有 Python 源文件，不运行 Python 工具，通过
+  - AC-014-4/B2: `.harness/snap/s1/files/` 中有一个未格式化的 Go 文件副本，其余源文件已格式化，通过且报告中没有该副本
 - AC-014-5: 全量检查（任务完成定义、会话结束检查）读取 lint 报告，不运行外部工具：报告缺失、报告中的源码哈希与当前源码不一致（报告过期）、或报告含问题时失败。
   - AC-014-5/N1: 报告与当前源码一致且没有问题，通过
   - AC-014-5/E1: 报告含问题，失败并给出文件与行号
@@ -585,11 +587,14 @@ harness 自身的开发受 harness 管理。
   - AC-025-1/E1: 代理读取 `.env`，拒绝
   - AC-025-1/E2: 代理通过 Bash `cat config/.env.local` 读取，拒绝
   - AC-025-1/B1: `.env.example` 在默认豁免列表中，放行
-- AC-025-2: 写入内容匹配密钥规则集（默认规则：云厂商 access key 格式、PEM 私钥头、高熵 token）时被拒绝，并给出匹配的规则编号。
+- AC-025-2: 写入内容匹配密钥规则集（默认规则：云厂商 access key 格式、PEM 私钥头、高熵 token）时被拒绝，并给出匹配的规则编号。路径形状的 token 不按熵判定：去掉开头的 `变量名=` 后，按 `/` 分出的每一段都是单词形状或十六进制串（可含 `-`、`_`、`.`）。
   - AC-025-2/N1: 写入不含密钥的内容，放行
   - AC-025-2/E1: 写入内容含 `AKIA` 开头的 20 位 AWS access key，拒绝并给出规则编号
   - AC-025-2/E2: 写入内容含 `-----BEGIN PRIVATE KEY-----`，拒绝
   - AC-025-2/B1: 写入内容含 32 位十六进制的 git 提交哈希，不判为密钥
+  - AC-025-2/B2: Bash 命令含仓库相对路径 `docs/architecture/modules/MOD-11-gateSnapshotRestore2.md`，不判为密钥
+  - AC-025-2/B3: Bash 命令含赋值 `S=/private/tmp/claude-501/-Users-x-Desktop-proj/a913c174-9c27-4f97-b4b8-c6854aba3779/scratchpad`，不判为密钥
+  - AC-025-2/E3: 写入内容含带 `/` 的 40 位 base64 密钥（AWS secret access key 的形状），拒绝
 - AC-025-3: 代理执行危险命令（规则集可配置，默认包含强制推送、递归删除仓库外路径、管道执行远程脚本）时被拒绝。
   - AC-025-3/N1: 代理执行 `git push`，放行
   - AC-025-3/E1: 代理执行 `git push --force`，拒绝
@@ -1032,10 +1037,11 @@ harness 自身的开发受 harness 管理。
   - AC-051-1/N1: 用 0.2.0 版本生成 GitHub Actions 配置，其中下载 `harness_0.2.0_linux_amd64.tar.gz` 并校验
   - AC-051-1/N2: 用 0.2.0 版本生成 GitLab CI 配置，同样固定为 0.2.0 并校验
   - AC-051-1/E1: 下载的归档与 checksums.txt 不符，CI 中安装步骤失败，后续检查不运行
-- AC-051-2: 生成时 harness 没有发布版本号（`dev` 或带 `-dirty`）且项目不是 harness 自身仓库时，`harness init` 退出码非 0、不写入任何文件，并提示改用发布版或用 `--ci-version <版本>` 指定；harness 自身仓库仍在 CI 中从当前提交的源码构建。
+- AC-051-2: 生成时 harness 没有发布版本号（`dev` 或带 `-dirty`）且项目不是 harness 自身仓库时，`harness init` 退出码非 0、不写入任何文件，并提示改用发布版或用 `--ci-version <版本>` 指定；harness 自身仓库仍在 CI 中从当前提交的源码构建；构建前给当前提交打一个临时的发布版本 tag（只在 CI 的工作区中，不推送），未打 tag 的提交也按发布构建的版本运行测试。
   - AC-051-2/N1: 从源码构建的 harness 执行 `harness init --lang go --ci-version 0.2.0`，CI 配置固定为 0.2.0
   - AC-051-2/E1: 从源码构建的 harness 执行 `harness init --lang go`，退出码非 0，目录中没有新文件，提示中包含 `--ci-version`
   - AC-051-2/B1: 在 harness 自身仓库中用从源码构建的 harness 执行 init，照常生成从源码构建的 CI 配置
+  - AC-051-2/B2: harness 自身仓库生成的 CI 配置中，构建 harness 与运行测试之前给当前提交打临时的发布版本 tag
 - AC-051-3: cfg.02 校验 CI 配置时，以配置中固定的版本为准生成期望内容；本地 harness 是发布版且版本与 CI 固定版本不同时，cfg.02 报告两个版本并提示重新运行 `harness init` 生成 CI 配置；本地 harness 没有发布版本号时不比较版本。
   - AC-051-3/N1: 本地 0.2.0，CI 固定 0.2.0，内容一致，通过
   - AC-051-3/E1: 本地升级到 0.3.0，CI 仍固定 0.2.0，cfg.02 报告"CI 固定 0.2.0，本地 0.3.0"并提示重新生成
@@ -1496,3 +1502,7 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-029 | 2026-11-27 | 修改 | FR-007 | AC-007-5：ADR 的 Relates 可引用 Removed 的元素，只要求编号存在；新增 AC-007-5/B3 |
 | CHG-030 | 2026-11-28 | 修改 | FR-037 | AC-037-1：批准写入锁文件的单位批准记录，不再改产物的 Status（与 FR-047 一致），只改措辞 |
 | CHG-031 | 2026-11-28 | 新增 | FR-056, FR-057, FR-058 | 批准避开正在执行的代理命令、恢复前另存；"未完成"段的边界；门禁的项目根（第 23 轮，DEBT-021、DEBT-020、DEBT-019） |
+| CHG-032 | 2026-11-29 | 修改 | FR-025 | AC-025-2：路径形状的 token 不按熵判定，新增 B2、B3、E3（DEBT-014） |
+| CHG-032 | 2026-11-29 | 修改 | FR-014 | AC-014-4：`.harness/` 下的文件不检查，新增 B2（DEBT-022） |
+| CHG-032 | 2026-11-29 | 修改 | FR-012 | AC-012-2：写入目标无法静态判定时交给命令后比对，新增 B2（DEBT-016） |
+| CHG-032 | 2026-11-29 | 修改 | FR-051 | AC-051-2：harness 自身仓库的 CI 构建前打临时发布版本 tag，新增 B2（DEBT-023） |

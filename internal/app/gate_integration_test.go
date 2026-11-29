@@ -176,6 +176,23 @@ func TestGate_AC_012_2_E2(t *testing.T) {
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("sed -i '' 's/a/b/' other/b.go")), "gate.write", "other/b.go")
 }
 
+// cp 的目标含变量、无法静态判定时，不把来源当作写入目标；保护文件与范围外的来源都只是被读取（T-077）。
+// 目标仍由命令后比对检查：实际写入范围外的改动被恢复。
+func TestGate_AC_012_2_B2(t *testing.T) {
+	dir := gateDir(t, true, activeTasks)
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool(`cp harness.lock "$D"/`)))
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool(`cp -R other/b.go internal/api/a.go "$D"`)))
+	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("cp internal/api/a.go other/b.go")), "gate.write", "other/b.go")
+
+	cmd := bashTool(`D=other; cp internal/api/a.go "$D"/`)
+	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
+	writeFile(t, dir, "other/a.go", "copied\n")
+	hook(t, dir, "PostToolUse", cmd)
+	if _, err := os.Stat(filepath.Join(dir, "other/a.go")); !os.IsNotExist(err) {
+		t.Fatal("目标经变量落在范围外时，命令后比对应删除新建的文件")
+	}
+}
+
 // 命令无法静态判定时放行执行，事后比对恢复范围外改动（FLOW-03）。
 func TestGate_FLOW_03(t *testing.T) {
 	dir := gateDir(t, true, activeTasks)

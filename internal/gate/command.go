@@ -268,8 +268,16 @@ func writeTargets(args []string) []string {
 	case "tee", "rm", "touch", "mkdir", "rmdir", "truncate":
 		return operands(1)
 	case "cp", "install", "ln":
-		if ops := operands(1); len(ops) > 0 {
-			return ops[len(ops)-1:]
+		// 最后一个操作数是目标；它含变量（解析为空串）时目标无法判定，不以前面的来源代替，
+		// 交给命令后比对（AC-012-2）。
+		last := ""
+		for _, a := range args[1:] {
+			if !strings.HasPrefix(a, "-") {
+				last = a
+			}
+		}
+		if last != "" {
+			return []string{last}
 		}
 	case "mv":
 		return operands(1) // 来源被删除，目标被写入

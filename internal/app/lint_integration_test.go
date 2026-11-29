@@ -165,6 +165,18 @@ func TestLint_AC_014_4_B1(t *testing.T) {
 	}
 }
 
+// 门禁的命令前快照中有未格式化源文件的副本：副本不检查、不报告（T-078）。
+func TestLint_AC_014_4_B2(t *testing.T) {
+	dir := lintRepo(t, goLintCfg, map[string]string{".harness/snap/s1/files/internal/a/b.go": goUnfmt})
+	r := runHarness(t, dir, "check", "lint")
+	for _, is := range lintIssues(t, dir) {
+		t.Errorf("快照中的副本不应报告：%+v", is)
+	}
+	if r.Code != 0 {
+		t.Fatalf("只有快照中的副本未格式化时应通过：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+}
+
 func goBin(t *testing.T) string {
 	p, err := exec.LookPath("go")
 	if err != nil {

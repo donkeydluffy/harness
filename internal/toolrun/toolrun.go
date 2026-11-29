@@ -126,9 +126,18 @@ func toolName(cmd string) string {
 var lineRe = regexp.MustCompile(`^(?:vet: )?(\S+?):(\d+)(?::\d+)?:\s*(.*)$`)
 
 // parse 按工具的输出格式解析问题；退出码非 0 而没有解析出问题时，记一条不带文件的问题，消息为输出的最后 20 行。
+// .harness/ 下的文件（门禁快照等运行时副本）丢弃，不进入报告（AC-014-4）。
 func parse(t lang.Tool, out string, code int) []testreport.LintIssue {
 	name := toolName(t.Cmd)
 	var issues []testreport.LintIssue
+	dropped := 0
+	add := func(is testreport.LintIssue) {
+		if is.File == ".harness" || strings.HasPrefix(is.File, ".harness/") {
+			dropped++
+			return
+		}
+		issues = append(issues, is)
+	}
 	for _, l := range strings.Split(out, "\n") {
 		l = strings.TrimSpace(l)
 		if l == "" || strings.HasPrefix(l, "#") {
@@ -140,15 +149,15 @@ func parse(t lang.Tool, out string, code int) []testreport.LintIssue {
 			if strings.ContainsAny(f, " \t") {
 				continue // 汇总行，不是文件名
 			}
-			issues = append(issues, testreport.LintIssue{File: clean(f), Tool: name, Msg: "未按 " + name + " 的要求格式化"})
+			add(testreport.LintIssue{File: clean(f), Tool: name, Msg: "未按 " + name + " 的要求格式化"})
 		default:
 			if m := lineRe.FindStringSubmatch(l); m != nil {
 				n, _ := strconv.Atoi(m[2])
-				issues = append(issues, testreport.LintIssue{File: clean(m[1]), Line: n, Tool: name, Msg: m[3]})
+				add(testreport.LintIssue{File: clean(m[1]), Line: n, Tool: name, Msg: m[3]})
 			}
 		}
 	}
-	if code != 0 && len(issues) == 0 {
+	if code != 0 && len(issues) == 0 && dropped == 0 {
 		issues = append(issues, testreport.LintIssue{Tool: name, Msg: fmt.Sprintf("退出码 %d：%s", code, strings.Join(lastLines(out, 20), "\n"))})
 	}
 	return issues

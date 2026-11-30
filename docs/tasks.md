@@ -800,3 +800,12 @@ TestMain 在被测仓库中构建 harness；提交被 tag 指向时二进制带�
 - Depends: T-080
 
 CI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 从 v4、v5 升级到 v7（Node 24），消除 Node 20 弃用告警。本仓库的 `.github/workflows/harness.yml` 由人删除后重新运行 harness init 生成。
+
+### T-082 发布流程的 goreleaser-action 升级到 Node 24 版本
+- Status: Done
+- Covers: AC-051-1
+- Design: FLOW-07
+- Scope: .github/workflows/release.yml
+- Depends: T-081
+
+发布流程中的 `goreleaser/goreleaser-action` 从 v6 升级到 v7（Node 24），消除 v0.2.5 发布时剩下的 Node 20 弃用告警。

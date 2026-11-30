@@ -384,3 +384,7 @@
 ### 2026-11-29 T-081
 - 结论：CI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 升级到 v7（Node 24），消除 Node 20 弃用告警；查看了 v5 ~ v7 的发布说明，变化为运行时与依赖升级，所用输入（fetch-depth、go-version、go-version-file）不变。
 - 遗留：发布流程的新版本在下次打 tag 时才实际运行。
+
+### 2026-11-30 T-082
+- 结论：发布流程的 `goreleaser/goreleaser-action` 从 v6 升级到 v7（Node 24），消除 v0.2.5 发布时剩下的 Node 20 弃用告警；v7 的变化为运行时升级、依赖更新与改用 ESM，所用输入（version、args）不变。
+- 遗留：新版本在下次打 tag 时才实际运行。

@@ -3348,6 +3348,16 @@
         "NFR-002": "sha256:1b9aa8ae4773d700beffc7653f801c01e1099f0b972001acfd7cc51db2976598"
       }
     },
+    "T-082": {
+      "at": "2026-11-30T08:45:30Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3721cf0d3afdc2e9e009b57a7965d8521c3a44d8b126e2cddbe5606bc9d6f91b",
+      "text": "### T-082 发布流程的 goreleaser-action 升级到 Node 24 版本\n- Covers: AC-051-1\n- Design: FLOW-07\n- Scope: .github/workflows/release.yml\n- Depends: T-081\n\n发布流程中的 `goreleaser/goreleaser-action` 从 v6 升级到 v7（Node 24），消除 v0.2.5 发布时剩下的 Node 20 弃用告警。",
+      "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

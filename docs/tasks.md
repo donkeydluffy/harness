@@ -780,3 +780,23 @@ TestMain 在被测仓库中构建 harness；提交被 tag 指向时二进制带�
 - Depends: T-078
 
 自身仓库的 CI 模板在构建 harness 之前给当前提交打轻量 tag v0.0.0（只在 CI 工作区），每次推送都按发布构建的版本运行测试（DEBT-023）。模板改动后本仓库的 `.github/workflows/harness.yml` 由人删除并重新运行 harness init 生成。
+
+### T-080 钩子不带规则列表，init 替换旧版生成的钩子
+- Status: Done
+- Covers: AC-013-3
+- Design: IF-020, IF-022, FLOW-07, FLOW-09
+- Flow: FLOW-07
+- Scope: internal/cli/**, internal/scaffold/**, internal/app/ci_integration_test.go
+- Depends: T-079
+
+`harness check pre-commit` 展开为提交前适用的产物规则；pre-commit 钩子模板改为调用它。Generate 写 git hook 时替换带生成标记的旧版钩子，没有标记的跳过（DEBT-018）。本仓库的 `.git/hooks/pre-commit` 由人重新运行 harness init 替换。
+
+### T-081 CI 的 actions 升级到 Node 24 版本
+- Status: Done
+- Covers: AC-051-1, AC-N002-1
+- Design: IF-020, FLOW-07
+- Flow: FLOW-07
+- Scope: internal/scaffold/**, .github/workflows/release.yml
+- Depends: T-080
+
+CI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 从 v4、v5 升级到 v7（Node 24），消除 Node 20 弃用告警。本仓库的 `.github/workflows/harness.yml` 由人删除后重新运行 harness init 生成。

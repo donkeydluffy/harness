@@ -376,3 +376,11 @@
 ### 2026-11-29 T-079
 - 结论：harness 自身仓库的 CI 模板（GitHub、GitLab）在构建 harness 之前执行 `git tag -f v0.0.0`，每次推送都按发布构建的版本运行测试；用户项目的 CI 不变。新增 AC-051-2/B2；旧模板下该测试失败。本仓库的 `.github/workflows/harness.yml` 由人删除后重新运行 harness init 生成。
 - 遗留：无。
+
+### 2026-11-29 T-080
+- 结论：pre-commit 钩子改为调用 `harness check pre-commit`，规则列表（prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve）在 cli 中，随 harness 版本更新。init 写 git hook 时，带生成标记而内容不同的旧版钩子直接替换并列为写入，去掉标记的跳过。新增 AC-013-3 的 N3、B2、B3；旧模板下 N3 失败，生成标记判定恒为假时 B2 失败。实现中曾因 switch 落到错误分支导致替换时提前返回，B2 发现后修正。
+- 遗留：本仓库的 `.git/hooks/pre-commit` 由人重新运行 harness init 替换（与 T-081 的 CI 重新生成一起）。
+
+### 2026-11-29 T-081
+- 结论：CI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 升级到 v7（Node 24），消除 Node 20 弃用告警；查看了 v5 ~ v7 的发布说明，变化为运行时与依赖升级，所用输入（fetch-depth、go-version、go-version-file）不变。
+- 遗留：发布流程的新版本在下次打 tag 时才实际运行。

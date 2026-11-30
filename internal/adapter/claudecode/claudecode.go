@@ -60,7 +60,7 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 		req.Kind = gate.SessionStart
 	case "Stop", "SubagentStop":
 		req.Kind = gate.Stop
-	case "PreToolUse", "PostToolUse":
+	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
 		file := ti.FilePath
 		if file == "" {
 			file = ti.NotebookPath
@@ -89,7 +89,7 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 			}
 			req.Content = newContent(in, abs)
 		}
-		if event == "PostToolUse" {
+		if event == "PostToolUse" || event == "PostToolUseFailure" { // 命令以非 0 退出时 Claude Code 触发 PostToolUseFailure，同样做命令后比对（AC-056-1）
 			req.Kind = gate.PostWrite
 		}
 	default:
@@ -175,7 +175,7 @@ func (Adapter) Encode(event string, d gate.Decision) ([]byte, int) {
 		out = map[string]any{"decision": "block", "reason": reason}
 	case !d.Allow:
 		out = map[string]any{"decision": "block", "reason": reason}
-	case d.Feedback != "" && (event == "SessionStart" || event == "PostToolUse"):
+	case d.Feedback != "" && (event == "SessionStart" || event == "PostToolUse" || event == "PostToolUseFailure"):
 		out = map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": event, "additionalContext": d.Feedback}}
 	default:
 		return nil, 0
@@ -191,10 +191,11 @@ func (Adapter) HookConfig(binary string) (string, []byte) {
 		return []map[string]any{{"type": "command", "command": hookCommand(binary, event)}}
 	}
 	cfg := map[string]any{"hooks": map[string]any{
-		"SessionStart": []map[string]any{{"hooks": hook("SessionStart")}},
-		"PreToolUse":   []map[string]any{{"matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PreToolUse")}},
-		"PostToolUse":  []map[string]any{{"matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PostToolUse")}},
-		"Stop":         []map[string]any{{"hooks": hook("Stop")}},
+		"SessionStart":       []map[string]any{{"hooks": hook("SessionStart")}},
+		"PreToolUse":         []map[string]any{{"matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PreToolUse")}},
+		"PostToolUse":        []map[string]any{{"matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PostToolUse")}},
+		"PostToolUseFailure": []map[string]any{{"matcher": "Bash", "hooks": hook("PostToolUseFailure")}},
+		"Stop":               []map[string]any{{"hooks": hook("Stop")}},
 	}}
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	return ".claude/settings.json", append(b, '\n')

@@ -218,3 +218,26 @@ func TestApprove_AC_056_1_B1(t *testing.T) {
 		t.Fatalf("输入 y 后应照常批准：%d %s", code, out)
 	}
 }
+
+// 代理的 Bash 命令以非 0 退出时 Claude Code 触发 PostToolUseFailure：门禁照常比对并清除命令前快照，
+// 之后的 harness approve 不等待（T-083）。
+func TestApprove_AC_056_1_B2(t *testing.T) {
+	dir := gateDir(t, true, activeTasks)
+	cmd := bashTool("sh ./script.sh")
+	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
+	if ents, _ := os.ReadDir(filepath.Join(dir, ".harness", "snap")); len(ents) == 0 {
+		t.Fatal("PreToolUse 放行命令后应留下命令前快照")
+	}
+	h := hook(t, dir, "PostToolUseFailure", cmd)
+	if h.Code != 0 {
+		t.Fatalf("PostToolUseFailure 不应失败：%d %s", h.Code, h.Raw)
+	}
+	if ents, _ := os.ReadDir(filepath.Join(dir, ".harness", "snap")); len(ents) != 0 {
+		t.Fatalf("PostToolUseFailure 后应清除命令前快照，剩余 %d 项", len(ents))
+	}
+	edit(t, dir, "- Status: Active\n", "- Status: Active\n\n补充说明。\n")
+	out, _ := inTerminal(t, dir, confirmPrompt, "n", "approve", "prd")
+	if strings.Contains(out, agentWaiting) {
+		t.Fatalf("失败命令结束后 approve 不应等待：%s", out)
+	}
+}

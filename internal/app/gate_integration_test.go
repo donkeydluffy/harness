@@ -193,6 +193,43 @@ func TestGate_AC_012_2_B2(t *testing.T) {
 	}
 }
 
+// Bash 命令失败时的 PostToolUseFailure 与 PostToolUse 一样做命令后比对，恢复范围外改动（T-083）。
+func TestGatePostToolUseFailure(t *testing.T) {
+	dir := gateDir(t, true, activeTasks)
+	cmd := bashTool("sh ./script.sh; exit 1")
+	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
+	os.WriteFile(filepath.Join(dir, "other/b.go"), []byte("changed\n"), 0o644)
+	h := hook(t, dir, "PostToolUseFailure", cmd)
+	if b, _ := os.ReadFile(filepath.Join(dir, "other/b.go")); string(b) != "package other\n" {
+		t.Fatalf("失败命令的范围外修改未恢复：%q", b)
+	}
+	if !strings.Contains(h.Raw, "PostToolUseFailure") || !strings.Contains(h.Reason, "other/b.go") {
+		t.Fatalf("应以 PostToolUseFailure 事件反馈恢复清单：%s", h.Raw)
+	}
+}
+
+// 生成的 hook 配置包含 PostToolUseFailure，匹配 Bash 与写文件工具（T-083）。
+func TestInitHookPostToolUseFailure(t *testing.T) {
+	dir := t.TempDir()
+	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0"); r.Code != 0 {
+		t.Fatalf("init 失败：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+	var cfg struct {
+		Hooks map[string][]struct {
+			Matcher string
+			Hooks   []struct{ Command string }
+		}
+	}
+	if err := json.Unmarshal([]byte(readFile(t, dir, ".claude/settings.json")), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	h := cfg.Hooks["PostToolUseFailure"]
+	if len(h) != 1 || !strings.Contains(h[0].Matcher, "Bash") || len(h[0].Hooks) != 1 ||
+		!strings.Contains(h[0].Hooks[0].Command, "gate claudecode PostToolUseFailure") {
+		t.Fatalf("hook 配置缺少 PostToolUseFailure：%+v", cfg.Hooks)
+	}
+}
+
 // 命令无法静态判定时放行执行，事后比对恢复范围外改动（FLOW-03）。
 func TestGate_FLOW_03(t *testing.T) {
 	dir := gateDir(t, true, activeTasks)

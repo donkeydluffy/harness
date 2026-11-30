@@ -193,3 +193,11 @@ T-056 起 `tools` 中的 `gofmt -l .` 按文件名解析输出。全量检查在
 Go 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本。依赖构建版本的测试在 main 的 CI 中都通过，打 tag 后才在发布流程中失败：v0.2.0 ~ v0.2.2 三次发布失败（T-074、T-075 修复）。修复方向：harness 自身仓库的 CI 构建前给当前提交打临时的发布版本 tag，每次推送都按发布构建的版本运行测试。
 
 已解决（T-079，AC-051-2）：harness 自身仓库的 CI 在构建与测试前执行 `git tag -f v0.0.0`。
+
+### DEBT-024 Bash 命令失败时命令前快照不清除，harness approve 一直等待
+- Status: Resolved
+- Module: MOD-11
+
+代理的 Bash 命令以非 0 退出时，Claude Code 触发 PostToolUseFailure 而不是 PostToolUse。门禁只在 PostToolUse 中做命令后比对并清除 `.harness/snap/<会话>`，失败命令留下的快照让 `harness approve` 认为代理命令仍在执行，直到下一条成功的 Bash 命令；同时失败命令的写入也没有经过命令后比对。修复方向：适配器同时处理 PostToolUseFailure，按 PostToolUse 处理。
+
+已解决（T-083，AC-056-1）：适配器处理 PostToolUseFailure，生成的 hook 配置包含该事件。

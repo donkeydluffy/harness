@@ -11,6 +11,17 @@
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash"
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "command": "command -v harness \u003e/dev/null 2\u003e\u00261 || exit 0; exec harness gate claudecode PostToolUseFailure",
+            "type": "command"
+          }
+        ],
+        "matcher": "Bash"
+      }
+    ],
     "PreToolUse": [
       {
         "hooks": [

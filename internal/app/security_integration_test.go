@@ -88,6 +88,16 @@ func TestGate_AC_025_2_E3(t *testing.T) {
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("export AWS_SECRET_ACCESS_KEY="+k)), "secret.entropy")
 }
 
+// 仓库中存在的路径不按熵判定（T-084）；不存在时仍按单词形状判定，"lightweight" 元音比例低而被拒绝。
+func TestGate_AC_025_2_B4(t *testing.T) {
+	dir := secDir(t)
+	p := "docs/adr/ADR-019-" + "lightweight-scanners.md"
+	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("cat "+p)), "secret.entropy")
+	write(t, dir, p, "# ADR-019\n")
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool("cat "+p)))
+	wantAllow(t, hook(t, dir, "PreToolUse", bashTool("cd docs && cat ../"+p)))
+}
+
 // ---- AC-025-3 危险命令 ----
 
 func TestGate_AC_025_3_N1(t *testing.T) {

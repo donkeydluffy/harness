@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -12,7 +13,7 @@ import (
 // decideCommand 解析 Bash 命令（ADR-003）：拒绝 harness approve，
 // 对能静态判定的写入目标逐个按写入判定。无法静态判定的命令放行，由命令后比对（IF-018）兜底。
 func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
-	if id, desc := findSecret(cmd); id != "" {
+	if id, desc := findSecret(dropExisting(cmd, s.Root, dir)); id != "" {
 		return denySecret("命令", id, desc)
 	}
 	if pat := dangerous(s, cmd); pat != "" {
@@ -349,4 +350,30 @@ func evalExisting(p string) string {
 		rest = filepath.Join(filepath.Base(cur), rest)
 		cur = parent
 	}
+}
+
+// dropExisting 去掉命令中相对项目根或命令工作目录存在的文件、目录路径（可带 `变量名=` 前缀与引号），
+// 这些路径不按熵判定（AC-025-2/B4）：长文件名中元音比例低的单词会让路径被误判为密钥。
+func dropExisting(cmd string, roots ...string) string {
+	var out []string
+	for _, f := range strings.Fields(cmd) {
+		p := assignPrefix.ReplaceAllString(strings.Trim(f, `"';`), "")
+		if p != "" && existsUnder(p, roots) {
+			continue
+		}
+		out = append(out, f)
+	}
+	return strings.Join(out, " ")
+}
+
+func existsUnder(p string, roots []string) bool {
+	for _, r := range roots {
+		if r == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(r, filepath.FromSlash(p))); err == nil {
+			return true
+		}
+	}
+	return false
 }

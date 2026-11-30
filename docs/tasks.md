@@ -831,7 +831,7 @@ claudecode 适配器把 PostToolUseFailure 按 PostToolUse 处理：命令后比
 计划中的元素由任务列表算出（AC-011-7）：Design 中的接口与模块、Covers 中的需求与验收标准，引用它们的任务不全是 Done。if.01、if.03、unit.01、deps.03、test.02 与 task.08 的用例部分跳过计划中的元素。完成后本仓库 Release 3 的设计先于代码，提交不再被阻止。
 
 ### T-084 仓库中存在的路径不按熵判定
-- Status: Todo
+- Status: Done
 - Covers: AC-025-2
 - Design: IF-017, FLOW-02
 - Flow: FLOW-02

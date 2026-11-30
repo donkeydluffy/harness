@@ -50,12 +50,15 @@ func TestCheck_AC_011_5_E1(t *testing.T) {
 
 const record = "# 进度\n\n### 2026-11-26 T-001\n- 结论：Done，全部用例通过。\n- 遗留：无。\n"
 
+// rest 为 Todo 的 T-002 覆盖的条目：补齐 T-001 没有覆盖的需求，且与 T-001 不重叠，否则按 AC-011-7 视为计划中。
+var rest = map[string]string{"FR-001": "FR-002", "FR-001, FR-002": "NFR-001", "AC-001-1": "AC-001-2, FR-002"}
+
 // doneRepo 返回 T-001 为 Done 的仓库：covers 为 T-001 的关联条目，tests 为报告中 passed 的测试。
 func doneRepo(t *testing.T, prdText, covers string, tests ...string) string {
 	t.Helper()
 	dir := lockedRepo(t, prdText)
 	write(t, dir, "docs/tasks.md", taskDoc(task("T-001", "Done", covers, "MOD-01", "internal/api/**", "", ""),
-		task("T-002", "Todo", "FR-001, FR-002", "MOD-02", "internal/store/**", "T-001", "")))
+		task("T-002", "Todo", rest[covers], "MOD-02", "internal/store/**", "T-001", "")))
 	write(t, dir, "docs/progress.md", record)
 	write(t, dir, "internal/api/api_integration_test.go", goTests(tests...))
 	write(t, dir, ".harness/reports/go.jsonl", goReport(allPass(tests...)...))

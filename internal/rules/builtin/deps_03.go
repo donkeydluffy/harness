@@ -25,8 +25,9 @@ func (deps03) Check(s *workspace.Snapshot) []engine.Violation {
 		used[im.from.ID][im.to.ID] = true
 	}
 	var out []engine.Violation
+	plan := planned(s)
 	for _, m := range modules(s) {
-		if !analyzable(s, m) {
+		if !analyzable(s, m) || plan[m.ID] {
 			continue
 		}
 		for _, d := range m.List("Depends") {

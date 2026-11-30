@@ -388,3 +388,11 @@
 ### 2026-11-30 T-082
 - 结论：发布流程的 `goreleaser/goreleaser-action` 从 v6 升级到 v7（Node 24），消除 v0.2.5 发布时剩下的 Node 20 弃用告警；v7 的变化为运行时升级、依赖更新与改用 ESM，所用输入（version、args）不变。
 - 遗留：新版本在下次打 tag 时才实际运行。
+
+### 2026-11-30 T-083
+- 结论：claudecode 适配器把 PostToolUseFailure 按 PostToolUse 处理，Bash 命令以非 0 退出时同样做命令后比对、清除命令前快照，`harness approve` 不再被失败命令留下的快照卡住；生成的 hook 配置增加 PostToolUseFailure（匹配 Bash），本仓库的 `.claude/settings.json` 已由人重新生成（DEBT-024）。
+- 遗留：无。
+
+### 2026-11-30 T-102
+- 结论：Done。util.go 由任务列表算出计划中的元素（未 Done 任务的 Design 中的接口与模块，接口带上所属模块；Covers 中的需求与验收标准），if.01、if.03、unit.01、deps.03 跳过计划中的接口与模块，test.02 与 task.08 的用例部分跳过计划中的用例。AC-011-7 的 6 个用例通过；dod 测试的 doneRepo 让 Todo 的 T-002 只覆盖 T-001 未覆盖的条目，避免被视为计划中。本仓库 Release 3 设计先于代码，全量检查与 pre-commit 均无违规。
+- 遗留：无。

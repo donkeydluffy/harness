@@ -24,6 +24,7 @@ func (test02) Fix() string {
 
 func (test02) Check(s *workspace.Snapshot) []engine.Violation {
 	scope := map[string]bool{}
+	plan := planned(s)
 	for _, e := range requirements(s) {
 		if e.Fields["Status"] != "Active" || !inScope(s, e) || replacedBy(s, e.ID) != "" {
 			continue
@@ -33,7 +34,7 @@ func (test02) Check(s *workspace.Snapshot) []engine.Violation {
 				continue
 			}
 			for _, c := range it.Children {
-				if !workspace.CaseRemoved(c.Text) {
+				if !workspace.CaseRemoved(c.Text) && !casePlanned(plan, c.ID) {
 					scope[c.ID] = true
 				}
 			}

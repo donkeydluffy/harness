@@ -31,10 +31,11 @@ func (if01) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	var out []engine.Violation
 	design := map[string]bool{}
+	plan := planned(s)
 	for _, e := range archEntities(s, "IF") {
 		design[e.ID] = true
 		mod := s.Project.ByID[e.Fields["Module"]]
-		if mod == nil || !effective(mod) || !analyzable(s, mod) {
+		if mod == nil || !effective(mod) || !analyzable(s, mod) || plan[e.ID] {
 			continue
 		}
 		ds := anchors[e.ID]

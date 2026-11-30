@@ -179,3 +179,70 @@ func TestCheck_AC_034_2_E1(t *testing.T) {
 	t3 := task("T-003", "Todo", "NFR-002", "FLOW-01", "internal/store/mem/**, internal/api/mem.go", "T-002", "- Extends: EXT-01\n- Flow: FLOW-01\n")
 	wantViolation(t, checkTasks(t, basePRD, taskDoc(t001, t002, t3)), "task.06", "T-003", "封闭模块 MOD-01", "internal/api/mem.go")
 }
+
+// ---- AC-011-7 未完成任务引用的元素暂不做实现类检查 ----
+
+// plannedRepo 返回 store.go 中 IF-002 没有锚点的项目；tasks 为任务列表。
+func plannedRepo(t *testing.T, tasks string, extra map[string]string) string {
+	t.Helper()
+	files := map[string]string{"internal/store/store.go": "package store\n\nfunc Save(b []byte) error { return nil }\n"}
+	if tasks != "" {
+		files["docs/tasks.md"] = tasks
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	return anchorRepo(t, files)
+}
+
+func TestCheck_AC_011_7_N1(t *testing.T) {
+	dir := plannedRepo(t, taskDoc(task("T-005", "Todo", "FR-002", "IF-002", "internal/store/**", "", "")), nil)
+	wantPass(t, checkJSON(t, dir, "if.01"))
+}
+
+func TestCheck_AC_011_7_E1(t *testing.T) {
+	dir := plannedRepo(t, taskDoc(task("T-005", "Done", "FR-002", "IF-002", "internal/store/**", "", "")), nil)
+	wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-002", "没有锚点")
+}
+
+func TestCheck_AC_011_7_E2(t *testing.T) {
+	dir := plannedRepo(t, taskDoc(task("T-005", "Todo", "FR-001", "IF-001", "internal/api/**", "", "")), nil)
+	wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-002", "没有锚点")
+}
+
+func TestCheck_AC_011_7_B1(t *testing.T) {
+	changed := map[string]string{"internal/store/store.go": strings.Replace(storeGo, "b []byte", "b []byte, n int", 1)}
+	dir := anchorRepo(t, changed)
+	snapshotOK(t, dir)
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-005", "InProgress", "FR-002", "IF-002", "internal/store/**", "", "")))
+	wantPass(t, checkJSON(t, dir, "if.03"))
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-005", "Done", "FR-002", "IF-002", "internal/store/**", "", "")))
+	wantViolation(t, checkJSON(t, dir, "if.03"), "if.03", "IF-002", "设计签名与代码不一致")
+}
+
+func TestCheck_AC_011_7_B2(t *testing.T) {
+	// MOD-01 声明依赖 MOD-02，api.go 没有 import store。
+	dir := anchorRepo(t, nil)
+	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-01 的 Depends 声明了 MOD-02")
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-005", "Todo", "FR-001", "IF-001", "internal/api/**", "", "")))
+	wantPass(t, checkJSON(t, dir, "deps.03"))
+}
+
+func TestCheck_AC_011_7_N2(t *testing.T) {
+	// Done 的 T-001 与 Todo 的 T-002 都覆盖 AC-001-1；AC-001-1/E1 没有集成测试。
+	dir := lockedRepo(t, basePRD)
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-001", "Done", "AC-001-1", "MOD-01", "internal/api/**", "", ""),
+		task("T-002", "Todo", "AC-001-1", "MOD-02", "internal/store/**", "T-001", "")))
+	write(t, dir, "docs/progress.md", record)
+	write(t, dir, "internal/api/api_integration_test.go", goTests("TestX_AC_001_1_N1"))
+	write(t, dir, ".harness/reports/go.jsonl", goReport(allPass("TestX_AC_001_1_N1")...))
+	r := checkJSON(t, dir, "test.02", "task.08")
+	for _, v := range r.vs {
+		if strings.Contains(v.Msg, "AC-001-1/E1") {
+			t.Fatalf("计划中的用例不应报告：%+v", v)
+		}
+	}
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-001", "Done", "AC-001-1", "MOD-01", "internal/api/**", "", ""),
+		task("T-002", "Done", "AC-001-1", "MOD-02", "internal/store/**", "T-001", "")))
+	wantViolation(t, checkJSON(t, dir, "test.02"), "test.02", "AC-001-1/E1")
+}

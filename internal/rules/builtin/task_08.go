@@ -43,13 +43,14 @@ func (task08) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	r := caseResults(s, staticTests(s))
 	records := progressRecords(s)
+	plan := planned(s)
 	for _, t := range tasks(s) {
 		if t.Fields["Status"] != "Done" {
 			continue
 		}
 		var bad []string
 		for _, id := range taskCases(s, t) {
-			if r.violation(s, id) != nil {
+			if !casePlanned(plan, id) && r.violation(s, id) != nil {
 				bad = append(bad, id)
 			}
 		}

@@ -28,10 +28,11 @@ func (if03) Check(s *workspace.Snapshot) []engine.Violation {
 		return nil
 	}
 	var out []engine.Violation
+	plan := planned(s)
 	for _, e := range archEntities(s, "IF") {
 		sig := sigs[e.ID]
 		block := signatureBlock(e)
-		if sig == "" || block == nil {
+		if sig == "" || block == nil || plan[e.ID] {
 			continue // 没有快照由 if.01、if.02 报告，没有签名代码块由 arch.01 报告
 		}
 		m := declNameRe.FindStringSubmatch(sig)

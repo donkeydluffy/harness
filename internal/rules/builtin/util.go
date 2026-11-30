@@ -772,3 +772,40 @@ func changeTask(s *workspace.Snapshot, cs changeSet) *model.Entity {
 	}
 	return cur
 }
+
+// planned 返回计划中的元素（AC-011-7，ADR-021）：Status 不是 Done 的任务在 Design 中引用的接口与模块
+// （接口同时带上所属模块），在 Covers 中引用的需求与验收标准。实现类规则跳过这些元素。
+func planned(s *workspace.Snapshot) map[string]bool {
+	out := map[string]bool{}
+	for _, t := range tasks(s) {
+		if t.Fields["Status"] == "Done" {
+			continue
+		}
+		for _, id := range t.List("Design") {
+			out[id] = true
+			if e := s.Project.ByID[id]; e != nil && e.Kind == "IF" && e.Fields["Module"] != "" {
+				out[e.Fields["Module"]] = true
+			}
+		}
+		for _, id := range t.List("Covers") {
+			out[id] = true
+		}
+	}
+	return out
+}
+
+// casePlanned 判断用例（如 AC-001-1/E1）所属的验收标准或需求是否计划中。
+func casePlanned(p map[string]bool, id string) bool {
+	ac, _, _ := strings.Cut(id, "/")
+	if p[ac] {
+		return true
+	}
+	num, _, ok := strings.Cut(strings.TrimPrefix(ac, "AC-"), "-")
+	if !ok {
+		return false
+	}
+	if strings.HasPrefix(num, "N") {
+		return p["NFR-"+num[1:]]
+	}
+	return p["FR-"+num]
+}

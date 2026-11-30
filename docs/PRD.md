@@ -371,11 +371,14 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-013-2/B1: 提交同时改动范围内源文件和 `docs/tasks.md`，通过（产物文件除外）
   - AC-013-2/B2: 提交同时改动范围内源文件和 `harness.json`，通过（生成文件除外）
   - AC-013-2/E1: 提交含范围外的源文件，失败并列出该文件
-- AC-013-3: `harness init` 安装本地 commit-msg 和 pre-commit git hook；`harness check commits <范围>` 供 CI 兜底，防止 `--no-verify` 绕过。
+- AC-013-3: `harness init` 安装本地 commit-msg 和 pre-commit git hook；`harness check commits <范围>` 供 CI 兜底，防止 `--no-verify` 绕过。钩子只调用不带规则列表的子命令（pre-commit 调用 `harness check pre-commit`，所查规则由当前 harness 决定），harness 升级后钩子不必更新。`harness init` 遇到 harness 生成的旧版钩子（第二行以 `# 由 harness init 生成` 开头、内容与当前不同）时替换；去掉了这一标记的钩子视为人改过，跳过。
   - AC-013-3/N1: `harness init` 后 `.git/hooks/commit-msg` 与 `pre-commit` 存在并调用 harness
   - AC-013-3/N2: `harness check commits origin/main..HEAD` 对每个提交执行 AC-013-1/2/4 的检查
   - AC-013-3/E1: 用 `--no-verify` 提交的违规提交，被 `harness check commits` 发现并失败
   - AC-013-3/B1: 非 git 仓库中执行 init，跳过 git hook 安装并输出提示
+  - AC-013-3/N3: `harness check pre-commit` 运行提交前适用的产物规则（prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve），产物有违规时失败
+  - AC-013-3/B2: `.git/hooks/pre-commit` 是旧版生成的钩子（调用带规则列表的 `harness check`），init 后替换为调用 `harness check pre-commit` 的钩子
+  - AC-013-3/B3: 去掉了生成标记的 pre-commit 钩子，init 不覆盖并列为跳过
 - AC-013-4: 单个提交改动的行数（新增加删除，不含产物文件和生成文件）超过配置上限（默认 400）时失败。
   - AC-013-4/N1: 提交改动 400 行，通过
   - AC-013-4/E1: 提交改动 401 行，失败并给出行数和上限
@@ -1506,3 +1509,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-032 | 2026-11-29 | 修改 | FR-014 | AC-014-4：`.harness/` 下的文件不检查，新增 B2（DEBT-022） |
 | CHG-032 | 2026-11-29 | 修改 | FR-012 | AC-012-2：写入目标无法静态判定时交给命令后比对，新增 B2（DEBT-016） |
 | CHG-032 | 2026-11-29 | 修改 | FR-051 | AC-051-2：harness 自身仓库的 CI 构建前打临时发布版本 tag，新增 B2（DEBT-023） |
+| CHG-033 | 2026-11-29 | 修改 | FR-013 | AC-013-3：钩子调用不带规则列表的 `harness check pre-commit`，init 替换旧版生成的钩子；新增 N3、B2、B3（DEBT-018） |

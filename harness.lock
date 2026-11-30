@@ -818,14 +818,14 @@
       }
     },
     "ADR-008": {
-      "at": "2026-11-27T10:18:20Z",
+      "at": "2026-11-29T09:04:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6281afdaad97da7f54384b77e8c7ae719d11fb814385914f1d3e703cf98c319f",
       "text": "# ADR-008 任务可关联验收标准；根目录文件的归属\n\n- Status: Accepted\n- Relates: FR-011, FR-013, FR-039, MOD-01, FLOW-01\n\n## 背景\n\n规划 Release 1 任务时，两条已批准的规则互相卡住：\n\n- AC-039-1：任务 Done 时，所关联 FR 的全部用例必须通过。\n- AC-011-6：跨模块任务必须引用一个调用流程，涉及的模块都在流程中。\n\nFR-011、FR-013、FR-033、FR-037、FR-041、FR-045 等需求的实现横跨不在同一流程中的模块（例如规则在 MOD-05，skill 在 MOD-13）。按 FR 粒度拆分时，先完成的那部分任务永远到不了 Done；不拆则只能做成横跨 6 到 8 个模块的大任务，违背\"任务独立、不相关改动拆开\"。\n\n另外，`go.mod`、`go.sum`、发布配置以及 `harness init` 写入的配置文件不在任何模块的路径内，包含它们的任务（task.03）和提交（commit.02）都会失败。\n\nFLOW-01 原先没有列出 workspace 加载语言注册表和 git 仓库、规则调用语言接口这三步，与模块实际依赖不符。\n\n## 决策\n\n1. 任务的 Covers 可以写 FR、NFR 或 AC。完成定义只检查所关联条目涉及的用例；FR 被直接关联，或其每条 Active AC 都被关联，均视为被任务覆盖（PRD CHG-012）。\n2. `go.mod`、`go.sum`、`.goreleaser.yaml`、`.github/workflows/release.yml` 归入 MOD-01 的 Paths，MOD-01 覆盖 NFR-002。\n3. `harness init` 等命令写入的文件定义为生成文件（TERM-026），commit.02 与产物文件一样豁免；它们仍受门禁保护（gate.protect），内容由 cfg.01、cfg.02 校验。\n4. FLOW-01 补充 `MOD-09 -> IF-004`、`MOD-09 -> IF-007`、`MOD-05 -> IF-003` 三步。\n\n## 后果\n\n- 任务可以按\"一个验收标准 + 它涉及的模块\"拆分，规则任务和 skill 任务各自能到 Done。\n- task.02 的覆盖判定从\"FR 被关联\"变为\"FR 或其全部 AC 被关联\"，实现稍复杂。\n- 用 FLOW-01 承载的任务可以同时涉及 MOD-01、02、03、04、05、06、07、08、09、14。",
       "upstream": {
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-011": "sha256:7b0e8bd3c8ab7393300ec321e4c76fde05b5bf3268f56485b9a349688761b077",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-039": "sha256:b91b973e0e29320e0d4fe7fbe9a7d6bc724eabd6e6df06f3dd57945cb2cedb60",
         "MOD-01": "sha256:6ccef5bd664005ea6b0fc7272c41117be9651e6692f7498703e356543cb02dbe"
       }
@@ -1073,13 +1073,13 @@
       }
     },
     "FLOW-07": {
-      "at": "2026-11-29T05:13:03Z",
+      "at": "2026-11-29T09:04:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
       "text": "### FLOW-07 初始化\n- Covers: FR-001, FR-013, FR-014, FR-016, FR-043, FR-051\n- Steps: MOD-01 -> IF-037, MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-13 -> IF-004, MOD-13 -> IF-034, MOD-13 -> IF-019, MOD-13 -> IF-037\n\ncli 取当前版本放入 InitOptions；scaffold 按语言配置包生成配置与缺失的工具配置文件，CI 固定版本不是发布版本号时拒绝。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7",
@@ -1099,13 +1099,13 @@
       }
     },
     "FLOW-09": {
-      "at": "2026-11-26T12:24:33Z",
+      "at": "2026-11-29T09:04:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:4a8798d25990b6320853067f8bf017e2ce839af2689b21f5a1df74ea09696a1a",
-      "text": "### FLOW-09 提交检查\n- Covers: FR-010, FR-013, FR-034, FR-050\n- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-007, MOD-02 -> IF-012, MOD-05 -> IF-035\n\ngit 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息文件>`，检查暂存区与即将形成的提交信息；CI 调用 `harness check commits <范围>`，检查范围内每个提交。快照中的 Repo 提供提交与改动，规则 `commit.*`、`adr.03` 判定。pre-commit 时提交信息尚未写出，不运行依赖 Task 尾注的规则。只改产物与锁文件的需求提交可用 Change 尾注代替 Task 尾注（AC-013-5），此时依赖任务的 `commit.02`、`commit.04` 不适用。机械改动任务的提交由 `commit.05` 经 IF-035 逐行判定只改了 import 路径与模块声明行（AC-050-3）。",
+      "hash": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
+      "text": "### FLOW-09 提交检查\n- Covers: FR-010, FR-013, FR-034, FR-050\n- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-007, MOD-02 -> IF-012, MOD-05 -> IF-035\n\ngit 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息文件>`，检查暂存区与即将形成的提交信息；CI 调用 `harness check commits <范围>`，检查范围内每个提交。快照中的 Repo 提供提交与改动，规则 `commit.*`、`adr.03` 判定。pre-commit 钩子调用 `harness check pre-commit`，此时提交信息尚未写出，不运行依赖 Task 尾注的规则。只改产物与锁文件的需求提交可用 Change 尾注代替 Task 尾注（AC-013-5），此时依赖任务的 `commit.02`、`commit.04` 不适用。机械改动任务的提交由 `commit.05` 经 IF-035 逐行判定只改了 import 路径与模块声明行（AC-050-3）。",
       "upstream": {
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c"
       }
@@ -1227,10 +1227,10 @@
       "upstream": {}
     },
     "FR-013": {
-      "at": "2026-11-26T12:02:28Z",
+      "at": "2026-11-29T09:04:12Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
-      "text": "### FR-013 提交粒度\n- Release: 1\n- Priority: P1\n\n两个不相关的改动必须拆开提交。\n\n- AC-013-1: 每个提交信息带 `Task: T-n` 尾注；一个提交只能对应一个任务。\n  - AC-013-1/N1: 提交信息含 `Task: T-3`，通过\n  - AC-013-1/E1: 提交信息没有 Task 尾注，commit-msg hook 拒绝\n  - AC-013-1/E2: 提交信息含两个 Task 尾注，拒绝\n  - AC-013-1/E3: Task 尾注引用不存在的 T-99，拒绝\n- AC-013-2: 提交中改动的文件必须都在该任务的文件范围内（产物文件和生成文件除外）。\n  - AC-013-2/N1: 提交改动文件都在 T-3 文件范围内，通过\n  - AC-013-2/B1: 提交同时改动范围内源文件和 `docs/tasks.md`，通过（产物文件除外）\n  - AC-013-2/B2: 提交同时改动范围内源文件和 `harness.json`，通过（生成文件除外）\n  - AC-013-2/E1: 提交含范围外的源文件，失败并列出该文件\n- AC-013-3: `harness init` 安装本地 commit-msg 和 pre-commit git hook；`harness check commits <范围>` 供 CI 兜底，防止 `--no-verify` 绕过。\n  - AC-013-3/N1: `harness init` 后 `.git/hooks/commit-msg` 与 `pre-commit` 存在并调用 harness\n  - AC-013-3/N2: `harness check commits origin/main..HEAD` 对每个提交执行 AC-013-1/2/4 的检查\n  - AC-013-3/E1: 用 `--no-verify` 提交的违规提交，被 `harness check commits` 发现并失败\n  - AC-013-3/B1: 非 git 仓库中执行 init，跳过 git hook 安装并输出提示\n- AC-013-4: 单个提交改动的行数（新增加删除，不含产物文件和生成文件）超过配置上限（默认 400）时失败。\n  - AC-013-4/N1: 提交改动 400 行，通过\n  - AC-013-4/E1: 提交改动 401 行，失败并给出行数和上限\n  - AC-013-4/B1: 提交改动 1000 行，其中 900 行在产物文件和生成文件中，通过\n- AC-013-5: 只改动产物文件（`docs/` 下）与锁文件的提交，可以用一个 `Change: CHG-n` 尾注代替 Task 尾注，引用变更日志中存在的变更；用于尚未拆出任务的需求澄清与变更。\n  - AC-013-5/N1: 提交只改 `docs/PRD.md` 与 `harness.lock`，提交信息含 `Change: CHG-018` 且变更日志中有 CHG-018，通过\n  - AC-013-5/E1: 带 Change 尾注的提交改动了 `internal/core/core.go`，拒绝并列出该文件\n  - AC-013-5/E2: Change 尾注引用变更日志中不存在的 CHG-099，拒绝\n  - AC-013-5/E3: 提交信息同时含 Task 与 Change 尾注，拒绝\n  - AC-013-5/B1: 提交信息含两个 Change 尾注，拒绝",
+      "hash": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
+      "text": "### FR-013 提交粒度\n- Release: 1\n- Priority: P1\n\n两个不相关的改动必须拆开提交。\n\n- AC-013-1: 每个提交信息带 `Task: T-n` 尾注；一个提交只能对应一个任务。\n  - AC-013-1/N1: 提交信息含 `Task: T-3`，通过\n  - AC-013-1/E1: 提交信息没有 Task 尾注，commit-msg hook 拒绝\n  - AC-013-1/E2: 提交信息含两个 Task 尾注，拒绝\n  - AC-013-1/E3: Task 尾注引用不存在的 T-99，拒绝\n- AC-013-2: 提交中改动的文件必须都在该任务的文件范围内（产物文件和生成文件除外）。\n  - AC-013-2/N1: 提交改动文件都在 T-3 文件范围内，通过\n  - AC-013-2/B1: 提交同时改动范围内源文件和 `docs/tasks.md`，通过（产物文件除外）\n  - AC-013-2/B2: 提交同时改动范围内源文件和 `harness.json`，通过（生成文件除外）\n  - AC-013-2/E1: 提交含范围外的源文件，失败并列出该文件\n- AC-013-3: `harness init` 安装本地 commit-msg 和 pre-commit git hook；`harness check commits <范围>` 供 CI 兜底，防止 `--no-verify` 绕过。钩子只调用不带规则列表的子命令（pre-commit 调用 `harness check pre-commit`，所查规则由当前 harness 决定），harness 升级后钩子不必更新。`harness init` 遇到 harness 生成的旧版钩子（第二行以 `# 由 harness init 生成` 开头、内容与当前不同）时替换；去掉了这一标记的钩子视为人改过，跳过。\n  - AC-013-3/N1: `harness init` 后 `.git/hooks/commit-msg` 与 `pre-commit` 存在并调用 harness\n  - AC-013-3/N2: `harness check commits origin/main..HEAD` 对每个提交执行 AC-013-1/2/4 的检查\n  - AC-013-3/E1: 用 `--no-verify` 提交的违规提交，被 `harness check commits` 发现并失败\n  - AC-013-3/B1: 非 git 仓库中执行 init，跳过 git hook 安装并输出提示\n  - AC-013-3/N3: `harness check pre-commit` 运行提交前适用的产物规则（prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve），产物有违规时失败\n  - AC-013-3/B2: `.git/hooks/pre-commit` 是旧版生成的钩子（调用带规则列表的 `harness check`），init 后替换为调用 `harness check pre-commit` 的钩子\n  - AC-013-3/B3: 去掉了生成标记的 pre-commit 钩子，init 不覆盖并列为跳过\n- AC-013-4: 单个提交改动的行数（新增加删除，不含产物文件和生成文件）超过配置上限（默认 400）时失败。\n  - AC-013-4/N1: 提交改动 400 行，通过\n  - AC-013-4/E1: 提交改动 401 行，失败并给出行数和上限\n  - AC-013-4/B1: 提交改动 1000 行，其中 900 行在产物文件和生成文件中，通过\n- AC-013-5: 只改动产物文件（`docs/` 下）与锁文件的提交，可以用一个 `Change: CHG-n` 尾注代替 Task 尾注，引用变更日志中存在的变更；用于尚未拆出任务的需求澄清与变更。\n  - AC-013-5/N1: 提交只改 `docs/PRD.md` 与 `harness.lock`，提交信息含 `Change: CHG-018` 且变更日志中有 CHG-018，通过\n  - AC-013-5/E1: 带 Change 尾注的提交改动了 `internal/core/core.go`，拒绝并列出该文件\n  - AC-013-5/E2: Change 尾注引用变更日志中不存在的 CHG-099，拒绝\n  - AC-013-5/E3: 提交信息同时含 Task 与 Change 尾注，拒绝\n  - AC-013-5/B1: 提交信息含两个 Change 尾注，拒绝",
       "upstream": {}
     },
     "FR-014": {
@@ -1618,13 +1618,13 @@
       }
     },
     "IF-007": {
-      "at": "2026-11-27T09:52:58Z",
+      "at": "2026-11-29T09:04:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8278b4243171813daccaed77b5fb2e914673a1d6eb56373b5061a0824f01321f",
       "text": "### IF-007 Repo\n- Module: MOD-07\n- Covers: FR-010, FR-013, FR-030, FR-034\n\n```go\n// IF-007\ntype Repo interface {\n\tRoot() string\n\tCommits(rangeSpec string) ([]Commit, error)       // 如 \"origin/main..HEAD\"\n\tChanges(c Commit) ([]FileChange, error)           // 路径、增删行数\n\tStaged() ([]FileChange, error)                    // pre-commit 使用\n\tFileAt(rev, path string) ([]byte, error)\n\tCommitsTouching(paths []string, since string) (int, error)\n\tLastCommit(paths []string) (string, error)        // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）\n}\ntype Commit struct{ Hash, Message string; Trailers map[string][]string }\ntype FileChange struct{ Path string; Added, Deleted int; Status string }\n\nfunc Open(dir string) (Repo, error) // 非 git 仓库返回 ErrNotRepo\n```",
       "upstream": {
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b"
       }
@@ -1757,14 +1757,14 @@
       }
     },
     "IF-020": {
-      "at": "2026-11-26T12:17:56Z",
+      "at": "2026-11-29T09:04:16Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
       "text": "### IF-020 Generate\n- Module: MOD-13\n- Covers: FR-001, FR-002, FR-013, FR-016, FR-043\n\n```go\n// IF-020\ntype InitOptions struct {\n\tLanguages, Agents []string\n\tCI, Binary        string\n\tVersion           string // 当前 harness 版本（IF-037）\n\tCIVersion         string // --ci-version；为空时用 Version\n}\ntype Result struct{ Written, Skipped []string }\n// Generate 写入模板；已存在且内容不同的文件跳过并列入 Skipped（AC-001-2）。\n// 各语言工具的配置文件（AC-014-6）只在缺失时写入，不属于生成文件。\n// CI 固定的版本不是发布版本号（IF-037 Release）且项目不是 harness 自身仓库时返回错误，不写任何文件（AC-051-2）。\nfunc Generate(root string, opt InitOptions) (Result, error)\n```",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7"
       }
@@ -2019,7 +2019,7 @@
       }
     },
     "MOD-05": {
-      "at": "2026-11-29T05:12:49Z",
+      "at": "2026-11-29T09:04:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a676dedf3565eeabad3a8fdfb5fb4d6ffafa396d92592f291e6e8f9b69695f68",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-052, FR-053, FR-055\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
@@ -2032,7 +2032,7 @@
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
         "FR-011": "sha256:7b0e8bd3c8ab7393300ec321e4c76fde05b5bf3268f56485b9a349688761b077",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
         "FR-019": "sha256:684dd2a5cad1347eb024405c3ba952f8d24e28866d1fab1dd03f0c3e8417867e",
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
@@ -2070,13 +2070,13 @@
       }
     },
     "MOD-07": {
-      "at": "2026-11-26T12:17:50Z",
+      "at": "2026-11-29T09:04:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:37c90fce24b55f124155597900139143c83f0d95a43eb7230dfc323c746816a8",
       "text": "### MOD-07 vcs\n- Paths: internal/vcs/**\n- Public: internal/vcs/vcs.go\n- Depends:\n- Interfaces: IF-007\n- Covers: FR-010, FR-013, FR-034\n- Core: false\n- Coverage: 75\n\ngit 访问：提交范围、提交改动、指定版本的文件内容。通过调用 `git` 命令实现。",
       "upstream": {
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b"
       }
     },
@@ -2142,14 +2142,14 @@
       }
     },
     "MOD-13": {
-      "at": "2026-11-29T05:12:49Z",
+      "at": "2026-11-29T09:04:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:db3eaafbf8fcf6bced232c9cfea5b7370dab91d492a4a1973ef1fb3b8a54f177",
       "text": "### MOD-13 scaffold\n- Paths: internal/scaffold/**\n- Public: internal/scaffold/scaffold.go\n- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18\n- Interfaces: IF-020, IF-021\n- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-055\n- Core: false\n- Coverage: 80\n\n`go:embed` 模板（产物骨架、skill、rule、CI、git hook）；生成与\"期望内容\"计算（供生成文件一致性检查）。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
@@ -2482,15 +2482,15 @@
       }
     },
     "T-012": {
-      "at": "2026-11-28T00:49:08Z",
+      "at": "2026-11-29T09:04:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:563b39538d2f7609e23d059a48d286474eb19d30b22fa0157fccf15512bfe495",
       "text": "### T-012 提交检查\n- Covers: AC-013-1, AC-013-2, AC-013-4, AC-034-1\n- Design: FLOW-09, IF-007, IF-014, IF-022, ADR-008\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/check.go, internal/workspace/workspace.go, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**, internal/rules/builtin/commit_02.go, internal/rules/builtin/testdata/commit.02/**, internal/rules/builtin/commit_03.go, internal/rules/builtin/testdata/commit.03/**, internal/rules/builtin/commit_04.go, internal/rules/builtin/testdata/commit.04/**, internal/app/commit_integration_test.go, internal/app/testdata/commit/**\n- Depends: T-011\n\n`harness check commits <范围>`；commit.02 豁免产物文件和生成文件。",
       "upstream": {
         "ADR-008": "sha256:6281afdaad97da7f54384b77e8c7ae719d11fb814385914f1d3e703cf98c319f",
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
-        "FLOW-09": "sha256:4a8798d25990b6320853067f8bf017e2ce839af2689b21f5a1df74ea09696a1a",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "IF-007": "sha256:8278b4243171813daccaed77b5fb2e914673a1d6eb56373b5061a0824f01321f",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
@@ -2617,13 +2617,13 @@
       }
     },
     "T-021": {
-      "at": "2026-11-27T02:37:23Z",
+      "at": "2026-11-29T09:04:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:740804c66682c3626ad74d407c4275bb4a16a99b81a8dee2abea0ad99ac75b85",
       "text": "### T-021 git hook、CI 模板与生成文件一致性\n- Covers: AC-013-3, AC-043-1, AC-041-2\n- Design: FLOW-07, IF-020, IF-021\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, internal/app/init.go, internal/app/app.go, internal/app/init_integration_test.go, internal/app/session_integration_test.go, internal/cli/init.go, internal/cli/cli.go, internal/app/ci_integration_test.go, internal/app/testdata/ci/**\n- Depends: T-020\n\ncommit-msg、pre-commit hook；GitHub Actions 与 GitLab CI 模板运行 `harness check` 和 `harness check commits`；cfg.02（由 scaffold 模块注册）。",
       "upstream": {
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7",
         "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
@@ -2643,14 +2643,14 @@
       }
     },
     "T-023": {
-      "at": "2026-11-27T10:18:29Z",
+      "at": "2026-11-29T09:04:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7ddc97241020a1d30961cb1bc5f387b55fd5244ebdc01f13a8ceecf711c2a93c",
       "text": "### T-023 扩展场景回归：新增阶段与新增规则\n- Covers: NFR-008, NFR-009\n- Design: FLOW-09, EXT-03, EXT-04\n- Scope: internal/app/extdemo_integration_test.go, internal/app/testdata/extdemo/**\n- Depends: T-022\n\n在临时 git 仓库中按 EXT-04、EXT-03 各做一次示例扩展提交，验证只改允许路径时 commit.04 通过、改动封闭模块时失败。",
       "upstream": {
         "EXT-03": "sha256:e3cf7c2f58224827585b5d8b6b747bd04bcfb8bc13098d30d78d8eb0505f800d",
         "EXT-04": "sha256:ad392c3ab58f71f957035a4c0b0c6ff7ca83ecad8b843eecf76efd4213335bbe",
-        "FLOW-09": "sha256:4a8798d25990b6320853067f8bf017e2ce839af2689b21f5a1df74ea09696a1a",
+        "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
         "NFR-008": "sha256:b16220b7b86bee9ec27abad8eb7b9d94907f483358332b93273c9edda03fa897",
         "NFR-009": "sha256:bb584f2fce654615747908041237da4c8986f24501043907160c58ca6ed16a51"
       }
@@ -2794,14 +2794,14 @@
       }
     },
     "T-037": {
-      "at": "2026-11-26T12:48:57Z",
+      "at": "2026-11-29T09:04:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:269d9deef31565df74d2f0a34c23738ffe06f9e8e8cf6b262a62e7cfd1897b05",
       "text": "### T-037 需求提交使用 Change 尾注\n- Covers: AC-013-5\n- Design: FLOW-09, IF-014\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**, internal/app/commit_integration_test.go\n- Depends: T-036\n\ncommit.01 接受只改 `docs/` 与 `harness.lock` 的提交用一个 `Change: CHG-n` 尾注代替 Task 尾注；Change 尾注引用的 CHG 须在变更日志中存在，不能与 Task 尾注同时出现。",
       "upstream": {
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
-        "FLOW-09": "sha256:4a8798d25990b6320853067f8bf017e2ce839af2689b21f5a1df74ea09696a1a",
-        "FR-013": "sha256:79e801ce72d2545f6cfecdac599d58514edac0d42521ec3fccdd43aa7f4c83b0",
+        "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525"
       }
     },
@@ -2991,12 +2991,12 @@
       }
     },
     "T-051": {
-      "at": "2026-11-27T08:13:24Z",
+      "at": "2026-11-29T09:04:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:206b63491a0210b06b9c354d55d044a7cc72e913ae0ca60a25133d4a8a324045",
       "text": "### T-051 机械改动任务\n- Covers: FR-050\n- Design: IF-035, IF-014, FLOW-09\n- Flow: FLOW-09\n- Scope: internal/lang/**, internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_05.go, internal/rules/builtin/task_09.go, internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_05.go, internal/rules/builtin/testdata/task.09/**, internal/rules/builtin/testdata/commit.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/**\n- Depends: T-050, T-059\n\n`Kind: mechanical` 与 Rewrite 的声明（task.09）；task.03、task.05、commit.03 豁免机械改动任务；commit.05 逐行校验只改 import 路径与模块声明行。",
       "upstream": {
-        "FLOW-09": "sha256:4a8798d25990b6320853067f8bf017e2ce839af2689b21f5a1df74ea09696a1a",
+        "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "IF-035": "sha256:ccdfcdb13f725e821a77cc1276b4a2e69d0d4acfae9991f517a7ddd3bbbf0bb2"
@@ -3323,6 +3323,31 @@
         "IF-021": "sha256:82dfc28a06b1ebe84257e3bdcf9c7d8bedf6440d9a40d84710c88b97ca8eb1c1"
       }
     },
+    "T-080": {
+      "at": "2026-11-29T09:04:20Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e7e54fc23d64c722ea2fd2bb17ed1462fbb68d6188d3d2cba46befcb144067fc",
+      "text": "### T-080 钩子不带规则列表，init 替换旧版生成的钩子\n- Covers: AC-013-3\n- Design: IF-020, IF-022, FLOW-07, FLOW-09\n- Flow: FLOW-07\n- Scope: internal/cli/**, internal/scaffold/**, internal/app/ci_integration_test.go\n- Depends: T-079\n\n`harness check pre-commit` 展开为提交前适用的产物规则；pre-commit 钩子模板改为调用它。Generate 写 git hook 时替换带生成标记的旧版钩子，没有标记的跳过（DEBT-018）。本仓库的 `.git/hooks/pre-commit` 由人重新运行 harness init 替换。",
+      "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
+        "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
+        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+      }
+    },
+    "T-081": {
+      "at": "2026-11-29T09:04:20Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3e4905ab57b3793ecec151271cc9e72e3953558b1ddfbd4437c451e5c5b8a521",
+      "text": "### T-081 CI 的 actions 升级到 Node 24 版本\n- Covers: AC-051-1, AC-N002-1\n- Design: IF-020, FLOW-07\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, .github/workflows/release.yml\n- Depends: T-080\n\nCI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 从 v4、v5 升级到 v7（Node 24），消除 Node 20 弃用告警。本仓库的 `.github/workflows/harness.yml` 由人删除后重新运行 harness init 生成。",
+      "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84",
+        "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
+        "NFR-002": "sha256:1b9aa8ae4773d700beffc7653f801c01e1099f0b972001acfd7cc51db2976598"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
@@ -3541,10 +3566,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-01-cli.md#正文": {
-      "at": "2026-11-27T08:54:56Z",
+      "at": "2026-11-29T09:04:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:6227d2e48b5273cd296a9d0f19e976b96ed51c7d4adc42470064a6b5d149fa97",
-      "text": "# MOD-01 cli 详细设计\n\n## 命令\n\n| 命令 | 调用 |\n|---|---|\n| `harness init [--lang go,...] [--ci github|gitlab] [--ci-version <版本>]` | IF-037 取版本 → IF-026 |\n| `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |\n| `harness trace [--format md|json]` | IF-022 |\n| `harness lock` | IF-023 |\n| `harness check lint` / `check unit` / `check smoke` | IF-038：先运行外部工具写报告，再运行同名区域的规则 |\n| `harness snapshot` | IF-039 |\n| `harness approve <产物路径、prd 或单位编号>` | IF-024 |\n| `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |\n| `harness phase ...` | 已删除：输出\"阶段已取消，改由批准状态判定（FR-048）\"，退出码 1 |\n| `harness gate <代理> <事件>` | IF-019 解码 → IF-025 → IF-019 编码 |\n\n退出码：0 通过，1 有违规，2 内部错误（AC-N004-2）；只有告警时为 0。`check` 把全部子命令名传入 IF-022 的 `CheckOptions.Commands`，供文档引用检查（AC-030-2）。用法提示与 `harness help` 列出 version（AC-049-2）。本模块不对外提供接口。",
+      "hash": "sha256:b5251b93aa802edceba9b467f75f8ee44d09688ce3cdeed87f437370acf20a03",
+      "text": "# MOD-01 cli 详细设计\n\n## 命令\n\n| 命令 | 调用 |\n|---|---|\n| `harness init [--lang go,...] [--ci github|gitlab] [--ci-version <版本>]` | IF-037 取版本 → IF-026 |\n| `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |\n| `harness trace [--format md|json]` | IF-022 |\n| `harness lock` | IF-023 |\n| `harness check lint` / `check unit` / `check smoke` | IF-038：先运行外部工具写报告，再运行同名区域的规则 |\n| `harness check pre-commit` | IF-022，规则固定为 prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |\n| `harness snapshot` | IF-039 |\n| `harness approve <产物路径、prd 或单位编号>` | IF-024 |\n| `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |\n| `harness phase ...` | 已删除：输出\"阶段已取消，改由批准状态判定（FR-048）\"，退出码 1 |\n| `harness gate <代理> <事件>` | IF-019 解码 → IF-025 → IF-019 编码 |\n\n退出码：0 通过，1 有违规，2 内部错误（AC-N004-2）；只有告警时为 0。`check` 把全部子命令名传入 IF-022 的 `CheckOptions.Commands`，供文档引用检查（AC-030-2）。用法提示与 `harness help` 列出 version（AC-049-2）。本模块不对外提供接口。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-02-app.md#正文": {
@@ -3625,10 +3650,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-13-scaffold.md#正文": {
-      "at": "2026-11-29T05:05:01Z",
+      "at": "2026-11-29T09:04:16Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:bbb8b87507126c41aa578404786248bc0a9ec614ceee141b42d955ff65ef45bc",
-      "text": "# MOD-13 scaffold 详细设计\n\n## 接口\n\n## 规则\n\n本模块注册规则 `cfg.02`：生成文件与 IF-021 的期望内容一致；本地 harness 是发布版且与 CI 固定版本不同时，报告两个版本并提示重新生成（AC-051-3）。\n\n## 模板\n\n`internal/scaffold/templates/`：\n\n- `artifacts/`：PRD、架构总览、formats、ADR、tasks、debt、progress 骨架。\n- `skills/<名称>/SKILL.md`：clarify（需求）、change（需求变更）、architect（设计）、plan（任务）、implement（实现）、test（测试）。每个 skill 的 frontmatter 声明结束前运行的 `harness check` 子命令；正文不再提阶段（FR-048）。\n- `agents/<代理>/`：hook 配置模板。\n- `ci/`：GitHub Actions、GitLab CI。用户项目下载固定版本的发布归档并用 checksums.txt 校验（AC-051-1，ADR-012），依次运行 `harness check lint`、`harness check smoke`、`harness check`、`harness check commits`（AC-014-7、AC-055-2）；harness 自身仓库仍从源码构建，构建前在 CI 工作区给当前提交打一个临时的发布版本 tag，不推送（AC-051-2）。\n- `langs/<语言>/files/`：工具配置文件（如 `ruff.toml`、`.prettierrc`、`.clang-format`）。\n- `githooks/`：commit-msg、pre-commit。",
+      "hash": "sha256:804971073360a2495157ba09670162954c6321c555b98f27280947fcaa33f37b",
+      "text": "# MOD-13 scaffold 详细设计\n\n## 接口\n\n## 规则\n\n本模块注册规则 `cfg.02`：生成文件与 IF-021 的期望内容一致；本地 harness 是发布版且与 CI 固定版本不同时，报告两个版本并提示重新生成（AC-051-3）。\n\n## 模板\n\n`internal/scaffold/templates/`：\n\n- `artifacts/`：PRD、架构总览、formats、ADR、tasks、debt、progress 骨架。\n- `skills/<名称>/SKILL.md`：clarify（需求）、change（需求变更）、architect（设计）、plan（任务）、implement（实现）、test（测试）。每个 skill 的 frontmatter 声明结束前运行的 `harness check` 子命令；正文不再提阶段（FR-048）。\n- `agents/<代理>/`：hook 配置模板。\n- `ci/`：GitHub Actions、GitLab CI。用户项目下载固定版本的发布归档并用 checksums.txt 校验（AC-051-1，ADR-012），依次运行 `harness check lint`、`harness check smoke`、`harness check`、`harness check commits`（AC-014-7、AC-055-2）；harness 自身仓库仍从源码构建，构建前在 CI 工作区给当前提交打一个临时的发布版本 tag，不推送（AC-051-2）。\n- `langs/<语言>/files/`：工具配置文件（如 `ruff.toml`、`.prettierrc`、`.clang-format`）。\n- `githooks/`：commit-msg、pre-commit，只调用不带规则列表的子命令（AC-013-3）。Generate 写 git hook 时，已有文件第二行以 `# 由 harness init 生成` 开头而内容不同的视为旧版生成文件，直接替换并列入写入；没有该标记的跳过。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-14-lang.md#正文": {

@@ -235,9 +235,25 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 `harness check deps` 校验代码的实际依赖是否符合架构声明。
 
 - AC-008-1: 代码中从模块 A 到模块 B 的引用，若 B 不在 A 的允许依赖列表中，报告违规，给出文件和行号。
+  - AC-008-1/N1: Go、TypeScript、Python、Java、C++ 各有一个从 MOD-02 到 MOD-01 的引用，MOD-01 在 MOD-02 的 Depends 中，通过
+  - AC-008-1/E1: TypeScript 文件 `import { a } from "../mod1/a"` 从 MOD-02 引用 MOD-01，MOD-01 不在 Depends 中，失败并给出文件与行号
+  - AC-008-1/E2: Python 文件 `from mod1.a import f` 从 MOD-02 引用 MOD-01，MOD-01 不在 Depends 中，失败并给出文件与行号
+  - AC-008-1/E3: Java 文件 `import com.acme.mod1.A;` 与 C++ 文件 `#include "mod1/a.h"` 跨模块引用未声明的模块，各报告一处违规
+  - AC-008-1/B1: 模块内部引用、标准库与第三方包（`import React from "react"`、`import os`、`#include <vector>`），通过
+  - AC-008-1/B2: 测试文件中跨模块的引用，通过
+  - AC-008-1/B3: TypeScript 的 `paths` 别名 `@app/x`、Python 的动态 `importlib.import_module(name)`，按第三方处理，通过
 - AC-008-2: 不属于任何模块路径范围的源文件报告为未归属文件。
+  - AC-008-2/N1: 全部源文件都属于某个模块，通过
+  - AC-008-2/E1: sourcePaths 内的 `src/x/y.py` 不在任何模块的路径内，失败并列出该文件
+  - AC-008-2/B1: sourcePaths 之外的 `scripts/a.ts` 不属于任何模块，通过
+  - AC-008-2/B2: 名为 `ci.yaml` 的 YAML 文件不属于任何模块，不算源文件，通过
 - AC-008-3: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。
+  - AC-008-3/N1: 同一项目中五种语言的源文件，`harness check deps` 对每种语言都报告依赖违规
+  - AC-008-3/B1: `.kt` 与 `.java`、`.js` 与 `.ts`、`.h` 与 `.cpp` 按同一种语言的规则解析
 - AC-008-4: 声明的允许依赖在代码中从未被使用时，报告为过时声明并失败。
+  - AC-008-4/N1: 声明的依赖都被使用，通过
+  - AC-008-4/E1: MOD-02 声明依赖 MOD-03，其 Python 代码从未引用 MOD-03，失败
+  - AC-008-4/B1: 对 MOD-03 的引用只出现在测试文件中，仍报告为过时声明
 
 ### FR-009 接口变更通知
 - Status: Active
@@ -248,11 +264,31 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 接口变更必须被显式登记，并告知受影响的模块。
 
 - AC-009-1: 接口签名的哈希与锁文件不一致，且没有引用该接口的 CHG 条目或 ADR 时，检查失败。
+  - AC-009-1/N1: 修改 IF-001 的签名并登记引用 IF-001 的新 CHG，通过
+  - AC-009-1/E1: 修改 IF-001 的签名且没有 CHG 或 ADR，失败
+  - AC-009-1/B1: 新增一条 Relates 含 IF-001 的 ADR 而没有 CHG，通过
 - AC-009-2: 检查输出依赖该接口所属模块的全部模块及其负责人，作为通知清单。
+  - AC-009-2/N1: 修改 IF-001 的签名且没有 CHG，失败信息列出依赖 MOD-01 的模块及其 Owner
+  - AC-009-2/B1: 下游模块没有 Owner，失败信息中该模块标注"无负责人"
 - AC-009-3: 破坏性变更（删除接口、修改签名）在 CHG 条目中必须标注 Breaking。
+  - AC-009-3/N1: 修改签名的 CHG 标注 Breaking，通过
+  - AC-009-3/E1: 修改签名的 CHG 没有标注 Breaking，失败
+  - AC-009-3/E2: 删除接口的 CHG 没有标注 Breaking，失败
+  - AC-009-3/B1: 新增接口 IF-009 并登记未标注 Breaking 的 CHG，通过
 - AC-009-4: 接口签名有两个来源：详细设计中手写的签名（意图），以及从代码或契约文件提取的快照（事实）。两者不一致时检查失败。
+  - AC-009-4/N1: 设计签名与快照签名一致，通过
+  - AC-009-4/E1: TypeScript 函数多了一个参数，失败并给出设计签名与代码签名
+  - AC-009-4/B1: 两边只有空白与注释不同，通过
 - AC-009-5: 代码中用 `harness:IF-n` 注释标记接口实现处；锚点缺失、重复或不在所属模块路径范围内时检查失败。
+  - AC-009-5/N1: IF-001 属于 MOD-01，其 Python 实现位于 MOD-01 路径内并带 `# harness:IF-001`，通过
+  - AC-009-5/E1: 设计中有 IF-002，代码中没有它的锚点，失败并列出 IF-002
+  - AC-009-5/E2: IF-001 在 Go 与 TypeScript 文件中各有一个锚点，失败并给出两处位置
+  - AC-009-5/E3: IF-001 的锚点位于 MOD-02 的路径内，失败
 - AC-009-6: `harness codeowners` 根据架构声明中模块的负责人生成 CODEOWNERS；接口所在文件的 owner 包含该接口所有下游模块的负责人，配合代码托管平台的分支保护强制审批。
+  - AC-009-6/N1: MOD-01 的 Owner 为 `@a`，MOD-02 的 Owner 为 `@b` 且依赖 MOD-01；`harness codeowners` 生成的文件中 MOD-01 的路径归 `@a`，IF-001 锚点所在文件归 `@a @b`
+  - AC-009-6/E1: 已有的 CODEOWNERS 不是 harness 生成的，不覆盖并失败
+  - AC-009-6/B1: 没有任何模块声明 Owner，生成的文件只有生成标记行并输出提示
+  - AC-009-6/B2: 连续生成两次，文件逐字节一致
 
 ### FR-018 接口快照提取
 - Status: Active
@@ -263,7 +299,13 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 从代码或契约文件提取接口签名快照，提交到仓库，作为 FR-009 的"事实"来源。
 
 - AC-018-1: 支持 OpenAPI、protobuf 契约文件，以及 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++ 源码中带 `harness:IF-n` 锚点的声明。
+  - AC-018-1/N1: TypeScript、Python、Java、C++ 各有一个带锚点的函数，`harness snapshot` 写入四个接口的签名
+  - AC-018-1/N2: `.proto` 文件中带锚点的 rpc 与 `openapi.yaml` 中带 `x-harness-interface` 的 operation 写入快照
+  - AC-018-1/E1: 锚点后不是声明（空行后接语句），失败并给出锚点位置
+  - AC-018-1/B1: 名为 `config.yaml` 的文件中出现 `x-harness-interface`，不是契约文件，不提取
 - AC-018-2: 快照为规范化文本，同一份代码多次提取结果逐字节一致。
+  - AC-018-2/N1: 连续提取两次，快照逐字节一致
+  - AC-018-2/B1: 只改函数体、注释与 OpenAPI operation 的注释，快照不变
 
 ### FR-010 架构决策记录
 - Status: Active
@@ -322,6 +364,13 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-011-6/E1: 任务文件范围跨 2 个模块且没有引用 FLOW，失败
   - AC-011-6/B1: 任务跨 2 个模块并引用 FLOW-1，两个模块都在 FLOW-1 中，通过
   - AC-011-6/E2: 任务引用 FLOW-1，但其中一个模块不在 FLOW-1 中，失败
+- AC-011-7: 被 Status 不是 Done 的任务引用的元素视为计划中，实现类检查暂不报告：任务 Design 中的接口不报告缺少锚点、签名与快照不一致、缺少单元测试（if.01、if.03、unit.01）；任务 Design 中的模块或其接口所属模块不报告过时的依赖声明（deps.03）；任务 Covers 中的需求或验收标准下的用例不报告缺少通过的集成测试（test.02 与 task.08 的用例部分）。引用它的任务全部 Done 后照常检查。设计先于代码写完并批准时，提交不被尚未实现的部分阻止。
+  - AC-011-7/N1: 设计中新增 IF-009，只被 Todo 的 T-5 的 Design 引用，代码中没有锚点与单元测试，通过
+  - AC-011-7/E1: T-5 改为 Done 后 IF-009 仍没有锚点，失败
+  - AC-011-7/N2: AC-001-1 新增用例 B3，T-5 的 Covers 含 AC-001-1 且为 Todo，Done 的 T-1 也覆盖 AC-001-1；B3 没有集成测试，test.02 与 task.08 都不报告
+  - AC-011-7/B1: 设计中 IF-001 的签名已改为新签名，代码未改，IF-001 被 InProgress 的 T-5 引用，if.03 不报告；T-5 改为 Done 后报告
+  - AC-011-7/B2: MOD-2 新声明依赖 MOD-3 但代码未 import，Todo 的 T-5 的 Design 含 MOD-2 的接口 IF-004，deps.03 不报告
+  - AC-011-7/E2: 没有任何任务引用的 IF-010 缺少锚点，照常失败
 
 ### FR-012 编码门禁
 - Status: Active
@@ -437,7 +486,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 
 ### FR-015 UI 设计规范
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 
 提供 UI 规范 skill，产出设计规范和设计 token；`harness check ui` 禁止使用规范外的颜色和样式。
@@ -550,8 +599,22 @@ harness 自身的开发受 harness 管理。
 确定性检测无效测试和削弱测试的行为。
 
 - AC-022-1: 被追溯的测试函数中没有断言，或只有恒真断言时失败。
+  - AC-022-1/N1: 被追溯的测试中有一个 `expect(x).toBe(1)`，通过
+  - AC-022-1/E1: 被追溯的 Go 测试函数中没有断言，失败并给出测试名
+  - AC-022-1/E2: 被追溯的 Python 测试只有 `assert True`，失败
+  - AC-022-1/B1: 测试名不引用 AC 用例或 IF 的测试没有断言，不检查
+  - AC-022-1/B2: 断言为 `assert.Equal(t, got, got)`，判为恒真并失败
 - AC-022-2: 接口 IF-n 的单元测试中 mock 了 IF-n 所属模块时失败。
+  - AC-022-2/N1: IF-001 的单元测试 mock 了 MOD-02 的接口，通过
+  - AC-022-2/E1: IF-001 属于 MOD-01，其 TypeScript 单元测试 `jest.mock("../mod1/a")`，失败
+  - AC-022-2/B1: 集成测试中 mock 了 MOD-01，不检查
 - AC-022-3: 相对基线分支，被追溯测试的断言数减少、被追溯测试被删除、新增跳过标记时，必须有引用对应用例或接口的 CHG 条目，否则失败。
+  - AC-022-3/N1: 被追溯测试的断言数不变，通过
+  - AC-022-3/E1: 相对基线 `TestInit_AC_001_1_N1` 的断言从 3 个减到 2 个，没有 CHG，失败
+  - AC-022-3/E2: 删除被追溯测试，没有 CHG，失败
+  - AC-022-3/E3: 给被追溯测试加上跳过标记，没有 CHG，失败
+  - AC-022-3/N2: 断言减少，并新增一条说明中引用 AC-001-1/N1 的 CHG，通过
+  - AC-022-3/B1: 基线分支不存在，失败并提示配置 baseline
 
 ### FR-023 变异测试
 - Status: Active
@@ -559,7 +622,11 @@ harness 自身的开发受 harness 管理。
 - Priority: P2
 
 - AC-023-1: `harness check mutation` 只对相对基线分支改动的代码运行变异测试，结果作为告警输出，不影响退出码。
+  - AC-023-1/N1: 改动一个 Go 文件，`harness check mutation` 只把该文件传给变异测试工具，结果作为告警输出，退出码 0
+  - AC-023-1/B1: 相对基线没有改动的源文件，不运行工具，输出说明
 - AC-023-2: 语言没有可用的变异测试工具时输出说明并跳过。
+  - AC-023-2/N1: C++ 项目运行 `harness check mutation`，输出没有可用工具的说明并跳过
+  - AC-023-2/E1: Python 项目未安装 mutmut，输出说明与安装命令并跳过，退出码 0
 
 ### FR-024 会话交接
 - Status: Active
@@ -598,6 +665,7 @@ harness 自身的开发受 harness 管理。
   - AC-025-2/B2: Bash 命令含仓库相对路径 `docs/architecture/modules/MOD-11-gateSnapshotRestore2.md`，不判为密钥
   - AC-025-2/B3: Bash 命令含赋值 `S=/private/tmp/claude-501/-Users-x-Desktop-proj/a913c174-9c27-4f97-b4b8-c6854aba3779/scratchpad`，不判为密钥
   - AC-025-2/E3: 写入内容含带 `/` 的 40 位 base64 密钥（AWS secret access key 的形状），拒绝
+  - AC-025-2/B4: Bash 命令含仓库中存在的文件路径 `docs/adr/ADR-019-lightweight-scanners.md`（"lightweight" 元音比例低），不判为密钥
 - AC-025-3: 代理执行危险命令（规则集可配置，默认包含强制推送、递归删除仓库外路径、管道执行远程脚本）时被拒绝。
   - AC-025-3/N1: 代理执行 `git push`，放行
   - AC-025-3/E1: 代理执行 `git push --force`，拒绝
@@ -612,7 +680,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-026 依赖引入闸门
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 
 - AC-026-1: 依赖清单文件（package.json、pyproject.toml/requirements*.txt、go.mod、pom.xml/build.gradle*、vcpkg.json/conanfile）相对基线新增的第三方依赖，必须登记在依赖白名单中，并引用一条 ADR，否则失败。
@@ -621,7 +689,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-027 运行与观察应用
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 - Replaces: FR-055
 
@@ -633,7 +701,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-028 harness 自测与度量
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 
 - AC-028-1: 每条门禁规则至少有一个正例和一个反例测试，证明它会触发也不会误报；规则缺少测试时 harness 自身的构建失败。
@@ -642,7 +710,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-029 独立评审
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P2
 
 - AC-029-1: 提供评审 skill，在新上下文中对照 PRD 验收标准和设计审查改动，输出问题清单。
@@ -697,7 +765,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-032 模块健康报告
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P2
 
 替代代码质量评级：只列事实，不打分。
@@ -765,8 +833,18 @@ harness 自身的开发受 harness 管理。
 - Priority: P1
 
 - AC-036-1: 按实际 import 图计算每个模块的不稳定度 I = 出向依赖数 /（出向依赖数 + 入向依赖数）。
+  - AC-036-1/N1: MOD-01 被 2 个模块依赖、自身不依赖其他模块，I = 0；MOD-03 只依赖 1 个模块，I = 1
+  - AC-036-1/B1: 没有任何依赖关系的模块，I = 0
 - AC-036-2: 模块依赖了不稳定度比自己高出配置容差（默认 0）的模块时失败；允许在架构声明中逐条豁免，豁免必须引用 ADR。
+  - AC-036-2/N1: MOD-02（I = 0.5）依赖 MOD-01（I = 0），通过
+  - AC-036-2/E1: MOD-01（I = 0.2）依赖 MOD-03（I = 1），失败并给出两边的不稳定度
+  - AC-036-2/N2: MOD-01 的 Exempt-Stability 登记 `MOD-03 (ADR-001)`，通过
+  - AC-036-2/E2: Exempt-Stability 没有引用 ADR，失败
+  - AC-036-2/B1: 容差配置为 0.5，I 高出 0.4 的依赖通过
 - AC-036-3: 模块直接依赖的模块数超过配置上限（默认 7）时失败。
+  - AC-036-3/N1: 模块直接依赖 7 个模块，通过
+  - AC-036-3/E1: 模块直接依赖 8 个模块，失败并给出数量与上限
+  - AC-036-3/B1: maxFanOut 配置为 9，依赖 8 个模块通过
 
 ### FR-037 人工审批
 - Status: Active
@@ -879,7 +957,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-044 多代理门禁
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 
 - AC-044-1: 提供 Codex 和 Cursor 适配器，接入 FR-012 的门禁判定。
@@ -916,7 +994,7 @@ harness 自身的开发受 harness 管理。
 
 ### FR-046 项目自定义规则
 - Status: Active
-- Release: 3
+- Release: 4
 - Priority: P1
 - Replaces: FR-054
 
@@ -1156,6 +1234,7 @@ harness 自身的开发受 harness 管理。
   - AC-056-1/N1: 没有正在执行的代理命令，`harness approve` 不等待，直接列出待批准单位
   - AC-056-1/E1: 代理命令正在执行时执行 `harness approve`，提示等待；命令结束后列出待批准单位并照常确认
   - AC-056-1/B1: 命令前快照早于 10 分钟前，询问人是否继续；输入 y 照常批准，输入 n 退出且锁文件不变
+  - AC-056-1/B2: 代理的 Bash 命令以非 0 退出（Claude Code 触发 PostToolUseFailure），门禁照常做命令后比对并清除命令前快照，随后执行 `harness approve` 不等待
 - AC-056-2: 命令后比对把文件恢复为命令前状态或删除命令新建的文件之前，把文件当前的内容另存到 `.harness/session/restored/<时间>/<仓库相对路径>`（门禁运行时目录，代理不能写入）；反馈给代理的恢复报告列出另存的位置。另存的文件只用于找回，门禁不会把它写回仓库。
   - AC-056-2/N1: 代理命令改动了范围外的源文件，恢复后另存目录中有改动后的内容，恢复报告列出另存路径
   - AC-056-2/B1: 代理命令新建的范围外文件被删除前另存
@@ -1266,10 +1345,12 @@ harness 自身的开发受 harness 管理。
 新增一种项目语言的支持时，只新增该语言的语言配置包和 import/接口提取器文件，并在语言注册表中登记一行；不修改需求、追溯、任务、门禁模块。
 
 - AC-N006-1: 以示例语言实现一次扩展，提交只涉及语言配置包目录、提取器目录和注册表文件。
+  - AC-N006-1/N1: 新增 protobuf 语言的提交只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`，扩展点范围检查通过
+  - AC-N006-1/E1: 新增语言的提交同时改动 `internal/rules/builtin/deps_01.go`，扩展点范围检查失败
 
 ### NFR-007 扩展场景：新增一种编程代理
 - Status: Active
-- Release: 3
+- Release: 4
 - Type: Scenario
 - Priority: P1
 - Adds: 一种编程代理的门禁支持
@@ -1510,3 +1591,22 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-032 | 2026-11-29 | 修改 | FR-012 | AC-012-2：写入目标无法静态判定时交给命令后比对，新增 B2（DEBT-016） |
 | CHG-032 | 2026-11-29 | 修改 | FR-051 | AC-051-2：harness 自身仓库的 CI 构建前打临时发布版本 tag，新增 B2（DEBT-023） |
 | CHG-033 | 2026-11-29 | 修改 | FR-013 | AC-013-3：钩子调用不带规则列表的 `harness check pre-commit`，init 替换旧版生成的钩子；新增 N3、B2、B3（DEBT-018） |
+| CHG-034 | 2026-11-30 | 修改 | FR-015 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-026 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-027 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-028 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-029 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-032 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-044 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | FR-046 | Release 3 调整范围，移到 Release 4 |
+| CHG-034 | 2026-11-30 | 修改 | NFR-007 | Release 3 调整范围，移到 Release 4 |
+| CHG-035 | 2026-11-30 | 修改 | FR-008 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | FR-009 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | FR-018 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | FR-022 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | FR-023 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | FR-036 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 修改 | NFR-006 | 补充 Release 3 验收用例 |
+| CHG-035 | 2026-11-30 | 新增 | FR-056 | AC-056-1：Bash 命令失败时同样清除命令前快照，新增 B2（DEBT-024） |
+| CHG-035 | 2026-11-30 | 修改 | FR-025 | AC-025-2：仓库中存在的路径不按熵判定，新增 B4 |
+| CHG-036 | 2026-11-30 | 修改 | FR-011 | 新增 AC-011-7：未完成任务引用的元素视为计划中，实现类检查暂不报告 |

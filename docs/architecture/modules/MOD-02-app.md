@@ -82,15 +82,15 @@ func Init(root string, opt scaffold.InitOptions) (scaffold.Result, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-055
+- Covers: FR-014, FR-021, FR-023, FR-055
 
 ```go
 // IF-038
 // MissingTool 是工具未安装时 Run 返回的错误，cli 据此给出安装提示（AC-014-2）。
 type MissingTool = toolrun.MissingTool
-var ToolKinds = []string{"lint", "unit", "smoke"}
-// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032），
-// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*）并返回结果。
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation"}
+// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043），
+// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*）并返回结果。
 func Run(root, kind string) (engine.Report, error)
 ```
 
@@ -102,4 +102,15 @@ func Run(root, kind string) (engine.Report, error)
 // IF-039
 // Snapshot 从源码锚点提取接口签名（IF-035），写入接口快照文件 docs/architecture/interfaces.txt（AC-052-2）。
 func Snapshot(root string) error
+```
+
+### IF-042 Codeowners
+- Module: MOD-02
+- Covers: FR-009
+
+```go
+// IF-042
+// Codeowners 按模块的 Owner 生成 .github/CODEOWNERS：每个模块的 Paths 归其 Owner；接口锚点所在文件的 owner
+// 再加上依赖该接口所属模块的全部下游模块的 Owner（AC-009-6）。已有文件第一行不是生成标记时不覆盖并返回错误。
+func Codeowners(root string) (path string, err error)
 ```

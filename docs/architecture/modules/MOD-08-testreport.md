@@ -20,7 +20,7 @@ func ParseFile(path string) ([]TestCase, error)  // 按扩展名分派：.xml / 
 
 ### IF-033 Reports
 - Module: MOD-08
-- Covers: FR-014, FR-021
+- Covers: FR-014, FR-021, FR-023
 
 ```go
 // IF-033
@@ -40,9 +40,23 @@ type UnitReport struct {
 	Modules    map[string]float64    // 模块编号 -> 行覆盖率（0-100）
 	Skipped    []string              // 不支持覆盖率采集的语言
 }
-// ReadLint、ReadUnit 读取 .harness/reports/ 下的报告；文件不存在时返回 nil 与 nil 错误。
+type MutationResult struct {
+	Language string
+	Files    []string // 送入工具的改动文件
+	Exit     int
+	Output   []string // 工具输出的最后 50 行
+}
+type MutationReport struct {
+	SourceHash string
+	Base       string           // 基线合并基点
+	Results    []MutationResult
+	Skipped    []string         // "<语言>: <原因>"：没有工具或工具未安装（AC-023-2）
+}
+// ReadLint、ReadUnit、ReadMutation 读取 .harness/reports/ 下的报告；文件不存在时返回 nil 与 nil 错误。
 func ReadLint(path string) (*LintReport, error)
 func ReadUnit(path string) (*UnitReport, error)
+func ReadMutation(path string) (*MutationReport, error)
 func (r *LintReport) Write(path string) error // 问题按文件、行号排序
 func (r *UnitReport) Write(path string) error
+func (r *MutationReport) Write(path string) error
 ```

@@ -65,13 +65,19 @@ git 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息�
 Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单位批准，并删除 phase 字段。
 
 ### FLOW-11 外部工具报告
-- Covers: FR-014, FR-021, FR-055
-- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-16 -> IF-034, MOD-16 -> IF-035, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012
+- Covers: FR-014, FR-021, FR-023, FR-055
+- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012
 
-`harness check lint|unit|smoke`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具、Go 用 IF-035 采集覆盖率，写报告；app 重新加载快照，运行同名区域的规则。
+`harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。
 
 ### FLOW-12 接口快照
-- Covers: FR-052
+- Covers: FR-018, FR-052
 - Steps: MOD-01 -> IF-039, MOD-02 -> IF-009, MOD-09 -> IF-035
 
-`harness snapshot`：app 经 workspace 对 sourcePaths 内的 Go 文件提取锚点声明，按接口编号排序写入 `docs/architecture/interfaces.txt`。
+`harness snapshot`：app 经 workspace 对 sourcePaths 内实现 IF-035 的语言文件（含 protobuf 与 OpenAPI 契约）提取锚点声明，按接口编号排序写入 `docs/architecture/interfaces.txt`。
+
+### FLOW-13 生成 CODEOWNERS
+- Covers: FR-009
+- Steps: MOD-01 -> IF-042, MOD-02 -> IF-009
+
+harness codeowners 命令：app 经 workspace 读取模块的 Paths、Owner、Depends 与源码锚点，写入 .github 目录下的 CODEOWNERS。

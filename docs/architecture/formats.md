@@ -55,6 +55,7 @@
 | OQ | Status；Closed 时 Resolution；可选 Relates（关联的需求编号，task.07 据此判定） | Open / Closed |
 | MOD | Status, Paths, Public, Depends, Interfaces, Covers, Core, Coverage | Paths/Public 为 glob 列表；Core 为 true/false；Coverage 为 0-100 |
 | IF | Module, Covers，及一个首行为 `// IF-xxx` 的代码块（签名） | |
+| MOD（可选） | Owner, Exempt-Stability | Owner：逗号分隔的代码托管平台用户或团队（`@user`、`@org/team`），harness codeowners 命令 与 if.04 使用（AC-009-2、AC-009-6）；Exempt-Stability：逗号分隔的 `MOD-n (ADR-n)`，豁免 deps.05 对这些被依赖模块的检查（AC-036-2） |
 | MOD / IF（可选） | Domain | 该模块或接口使用的领域概念代码名，逗号分隔；每个名称必须出现在统一语言表格的"代码名"列（规则 term.02） |
 | FLOW | Covers, Steps | Steps 为 `MOD-a -> IF-xxx` 的有序列表，见第 4 节 |
 | EXT | Status, Interface, Paths, Closed, Relates | Relates 必须是 Scenario 类 NFR |
@@ -118,6 +119,12 @@ Release 2 新增与删除的字段：
 - `rules`：声明式自定义规则，字段见 IF-036 的 `Def`（如 `{"id": "acme.01", "kind": "forbid", "paths": ["internal/**"], "pattern": "fmt\\.Println", "message": "用日志", "samples": ".harness/rules/acme.01", "approveFor": ["design"]}`）。
 - `phases` 删除；存在时被忽略。
 
+Release 3 新增的字段：
+
+- `baseline`：基线分支，默认 `origin/main`；test.06 与 `harness check mutation` 取 HEAD 与它的合并基点（AC-022-3、AC-023-1）。
+- `stability`：`{"tolerance": 0, "maxFanOut": 7}`，缺省取这两个默认值（规则 deps.05、deps.06）。
+- `tools.<语言>.mutation`：覆盖语言配置包的变异测试命令，`{files}` 替换为改动的源文件。
+
 ## 7. 锁文件 `harness.lock`
 
 JSON，键按字典序排序，两次生成逐字节一致。
@@ -153,7 +160,7 @@ JSON，键按字典序排序，两次生成逐字节一致。
 
 锁文件不存在时视为空基线：依赖锁文件的规则不报告"消失"或"未登记"，`harness lock` 生成第一份锁文件。
 
-## 8. 接口锚点与快照（Release 2，Go）
+## 8. 接口锚点与快照
 
 接口实现处的声明紧前一行写锚点注释：
 
@@ -171,6 +178,8 @@ func Check(root string, opt CheckOptions) (engine.Report, error)
 
 详细设计中接口代码块里同名声明经相同规范化后与快照比对（规则 if.03）；代码块中的说明注释不参与比对。
 
+Release 3 起锚点用各语言的行注释：Go、TypeScript/JavaScript、Java/Kotlin、C/C++、protobuf 为 `// harness:IF-n`，Python 为 `# harness:IF-n`；各语言的签名截取规则见 MOD-14。OpenAPI 契约在 operation 下写一行 `x-harness-interface: IF-n`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`。详细设计的代码块按语言标记（如 ` ```ts `、` ```proto `、` ```yaml `）选择解析方式。
+
 ## 9. 外部工具报告
 
-`harness check lint`、`harness check unit` 分别写入 `.harness/reports/lint.json`、`.harness/reports/unit.json`（字段见 IF-033），其中 `sourceHash` 为生成时 sourcePaths 内源文件的哈希，与当前不同即过期。报告不提交到仓库；CI 中先运行这两个命令再运行 `harness check`。
+`harness check lint`、`harness check unit` 分别写入 `.harness/reports/lint.json`、`.harness/reports/unit.json`（字段见 IF-033），其中 `sourceHash` 为生成时 sourcePaths 内源文件的哈希，与当前不同即过期。报告不提交到仓库；CI 中先运行这两个命令再运行 `harness check`。`harness check mutation` 写入 `.harness/reports/mutation.json`，只产生告警，不必在 CI 中运行。

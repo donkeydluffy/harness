@@ -809,3 +809,201 @@ CI 模板与发布流程中的 `actions/checkout`、`actions/setup-go` 从 v4、
 - Depends: T-081
 
 发布流程中的 `goreleaser/goreleaser-action` 从 v6 升级到 v7（Node 24），消除 v0.2.5 发布时剩下的 Node 20 弃用告警。
+
+### T-083 Bash 命令失败时同样做命令后比对
+- Status: Done
+- Covers: AC-056-1, AC-012-5
+- Design: IF-019, FLOW-03
+- Flow: FLOW-03
+- Scope: internal/adapter/**, internal/app/gate_integration_test.go, internal/app/approve_integration_test.go
+- Depends: T-082
+
+claudecode 适配器把 PostToolUseFailure 按 PostToolUse 处理：命令后比对并清除命令前快照，失败命令的写入同样受检；生成的 hook 配置增加 PostToolUseFailure（DEBT-024）。本仓库的 `.claude/settings.json` 由人删除后重新运行 harness init 生成。
+
+### T-102 未完成任务引用的元素暂不做实现类检查
+- Status: Done
+- Covers: AC-011-7
+- Design: IF-014, ADR-021, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_03.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/deps_03.go, internal/rules/builtin/test_02.go, internal/rules/builtin/task_08.go, internal/rules/builtin/testdata/**, internal/app/task_integration_test.go, internal/app/dod_integration_test.go
+- Depends: T-083
+
+计划中的元素由任务列表算出（AC-011-7）：Design 中的接口与模块、Covers 中的需求与验收标准，引用它们的任务不全是 Done。if.01、if.03、unit.01、deps.03、test.02 与 task.08 的用例部分跳过计划中的元素。完成后本仓库 Release 3 的设计先于代码，提交不再被阻止。
+
+### T-084 仓库中存在的路径不按熵判定
+- Status: Todo
+- Covers: AC-025-2
+- Design: IF-017, FLOW-02
+- Flow: FLOW-02
+- Scope: internal/gate/**, internal/app/security_integration_test.go
+- Depends: T-102
+
+secret.entropy 检查 Bash 命令时，相对项目根存在的文件或目录路径直接视为路径，不再按单词形状判定（"lightweight" 这类元音比例低的单词使长文件名被误判）。
+
+### T-085 MOD-02 详细设计与代码核对
+- Status: Todo
+- Covers: AC-030-4
+- Design: MOD-02
+- Scope: internal/app/**
+- Depends: T-084
+
+逐个核对 MOD-02 详细设计中的接口签名、职责说明与 `internal/app` 的现状，修正过期的描述；doc.05 不再告警。只改设计文档时不改代码。
+
+### T-086 vcs 合并基点与工作区差异
+- Status: Todo
+- Covers: AC-022-3, AC-023-1
+- Design: IF-007
+- Scope: internal/vcs/**
+- Depends: T-085
+
+IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git diff --numstat <rev>` 加未跟踪文件），供 test.06 与变异测试取相对基线的改动。
+
+### T-087 Analyzer 拆出 Coverer，Resolve 接收所在文件
+- Status: Todo
+- Covers: AC-008-1, AC-021-2
+- Design: IF-035, IF-040, ADR-019, FLOW-11
+- Flow: FLOW-11
+- Scope: internal/lang/**, internal/toolrun/**, internal/workspace/**, internal/rules/builtin/deps_01.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/unit_02.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_03.go, internal/rules/builtin/commit_05.go, internal/rules/builtin/util.go
+- Depends: T-086
+
+按 IF-035、IF-040 修改接口：Coverage 移入 Coverer，CovererFor 取代 unit.* 与 toolrun 中的 AnalyzerFor 判定；Resolve 增加 from 参数，Go 实现与调用处随之修改。行为不变，现有测试全部通过。
+
+### T-088 TypeScript/JavaScript 的 import 与锚点
+- Status: Todo
+- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
+- Design: IF-035, ADR-019, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/typescript/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go
+- Depends: T-087
+
+按 MOD-14 的扫描规则实现 TypeScript/JavaScript 的 Analyzer：import、export from、require、动态 import 的字面量，相对路径解析（补全扩展名与 index），锚点后声明的签名。
+
+### T-089 Python 的 import 与锚点
+- Status: Todo
+- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
+- Design: IF-035, ADR-019, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/python/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go
+- Depends: T-088
+
+实现 Python 的 Analyzer：import、from import、相对 import，按项目根与源码目录解析；`# harness:IF-n` 锚点后的 def、async def、class（含装饰器）签名。
+
+### T-090 Java/Kotlin 的 import 与锚点
+- Status: Todo
+- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
+- Design: IF-035, ADR-019, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/java/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go
+- Depends: T-089
+
+实现 Java/Kotlin 的 Analyzer：import 与通配 import，包名按 `src/main/java`、`src/main/kotlin`、项目根解析为目录；锚点后的类、接口、方法签名（含注解）。
+
+### T-091 C/C++ 的 include 与锚点
+- Status: Todo
+- Covers: AC-008-1, AC-008-2, AC-008-3, AC-008-4, AC-009-5, AC-018-1
+- Design: IF-035, ADR-019, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/cpp/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go
+- Depends: T-090
+
+实现 C/C++ 的 Analyzer：带引号的 include 按所在目录与项目根解析，尖括号视为系统头文件；锚点后的函数原型、struct、class、typedef 签名。补充五种语言混合项目的依赖检查测试（AC-008-3）。
+
+### T-092 protobuf 语言（新增语言的示例扩展）
+- Status: Todo
+- Covers: NFR-006, AC-018-1
+- Design: EXT-01, IF-003, IF-035
+- Extends: EXT-01
+- Scope: internal/lang/protobuf/**, internal/lang/registry.go
+- Depends: T-091
+
+按 EXT-01 新增 protobuf 语言：注释、`import "x.proto"`、`// harness:IF-n` 后的 service、rpc、message 签名。提交只改动语言包目录与注册表文件（AC-N006-1）。
+
+### T-093 OpenAPI 契约与契约快照
+- Status: Todo
+- Covers: AC-018-1, AC-018-2, AC-009-4, AC-N006-1
+- Design: IF-004, IF-035, FLOW-12
+- Flow: FLOW-12
+- Scope: internal/lang/lang.go, internal/lang/spec/**, internal/lang/openapi/**, internal/lang/registry.go, internal/workspace/**, internal/app/snapshot.go, internal/app/snapshot_integration_test.go, internal/app/ext_integration_test.go
+- Depends: T-092
+
+语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。
+
+### T-094 依赖稳定性与扇出
+- Status: Todo
+- Covers: AC-036-1, AC-036-2, AC-036-3
+- Design: IF-014, IF-009, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/deps_05.go, internal/rules/builtin/deps_06.go, internal/rules/builtin/testdata/deps.05/**, internal/rules/builtin/testdata/deps.06/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/workspace/**, internal/app/deps_integration_test.go
+- Depends: T-093
+
+新增 deps.05（不稳定度，Exempt-Stability 豁免须引用 ADR）与 deps.06（扇出），配置项 `stability` 由 workspace 读取。本仓库 MOD-02、MOD-05 的扇出超过默认上限：由人在 harness.json 中配置上限并新增说明原因的 ADR，或拆分模块，在本任务中决定。
+
+### T-095 接口变更的失败信息附负责人
+- Status: Todo
+- Covers: AC-009-1, AC-009-2, AC-009-3
+- Design: IF-014, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/if_04.go, internal/rules/builtin/testdata/if.04/**, internal/app/snapshot_integration_test.go
+- Depends: T-094
+
+if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"无负责人"；ADR 引用接口时同样视为已登记。
+
+### T-096 harness codeowners
+- Status: Todo
+- Covers: AC-009-6
+- Design: IF-042, FLOW-13
+- Flow: FLOW-13
+- Scope: internal/app/codeowners.go, internal/app/codeowners_test.go, internal/app/codeowners_integration_test.go, internal/cli/cli.go
+- Depends: T-095
+
+按模块 Owner 生成 .github 目录下的 CODEOWNERS：模块路径归其 Owner，接口锚点所在文件加上下游模块的 Owner；第一行为生成标记，已有文件没有标记时不覆盖。
+
+### T-097 Go 的测试检查器与 test.04、test.05
+- Status: Todo
+- Covers: AC-022-1, AC-022-2
+- Design: IF-041, ADR-020, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/spec/**, internal/lang/lang.go, internal/lang/golang/**, internal/rules/builtin/test_04.go, internal/rules/builtin/test_05.go, internal/rules/builtin/testdata/test.04/**, internal/rules/builtin/testdata/test.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/testeff_integration_test.go
+- Depends: T-096
+
+新增 IF-041 Inspector 与 Go 实现（测试函数、断言、恒真断言、跳过、mock 包）；test.04 检查被追溯测试的断言，test.05 检查接口单元测试不 mock 接口所属模块。本仓库现有测试中被判为无效的，在本任务中修正测试。
+
+### T-098 其余语言的测试检查器
+- Status: Todo
+- Covers: AC-022-1, AC-022-2
+- Design: IF-041, ADR-020, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/typescript/**, internal/lang/python/**, internal/lang/java/**, internal/lang/cpp/**, internal/app/testeff_integration_test.go
+- Depends: T-097
+
+按 MOD-14 的识别表实现 TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 的 Inspector。
+
+### T-099 测试相对基线不被削弱
+- Status: Todo
+- Covers: AC-022-3
+- Design: IF-007, IF-041, ADR-020, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/test_06.go, internal/rules/builtin/testdata/test.06/**, internal/rules/builtin/registry.go, internal/workspace/**, internal/app/testeff_integration_test.go
+- Depends: T-098
+
+新增 test.06：取 HEAD 与 `baseline` 的合并基点，比较基点版本与工作区版本的被追溯测试，断言减少、删除、新增跳过时要求锁定之后新增的、引用对应用例或接口的 CHG。
+
+### T-100 变异测试
+- Status: Todo
+- Covers: AC-023-1, AC-023-2
+- Design: IF-034, IF-043, IF-033, IF-038, ADR-020, FLOW-11
+- Flow: FLOW-11
+- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/registry.go, internal/cli/cli.go
+- Depends: T-099
+
+语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。
+
+### T-101 Release 3 收尾：替换 FR-052、FR-053 的引用，Current-Release 改为 3
+- Status: Todo
+- Covers: AC-003-5
+- Design: FLOW-01
+- Flow: FLOW-01
+- Scope: internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go, internal/app/snapshot.go, internal/workspace/interfaces.go, internal/lang/golang/analyzer.go, internal/rules/builtin/deps_01.go, internal/rules/builtin/deps_02.go, internal/rules/builtin/deps_03.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_02.go, internal/rules/builtin/if_03.go, internal/rules/builtin/if_04.go
+- Depends: T-100
+
+FR-052、FR-053 被 FR-009、FR-018、FR-008 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号，PRD 的 Current-Release 改为 3，全量检查通过后发布 v0.3.0（由人打 tag）。

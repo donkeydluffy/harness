@@ -147,10 +147,12 @@ T-028 只豁免以 `/`、`./`、`~/` 开头的路径。`docs/architecture/module
 已解决（T-059）：批准前检查不再运行 if.03 与 task.07，签名与代码的一致、任务批准的有效仍由全量检查要求。IF-024 的单元测试覆盖签名先改的接口与 InProgress 任务的重新批准。
 
 ### DEBT-018 已存在的 Git 钩子无法随 harness 升级更新
-- Status: Open
+- Status: Resolved
 - Module: MOD-13
 
 `harness init` 不覆盖内容不同的已有文件，`.git/hooks/pre-commit` 也按此跳过；harness 升级后钩子中的规则列表（如 T-058 去掉的 phase）不会更新，只能删掉钩子再运行 init（2026-11-27 遇到）。钩子由 harness 生成、不由人编辑，可考虑让 init 识别自己生成的旧版钩子并替换，或让钩子只调用一个不带规则列表的子命令。
+
+已解决（T-080，AC-013-3）：pre-commit 钩子只调用 `harness check pre-commit`，规则列表随 harness 版本更新；init 替换带生成标记的旧版钩子。
 
 ### DEBT-019 门禁把含 docs/PRD.md 的子目录当作项目根
 - Status: Resolved

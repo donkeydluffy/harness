@@ -102,6 +102,15 @@ var ciFiles = map[string]string{"github": ".github/workflows/harness.yml", "gitl
 // gitHooks 是安装到 .git/hooks 的 hook。
 var gitHooks = []string{"commit-msg", "pre-commit"}
 
+// generatedMark 是 harness 生成的 git hook 第二行的开头。已有的 hook 带这一标记而内容不同，
+// 是旧版 harness 生成的，直接替换；去掉了标记的视为人改过，跳过（AC-013-3）。
+const generatedMark = "# 由 harness init 生成"
+
+func generatedHook(b []byte) bool {
+	lines := strings.SplitN(string(b), "\n", 3)
+	return len(lines) >= 2 && strings.HasPrefix(lines[1], generatedMark)
+}
+
 // GitHooksDir 返回项目的 git hook 目录；不是 git 仓库（或 .git 不是目录，如工作树）时 ok 为 false。
 func GitHooksDir(root string) (dir string, ok bool) {
 	fi, err := os.Stat(filepath.Join(root, ".git"))
@@ -112,7 +121,8 @@ func GitHooksDir(root string) (dir string, ok bool) {
 }
 
 // Generate 写入模板；已存在且内容相同的文件不动，内容不同的跳过并列入 Skipped（AC-001-2）。
-// 选项不合法时不写任何文件（AC-001-1/E1）。git 仓库中同时安装 commit-msg、pre-commit hook（AC-013-3）。
+// 选项不合法时不写任何文件（AC-001-1/E1）。git 仓库中同时安装 commit-msg、pre-commit hook（AC-013-3），
+// 旧版生成的 hook（带生成标记）替换。
 //
 // harness:IF-020
 func Generate(root string, opt InitOptions) (Result, error) {
@@ -147,10 +157,10 @@ func Generate(root string, opt InitOptions) (Result, error) {
 		switch {
 		case err == nil && bytes.Equal(old, files[p]):
 			continue
-		case err == nil:
+		case err == nil && !(exec[p] && generatedHook(old)):
 			res.Skipped = append(res.Skipped, p)
 			continue
-		case !errors.Is(err, fs.ErrNotExist):
+		case err != nil && !errors.Is(err, fs.ErrNotExist):
 			return res, err
 		}
 		if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
@@ -290,7 +300,7 @@ func installSteps(ci string, langs []string, opt InitOptions) string {
 	var b strings.Builder
 	if ci == "github" {
 		if opt.SelfHosted || contains(langs, "go") {
-			b.WriteString("      - uses: actions/setup-go@v5\n        with:\n          go-version: stable\n")
+			b.WriteString("      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n")
 		}
 		if opt.SelfHosted {
 			b.WriteString("      - name: 打临时的发布版本 tag\n        run: " + selfTag + "\n")

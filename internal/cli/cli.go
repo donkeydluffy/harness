@@ -93,6 +93,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	}
 }
 
+// preCommitRules 是 `harness check pre-commit` 运行的规则：提交前适用的产物规则。git 的 pre-commit 钩子只调用
+// check pre-commit，规则列表随 harness 版本更新，钩子不必重新生成（AC-013-3）。
+var preCommitRules = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
+
 func check(root string, args []string, stdout, stderr io.Writer) int {
 	opt := app.CheckOptions{Commands: commands}
 	for i := 0; i < len(args); i++ {
@@ -116,6 +120,8 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		case strings.HasPrefix(a, "-"):
 			fmt.Fprintf(stderr, "harness check: 未知参数 %q\n", a)
 			return ExitInternal
+		case a == "pre-commit":
+			opt.Rules = append(opt.Rules, preCommitRules...)
 		default:
 			opt.Rules = append(opt.Rules, a)
 		}

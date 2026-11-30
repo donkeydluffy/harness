@@ -47,6 +47,67 @@ func TestInit_AC_013_3_N1(t *testing.T) {
 	}
 }
 
+// pre-commit 钩子只调用 harness check pre-commit，运行的规则与提交前适用的产物规则一致（T-080）。
+func TestCheck_AC_013_3_N3(t *testing.T) {
+	dir := initGit(t)
+	b := readFile(t, dir, ".git/hooks/pre-commit")
+	if !strings.Contains(b, "check pre-commit\n") || strings.Contains(b, " prd ") {
+		t.Fatalf("pre-commit 钩子应只调用 harness check pre-commit：\n%s", b)
+	}
+	rules := []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
+	same := func() result {
+		got := runHarness(t, dir, "check", "pre-commit", "--json")
+		want := runHarness(t, dir, append(append([]string{"check"}, rules...), "--json")...)
+		if got.Code != want.Code || got.Stdout != want.Stdout {
+			t.Fatalf("check pre-commit 与逐条列出规则的结果不同：\n%d %s\n----\n%d %s", got.Code, got.Stdout, want.Code, want.Stdout)
+		}
+		return got
+	}
+	same()
+	writeFile(t, dir, "docs/PRD.md", readFile(t, dir, "docs/PRD.md")+"\n### FR-901 缺少字段\n")
+	if r := same(); r.Code == 0 {
+		t.Fatalf("产物有违规时 check pre-commit 应失败：%s", r.Stdout)
+	}
+	// 钩子实际调用 harness：产物有违规时阻止提交。
+	cmd := exec.Command(filepath.Join(dir, ".git/hooks/pre-commit"))
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PATH="+filepath.Dir(harnessBin)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if out, err := cmd.CombinedOutput(); err == nil {
+		t.Fatalf("产物有违规时 pre-commit 钩子应失败：%s", out)
+	}
+}
+
+// 旧版生成的钩子（带生成标记、调用带规则列表的 harness check）在 init 时被替换（T-080）。
+func TestInit_AC_013_3_B2(t *testing.T) {
+	dir := initGit(t)
+	old := "#!/bin/sh\n# 由 harness init 生成：提交前检查产物文档。\nexec harness check prd term arch.01 arch.02 arch.03 arch.04 trace adr debt task approve phase\n"
+	writeFile(t, dir, ".git/hooks/pre-commit", old)
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "写入 .git/hooks/pre-commit") {
+		t.Fatalf("旧版钩子应被替换并列为写入：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+	if b := readFile(t, dir, ".git/hooks/pre-commit"); !strings.Contains(b, "check pre-commit\n") {
+		t.Fatalf("替换后的钩子应调用 harness check pre-commit：\n%s", b)
+	}
+	if fi, _ := os.Stat(filepath.Join(dir, ".git/hooks/pre-commit")); fi.Mode()&0o111 == 0 {
+		t.Fatal("替换后的钩子应可执行")
+	}
+}
+
+// 去掉生成标记的钩子视为人改过，init 不覆盖。
+func TestInit_AC_013_3_B3(t *testing.T) {
+	dir := initGit(t)
+	mine := "#!/bin/sh\n# 自己维护的钩子\nexec harness check prd\n"
+	writeFile(t, dir, ".git/hooks/pre-commit", mine)
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0")
+	if r.Code != 0 || !strings.Contains(r.Stdout, "跳过 .git/hooks/pre-commit") {
+		t.Fatalf("人改过的钩子应列为跳过：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+	if b := readFile(t, dir, ".git/hooks/pre-commit"); b != mine {
+		t.Fatalf("人改过的钩子不应被覆盖：\n%s", b)
+	}
+}
+
 func TestCheck_AC_013_3_N2(t *testing.T) {
 	dir := gitRepo(t, map[string]string{"docs/architecture/overview.md": commitArch, "docs/tasks.md": commitTasks, "internal/core/core.go": "package core\n"})
 	stage(t, dir, coreChange)

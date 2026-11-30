@@ -18,7 +18,7 @@ type CheckOptions struct {
 	Commands    []string // cli 的全部子命令名（AC-030-2）
 }
 // Check 注册内置规则与项目自定义规则（IF-036），先用样本验证自定义规则（IF-013），再运行引擎。
-// 返回的 error 只表示内部错误，与"有违规"区分。
+// 返回的 error 只表示内部错误（产物不可读、选择器没有匹配的规则），与"有违规"区分。
 func Check(root string, opt CheckOptions) (engine.Report, error)
 
 // TraceRow 是覆盖矩阵的一行：一条纳入范围的需求及覆盖它的有效设计元素。
@@ -52,9 +52,9 @@ func Lock(root string) error
 ```go
 // IF-024
 type Terminal interface{ IsInteractive() bool; Confirm(prompt string) bool; Notify(msg string); Identity() string }
-var ErrNotInteractive, ErrDeclined error // 不在交互式终端中；批准人在确认提示处拒绝
+var ErrNotInteractive, ErrDeclined, ErrNothingPending error // 不在交互式终端中；批准人在确认提示处拒绝；范围内没有待批准单位
 // Approve 列出 target（产物路径、prd 或单位编号）范围内待批准的单位与差异（IF-029），
-// 运行批准前检查（MOD-15 内部设计、AC-054-5），人确认后把批准记录写入锁文件；没有待批准单位时提示并返回 nil。
+// 运行批准前检查（MOD-15 内部设计、AC-054-5），人确认后把批准记录写入锁文件；没有待批准单位时返回 ErrNothingPending，cli 提示后以 0 退出（AC-047-2/B1）。
 // 锁文件仍有第 1 版的按文件批准时返回错误，提示先运行 harness lock；检查未通过时返回 *ViolationsError。
 // 代理命令正在执行（IF-018 Running）时先用 Notify 提示并等待其结束，再加载快照；快照早于 10 分钟前时改为 Confirm 询问是否继续。
 // 写入锁文件前再查一次，有命令开始执行则等待后重新列出待批准单位并再次确认（AC-056-1）。

@@ -841,7 +841,7 @@ claudecode 适配器把 PostToolUseFailure 按 PostToolUse 处理：命令后比
 secret.entropy 检查 Bash 命令时，相对项目根存在的文件或目录路径直接视为路径，不再按单词形状判定（"lightweight" 这类元音比例低的单词使长文件名被误判）。
 
 ### T-085 MOD-02 详细设计与代码核对
-- Status: Todo
+- Status: Done
 - Covers: AC-030-4
 - Design: MOD-02
 - Scope: internal/app/**

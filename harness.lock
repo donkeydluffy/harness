@@ -1950,10 +1950,10 @@
       }
     },
     "IF-022": {
-      "at": "2026-11-28T00:48:47Z",
+      "at": "2026-11-30T13:01:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166",
-      "text": "### IF-022 Check\n- Module: MOD-02\n- Covers: FR-007, FR-017\n\n```go\n// IF-022\ntype CheckOptions struct {\n\tRules       []string // 规则编号或前缀；空表示全部\n\tCommits     string   // 提交范围；为空时检查暂存区\n\tMessageFile string   // commit-msg hook 传入的提交信息文件\n\tJSON        bool\n\tCommands    []string // cli 的全部子命令名（AC-030-2）\n}\n// Check 注册内置规则与项目自定义规则（IF-036），先用样本验证自定义规则（IF-013），再运行引擎。\n// 返回的 error 只表示内部错误，与\"有违规\"区分。\nfunc Check(root string, opt CheckOptions) (engine.Report, error)\n\n// TraceRow 是覆盖矩阵的一行：一条纳入范围的需求及覆盖它的有效设计元素。\ntype TraceRow struct {\n\tRequirement string   `json:\"requirement\"`\n\tTitle       string   `json:\"title\"`\n\tElements    []string `json:\"elements\"`\n}\nvar TraceFormats = []string{\"md\", \"json\"}\nfunc Trace(root, format string) ([]byte, error)\n```",
+      "hash": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
+      "text": "### IF-022 Check\n- Module: MOD-02\n- Covers: FR-007, FR-017\n\n```go\n// IF-022\ntype CheckOptions struct {\n\tRules       []string // 规则编号或前缀；空表示全部\n\tCommits     string   // 提交范围；为空时检查暂存区\n\tMessageFile string   // commit-msg hook 传入的提交信息文件\n\tJSON        bool\n\tCommands    []string // cli 的全部子命令名（AC-030-2）\n}\n// Check 注册内置规则与项目自定义规则（IF-036），先用样本验证自定义规则（IF-013），再运行引擎。\n// 返回的 error 只表示内部错误（产物不可读、选择器没有匹配的规则），与\"有违规\"区分。\nfunc Check(root string, opt CheckOptions) (engine.Report, error)\n\n// TraceRow 是覆盖矩阵的一行：一条纳入范围的需求及覆盖它的有效设计元素。\ntype TraceRow struct {\n\tRequirement string   `json:\"requirement\"`\n\tTitle       string   `json:\"title\"`\n\tElements    []string `json:\"elements\"`\n}\nvar TraceFormats = []string{\"md\", \"json\"}\nfunc Trace(root, format string) ([]byte, error)\n```",
       "upstream": {
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
         "FR-017": "sha256:0553e33e220e3ce1f65b6a1a908982f12d2dd65ef1e3d02bc0ca58579eed0265"
@@ -1971,10 +1971,10 @@
       }
     },
     "IF-024": {
-      "at": "2026-11-30T12:00:41Z",
+      "at": "2026-11-30T13:01:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7",
-      "text": "### IF-024 Approve\n- Module: MOD-02\n- Covers: FR-037, FR-047, FR-054, FR-056\n\n```go\n// IF-024\ntype Terminal interface{ IsInteractive() bool; Confirm(prompt string) bool; Notify(msg string); Identity() string }\nvar ErrNotInteractive, ErrDeclined error // 不在交互式终端中；批准人在确认提示处拒绝\n// Approve 列出 target（产物路径、prd 或单位编号）范围内待批准的单位与差异（IF-029），\n// 运行批准前检查（MOD-15 内部设计、AC-054-5），人确认后把批准记录写入锁文件；没有待批准单位时提示并返回 nil。\n// 锁文件仍有第 1 版的按文件批准时返回错误，提示先运行 harness lock；检查未通过时返回 *ViolationsError。\n// 代理命令正在执行（IF-018 Running）时先用 Notify 提示并等待其结束，再加载快照；快照早于 10 分钟前时改为 Confirm 询问是否继续。\n// 写入锁文件前再查一次，有命令开始执行则等待后重新列出待批准单位并再次确认（AC-056-1）。\nfunc Approve(root, target string, t Terminal) error\n```",
+      "hash": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a",
+      "text": "### IF-024 Approve\n- Module: MOD-02\n- Covers: FR-037, FR-047, FR-054, FR-056\n\n```go\n// IF-024\ntype Terminal interface{ IsInteractive() bool; Confirm(prompt string) bool; Notify(msg string); Identity() string }\nvar ErrNotInteractive, ErrDeclined, ErrNothingPending error // 不在交互式终端中；批准人在确认提示处拒绝；范围内没有待批准单位\n// Approve 列出 target（产物路径、prd 或单位编号）范围内待批准的单位与差异（IF-029），\n// 运行批准前检查（MOD-15 内部设计、AC-054-5），人确认后把批准记录写入锁文件；没有待批准单位时返回 ErrNothingPending，cli 提示后以 0 退出（AC-047-2/B1）。\n// 锁文件仍有第 1 版的按文件批准时返回错误，提示先运行 harness lock；检查未通过时返回 *ViolationsError。\n// 代理命令正在执行（IF-018 Running）时先用 Notify 提示并等待其结束，再加载快照；快照早于 10 分钟前时改为 Confirm 询问是否继续。\n// 写入锁文件前再查一次，有命令开始执行则等待后重新列出待批准单位并再次确认（AC-056-1）。\nfunc Approve(root, target string, t Terminal) error\n```",
       "upstream": {
         "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
         "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
@@ -2556,7 +2556,7 @@
       "upstream": {}
     },
     "T-001": {
-      "at": "2026-11-28T00:49:08Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2b48b2138cba9669dd1da522a42dbe7356a073c6f0f4406946893a0a9485f433",
       "text": "### T-001 CLI 骨架与 PRD 编号、必填字段检查\n- Covers: AC-003-1, AC-003-2, AC-003-4, NFR-004\n- Design: FLOW-01, IF-001, IF-002, IF-009, IF-010, IF-011, IF-012, IF-013, IF-014, IF-022, ADR-001, ADR-002, ADR-007\n- Flow: FLOW-01\n- Scope: go.mod, cmd/harness/**, internal/cli/**, internal/app/app.go, internal/app/check.go, internal/model/**, internal/workspace/**, internal/rules/engine/**, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/rules/builtin/prd_01.go, internal/rules/builtin/testdata/prd.01/**, internal/rules/builtin/prd_02.go, internal/rules/builtin/testdata/prd.02/**, internal/app/prd_integration_test.go, internal/app/testdata/prd/**\n- Depends:\n\n端到端骨架（prd.02 同时实现 Release、Current-Release 与 NFR Type 字段校验，AC-003-5 的追溯部分在 T-006 验收）：model 解析器、workspace 加载配置与产物、engine 注册与运行（含样本自检与修复建议必填）、app.Check、`harness check [--json]` 与退出码 0/1/2。完成后 `harness check prd.01 prd.02` 可检查本仓库。engine 附 `TestExample_EXT_03` 示例规则测试。",
@@ -2574,7 +2574,7 @@
         "IF-012": "sha256:6b426da2e8952ab0bac7a32251fbacc949a11d37dc3437805c1004945d8cd09b",
         "IF-013": "sha256:66757fecbd7edcba054745ff2c4c3e9e7256ded418d79f925ead8fd55f97d0d5",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166",
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
         "NFR-004": "sha256:e1b1bd48f0c4e5b94fbb27bd560f718ec2942a01c27bb2667c17a5f4ee6f03b4"
       }
     },
@@ -2634,7 +2634,7 @@
       }
     },
     "T-006": {
-      "at": "2026-11-28T00:49:08Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:46be9a96fb171fa416297d64134b77737543f1e9198f9bf2af808d1e2d573e6d",
       "text": "### T-006 需求到设计追溯与覆盖矩阵\n- Covers: FR-007, AC-003-5\n- Design: FLOW-01, IF-014, IF-022\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/trace.go, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/trace_01.go, internal/rules/builtin/testdata/trace.01/**, internal/rules/builtin/trace_02.go, internal/rules/builtin/testdata/trace.02/**, internal/rules/builtin/trace_03.go, internal/rules/builtin/testdata/trace.03/**, internal/app/trace_integration_test.go, internal/app/testdata/trace/**\n- Depends: T-005\n\ntrace.01 ~ trace.03 与 `harness trace --format md|json`。完成后退役原型脚本 selfcheck.py。",
@@ -2643,7 +2643,7 @@
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
     },
     "T-007": {
@@ -2711,7 +2711,7 @@
       }
     },
     "T-012": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:563b39538d2f7609e23d059a48d286474eb19d30b22fa0157fccf15512bfe495",
       "text": "### T-012 提交检查\n- Covers: AC-013-1, AC-013-2, AC-013-4, AC-034-1\n- Design: FLOW-09, IF-007, IF-014, IF-022, ADR-008\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/check.go, internal/workspace/workspace.go, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**, internal/rules/builtin/commit_02.go, internal/rules/builtin/testdata/commit.02/**, internal/rules/builtin/commit_03.go, internal/rules/builtin/testdata/commit.03/**, internal/rules/builtin/commit_04.go, internal/rules/builtin/testdata/commit.04/**, internal/app/commit_integration_test.go, internal/app/testdata/commit/**\n- Depends: T-011\n\n`harness check commits <范围>`；commit.02 豁免产物文件和生成文件。",
@@ -2723,11 +2723,11 @@
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
     },
     "T-013": {
-      "at": "2026-11-28T04:46:23Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c03714b24a771c6d653913f5e16f966e082c97195857b530e1b7e9fc3850170f",
       "text": "### T-013 人工批准与批准有效性\n- Covers: AC-037-1, AC-037-3\n- Design: FLOW-08, IF-005, IF-006, IF-024\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/approve.go, internal/workspace/approval.go, internal/lock/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/approve_01.go, internal/rules/builtin/testdata/approve.01/**, internal/app/approve_integration_test.go, internal/app/testdata/approve/**\n- Depends: T-012\n\n`harness approve <产物>` 要求交互式终端并确认，写入批准人、时间、哈希；approve.01 内容与批准哈希不一致时视为 Draft。完成后用户在终端补录 PRD 与架构的批准。",
@@ -2737,11 +2737,11 @@
         "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
         "IF-005": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
         "IF-006": "sha256:945361f83d09e37a86858e8b41f0006103f359aa8790458f53ad11f365ec7fdd",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7"
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a"
       }
     },
     "T-014": {
-      "at": "2026-11-28T04:46:23Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ca9f16d82bf6d2f13b4360f9b7af6064c8e071f31574da48de8f3a95b3fc2aaf",
       "text": "### T-014 流程阶段定义与推进\n- Covers: AC-045-1, AC-045-2\n- Design: FLOW-08, IF-015, IF-016, IF-024, ADR-005\n- Flow: FLOW-08\n- Scope: internal/phase/**, internal/lock/**, internal/cli/**, internal/app/phase.go, internal/app/app.go, internal/app/approve.go, internal/app/phase_integration_test.go, internal/app/testdata/phase/**\n- Depends: T-013\n\n内置四个阶段 JSON、项目配置合并、phase.01（由 phase 模块注册）、`harness phase list|next`（交互式终端、退出与进入规则通过）。AC-045-3 的 `phase next` 在本任务实现并写测试，但其 E3（门禁拒绝代理改阶段）依赖门禁，整条 AC 由 T-016 关联。phase 附 `TestExample_EXT_04` 示例阶段测试。",
@@ -2751,7 +2751,7 @@
         "FR-045": "sha256:efc03e02e46d19269848e97f5152ad252128bd8edcf3b6fceb11e5dd62007543",
         "IF-015": "sha256:18474bcfef2afc15f9e155451cc65b5e41b04dae55ae4bc453d4f5928d72d5e4",
         "IF-016": "sha256:980a4574511aea2be14e7b9c12def0f4a644c129464f6f9418957088d1a7eddb",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7"
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a"
       }
     },
     "T-015": {
@@ -3035,7 +3035,7 @@
       }
     },
     "T-038": {
-      "at": "2026-11-28T00:49:08Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:08b7553940e256856dece9e5d487e4e39067b35153560685512e20dcf61d04c3",
       "text": "### T-038 需求取代关系（Replaces / Replaced-By）\n- Covers: AC-003-6\n- Design: FLOW-01, IF-014, IF-022\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/prd_02.go, internal/rules/builtin/prd_12.go, internal/rules/builtin/trace_01.go, internal/rules/builtin/task_02.go, internal/rules/builtin/test_02.go, internal/rules/builtin/testdata/prd.12/**, internal/rules/builtin/trace_03.go, internal/rules/builtin/testdata/trace.03/**, internal/app/prd_integration_test.go, internal/app/testdata/prd/**\n- Depends: T-037\n\n被取代的条目在取代者的 Release 不大于 Current-Release 时按 Removed 判定：覆盖检查不再要求它，trace.03 报告对它的引用。新增 prd.12 校验 `Replaces` 与 `Replaced-By` 互相对应、引用存在、被取代者的 Release 小于取代者。",
@@ -3043,7 +3043,7 @@
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
     },
     "T-039": {
@@ -3074,7 +3074,7 @@
       }
     },
     "T-041": {
-      "at": "2026-11-28T04:46:23Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7ca0578515ff79391ed66e8dd902737f15e7f102f5d616734cd3d5189b937c77",
       "text": "### T-041 按单位批准\n- Covers: AC-047-1, AC-047-2, AC-047-3\n- Design: MOD-15, IF-027, IF-028, IF-029, IF-006, IF-011, IF-024, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/approval/**, internal/lock/**, internal/rules/engine/**, internal/rules/builtin/approve_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/testdata/approve.01/**, internal/rules/builtin/testdata/task.07/**, internal/rules/builtin/registry.go, internal/app/**, internal/cli/**\n- Depends: T-040\n\n批准单位与哈希、批准链与状态（IF-027、IF-028），锁文件第 2 版的 `units`，`harness approve <路径、prd 或单位编号>` 显示差异并按单位记录。engine 的告警（Violation.Warn，不影响退出码）在此加入；approve.01 在锁文件为第 2 版时按单位列出未批准与失效项（告警），task.07 在第 2 版时按批准链判定。",
@@ -3083,7 +3083,7 @@
         "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
         "IF-006": "sha256:945361f83d09e37a86858e8b41f0006103f359aa8790458f53ad11f365ec7fdd",
         "IF-011": "sha256:42a4a490aab881ba60b0ac650cd352ddcdc419321d39765f59453012fc999c6c",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7",
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a",
         "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
         "IF-028": "sha256:428ef7a9301799478b870755a067a0ca13644a92e432a1bdbe3b540f54e6a972",
         "IF-029": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380",
@@ -3119,7 +3119,7 @@
       }
     },
     "T-044": {
-      "at": "2026-11-28T04:46:23Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d5a1b64847befb8367d80a12a8564efcf3e0d11aeb36569ec392d6ba1e12b91c",
       "text": "### T-044 声明式自定义规则\n- Covers: FR-054\n- Design: MOD-17, IF-036, IF-013, IF-024, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/rules/custom/**, internal/workspace/**, internal/lock/**, internal/app/**\n- Depends: T-043\n\n按 `harness.json` 的 rules 构造 required、enum、ref、forbid 四类规则；校验编号前缀、样本与批准单位类型；样本目录纳入锁文件；`approveFor` 的规则在批准该类单位时运行。",
@@ -3127,7 +3127,7 @@
         "FLOW-08": "sha256:b7c95ffe31a39519ddb6a60414c7e8a07b4be88ebd2c67b758ed3dbfb0aca8ef",
         "FR-054": "sha256:383913c520d024c7aef642f0291b857bf8374102dda6f21c270ce55bbfcfa2d5",
         "IF-013": "sha256:66757fecbd7edcba054745ff2c4c3e9e7256ded418d79f925ead8fd55f97d0d5",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7",
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a",
         "IF-036": "sha256:5aa92fb81827b2b249325bbd3115ac27f6734dd1053ee007d1c8fa4598d00dfb",
         "MOD-17": "sha256:930d9674a0a2f513a0678fc12cdf41c6857da203ef16a51db17a5e4e67eae150"
       }
@@ -3232,7 +3232,7 @@
       }
     },
     "T-052": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:850a46331a536ee0c6df643fc0f12227e6ab40a5008575d0edf533dc174e3c55",
       "text": "### T-052 文档引用检查\n- Covers: FR-030\n- Design: IF-007, IF-012, IF-014, IF-022, IF-009, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/doc_0*.go, internal/rules/builtin/testdata/doc.0*/**, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/vcs/**, internal/workspace/**, internal/app/**, internal/cli/**\n- Depends: T-051, T-060\n\n规则 doc.02 ~ doc.05：受检 Markdown 行内代码中的路径、`harness` 子命令、编号引用，以及详细设计可能过期的告警；cli 把子命令名传入 CheckOptions。修正本仓库文档中被报告的过期引用。",
@@ -3243,7 +3243,7 @@
         "IF-009": "sha256:6c6842ed05c616ad21566a599e89b9daa56e8dc878cb51aae38db844d2761fc7",
         "IF-012": "sha256:6b426da2e8952ab0bac7a32251fbacc949a11d37dc3437805c1004945d8cd09b",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
     },
     "T-053": {
@@ -3259,7 +3259,7 @@
       }
     },
     "T-054": {
-      "at": "2026-11-28T04:46:23Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1faa715789a463b8ce92fea193193037cd2ab3d1f4376fd121fb5065237b3361",
       "text": "### T-054 删除阶段（门禁、命令）\n- Covers: AC-048-1\n- Design: IF-017, IF-024, FLOW-02\n- Flow: FLOW-02\n- Scope: internal/gate/**, internal/app/**, internal/cli/**\n- Depends: T-053, T-062\n\n去掉门禁、app、cli 中的阶段逻辑、对阶段模块的引用（含 phase.01 的注册与 AC-045 的测试）与 Release 1 的按文件批准分支；`harness phase` 提示已删除。Current-Release 为 1 时阶段需求仍生效，本任务与 T-055、T-061 在同一次推送中完成。",
@@ -3267,7 +3267,7 @@
         "FLOW-02": "sha256:51dbc4191bac7c814b548e41611311d34f73101b5480ef8311275d90100dfe1a",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "IF-017": "sha256:fc4a6db185b49a29ea7d486487bcc380ab82ab408aaa467ef1da2094e82d27d3",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7"
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a"
       }
     },
     "T-055": {
@@ -3314,13 +3314,13 @@
       }
     },
     "T-059": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2d89410a802251c3703ab2d37b08d72ceef44aec55ecd32d0919530fc2654fda",
       "text": "### T-059 批准前检查不等待下游\n- Covers: AC-047-2\n- Design: MOD-02, IF-024\n- Scope: internal/app/approveunit.go, internal/app/api_test.go\n- Depends: T-050",
       "upstream": {
         "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7",
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a",
         "MOD-02": "sha256:538e0c70b5ded069700ea0a253e02060a7c05f3a5ec49bbe3063e27281acada3"
       }
     },
@@ -3449,7 +3449,7 @@
       }
     },
     "T-071": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e12a2e992d22b61ba0cff8df237d8e7a44c55103e9138e4902e6e10660b06dee",
       "text": "### T-071 批准等待正在执行的代理命令\n- Covers: AC-056-1\n- Design: IF-024, IF-018, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/app/**, internal/cli/terminal.go, internal/gate/snapshot.go\n- Depends: T-070\n\n新增 IF-018 Running；Terminal 增加 Notify；Approve 在列出待批准单位前与写入锁文件前检查正在执行的代理命令并等待，快照早于 10 分钟前时询问人（ADR-018）。",
@@ -3457,7 +3457,7 @@
         "FLOW-08": "sha256:b7c95ffe31a39519ddb6a60414c7e8a07b4be88ebd2c67b758ed3dbfb0aca8ef",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
         "IF-018": "sha256:9507d66a51ee723d21d3a6af615640a616e0df90d454e8b84696b843e6fff539",
-        "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7"
+        "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a"
       }
     },
     "T-072": {
@@ -3553,7 +3553,7 @@
       }
     },
     "T-080": {
-      "at": "2026-11-29T09:04:20Z",
+      "at": "2026-11-30T13:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e7e54fc23d64c722ea2fd2bb17ed1462fbb68d6188d3d2cba46befcb144067fc",
       "text": "### T-080 钩子不带规则列表，init 替换旧版生成的钩子\n- Covers: AC-013-3\n- Design: IF-020, IF-022, FLOW-07, FLOW-09\n- Flow: FLOW-07\n- Scope: internal/cli/**, internal/scaffold/**, internal/app/ci_integration_test.go\n- Depends: T-079\n\n`harness check pre-commit` 展开为提交前适用的产物规则；pre-commit 钩子模板改为调用它。Generate 写 git hook 时替换带生成标记的旧版钩子，没有标记的跳过（DEBT-018）。本仓库的 `.git/hooks/pre-commit` 由人重新运行 harness init 替换。",
@@ -3562,7 +3562,7 @@
         "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
-        "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166"
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
     },
     "T-081": {

@@ -13,7 +13,7 @@ func goTests(names ...string) string {
 	var b strings.Builder
 	b.WriteString("package a\n\nimport \"testing\"\n\n")
 	for _, n := range names {
-		fmt.Fprintf(&b, "func %s(t *testing.T) {}\n\n", n)
+		fmt.Fprintf(&b, "func %s(t *testing.T) {\n\tif t.Name() == \"\" {\n\t\tt.Fatal(\"no name\")\n\t}\n}\n\n", n)
 	}
 	return b.String()
 }

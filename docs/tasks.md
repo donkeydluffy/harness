@@ -959,11 +959,11 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 按模块 Owner 生成 .github 目录下的 CODEOWNERS：模块路径归其 Owner，接口锚点所在文件加上下游模块的 Owner；第一行为生成标记，已有文件没有标记时不覆盖。
 
 ### T-097 Go 的测试检查器与 test.04、test.05
-- Status: Todo
+- Status: Done
 - Covers: AC-022-1, AC-022-2
 - Design: IF-041, ADR-020, FLOW-01
 - Flow: FLOW-01
-- Scope: internal/lang/spec/**, internal/lang/lang.go, internal/lang/golang/**, internal/rules/builtin/test_04.go, internal/rules/builtin/test_05.go, internal/rules/builtin/testdata/test.04/**, internal/rules/builtin/testdata/test.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/testeff_integration_test.go
+- Scope: internal/lang/spec/**, internal/lang/lang.go, internal/lang/golang/**, internal/rules/builtin/test_04.go, internal/rules/builtin/test_05.go, internal/rules/builtin/testdata/test.04/**, internal/rules/builtin/testdata/test.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/testeff_integration_test.go, internal/app/testreport_integration_test.go
 - Depends: T-096
 
 新增 IF-041 Inspector 与 Go 实现（测试函数、断言、恒真断言、跳过、mock 包）；test.04 检查被追溯测试的断言，test.05 检查接口单元测试不 mock 接口所属模块。本仓库现有测试中被判为无效的，在本任务中修正测试。

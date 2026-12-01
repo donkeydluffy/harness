@@ -67,6 +67,8 @@ func Rules() []engine.Rule {
 		deps02{},
 		deps03{},
 		deps04{},
+		deps05{},
+		deps06{},
 		unit01{},
 		unit02{},
 		unit03{},

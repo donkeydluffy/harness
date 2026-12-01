@@ -1,0 +1,5 @@
+{
+  "languages": ["go"],
+  "sourcePaths": ["internal/**"],
+  "stability": {"maxFanOut": 1}
+}

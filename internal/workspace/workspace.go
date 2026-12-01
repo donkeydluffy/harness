@@ -169,6 +169,14 @@ type Config struct {
 	Rules             []json.RawMessage `json:"rules"`
 	// Tools 按语言覆盖格式化检查（format）与静态检查（lint）命令（AC-014-3）。
 	Tools map[string]map[string]string `json:"tools"`
+	// Stability 是依赖稳定性与扇出的阈值（规则 deps.05、deps.06，AC-036-2、AC-036-3）。
+	Stability Stability `json:"stability"`
+}
+
+// Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。
+type Stability struct {
+	Tolerance float64 `json:"tolerance"` // 被依赖模块的不稳定度可比自己高出的量
+	MaxFanOut int     `json:"maxFanOut"` // 模块直接依赖的模块数上限
 }
 
 // DefaultConfig 返回全部字段取默认值的配置。
@@ -184,6 +192,7 @@ func DefaultConfig() *Config {
 		CommitMaxLines:    400,
 		StopMaxBlocks:     3,
 		StaleCommits:      10,
+		Stability:         Stability{Tolerance: 0, MaxFanOut: 7},
 	}
 }
 

@@ -809,3 +809,32 @@ func casePlanned(p map[string]bool, id string) bool {
 	}
 	return p["FR-"+num]
 }
+
+// moduleGraph 返回非测试代码中实际的跨模块依赖：out[a][b] 表示模块 a import 了模块 b（AC-036-1）。
+func moduleGraph(s *workspace.Snapshot) map[string]map[string]bool {
+	out := map[string]map[string]bool{}
+	for _, im := range crossImports(s) {
+		if out[im.from.ID] == nil {
+			out[im.from.ID] = map[string]bool{}
+		}
+		out[im.from.ID][im.to.ID] = true
+	}
+	return out
+}
+
+// instability 返回每个模块的不稳定度 I = 出 /（出 + 入）；没有依赖关系的模块为 0（AC-036-1）。
+func instability(s *workspace.Snapshot, g map[string]map[string]bool) map[string]float64 {
+	in := map[string]int{}
+	for _, tos := range g {
+		for to := range tos {
+			in[to]++
+		}
+	}
+	out := map[string]float64{}
+	for _, m := range modules(s) {
+		if o := len(g[m.ID]); o+in[m.ID] > 0 {
+			out[m.ID] = float64(o) / float64(o+in[m.ID])
+		}
+	}
+	return out
+}

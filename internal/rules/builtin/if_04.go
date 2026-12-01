@@ -88,7 +88,8 @@ func (if04) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// downstream 返回 Depends 中含接口所属模块的模块，按编号排序。
+// downstream 返回 Depends 中含接口所属模块的模块及其负责人（AC-009-2），按编号排序：
+// 有 Owner 时写作 MOD-n（@a, @b），没有时标注"无负责人"。
 func downstream(s *workspace.Snapshot, ifID string) []string {
 	e := s.Project.ByID[ifID]
 	if e == nil {
@@ -98,7 +99,11 @@ func downstream(s *workspace.Snapshot, ifID string) []string {
 	var out []string
 	for _, m := range archEntities(s, "MOD") {
 		if effective(m) && contains(m.List("Depends"), mod) {
-			out = append(out, m.ID)
+			owner := strings.Join(m.List("Owner"), ", ")
+			if owner == "" {
+				owner = "无负责人"
+			}
+			out = append(out, m.ID+"（"+owner+"）")
 		}
 	}
 	sort.Strings(out)

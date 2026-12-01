@@ -939,7 +939,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 新增 deps.05（不稳定度，Exempt-Stability 豁免须引用 ADR）与 deps.06（扇出），配置项 `stability` 由 workspace 读取。本仓库 MOD-02、MOD-05 的扇出超过默认上限：由人在 harness.json 中配置上限并新增说明原因的 ADR，或拆分模块，在本任务中决定。
 
 ### T-095 接口变更的失败信息附负责人
-- Status: Todo
+- Status: Done
 - Covers: AC-009-1, AC-009-2, AC-009-3
 - Design: IF-014, FLOW-01
 - Flow: FLOW-01

@@ -440,3 +440,7 @@
 ### 2026-12-01 T-094
 - 结论：Done。harness.json 增加 stability（tolerance 默认 0、maxFanOut 默认 7，缺省子字段保持默认）；util 由 crossImports 得出模块依赖图与不稳定度 I = 出 /（出 + 入）；deps.05 报告依赖了 I 高出容差的模块（Exempt-Stability 的每条须写作 MOD-n (ADR-n) 且 ADR 存在），deps.06 报告直接依赖数超过上限。本仓库按人的决定：maxFanOut 设为 9，MOD-04→MOD-09、MOD-12→MOD-11 登记豁免，原因见 ADR-022；AC-036-2/E1 的不可能取值改为 0.75（CHG-039）。AC-036-1 ~ AC-036-3 的集成测试与规则样本通过。
 - 遗留：无。
+
+### 2026-12-01 T-095
+- 结论：Done。if.04 的下游模块清单附上模块 Owner（MOD-n（@a, @b）），没有 Owner 的标注"无负责人"；ADR 的 Relates 引用接口与 CHG 一样视为已登记（原有行为，补测试）。AC-009-1 ~ AC-009-3 的集成测试通过。
+- 遗留：无。

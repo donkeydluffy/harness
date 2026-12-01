@@ -304,3 +304,64 @@ func TestSnapshot_AC_018_2_B1(t *testing.T) {
 		t.Fatalf("只改函数体与注释，快照应不变：\n%s\n---\n%s", before, after)
 	}
 }
+
+// ---- AC-009-1 ~ AC-009-3 接口变更登记与通知清单（T-095）----
+
+func TestCheck_AC_009_1_N1(t *testing.T) {
+	dir := lockedAnchors(t)
+	addCHG(t, dir, "| CHG-003 | 2026-11-26 | 修改 | IF-002 | Breaking: Save 增加参数 n |")
+	wantPass(t, checkJSON(t, dir, "if.04"))
+}
+
+func TestCheck_AC_009_1_E1(t *testing.T) {
+	wantViolation(t, checkJSON(t, lockedAnchors(t), "if.04"), "if.04", "IF-002 签名有变化", "没有引用它的新 CHG 条目或 ADR")
+}
+
+func TestCheck_AC_009_1_B1(t *testing.T) {
+	dir := lockedAnchors(t)
+	writeFile(t, dir, "docs/adr/ADR-001-save.md", sprintf(adr, "Accepted", "IF-002", ""))
+	wantPass(t, checkJSON(t, dir, "if.04"))
+}
+
+func TestCheck_AC_009_2_N1(t *testing.T) {
+	dir := lockedAnchors(t)
+	editFile(t, dir, "docs/architecture/overview.md", "- Paths: internal/api/**\n", "- Paths: internal/api/**\n- Owner: @alice, @acme/api\n")
+	wantViolation(t, checkJSON(t, dir, "if.04"), "if.04", "受影响的下游模块：MOD-01（@alice, @acme/api）")
+}
+
+func TestCheck_AC_009_2_B1(t *testing.T) {
+	wantViolation(t, checkJSON(t, lockedAnchors(t), "if.04"), "if.04", "受影响的下游模块：MOD-01（无负责人）")
+}
+
+func TestCheck_AC_009_3_N1(t *testing.T) {
+	dir := lockedAnchors(t)
+	addCHG(t, dir, "| CHG-003 | 2026-11-26 | 修改 | IF-002 | Breaking: Save 增加参数 n |")
+	wantPass(t, checkJSON(t, dir, "if.04"))
+}
+
+func TestCheck_AC_009_3_E1(t *testing.T) {
+	dir := lockedAnchors(t)
+	addCHG(t, dir, "| CHG-003 | 2026-11-26 | 修改 | IF-002 | Save 增加参数 n |")
+	wantViolation(t, checkJSON(t, dir, "if.04"), "if.04", "IF-002", "Breaking:")
+}
+
+func TestCheck_AC_009_3_E2(t *testing.T) {
+	dir := anchorRepo(t, nil)
+	snapshotOK(t, dir)
+	addCHG(t, dir, "| CHG-002 | 2026-11-25 | 新增 | IF-002 | 锁定之前的登记 |")
+	lockOK(t, dir)
+	writeFile(t, dir, "internal/store/store.go", "package store\n\nfunc Save(b []byte) error { return nil }\n")
+	snapshotOK(t, dir)
+	addCHG(t, dir, "| CHG-003 | 2026-11-26 | 删除 | IF-002 | 不再提供 Save |")
+	wantViolation(t, checkJSON(t, dir, "if.04"), "if.04", "IF-002 已删除", "Breaking:")
+}
+
+func TestCheck_AC_009_3_B1(t *testing.T) {
+	dir := anchorRepo(t, nil)
+	snapshotOK(t, dir)
+	lockOK(t, dir)
+	writeFile(t, dir, "internal/store/load.go", "package store\n\n// harness:IF-009\nfunc Load() ([]byte, error) { return nil, nil }\n")
+	snapshotOK(t, dir)
+	addCHG(t, dir, "| CHG-002 | 2026-11-26 | 新增 | IF-009 | 新增 Load |")
+	wantPass(t, checkJSON(t, dir, "if.04"))
+}

@@ -54,3 +54,30 @@ func TestTestEff_AC_022_2_B1(t *testing.T) {
 	writeFile(t, dir, "internal/api/api_integration_test.go", "package api\n\nimport (\n\t\"testing\"\n\n\t\"demo/internal/api/mock\"\n)\n\nfunc TestServe_IF_001(t *testing.T) {\n\t_ = mock.X\n\tif Serve() != nil {\n\t\tt.Fatal(1)\n\t}\n}\n")
 	wantPass(t, checkJSON(t, dir, "test.05"))
 }
+
+// ---- AC-022-1、AC-022-2 其余语言（T-098）----
+
+func TestTestEff_AC_022_1_N1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{"internal/api/serve.test.ts": "import { serve } from \"./serve\";\n\ntest(\"AC_022_1_N1 serves\", () => {\n  const x = serve();\n  expect(x).toBe(1);\n});\n"})
+	wantPass(t, checkJSON(t, dir, "test.04"))
+}
+
+func TestTestEff_AC_022_1_E2(t *testing.T) {
+	dir := depsRepo(t, map[string]string{"internal/api/test_serve.py": "def test_serve_AC_022_1_E2():\n    assert True\n"})
+	v := wantViolation(t, checkJSON(t, dir, "test.04"), "test.04", "test_serve_AC_022_1_E2", "只有恒真断言")
+	if v.File != "internal/api/test_serve.py" || v.Line != 1 {
+		t.Fatalf("位置：%+v", v)
+	}
+}
+
+func TestTestEff_AC_022_2_E1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/api/a.ts":                       "export const a = 1;\n",
+		"internal/store/b.ts":                     "export const b = 1;\n",
+		"docs/architecture/modules/MOD-01-api.md": "# MOD-01 api\n\n### IF-001 Serve\n- Module: MOD-01\n- Covers: FR-001\n\n```go\n// IF-001\nfunc Serve()\n```\n",
+		"internal/store/serve.test.ts":            "jest.mock(\"../api/a\");\n\ntest(\"IF_001 serves\", () => {\n  expect(serve()).toBe(1);\n});\n",
+	})
+	wantViolation(t, checkJSON(t, dir, "test.05"), "test.05", "IF_001 serves 是 IF-001 的单元测试", "MOD-01", "../api/a")
+	writeFile(t, dir, "internal/store/serve.test.ts", "jest.mock(\"./b\");\n\ntest(\"IF_001 serves\", () => {\n  expect(serve()).toBe(1);\n});\n")
+	wantPass(t, checkJSON(t, dir, "test.05"))
+}

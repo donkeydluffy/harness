@@ -969,7 +969,7 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 新增 IF-041 Inspector 与 Go 实现（测试函数、断言、恒真断言、跳过、mock 包）；test.04 检查被追溯测试的断言，test.05 检查接口单元测试不 mock 接口所属模块。本仓库现有测试中被判为无效的，在本任务中修正测试。
 
 ### T-098 其余语言的测试检查器
-- Status: Todo
+- Status: Done
 - Covers: AC-022-1, AC-022-2
 - Design: IF-041, ADR-020, FLOW-01
 - Flow: FLOW-01

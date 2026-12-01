@@ -452,3 +452,7 @@
 ### 2026-12-01 T-097
 - 结论：Done。新增 IF-041 Inspector（lang.InspectorFor）与 Go 实现：测试函数与参数含 *testing.T/testing.TB 的辅助函数，断言 t.Error*/t.Fatal*/assert/require（字面量条件、字面量参数、两侧相同记为恒真），t.Skip*，mock 包，以及传入 t 的同包调用。test.04 按目录汇总并沿 Calls 传递地追踪辅助函数；test.05 检查接口单元测试的 mock 是否解析到接口所属模块。按人的决定修改 IF-041 与 ADR-020（追踪辅助函数，本仓库 361/634 个被追溯测试经辅助函数断言）。测试夹具 goTests 生成的空测试体改为带断言。登记 CHG-041。AC-022-1、AC-022-2 的 Go 用例集成测试通过；TypeScript、Python 用例由 T-098 完成。
 - 遗留：无。
+
+### 2026-12-01 T-098
+- 结论：Done。TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 按 MOD-14 的识别表实现 Inspector：在 textscan 的 Strip/Code 上配对括号取测试体与断言参数，字面量参数或两侧相同记为恒真；mock 分别取 jest.mock/vi.mock 参数、patch 的目标模块、@Mock 字段与 mock(X.class) 的 import、含 MOCK_METHOD 的类所继承类型的 include。Helper 与 Calls 暂为空。AC-022-1/N1、E2 与 AC-022-2/E1 的集成测试通过。
+- 遗留：无。

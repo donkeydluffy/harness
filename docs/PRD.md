@@ -1613,3 +1613,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-037 | 2026-11-30 | 修改 | IF-007 | Breaking: vcs.Repo 增加 MergeBase 与 DiffFiles，供 test.06 与变异测试取相对基线的改动（T-086） |
 | CHG-038 | 2026-12-01 | 修改 | IF-035, IF-040 | Breaking: lang.Analyzer 的 Coverage 移入新接口 Coverer（CovererFor），Resolve 增加所在文件参数 from（T-087） |
 | CHG-039 | 2026-12-01 | 修改 | FR-036 | AC-036-2/E1：被依赖的模块入向依赖至少为 1，不稳定度不可能为 1，改为 0.75 |
+| CHG-040 | 2026-12-01 | 新增 | IF-042 | 新增 harness codeowners 命令的入口 Codeowners（AC-009-6） |

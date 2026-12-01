@@ -949,7 +949,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"无负责人"；ADR 引用接口时同样视为已登记。
 
 ### T-096 harness codeowners
-- Status: Todo
+- Status: Done
 - Covers: AC-009-6
 - Design: IF-042, FLOW-13
 - Flow: FLOW-13

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -33,6 +34,7 @@ const usage = `用法：harness <命令> [参数]
                                    --msg-file 传入即将提交的信息（commit-msg hook 使用）
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
+  codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
   approve <产物或单位>             由人在终端批准（prd、产物路径或单位编号），写入批准记录
   trace [--format md|json]         输出需求 × 设计元素覆盖矩阵
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>]
@@ -42,7 +44,7 @@ const usage = `用法：harness <命令> [参数]
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "approve", "phase", "trace", "init", "gate", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -67,6 +69,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintln(stdout, "已更新", app.InterfacesFile)
 		return ExitOK
+	case "codeowners":
+		return codeownersCmd(root, stdout, stderr)
 	case "approve":
 		return approveCmd(root, args[1:], stdout, stderr)
 	case "phase":
@@ -246,4 +250,23 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 func phaseCmd(stderr io.Writer) int {
 	fmt.Fprintln(stderr, "harness phase: 阶段已取消，改由批准状态判定（FR-048）；运行 harness check approve 查看批准状态")
 	return ExitViolated
+}
+
+// codeownersCmd 生成 CODEOWNERS（AC-009-6）；没有任何模块声明 Owner 时只写生成标记行并提示。
+func codeownersCmd(root string, stdout, stderr io.Writer) int {
+	p, err := app.Codeowners(root)
+	switch {
+	case errors.Is(err, app.ErrNotGenerated):
+		fmt.Fprintln(stderr, "harness codeowners:", err, "；删除或改名该文件后重新生成")
+		return ExitViolated
+	case err != nil:
+		fmt.Fprintln(stderr, "harness codeowners: 内部错误：", err)
+		return ExitInternal
+	}
+	if b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(p))); string(b) == app.CodeownersMarker+"\n" {
+		fmt.Fprintln(stdout, "没有模块声明 Owner，"+p+" 只有生成标记行；在 docs/architecture/overview.md 的模块中加 - Owner: @user")
+		return ExitOK
+	}
+	fmt.Fprintln(stdout, "已更新", p)
+	return ExitOK
 }

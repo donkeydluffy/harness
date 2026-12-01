@@ -428,3 +428,7 @@
 ### 2026-12-01 T-091
 - 结论：Done。C/C++ 实现 Analyzer：只识别带引号的 #include（尖括号视为系统头文件），依次在所在目录与项目根下解析为头文件所在目录；锚点后跳过注释行，函数原型或定义、struct、class、union、enum、typedef、template 的签名到括号外的 { 或 ; 为止。补齐五种语言混合项目的集成测试：AC-008-1/N1、E3、B1、B3，AC-008-2/N1、B1、B2，AC-008-3/N1、B1，AC-009-5/E1、E3，AC-018-1/N1 通过；AC-008-1 ~ AC-008-4 与 AC-009-5 的用例全部有通过的集成测试。
 - 遗留：无。
+
+### 2026-12-01 T-092
+- 结论：Done。按 EXT-01 新增 protobuf 语言（.proto）：注释、import（含 public、weak）、按所在目录与项目根解析、`// harness:IF-n` 后跳过注释行的 service、rpc、message 签名到 { 或 ; 为止；没有测试分类、Coverer 与语言配置包，init 的语言列表不变。改动只在 internal/lang/protobuf/** 与 internal/lang/registry.go。AC-018-1/N2 与 AC-N006-1 的集成测试由 T-093 完成。
+- 遗留：无。

@@ -909,7 +909,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 实现 C/C++ 的 Analyzer：带引号的 include 按所在目录与项目根解析，尖括号视为系统头文件；锚点后的函数原型、struct、class、typedef 签名。补充五种语言混合项目的依赖检查测试（AC-008-3）。
 
 ### T-092 protobuf 语言（新增语言的示例扩展）
-- Status: Todo
+- Status: Done
 - Covers: NFR-006, AC-018-1
 - Design: EXT-01, IF-003, IF-035
 - Extends: EXT-01

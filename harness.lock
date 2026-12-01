@@ -427,7 +427,7 @@
     "AC-036-1/B1": "sha256:947e78246e8f4f0acace8438d7aa5a80fd952211fd27a4bfb08459e0b35d0fe6",
     "AC-036-1/N1": "sha256:b386ac13d6ba82472cb3fd6ab26c2f5497e644fdbf6f41b89814973ac84b9e0a",
     "AC-036-2/B1": "sha256:4665c8f40b022066b2c68ddc7c5fb3359ad222feca71f41278d88554d0146d71",
-    "AC-036-2/E1": "sha256:3f269bfc1228f697688e13dfe0ca11e104dbce3cef784833d0cd413c6182f48b",
+    "AC-036-2/E1": "sha256:0666063cce2d0f597377c53736e73dd3ba5b311e2120522703733273ec3db831",
     "AC-036-2/E2": "sha256:fbed8d87333edd60e508fcacc3a82bbee74b38b108cda451d8a92a73a7f18a8c",
     "AC-036-2/N1": "sha256:5689cf1973d634b56851fc47f3217f5714234ad7f0dd6d6f67f04eac4e4be402",
     "AC-036-2/N2": "sha256:60336fa3fc5550b10a666e472b22fb6d7425a14a182e08cee11b06174cb7c440",
@@ -661,6 +661,7 @@
     "ADR-019": "sha256:61a62017ab92b1adcb17cecddfc10159b3eb2656e16efcd09e486a3defe227ea",
     "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
     "ADR-021": "sha256:456247ec253680f1b2680b6b7f110594ed9150e4d442adc9358a0dda82a92791",
+    "ADR-022": "sha256:e3f13e51c7756f318b6e66fda910eb4980fdb2e767a9f253cf18255e0a839539",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
     "CHG-003": "sha256:0ce85cdae4b10648ac115017008f04197561a5e1b9fcf4de1b4164dd08bf4f80",
@@ -699,6 +700,7 @@
     "CHG-036": "sha256:9fac455784d7bc341977e270d0b6f9dd50e9afcd898d2af5580f1165c794769c",
     "CHG-037": "sha256:17a7e224d4ced0a6efe29689c9485d3aaa4324cb7240fec98059a95b9d513a9f",
     "CHG-038": "sha256:0c0f8d63404dee8c8161ce4b49892cb32dc8778eacd0b0c0bc83ec254eddf189",
+    "CHG-039": "sha256:d0248d2986a272949b15cca0a41162a618fa3c7e96e0b33daf4d1504c8c002f2",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -734,7 +736,7 @@
     "FR-033": "sha256:a58ea863f5eecacb8bb837217ebd17798b0b0d046837ff6eece523ce02abc104",
     "FR-034": "sha256:792e53872d8687b79f1157a344bb767eb0aff4c5f19b389cae9896ebb83ddb42",
     "FR-035": "sha256:e761b6e8a9f943d68caa26848927db882ac811c66c9416dcb75672f490f0ee03",
-    "FR-036": "sha256:9af177f1945ec2d788f90bec9bb6c26d675d9f59cc044945bf2f45d6dfb83cd5",
+    "FR-036": "sha256:caad4b6241d991647b9bd5f16aed7407bd29be0980570be6f70d27f8326aef4e",
     "FR-037": "sha256:757d73f4a510f3acc506f0c6bafb7027a6cbfb83e1e5fe8b4979520cc1e4f467",
     "FR-038": "sha256:ae3448f73c87786a090af5642a9bfea1ab5924d3c6d015c5d2324dc06b4606c1",
     "FR-039": "sha256:b10eb37f49ca4bb3a6c4d81636478fa33739b952e0525d229b2b83f23e0a3f6a",
@@ -809,7 +811,7 @@
     "NFR-007": "sha256:6cc2bf7a02a754a01381ddd942b62373a3449abd1a082bf10239bc5a234603ef",
     "NFR-008": "sha256:5718afd9e0144ee9cdb1dabe790a40dd24d619891461354d176b86b39f325e4a",
     "NFR-009": "sha256:d4adb1bec845b78818fd9250e067c71f531d1eb86db732c3ff38c2dfd739d6fc",
-    "config": "sha256:b7e0a004e7ab3704146c432fba428eed349df7892e5b662bcdae4aa3b484cfaa",
+    "config": "sha256:f87fc998f007037879400b071ae6220de3946357964ab52f5bb7798e3a025556",
     "snapshot:IF-001": "sha256:16ba19399e8518f4086d2118d1407a2f4e30362f784255fb11c287acd5cac142",
     "snapshot:IF-002": "sha256:7a49a8e775537cf005b45ca9f278ca74b78a2d215e90bb2c475448b77f7d5720",
     "snapshot:IF-003": "sha256:0f93308a63830057b8215071a6ebb2afc89f4606e61704390fbafd722e09d871",
@@ -898,7 +900,7 @@
       }
     },
     "ADR-005": {
-      "at": "2026-11-30T11:41:59Z",
+      "at": "2026-12-01T12:32:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2a024ddb5d3dcadba51f3a0fa453f0c4bf402612dd4eea2409b653390fc586ae",
       "text": "# ADR-005 阶段与规则可注册、可配置\n\n- Status: Superseded\n- Superseded-By: ADR-010\n- Relates: FR-046, NFR-009, MOD-04, MOD-05, MOD-10, EXT-03, EXT-04\n\n## 背景\n\n用户要求两个扩展点：新增流程阶段、在阶段中新增硬检测规则；扩展主体既包括 harness 开发者，也包括使用项目。\n\n## 决策\n\n- 规则实现统一的 Rule 接口（IF-011），内置规则每条一个文件，在 `registry.go` 中各占一行；项目规则（Release 2）由 `harness.json` 构造为同一接口。\n- 阶段是数据：内置阶段为 `internal/phase/builtin/*.json`，项目阶段写在 `harness.json` 的 `phases`，合并后按顺序排列；阶段只引用规则编号。\n- 规则编号格式 `<区域>.<两位序号>`，项目规则加前缀 `x.`。\n\n## 后果\n\n- 新增内置规则或阶段只新增文件和注册行，引擎、门禁、解析器保持封闭（由 EXT-03、EXT-04 的开闭校验保证）。\n- 少数规则需要上层模块的能力（`phase.01`、`cfg.02`），由所属模块自行注册，避免 builtin 依赖上层。",
@@ -906,14 +908,14 @@
         "EXT-03": "sha256:e3cf7c2f58224827585b5d8b6b747bd04bcfb8bc13098d30d78d8eb0505f800d",
         "EXT-04": "sha256:ad392c3ab58f71f957035a4c0b0c6ff7ca83ecad8b843eecf76efd4213335bbe",
         "FR-046": "sha256:7098640bbb3c4097568fb0f2aa3de690c5d3adb8a8e9406769cc89dd8b6e5553",
-        "MOD-04": "sha256:a0a66bc2f337694fb46d9d2578c481e8fbc1f3771e2d497c0b53f0bd877db38e",
+        "MOD-04": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
         "MOD-05": "sha256:32023109b3d817fe276706a5b43b44a51d9417fc70eef6afb1ec6364f8ae4937",
         "MOD-10": "sha256:7db180de42f8c2bbc2f944197a2610ed3b695db79e46e0d49798fdc453075d41",
         "NFR-009": "sha256:bb584f2fce654615747908041237da4c8986f24501043907160c58ca6ed16a51"
       }
     },
     "ADR-006": {
-      "at": "2026-11-30T11:42:00Z",
+      "at": "2026-12-01T12:32:28Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:21e10448022e638d0867f6602dc9aee2177dd402c40e172c65916cac2806d0a5",
       "text": "# ADR-006 门禁判定与代理协议分离\n\n- Status: Accepted\n- Relates: FR-012, FR-044, NFR-007, MOD-11, MOD-12, EXT-02\n\n## 背景\n\nClaude Code、Codex、Cursor 的 hook 事件名、输入字段、拒绝方式各不相同（`docs/research/2026-11-25-landscape.md` 第 4 节），Release 3 才接入后两者。\n\n## 决策\n\n门禁判定（MOD-11）只处理与代理无关的 Request / Decision；每种代理一个适配器（MOD-12），负责事件解码、结果编码、hook 配置模板。cli 调用适配器，app 只接收 Request。\n\n## 后果\n\n- 新增代理只新增适配器目录与注册行，门禁判定保持封闭。\n- 适配器解码失败一律判定为拒绝（失败即阻断）。",
@@ -922,18 +924,18 @@
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-044": "sha256:966848294989d5836525dd75265795eb77fedcc14ddc45ac2d695be0775171b4",
         "MOD-11": "sha256:3a716ba3e3cb19f157dfc26bd86a85778b518c0c247deddf46db587542f765ab",
-        "MOD-12": "sha256:e4980cadb1f249c09b6f693928c154e798d1766e4a5fd3a44b24cacfd8b19495",
+        "MOD-12": "sha256:442ca1825771640287c6b024af072e0f45dd40e614308abfdd1978d4cc879e6c",
         "NFR-007": "sha256:cb64ca2d88d144a5b456b4844412a57335fadfb5401517a82eb4b2d8a123b69a"
       }
     },
     "ADR-007": {
-      "at": "2026-11-30T11:42:01Z",
+      "at": "2026-12-01T12:32:29Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9e5f951e4faf426d8c2ea7596611674146c45233e590fdc1dffb1cf2ee062a18",
       "text": "# ADR-007 规则只读一次性加载的项目快照\n\n- Status: Accepted\n- Relates: NFR-003, FR-028, MOD-09, MOD-04\n\n## 背景\n\n规则需要产物、锁文件、git、测试报告、源码等多种输入。若各规则自行读取，难以控制性能，也难以用样本测试规则。\n\n## 决策\n\nMOD-09 一次性加载只读快照，规则只接收快照。门禁路径使用轻量快照（不读测试报告和源码）。规则样本即构造好的快照。\n\n## 后果\n\n- 规则是纯函数，样本测试简单，结果确定（NFR-001）。\n- 快照加载成为性能热点，NFR-003 的基准测试以它为主要对象。\n- 编排层通过快照间接使用叶子模块，app 扇出保持在 7 以内。",
       "upstream": {
         "FR-028": "sha256:17cdce691c143967f264131303e36930edcc91e7a9e8d0e89c1edca1163028eb",
-        "MOD-04": "sha256:a0a66bc2f337694fb46d9d2578c481e8fbc1f3771e2d497c0b53f0bd877db38e",
+        "MOD-04": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
         "MOD-09": "sha256:523726963342b4fd051abf966c133ccf1d21b7727d71bd57aadb828fc7758e61",
         "NFR-003": "sha256:db1ded2f49600ca48257e28f4be4eb1fdc0d2d7e43dbbf66428a630c131c91ac"
       }
@@ -968,7 +970,7 @@
       }
     },
     "ADR-010": {
-      "at": "2026-11-27T10:18:23Z",
+      "at": "2026-12-01T12:32:29Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9ea7d0d9687f7018cbab1fbb7363f508df68d3c204f7cb3ec7816df42695127d",
       "text": "# ADR-010 项目规则不再挂在阶段上\n\n- Status: Accepted\n- Relates: FR-054, FR-048, NFR-009, MOD-04, MOD-17, EXT-03\n\n## 背景\n\nADR-005 让项目通过 `harness.json` 的 `phases` 给阶段追加规则，并用 `x.` 前缀区分项目规则。阶段删除后（ADR-009），规则需要新的挂载点；PRD 的 AC-054-4 也改为用项目自己的前缀（如 `acme.01`）。\n\n## 决策\n\n- 项目规则在全量检查中与内置规则一起运行；登记了 `approveFor` 的规则，还会在批准该类单位时作为批准前检查运行。\n- 规则编号沿用 `<区域>.<序号>`；项目前缀不得与内置规则的区域相同，由 MOD-17 在加载时校验。\n- 声明式规则由独立模块 MOD-17 构造，engine 只认 IF-011。被否决的方案：放进 engine，那样 engine 要理解项目配置，扩展内置规则时就不再是封闭的。\n- 本决策取代 ADR-005。内置规则的注册方式（每条规则一个文件，registry.go 中一行）不变。\n\n## 后果\n\n- 外部命令规则（FR-046）在 Release 3 加到 MOD-17，不改 engine。\n- `x.` 前缀的旧写法仍然合法：`x` 不是内置区域。",
@@ -976,7 +978,7 @@
         "EXT-03": "sha256:e3cf7c2f58224827585b5d8b6b747bd04bcfb8bc13098d30d78d8eb0505f800d",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-054": "sha256:383913c520d024c7aef642f0291b857bf8374102dda6f21c270ce55bbfcfa2d5",
-        "MOD-04": "sha256:a0a66bc2f337694fb46d9d2578c481e8fbc1f3771e2d497c0b53f0bd877db38e",
+        "MOD-04": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
         "MOD-17": "sha256:930d9674a0a2f513a0678fc12cdf41c6857da203ef16a51db17a5e4e67eae150",
         "NFR-009": "sha256:bb584f2fce654615747908041237da4c8986f24501043907160c58ca6ed16a51"
       }
@@ -1124,6 +1126,19 @@
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "FR-017": "sha256:0553e33e220e3ce1f65b6a1a908982f12d2dd65ef1e3d02bc0ca58579eed0265",
         "MOD-05": "sha256:32023109b3d817fe276706a5b43b44a51d9417fc70eef6afb1ec6364f8ae4937"
+      }
+    },
+    "ADR-022": {
+      "at": "2026-12-01T12:32:31Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e3f13e51c7756f318b6e66fda910eb4980fdb2e767a9f253cf18255e0a839539",
+      "text": "# ADR-022 本仓库的依赖稳定性豁免与扇出上限\n\n- Status: Accepted\n- Relates: FR-036, MOD-02, MOD-04, MOD-05, MOD-12, harness.json\n\n## 背景\n\ndeps.05、deps.06（AC-036-2、AC-036-3）在本仓库上报告四处：MOD-02 app 直接依赖 9 个模块、MOD-05 builtin 直接依赖 8 个模块，超过默认上限 7；MOD-04 engine（I = 0.14）依赖更不稳定的 MOD-09 workspace（I = 0.38）；MOD-12 adapter（I = 0.33）依赖更不稳定的 MOD-11 gate（I = 0.57）。\n\n## 决策\n\n- harness.json 的 stability.maxFanOut 设为 9。app 是每条子命令的编排层，要把 cli 的请求接到规则、门禁、快照、锁文件、工具运行等各模块；builtin 的规则读取 workspace 提供的全部输入（模型、锁、git、测试报告、语言分析），扇出高来自职责本身。\n- MOD-04 的 Exempt-Stability 登记 MOD-09：规则的输入就是 workspace 的快照，engine 只依赖快照类型；把快照类型移到更稳定的模块会让 workspace 的加载逻辑与类型分离，收益小于改动。\n- MOD-12 的 Exempt-Stability 登记 MOD-11：adapter 只做代理事件与 gate 的 Request、Decision 之间的编解码，跟随 gate 变化是预期行为。\n- 被否决：容差 stability.tolerance 设为 0.25。会让全仓库差值在 0.25 以内的反向依赖都不再报告，新增的问题无法发现。\n- 被否决：拆分 app 与 builtin。拆分后的模块之间仍要互相编排，设计返工与重新批准的代价大于降低扇出的收益。\n\n## 后果\n\n- 新增的反向依赖仍按容差 0 报告；豁免只限上面两对模块。\n- app 或 builtin 的扇出超过 9 时重新评估拆分。",
+      "upstream": {
+        "FR-036": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
+        "MOD-02": "sha256:538e0c70b5ded069700ea0a253e02060a7c05f3a5ec49bbe3063e27281acada3",
+        "MOD-04": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
+        "MOD-05": "sha256:32023109b3d817fe276706a5b43b44a51d9417fc70eef6afb1ec6364f8ae4937",
+        "MOD-12": "sha256:442ca1825771640287c6b024af072e0f45dd40e614308abfdd1978d4cc879e6c"
       }
     },
     "EXT-01": {
@@ -1560,10 +1575,10 @@
       "upstream": {}
     },
     "FR-036": {
-      "at": "2026-11-30T12:00:39Z",
+      "at": "2026-12-01T12:32:26Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:57abbe80e1a35b4047c742981dc12c794eefe202929172e7a4ce655120852cf1",
-      "text": "### FR-036 依赖稳定性与扇出\n- Release: 3\n- Priority: P1\n\n- AC-036-1: 按实际 import 图计算每个模块的不稳定度 I = 出向依赖数 /（出向依赖数 + 入向依赖数）。\n  - AC-036-1/N1: MOD-01 被 2 个模块依赖、自身不依赖其他模块，I = 0；MOD-03 只依赖 1 个模块，I = 1\n  - AC-036-1/B1: 没有任何依赖关系的模块，I = 0\n- AC-036-2: 模块依赖了不稳定度比自己高出配置容差（默认 0）的模块时失败；允许在架构声明中逐条豁免，豁免必须引用 ADR。\n  - AC-036-2/N1: MOD-02（I = 0.5）依赖 MOD-01（I = 0），通过\n  - AC-036-2/E1: MOD-01（I = 0.2）依赖 MOD-03（I = 1），失败并给出两边的不稳定度\n  - AC-036-2/N2: MOD-01 的 Exempt-Stability 登记 `MOD-03 (ADR-001)`，通过\n  - AC-036-2/E2: Exempt-Stability 没有引用 ADR，失败\n  - AC-036-2/B1: 容差配置为 0.5，I 高出 0.4 的依赖通过\n- AC-036-3: 模块直接依赖的模块数超过配置上限（默认 7）时失败。\n  - AC-036-3/N1: 模块直接依赖 7 个模块，通过\n  - AC-036-3/E1: 模块直接依赖 8 个模块，失败并给出数量与上限\n  - AC-036-3/B1: maxFanOut 配置为 9，依赖 8 个模块通过",
+      "hash": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
+      "text": "### FR-036 依赖稳定性与扇出\n- Release: 3\n- Priority: P1\n\n- AC-036-1: 按实际 import 图计算每个模块的不稳定度 I = 出向依赖数 /（出向依赖数 + 入向依赖数）。\n  - AC-036-1/N1: MOD-01 被 2 个模块依赖、自身不依赖其他模块，I = 0；MOD-03 只依赖 1 个模块，I = 1\n  - AC-036-1/B1: 没有任何依赖关系的模块，I = 0\n- AC-036-2: 模块依赖了不稳定度比自己高出配置容差（默认 0）的模块时失败；允许在架构声明中逐条豁免，豁免必须引用 ADR。\n  - AC-036-2/N1: MOD-02（I = 0.5）依赖 MOD-01（I = 0），通过\n  - AC-036-2/E1: MOD-01（I = 0.2）依赖 MOD-03（I = 0.75），失败并给出两边的不稳定度\n  - AC-036-2/N2: MOD-01 的 Exempt-Stability 登记 `MOD-03 (ADR-001)`，通过\n  - AC-036-2/E2: Exempt-Stability 没有引用 ADR，失败\n  - AC-036-2/B1: 容差配置为 0.5，I 高出 0.4 的依赖通过\n- AC-036-3: 模块直接依赖的模块数超过配置上限（默认 7）时失败。\n  - AC-036-3/N1: 模块直接依赖 7 个模块，通过\n  - AC-036-3/E1: 模块直接依赖 8 个模块，失败并给出数量与上限\n  - AC-036-3/B1: maxFanOut 配置为 9，依赖 8 个模块通过",
       "upstream": {}
     },
     "FR-037": {
@@ -2226,10 +2241,10 @@
       }
     },
     "MOD-04": {
-      "at": "2026-11-30T11:41:43Z",
+      "at": "2026-12-01T12:32:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:a0a66bc2f337694fb46d9d2578c481e8fbc1f3771e2d497c0b53f0bd877db38e",
-      "text": "### MOD-04 engine\n- Paths: internal/rules/engine/**\n- Public: internal/rules/engine/engine.go\n- Depends: MOD-09\n- Interfaces: IF-011, IF-012, IF-013\n- Covers: FR-028, FR-030, FR-054\n- Core: true\n- Coverage: 90\n\n规则引擎：规则接口、注册表、按选择器运行、违规结构、样本自检。",
+      "hash": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
+      "text": "### MOD-04 engine\n- Paths: internal/rules/engine/**\n- Public: internal/rules/engine/engine.go\n- Depends: MOD-09\n- Exempt-Stability: MOD-09 (ADR-022)\n- Interfaces: IF-011, IF-012, IF-013\n- Covers: FR-028, FR-030, FR-054\n- Core: true\n- Coverage: 90\n\n规则引擎：规则接口、注册表、按选择器运行、违规结构、样本自检。",
       "upstream": {
         "FR-028": "sha256:17cdce691c143967f264131303e36930edcc91e7a9e8d0e89c1edca1163028eb",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
@@ -2237,7 +2252,7 @@
       }
     },
     "MOD-05": {
-      "at": "2026-11-30T12:26:49Z",
+      "at": "2026-12-01T12:32:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:32023109b3d817fe276706a5b43b44a51d9417fc70eef6afb1ec6364f8ae4937",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-052, FR-053, FR-055, FR-008, FR-009, FR-022, FR-036\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
@@ -2264,7 +2279,7 @@
         "FR-033": "sha256:ee931aefb0d0f42b5f12e042191d5939ee5af00648ef04359bc85768003b2875",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "FR-035": "sha256:73c6fb37ae06b7e007adeebd7aa4452f68d2cba1efe70a790fd032b3ce559ae0",
-        "FR-036": "sha256:57abbe80e1a35b4047c742981dc12c794eefe202929172e7a4ce655120852cf1",
+        "FR-036": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
         "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
         "FR-039": "sha256:b91b973e0e29320e0d4fe7fbe9a7d6bc724eabd6e6df06f3dd57945cb2cedb60",
         "FR-040": "sha256:f1b989982e42a8704338e1aae6fd93742c792366f4fdf835b13ef079d0ed3ed7",
@@ -2357,10 +2372,10 @@
       }
     },
     "MOD-12": {
-      "at": "2026-11-29T05:12:49Z",
+      "at": "2026-12-01T12:32:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:e4980cadb1f249c09b6f693928c154e798d1766e4a5fd3a44b24cacfd8b19495",
-      "text": "### MOD-12 adapter\n- Paths: internal/adapter/**\n- Public: internal/adapter/adapter.go\n- Depends: MOD-11\n- Interfaces: IF-019\n- Covers: FR-012, FR-058\n- Core: false\n- Coverage: 85\n\n代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`。",
+      "hash": "sha256:442ca1825771640287c6b024af072e0f45dd40e614308abfdd1978d4cc879e6c",
+      "text": "### MOD-12 adapter\n- Paths: internal/adapter/**\n- Public: internal/adapter/adapter.go\n- Depends: MOD-11\n- Exempt-Stability: MOD-11 (ADR-022)\n- Interfaces: IF-019\n- Covers: FR-012, FR-058\n- Core: false\n- Coverage: 85\n\n代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`。",
       "upstream": {
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-058": "sha256:575a9dba9e7d098cf163dd9552593659d58f4386c74fede2a2e1ccb20ce7a989"
@@ -3393,7 +3408,7 @@
       }
     },
     "T-066": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T12:32:32Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8c7ac5c03d50ec222eab0393cbb7d9f252c1cbfa698a1e9030323f75706cdedf",
       "text": "### T-066 代码中阶段的残留\n- Covers: FR-048\n- Design: MOD-02, MOD-04, MOD-05, MOD-06, MOD-09, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/app/**, internal/lock/**, internal/rules/engine/**, internal/rules/builtin/**, internal/workspace/**\n- Depends: T-065\n\n去掉代码与测试中阶段的残留：注释中关于阶段的说法（覆盖类规则改为说明由 CI 中的全量检查保证）；\"新增流程阶段\"这一已被取代的扩展场景的测试；确定性测试中的 `harness phase list`；harness.json 中未使用的 `phases` 字段（存在时仍被忽略）。AC-048-1 要求的 `harness phase` 提示与锁文件中旧 `phase` 字段的处理及其测试保留。",
@@ -3401,7 +3416,7 @@
         "FLOW-08": "sha256:b7c95ffe31a39519ddb6a60414c7e8a07b4be88ebd2c67b758ed3dbfb0aca8ef",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "MOD-02": "sha256:538e0c70b5ded069700ea0a253e02060a7c05f3a5ec49bbe3063e27281acada3",
-        "MOD-04": "sha256:a0a66bc2f337694fb46d9d2578c481e8fbc1f3771e2d497c0b53f0bd877db38e",
+        "MOD-04": "sha256:5e9729969247972ad49ee5e78a3d2383a8553caa644447acd13a7a9d552a94ab",
         "MOD-05": "sha256:32023109b3d817fe276706a5b43b44a51d9417fc70eef6afb1ec6364f8ae4937",
         "MOD-06": "sha256:33d87ec516d7a4efa65f776f6abce89f86d6f7f8d00f47a164b6a262c8dae59d",
         "MOD-09": "sha256:523726963342b4fd051abf966c133ccf1d21b7727d71bd57aadb828fc7758e61"
@@ -3733,13 +3748,13 @@
       }
     },
     "T-094": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T12:32:32Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c923cd17141afc3ed2bca3398e11784a831fb41423157a385c36bbe197a8cd49",
       "text": "### T-094 依赖稳定性与扇出\n- Covers: AC-036-1, AC-036-2, AC-036-3\n- Design: IF-014, IF-009, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/deps_05.go, internal/rules/builtin/deps_06.go, internal/rules/builtin/testdata/deps.05/**, internal/rules/builtin/testdata/deps.06/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/workspace/**, internal/app/deps_integration_test.go\n- Depends: T-093\n\n新增 deps.05（不稳定度，Exempt-Stability 豁免须引用 ADR）与 deps.06（扇出），配置项 `stability` 由 workspace 读取。本仓库 MOD-02、MOD-05 的扇出超过默认上限：由人在 harness.json 中配置上限并新增说明原因的 ADR，或拆分模块，在本任务中决定。",
       "upstream": {
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
-        "FR-036": "sha256:57abbe80e1a35b4047c742981dc12c794eefe202929172e7a4ce655120852cf1",
+        "FR-036": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
         "IF-009": "sha256:6c6842ed05c616ad21566a599e89b9daa56e8dc878cb51aae38db844d2761fc7",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525"
       }

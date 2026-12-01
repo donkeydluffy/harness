@@ -436,3 +436,7 @@
 ### 2026-12-01 T-093
 - 结论：Done。spec 增加可选接口 Patterner，ForPath 先按文件名模式匹配再按扩展名匹配；新增 openapi 语言（openapi*.yaml|yml|json、*.openapi.*），YAML 按缩进、JSON 按括号配对截取带 x-harness-interface 的 operation，签名为 `<METHOD> <path>` 加去掉注释与锚点行、空白规范化的内容；if.03 按设计代码块的语言选择分析器规范化设计签名，比较时忽略括号内侧与逗号前的空白，yaml/json 代码块不比较。集成测试 AC-009-4/N1、E1、B1，AC-018-1/N2、B1，AC-018-2/N1、B1，AC-N006-1/N1、E1 通过。
 - 遗留：无。
+
+### 2026-12-01 T-094
+- 结论：Done。harness.json 增加 stability（tolerance 默认 0、maxFanOut 默认 7，缺省子字段保持默认）；util 由 crossImports 得出模块依赖图与不稳定度 I = 出 /（出 + 入）；deps.05 报告依赖了 I 高出容差的模块（Exempt-Stability 的每条须写作 MOD-n (ADR-n) 且 ADR 存在），deps.06 报告直接依赖数超过上限。本仓库按人的决定：maxFanOut 设为 9，MOD-04→MOD-09、MOD-12→MOD-11 登记豁免，原因见 ADR-022；AC-036-2/E1 的不可能取值改为 0.75（CHG-039）。AC-036-1 ~ AC-036-3 的集成测试与规则样本通过。
+- 遗留：无。

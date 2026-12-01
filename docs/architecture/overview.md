@@ -73,6 +73,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Paths: internal/rules/engine/**
 - Public: internal/rules/engine/engine.go
 - Depends: MOD-09
+- Exempt-Stability: MOD-09 (ADR-022)
 - Interfaces: IF-011, IF-012, IF-013
 - Covers: FR-028, FR-030, FR-054
 - Core: true
@@ -169,6 +170,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/adapter/**
 - Public: internal/adapter/adapter.go
 - Depends: MOD-11
+- Exempt-Stability: MOD-11 (ADR-022)
 - Interfaces: IF-019
 - Covers: FR-012, FR-058
 - Core: false

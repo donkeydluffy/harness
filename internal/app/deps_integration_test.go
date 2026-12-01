@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -311,4 +312,100 @@ func TestArch_AC_035_1_N1(t *testing.T) {
 func TestArch_AC_035_1_E1(t *testing.T) {
 	dir := depsRepo(t, map[string]string{"docs/architecture/overview.md": strings.Replace(depsOverview, "- Public: internal/store/store.go\n", "", 1)})
 	wantViolation(t, checkJSON(t, dir, "arch.01"), "arch.01", "MOD-02", "Public")
+}
+
+// ---- AC-036 依赖稳定性与扇出（T-094）----
+
+// stabRepo 返回模块 MOD-01 ~ MOD-n 的项目：edges 为每个模块在代码中 import 的模块（同时写入 Depends），
+// extra 为模块的附加字段行（如 "- Exempt-Stability: MOD-03 (ADR-001)\n"），config 为 harness.json 的附加字段。
+func stabRepo(t *testing.T, n int, edges map[int][]int, extra map[int]string, config string) string {
+	t.Helper()
+	files := map[string]string{
+		"harness.json":          `{"languages": ["go"], "sourcePaths": ["internal/**"]` + config + `}`,
+		"go.mod":                "module demo\n\ngo 1.21\n",
+		"docs/adr/ADR-001-x.md": "# ADR-001 依赖方向例外\n\n- Status: Accepted\n- Relates: MOD-01\n\n## 背景\n\n文字\n\n## 决策\n\n文字\n\n## 后果\n\n文字\n",
+	}
+	ov := "# 架构总览\n\n- Status: Draft\n"
+	for i := 1; i <= n; i++ {
+		var deps, imports []string
+		for _, j := range edges[i] {
+			deps = append(deps, fmt.Sprintf("MOD-%02d", j))
+			imports = append(imports, fmt.Sprintf("demo/internal/m%d", j))
+		}
+		ov += fmt.Sprintf("\n### MOD-%02d m%d\n- Status: Active\n- Paths: internal/m%d/**\n- Public: internal/m%d/m.go\n- Depends: %s\n- Interfaces:\n- Covers: FR-001\n- Core: false\n%s",
+			i, i, i, i, strings.Join(deps, ", "), extra[i])
+		src := fmt.Sprintf("package m%d\n", i)
+		if len(imports) > 0 {
+			src = importing(fmt.Sprintf("m%d", i), imports...)
+			src = strings.Replace(src, "\t\"demo", "\t_ \"demo", -1)
+		}
+		files[fmt.Sprintf("internal/m%d/m.go", i)] = src
+	}
+	files["docs/architecture/overview.md"] = ov
+	return writeTree(t, files)
+}
+
+// MOD-01 被 MOD-02、MOD-03 依赖且自身不依赖（I = 0）；MOD-03 只依赖 MOD-01（I = 1）；依赖指向更稳定的模块，通过。
+func TestDeps_AC_036_1_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, stabRepo(t, 3, map[int][]int{2: {1}, 3: {1}}, nil, ""), "deps.05"))
+}
+
+// MOD-04 没有任何依赖关系（I = 0），不影响检查。
+func TestDeps_AC_036_1_B1(t *testing.T) {
+	wantPass(t, checkJSON(t, stabRepo(t, 4, map[int][]int{2: {1}, 3: {1}}, nil, ""), "deps.05"))
+}
+
+// MOD-02（I = 0.5）依赖 MOD-01（I = 0）。
+func TestDeps_AC_036_2_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, stabRepo(t, 3, map[int][]int{2: {1}, 3: {2}}, nil, ""), "deps.05"))
+}
+
+// e1Edges：MOD-02、04、05、06 依赖 MOD-01，MOD-01 依赖 MOD-03（MOD-01 的 I = 1/5 = 0.2），
+// MOD-03 依赖 MOD-07、08、09（MOD-03 的 I = 3/4 = 0.75）。
+var e1Edges = map[int][]int{1: {3}, 2: {1}, 4: {1}, 5: {1}, 6: {1}, 3: {7, 8, 9}}
+
+func TestDeps_AC_036_2_E1(t *testing.T) {
+	v := wantViolation(t, checkJSON(t, stabRepo(t, 9, e1Edges, nil, ""), "deps.05"), "deps.05", "MOD-01（I = 0.2）依赖了更不稳定的 MOD-03（I = 0.75）")
+	if v.File != "docs/architecture/overview.md" {
+		t.Fatalf("位置：%+v", v)
+	}
+}
+
+func TestDeps_AC_036_2_N2(t *testing.T) {
+	dir := stabRepo(t, 9, e1Edges, map[int]string{1: "- Exempt-Stability: MOD-03 (ADR-001)\n"}, "")
+	wantPass(t, checkJSON(t, dir, "deps.05"))
+}
+
+func TestDeps_AC_036_2_E2(t *testing.T) {
+	dir := stabRepo(t, 9, e1Edges, map[int]string{1: "- Exempt-Stability: MOD-03\n"}, "")
+	wantViolation(t, checkJSON(t, dir, "deps.05"), "deps.05", "Exempt-Stability", "MOD-03", "没有引用 ADR")
+	dir = stabRepo(t, 9, e1Edges, map[int]string{1: "- Exempt-Stability: MOD-03 (ADR-009)\n"}, "")
+	wantViolation(t, checkJSON(t, dir, "deps.05"), "deps.05", "ADR-009 不存在")
+}
+
+// 容差 0.5：MOD-01（I = 0.2）依赖 MOD-03（I = 0.6，高出 0.4）通过；去掉容差则失败。
+func TestDeps_AC_036_2_B1(t *testing.T) {
+	edges := map[int][]int{1: {3}, 2: {1}, 4: {1}, 5: {1}, 6: {1}, 3: {7, 8, 9}, 10: {3}}
+	wantPass(t, checkJSON(t, stabRepo(t, 10, edges, nil, `, "stability": {"tolerance": 0.5}`), "deps.05"))
+	wantViolation(t, checkJSON(t, stabRepo(t, 10, edges, nil, ""), "deps.05"), "deps.05", "MOD-03（I = 0.6）")
+}
+
+func fanOut(n int) map[int][]int {
+	var to []int
+	for j := 2; j <= n+1; j++ {
+		to = append(to, j)
+	}
+	return map[int][]int{1: to}
+}
+
+func TestDeps_AC_036_3_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, stabRepo(t, 8, fanOut(7), nil, ""), "deps.06"))
+}
+
+func TestDeps_AC_036_3_E1(t *testing.T) {
+	wantViolation(t, checkJSON(t, stabRepo(t, 9, fanOut(8), nil, ""), "deps.06"), "deps.06", "MOD-01 直接依赖 8 个模块", "上限 7")
+}
+
+func TestDeps_AC_036_3_B1(t *testing.T) {
+	wantPass(t, checkJSON(t, stabRepo(t, 9, fanOut(8), nil, `, "stability": {"maxFanOut": 9}`), "deps.06"))
 }

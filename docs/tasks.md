@@ -929,7 +929,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。if.03 按设计代码块的语言选择分析器规范化设计签名，非 Go 接口的设计签名与代码不一致时同样失败（AC-009-4/E1）。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。
 
 ### T-094 依赖稳定性与扇出
-- Status: Todo
+- Status: Done
 - Covers: AC-036-1, AC-036-2, AC-036-3
 - Design: IF-014, IF-009, FLOW-01
 - Flow: FLOW-01

@@ -879,7 +879,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 按 MOD-14 的扫描规则实现 TypeScript/JavaScript 的 Analyzer：import、export from、require、动态 import 的字面量，相对路径解析（补全扩展名与 index），锚点后声明的签名。
 
 ### T-089 Python 的 import 与锚点
-- Status: Todo
+- Status: Done
 - Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
 - Design: IF-035, ADR-019, FLOW-01
 - Flow: FLOW-01

@@ -416,3 +416,7 @@
 ### 2026-12-01 T-088
 - 结论：Done。textscan 增加 Strip（注释替换为空格，保留换行、字符串与字节偏移）与 Line，Comments 与 Strip 共用注释扫描；TypeScript/JavaScript 实现 Analyzer：import、export from、require、动态 import 的字面量（跳过注释、字符串内与成员调用），以 . 开头的相对路径按所在文件解析并补全扩展名与 index、返回目标文件所在目录，锚点后跳过注释行的 function、class、interface、type、enum、export const 声明，签名到括号外的 {（type 到 ;）并规范化空白。单元测试 TestImports/TestResolve/TestAnchors_IF_035 与集成测试 AC-008-1/E1、AC-009-5/E2、AC-018-1/E1 通过；AC-008-1 等其他语言的用例由 T-089 ~ T-091 完成。
 - 遗留：无。
+
+### 2026-12-01 T-089
+- 结论：Done。textscan 增加 Code（注释与字符串字面量都替换为空格），Python 实现 Analyzer：在 Code 结果上逐行识别 import a.b（逗号分隔的每一项）与 from a.b import c（相对 import 保留开头的点，文档字符串、注释与 importlib 动态 import 不计）；相对 import 按所在包目录解析，绝对 import 依次在项目根与 src 下找 a/b.py 或包目录；`# harness:IF-n` 锚点后跳过注释行，装饰器、def、async def、class 的签名到括号外的 : 为止。单元测试与集成测试 AC-008-1/E2、AC-008-2/E1、AC-008-4/E1、AC-008-4/B1、AC-009-5/N1 通过。
+- 遗留：无。

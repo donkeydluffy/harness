@@ -169,3 +169,13 @@ func TestCheck_AC_018_1_E1(t *testing.T) {
 		t.Fatalf("应给出锚点位置：%+v", v)
 	}
 }
+
+// ---- AC-009-5 Python 锚点（T-089）----
+
+func TestCheck_AC_009_5_N1(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{
+		"internal/api/api.go":   "package api\n",
+		"internal/api/serve.py": "# harness:IF-001\ndef serve() -> None:\n    return None\n",
+	})
+	wantPass(t, checkJSON(t, dir, "if.01"))
+}

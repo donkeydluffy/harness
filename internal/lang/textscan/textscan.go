@@ -21,16 +21,26 @@ type Syntax struct {
 func (sx Syntax) Comments(src []byte) []spec.Comment {
 	var out []spec.Comment
 	for _, c := range sx.spans(string(src)) {
-		out = append(out, spec.Comment{Text: string(src[c.start:c.end]), Line: c.line})
+		if !c.str {
+			out = append(out, spec.Comment{Text: string(src[c.start:c.end]), Line: c.line})
+		}
 	}
 	return out
 }
 
 // Strip 返回把注释替换为空格的源码（保留换行与字符串字面量），字节偏移与行号不变（ADR-019）。
-func (sx Syntax) Strip(src []byte) string {
+func (sx Syntax) Strip(src []byte) string { return sx.blank(src, false) }
+
+// Code 返回把注释与字符串字面量（含定界符）都替换为空格的源码，字节偏移与行号不变。
+func (sx Syntax) Code(src []byte) string { return sx.blank(src, true) }
+
+func (sx Syntax) blank(src []byte, strs bool) string {
 	b := []byte(string(src))
 	for _, c := range sx.spans(string(src)) {
-		for i := c.start; i < c.end; i++ {
+		if c.str && !strs {
+			continue
+		}
+		for i := c.start; i < c.end && i < len(b); i++ {
 			if b[i] != '\n' {
 				b[i] = ' '
 			}
@@ -44,9 +54,12 @@ func Line(s string, off int) int {
 	return strings.Count(s[:off], "\n") + 1
 }
 
-type span struct{ start, end, line int }
+type span struct {
+	start, end, line int
+	str              bool // 字符串字面量；否则为注释
+}
 
-// spans 返回注释的字节范围与起始行号；字符串字面量中的注释符号不计入。
+// spans 返回注释与字符串字面量的字节范围与起始行号；字符串字面量中的注释符号不计入。
 func (sx Syntax) spans(s string) []span {
 	var out []span
 	line := 1
@@ -58,7 +71,7 @@ func (sx Syntax) spans(s string) []span {
 		}
 		if q := prefix(s[i:], sx.Quotes, sx.RawQuotes); q != "" {
 			multiline := len(q) > 1 || contains(sx.RawQuotes, q)
-			j := i + len(q)
+			j, first := i+len(q), line
 			for j < len(s) && !strings.HasPrefix(s[j:], q) {
 				if s[j] == '\\' {
 					j++
@@ -71,6 +84,7 @@ func (sx Syntax) spans(s string) []span {
 				}
 				j++
 			}
+			out = append(out, span{i, j + len(q), first, true})
 			i = j + len(q)
 			continue
 		}
@@ -79,7 +93,7 @@ func (sx Syntax) spans(s string) []span {
 			if end < 0 {
 				end = len(s) - i
 			}
-			out = append(out, span{i, i + end, line})
+			out = append(out, span{i, i + end, line, false})
 			i += end
 			continue
 		}
@@ -91,7 +105,7 @@ func (sx Syntax) spans(s string) []span {
 				if end >= 0 {
 					stop = i + len(b[0]) + end + len(b[1])
 				}
-				out = append(out, span{i, stop, line})
+				out = append(out, span{i, stop, line, false})
 				line += strings.Count(s[i:stop], "\n")
 				i, matched = stop, true
 				break

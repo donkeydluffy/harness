@@ -58,6 +58,49 @@ func TestDeps_AC_008_1_E1(t *testing.T) {
 	}
 }
 
+// Python 的 from import 跨模块引用未声明的模块（T-089）。
+func TestDeps_AC_008_1_E2(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/store/a.py": "def f():\n    return 1\n",
+		"internal/api/web.py": "import os\nfrom internal.store.a import f\n",
+	})
+	v := wantViolation(t, checkJSON(t, dir, "deps.01"), "deps.01", "MOD-01 import 了 MOD-02", "不在 MOD-01 的 Depends 中")
+	if v.File != "internal/api/web.py" || v.Line != 2 {
+		t.Fatalf("应给出文件与行号：%+v", v)
+	}
+}
+
+// sourcePaths 内的 Python 文件不在任何模块的路径内（T-089）。
+func TestDeps_AC_008_2_E1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"harness.json": `{"languages": ["go", "python"], "sourcePaths": ["internal/**", "src/**"]}`,
+		"src/x/y.py":   "x = 1\n",
+	})
+	if v := wantViolation(t, checkJSON(t, dir, "deps.02"), "deps.02", "src/x/y.py", "不属于任何模块"); v.File != "src/x/y.py" {
+		t.Fatalf("应列出该文件：%+v", v)
+	}
+}
+
+// MOD-02 声明依赖 MOD-03，其 Python 代码从未引用 MOD-03（T-089）。
+func TestDeps_AC_008_4_E1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"docs/architecture/overview.md": strings.Replace(depsOverview, "- Depends: MOD-01\n", "- Depends: MOD-01, MOD-03\n", 1),
+		"internal/cache/c.py":           "x = 1\n",
+		"internal/store/s.py":           "import os\n",
+	})
+	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-02 的 Depends 声明了 MOD-03", "过时声明")
+}
+
+// 对 MOD-03 的 Python 引用只出现在测试文件中，仍是过时声明（T-089）。
+func TestDeps_AC_008_4_B1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"docs/architecture/overview.md": strings.Replace(depsOverview, "- Depends: MOD-01\n", "- Depends: MOD-01, MOD-03\n", 1),
+		"internal/cache/c.py":           "x = 1\n",
+		"internal/store/test_s.py":      "from internal.cache.c import x\n",
+	})
+	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-02 的 Depends 声明了 MOD-03")
+}
+
 func TestDeps_AC_053_1_B1(t *testing.T) {
 	dir := depsRepo(t, map[string]string{
 		"internal/store/disk/disk.go": "package disk\n",

@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -24,7 +26,9 @@ type Repo interface {
 	Staged() ([]FileChange, error)
 	FileAt(rev, path string) ([]byte, error) // rev 为空表示暂存区
 	CommitsTouching(paths []string, since string) (int, error)
-	LastCommit(paths []string) (string, error) // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）
+	LastCommit(paths []string) (string, error)  // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）
+	MergeBase(ref string) (string, error)       // HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）
+	DiffFiles(rev string) ([]FileChange, error) // rev 与工作区之间改动的文件，含未提交与未跟踪的文件
 }
 
 // Commit 是一个提交。
@@ -170,4 +174,32 @@ func (r *repo) LastCommit(paths []string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+func (r *repo) MergeBase(ref string) (string, error) {
+	out, err := run(r.root, "merge-base", "HEAD", ref)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// DiffFiles 返回 rev 与工作区（含暂存区）之间改动的文件；未跟踪的文件按新增计，行数为文件行数。
+func (r *repo) DiffFiles(rev string) ([]FileChange, error) {
+	out, err := r.changes("diff", "-M", rev)
+	if err != nil {
+		return nil, err
+	}
+	untracked, err := run(r.root, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range strings.Split(string(untracked), "\x00") {
+		if p == "" {
+			continue
+		}
+		b, _ := os.ReadFile(filepath.Join(r.root, filepath.FromSlash(p)))
+		out = append(out, FileChange{Path: p, Added: bytes.Count(b, []byte("\n")), Status: "A"})
+	}
+	return out, nil
 }

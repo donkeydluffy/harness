@@ -404,3 +404,7 @@
 ### 2026-11-30 T-085
 - 结论：Done。逐个核对 MOD-02 的 IF-022 ~ IF-026、IF-038、IF-039 与 internal/app：签名一致；修正两处过期说明：IF-024 没有待批准单位时返回 ErrNothingPending（cli 提示后以 0 退出），IF-022 的 error 包含选择器没有匹配的规则。IF-038 的 mutation 与 IF-042 由 T-100、T-096 实现（计划中）。doc.05 不再告警，代码未改。
 - 遗留：无。
+
+### 2026-12-01 T-086
+- 结论：Done。vcs.Repo 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git diff --numstat -M <rev>` 加未跟踪文件，未跟踪文件按新增计、行数为文件行数）；TestRepoBaseline_IF_007 覆盖分叉后的合并基点、不存在的 ref、已提交、未提交与未跟踪的改动。接口快照与 MOD-07 签名块已更新，签名变化登记为 CHG-037（Breaking）。
+- 遗留：无。

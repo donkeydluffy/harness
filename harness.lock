@@ -697,6 +697,7 @@
     "CHG-034": "sha256:55dd5311edc3f2c9d037e8e313288abee6fc2190c8b86f6e8306a60f95af7421",
     "CHG-035": "sha256:11cd18ed6ad913ded081fee91fc784b799ef1d02e29e2a96ae9775047ca91a4b",
     "CHG-036": "sha256:9fac455784d7bc341977e270d0b6f9dd50e9afcd898d2af5580f1165c794769c",
+    "CHG-037": "sha256:17a7e224d4ced0a6efe29689c9485d3aaa4324cb7240fec98059a95b9d513a9f",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -761,7 +762,7 @@
     "IF-004": "sha256:feab23fd636fd19dd3d28c0d054a657fea8a6c0c88292a4ad2769fdd87c3fba8",
     "IF-005": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
     "IF-006": "sha256:945361f83d09e37a86858e8b41f0006103f359aa8790458f53ad11f365ec7fdd",
-    "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
+    "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
     "IF-008": "sha256:81c79235740ebb3db9774188727106ce9943ea9a04632173a15523cb4b51e50c",
     "IF-009": "sha256:6c6842ed05c616ad21566a599e89b9daa56e8dc878cb51aae38db844d2761fc7",
     "IF-010": "sha256:1c7e34091a1af8f7bd2c8a08ba64a969228f091eeb25db0d50c9b319752f8801",
@@ -776,9 +777,9 @@
     "IF-019": "sha256:ea2286385e20431666ed0f7a2a4e1d21f6a6fe9d860f216d64a3585d56ff136b",
     "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
     "IF-021": "sha256:82dfc28a06b1ebe84257e3bdcf9c7d8bedf6440d9a40d84710c88b97ca8eb1c1",
-    "IF-022": "sha256:456cc7c89396e657ff2d9c9c4c015fa103fccf284317cf9bd9a3f42e16483166",
+    "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
     "IF-023": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3",
-    "IF-024": "sha256:f0f6c5a40d6d8130eb37d9c6fc97da1c43ba62d90a2c4e296c25b8647f7a4eb7",
+    "IF-024": "sha256:9d97dfd6bbf1f4dc539adcb3bad5cfb2956f6336c8c814d5095c65257f9f7d0a",
     "IF-025": "sha256:b75b999f7f1d7977f08e67e7f364ffe82fd39c4298da506ffdc1eb712cfca6eb",
     "IF-026": "sha256:9b0bcb737b73ccc9389490608608ddc29f9553658671eb705ba17b18973a96e7",
     "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
@@ -814,7 +815,7 @@
     "snapshot:IF-004": "sha256:6cdad9cb89c152aac128e29bf5a8beb55ea5032ab0a66c1e4bf83becb58dc450",
     "snapshot:IF-005": "sha256:ab247cb8d8bbc2ed96faf4d01fc21bff80086c06241f4c2e7fb16727c52f4dc1",
     "snapshot:IF-006": "sha256:b71a7bd8e7d22045092e203bfa70a013701a07ce843676fb8a2cdde2af3f10ff",
-    "snapshot:IF-007": "sha256:7db2527214aee44811941fffd0aed32760268b84f67859f5577dbaa2165fc4dc",
+    "snapshot:IF-007": "sha256:8a67c3dbaad596de7ec7f76ee09066b333d80153851f5eff13e760d5c2d9faf1",
     "snapshot:IF-008": "sha256:99184c0b0b48e6f0fa5cb0c3e428dfb323ae75453067b4c0e3d4ef59760c8c3c",
     "snapshot:IF-009": "sha256:0cf1b52e60574294c495d7692deac9f4e644042d38cc208227fae9d25cabfbd2",
     "snapshot:IF-010": "sha256:f307ce22f10cba42851cd9079562234bf9752e3e6fd11f3defe2a89b3ee667b0",
@@ -1048,13 +1049,13 @@
       }
     },
     "ADR-016": {
-      "at": "2026-11-30T12:00:53Z",
+      "at": "2026-12-01T07:00:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d362dc25069cbf67c2a99eb33808f1e26570a61e5f65c3de43cc355115fd4c94",
       "text": "# ADR-016 Repo 提供最后一次改动路径的提交\n\n- Status: Proposed\n- Relates: FR-030, IF-007\n\n## 背景\n\ndoc.05（AC-030-4）要统计模块代码在其详细设计最后一次修改之后的提交次数。IF-007 只有 `CommitsTouching(paths, since)`，`since` 须是提交，而 Repo 没有办法得到某个文件最后一次被改动的提交。\n\n## 决策\n\nIF-007 新增 `LastCommit(paths []string) (string, error)`，用 `git log -1 --format=%H -- <paths>` 实现；doc.05 先取详细设计的最后提交，再用 `CommitsTouching(模块 Paths, 该提交)` 计数。\n\n被否决的方案：只用 `CommitsTouching` 对提交历史二分查找最后一次改动，每个模块要数十次 git 调用；或由 workspace 直接调用 git，绕开 vcs 模块。\n\n## 后果\n\nIF-007 的实现方（vcs）与测试替身须提供该方法；下游 MOD-05、MOD-09 只新增调用，已有调用不变。",
       "upstream": {
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094"
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f"
       }
     },
     "ADR-017": {
@@ -1787,10 +1788,10 @@
       }
     },
     "IF-007": {
-      "at": "2026-11-30T12:00:42Z",
+      "at": "2026-12-01T07:00:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
-      "text": "### IF-007 Repo\n- Module: MOD-07\n- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034\n\n```go\n// IF-007\ntype Repo interface {\n\tRoot() string\n\tCommits(rangeSpec string) ([]Commit, error)       // 如 \"origin/main..HEAD\"\n\tChanges(c Commit) ([]FileChange, error)           // 路径、增删行数\n\tStaged() ([]FileChange, error)                    // pre-commit 使用\n\tFileAt(rev, path string) ([]byte, error)\n\tCommitsTouching(paths []string, since string) (int, error)\n\tLastCommit(paths []string) (string, error)        // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）\n}\ntype Commit struct{ Hash, Message string; Trailers map[string][]string }\ntype FileChange struct{ Path string; Added, Deleted int; Status string }\n\nfunc Open(dir string) (Repo, error) // 非 git 仓库返回 ErrNotRepo\n```\n\nT-086 实现时在 Repo 中增加两个方法，代码与快照更新后再把它们写入上面的签名块（签名块须与快照一致，规则 if.03）：\n\n- `MergeBase(ref string) (string, error)`：HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）。\n- `DiffFiles(rev string) ([]FileChange, error)`：rev 与工作区之间改动的文件，含未提交的改动。",
+      "hash": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
+      "text": "### IF-007 Repo\n- Module: MOD-07\n- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034\n\n```go\n// IF-007\ntype Repo interface {\n\tRoot() string\n\tCommits(rangeSpec string) ([]Commit, error)       // 如 \"origin/main..HEAD\"\n\tChanges(c Commit) ([]FileChange, error)           // 路径、增删行数\n\tStaged() ([]FileChange, error)                    // pre-commit 使用\n\tFileAt(rev, path string) ([]byte, error)\n\tCommitsTouching(paths []string, since string) (int, error)\n\tLastCommit(paths []string) (string, error)        // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）\n\tMergeBase(ref string) (string, error)             // HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）\n\tDiffFiles(rev string) ([]FileChange, error)       // rev 与工作区之间改动的文件，含未提交与未跟踪的文件\n}\ntype Commit struct{ Hash, Message string; Trailers map[string][]string }\ntype FileChange struct{ Path string; Added, Deleted int; Status string }\n\nfunc Open(dir string) (Repo, error) // 非 git 仓库返回 ErrNotRepo\n```\n\nDiffFiles 由 `git diff --numstat -M <rev>` 加 `git ls-files --others --exclude-standard` 得出；未跟踪的文件按新增计，新增行数为文件行数。",
       "upstream": {
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
@@ -2647,14 +2648,14 @@
       }
     },
     "T-007": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T07:00:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e6af57220a04e8e7903017af3eea85eab140423b9862019677c4fa6650d31555",
       "text": "### T-007 git 访问与架构决策记录检查\n- Covers: FR-010\n- Design: FLOW-01, IF-007, IF-009, IF-014\n- Flow: FLOW-01\n- Scope: internal/vcs/**, internal/workspace/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/adr_01.go, internal/rules/builtin/testdata/adr.01/**, internal/rules/builtin/adr_02.go, internal/rules/builtin/testdata/adr.02/**, internal/rules/builtin/adr_03.go, internal/rules/builtin/testdata/adr.03/**, internal/app/adr_integration_test.go, internal/app/testdata/adr/**\n- Depends: T-006\n\nvcs 通过 `git` 命令实现提交范围、改动、指定版本文件；adr.03 判断模块增删、依赖变化、扩展点变化是否在同一提交中被 ADR 引用。",
       "upstream": {
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
         "IF-009": "sha256:6c6842ed05c616ad21566a599e89b9daa56e8dc878cb51aae38db844d2761fc7",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525"
       }
@@ -2711,7 +2712,7 @@
       }
     },
     "T-012": {
-      "at": "2026-11-30T13:01:52Z",
+      "at": "2026-12-01T07:00:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:563b39538d2f7609e23d059a48d286474eb19d30b22fa0157fccf15512bfe495",
       "text": "### T-012 提交检查\n- Covers: AC-013-1, AC-013-2, AC-013-4, AC-034-1\n- Design: FLOW-09, IF-007, IF-014, IF-022, ADR-008\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/check.go, internal/workspace/workspace.go, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**, internal/rules/builtin/commit_02.go, internal/rules/builtin/testdata/commit.02/**, internal/rules/builtin/commit_03.go, internal/rules/builtin/testdata/commit.03/**, internal/rules/builtin/commit_04.go, internal/rules/builtin/testdata/commit.04/**, internal/app/commit_integration_test.go, internal/app/testdata/commit/**\n- Depends: T-011\n\n`harness check commits <范围>`；commit.02 豁免产物文件和生成文件。",
@@ -2721,7 +2722,7 @@
         "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6"
       }
@@ -3232,14 +3233,14 @@
       }
     },
     "T-052": {
-      "at": "2026-11-30T13:01:52Z",
+      "at": "2026-12-01T07:00:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:850a46331a536ee0c6df643fc0f12227e6ab40a5008575d0edf533dc174e3c55",
       "text": "### T-052 文档引用检查\n- Covers: FR-030\n- Design: IF-007, IF-012, IF-014, IF-022, IF-009, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/doc_0*.go, internal/rules/builtin/testdata/doc.0*/**, internal/rules/builtin/registry.go, internal/rules/builtin/registry_test.go, internal/rules/builtin/util.go, internal/vcs/**, internal/workspace/**, internal/app/**, internal/cli/**\n- Depends: T-051, T-060\n\n规则 doc.02 ~ doc.05：受检 Markdown 行内代码中的路径、`harness` 子命令、编号引用，以及详细设计可能过期的告警；cli 把子命令名传入 CheckOptions。修正本仓库文档中被报告的过期引用。",
       "upstream": {
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
         "IF-009": "sha256:6c6842ed05c616ad21566a599e89b9daa56e8dc878cb51aae38db844d2761fc7",
         "IF-012": "sha256:6b426da2e8952ab0bac7a32251fbacc949a11d37dc3437805c1004945d8cd09b",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
@@ -3621,14 +3622,14 @@
       }
     },
     "T-086": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T07:00:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0881f4a6f0cbdfb6cfb329d85afbe5b4c11cf262f5d99f35ac832d41c21955eb",
       "text": "### T-086 vcs 合并基点与工作区差异\n- Covers: AC-022-3, AC-023-1\n- Design: IF-007\n- Scope: internal/vcs/**\n- Depends: T-085\n\nIF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git diff --numstat <rev>` 加未跟踪文件），供 test.06 与变异测试取相对基线的改动。",
       "upstream": {
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094"
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f"
       }
     },
     "T-087": {
@@ -3787,7 +3788,7 @@
       }
     },
     "T-099": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T07:00:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:17bde92fa55bf33d6aa7ea24eca85fcb006f937754ce29da7e36926b0cdf9280",
       "text": "### T-099 测试相对基线不被削弱\n- Covers: AC-022-3\n- Design: IF-007, IF-041, ADR-020, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/test_06.go, internal/rules/builtin/testdata/test.06/**, internal/rules/builtin/registry.go, internal/workspace/**, internal/app/testeff_integration_test.go\n- Depends: T-098\n\n新增 test.06：取 HEAD 与 `baseline` 的合并基点，比较基点版本与工作区版本的被追溯测试，断言减少、删除、新增跳过时要求锁定之后新增的、引用对应用例或接口的 CHG。",
@@ -3795,7 +3796,7 @@
         "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
-        "IF-007": "sha256:99c94102026d894ee9738547e976ee18b5d5e66cc89df6bff194e41e19d22094",
+        "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
         "IF-041": "sha256:686e0aa821705dc7214fafbf40474d8a3d72a751df176aaf88afe4c93b6fcbce"
       }
     },

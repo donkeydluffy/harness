@@ -850,7 +850,7 @@ secret.entropy 检查 Bash 命令时，相对项目根存在的文件或目录�
 逐个核对 MOD-02 详细设计中的接口签名、职责说明与 `internal/app` 的现状，修正过期的描述；doc.05 不再告警。只改设计文档时不改代码。
 
 ### T-086 vcs 合并基点与工作区差异
-- Status: Todo
+- Status: Done
 - Covers: AC-022-3, AC-023-1
 - Design: IF-007
 - Scope: internal/vcs/**

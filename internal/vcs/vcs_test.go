@@ -82,3 +82,52 @@ func TestParseTrailers_IF_007(t *testing.T) {
 		t.Fatalf("multi: %v", got)
 	}
 }
+
+// MergeBase 与 DiffFiles 取相对基线的改动：已提交、未提交与未跟踪的文件都算（T-086）。
+func TestRepoBaseline_IF_007(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("1\n"), 0o644)
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "base")
+	r, _ := Open(dir)
+	base, err := r.LastCommit(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "checkout", "-q", "-b", "feature")
+	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("x\ny\n"), 0o644)
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "feature")
+	git(t, dir, "checkout", "-q", "main")
+	os.WriteFile(filepath.Join(dir, "m.txt"), []byte("m\n"), 0o644)
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "main moves on")
+	git(t, dir, "checkout", "-q", "feature")
+
+	if mb, err := r.MergeBase("main"); err != nil || mb != base {
+		t.Fatalf("merge base: %q %v，want %q", mb, err, base)
+	}
+	if _, err := r.MergeBase("no-such-ref"); err == nil {
+		t.Fatal("不存在的 ref 应返回错误")
+	}
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("1\n2\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "new.txt"), []byte("n\n"), 0o644)
+	got, err := r.DiffFiles(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]FileChange{
+		"a.txt":   {Path: "a.txt", Added: 1, Status: "M"},
+		"b.txt":   {Path: "b.txt", Added: 2, Status: "A"},
+		"new.txt": {Path: "new.txt", Added: 1, Status: "A"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("diff files: %+v", got)
+	}
+	for _, c := range got {
+		if c != want[c.Path] {
+			t.Fatalf("diff files: %+v", got)
+		}
+	}
+}

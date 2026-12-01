@@ -18,6 +18,8 @@ type Repo interface {
 	FileAt(rev, path string) ([]byte, error)
 	CommitsTouching(paths []string, since string) (int, error)
 	LastCommit(paths []string) (string, error)        // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）
+	MergeBase(ref string) (string, error)             // HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）
+	DiffFiles(rev string) ([]FileChange, error)       // rev 与工作区之间改动的文件，含未提交与未跟踪的文件
 }
 type Commit struct{ Hash, Message string; Trailers map[string][]string }
 type FileChange struct{ Path string; Added, Deleted int; Status string }
@@ -25,10 +27,7 @@ type FileChange struct{ Path string; Added, Deleted int; Status string }
 func Open(dir string) (Repo, error) // 非 git 仓库返回 ErrNotRepo
 ```
 
-T-086 实现时在 Repo 中增加两个方法，代码与快照更新后再把它们写入上面的签名块（签名块须与快照一致，规则 if.03）：
-
-- `MergeBase(ref string) (string, error)`：HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）。
-- `DiffFiles(rev string) ([]FileChange, error)`：rev 与工作区之间改动的文件，含未提交的改动。
+DiffFiles 由 `git diff --numstat -M <rev>` 加 `git ls-files --others --exclude-standard` 得出；未跟踪的文件按新增计，新增行数为文件行数。
 
 ## 内部设计
 

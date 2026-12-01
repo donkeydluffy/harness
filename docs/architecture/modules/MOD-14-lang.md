@@ -82,19 +82,14 @@ type Analyzer interface {
 	ModuleDecl(path string, src []byte) (mod string, line int, ok bool)
 	// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。
 	Anchors(path string, src []byte) []Decl
-	// Resolve 把 import 路径解析为仓库相对目录；标准库与第三方包 ok 为 false。
-	Resolve(root, importPath string) (dir string, ok bool)
-	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号，ADR-013）；
-	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率（ADR-014）。
-	Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)
+	// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。
+	// 相对 import（如 ./a、../b）按 from 所在目录解析。
+	Resolve(root, from, importPath string) (target string, ok bool)
 }
 func AnalyzerFor(path string) (Analyzer, bool)
 ```
 
-T-087 实现时修改 Analyzer，代码与快照更新后再改上面的签名块（签名块须与快照一致，规则 if.03）：
-
-- Coverage 移入 IF-040 Coverer，Analyzer 不再包含它。
-- Resolve 改为 `Resolve(root, from, importPath string) (target string, ok bool)`：把文件 from 中的 import 路径解析为仓库相对路径（目录或文件），相对 import 需要所在文件。
+覆盖率采集在 IF-040 Coverer 中，语言可以只实现 Analyzer（静态提取）而不实现 Coverer。
 
 ### IF-040 Coverer
 - Module: MOD-14

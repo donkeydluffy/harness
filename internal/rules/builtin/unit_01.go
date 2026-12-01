@@ -70,10 +70,10 @@ func implemented(s *workspace.Snapshot, mod *model.Entity) bool {
 	return false
 }
 
-// coverable 判断项目是否有可采集覆盖率的非测试源文件（Release 2 只有 Go，AC-021-2）。
+// coverable 判断项目是否有可采集覆盖率的非测试源文件（AC-021-2）。
 func coverable(s *workspace.Snapshot) bool {
 	for _, f := range s.Sources {
-		if _, ok := lang.AnalyzerFor(f.Path); ok && f.Kind == lang.NotTest {
+		if _, ok := lang.CovererFor(f.Path); ok && f.Kind == lang.NotTest {
 			return true
 		}
 	}

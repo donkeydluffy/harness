@@ -95,7 +95,7 @@ IF-034
 func PackFor(name string) (Pack, bool)
 
 IF-035
-type Analyzer interface { Imports(src []byte) []Import; ModuleDecl(path string, src []byte) (mod string, line int, ok bool); Anchors(path string, src []byte) []Decl; Resolve(root, importPath string) (dir string, ok bool); Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error) }
+type Analyzer interface { Imports(src []byte) []Import; ModuleDecl(path string, src []byte) (mod string, line int, ok bool); Anchors(path string, src []byte) []Decl; Resolve(root, from, importPath string) (target string, ok bool) }
 
 IF-036
 func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Violation)
@@ -108,3 +108,6 @@ func Run(root, kind string) (engine.Report, error)
 
 IF-039
 func Snapshot(root string) error
+
+IF-040
+type Coverer interface { Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error) }

@@ -698,6 +698,7 @@
     "CHG-035": "sha256:11cd18ed6ad913ded081fee91fc784b799ef1d02e29e2a96ae9775047ca91a4b",
     "CHG-036": "sha256:9fac455784d7bc341977e270d0b6f9dd50e9afcd898d2af5580f1165c794769c",
     "CHG-037": "sha256:17a7e224d4ced0a6efe29689c9485d3aaa4324cb7240fec98059a95b9d513a9f",
+    "CHG-038": "sha256:0c0f8d63404dee8c8161ce4b49892cb32dc8778eacd0b0c0bc83ec254eddf189",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -790,7 +791,7 @@
     "IF-032": "sha256:856657cd1cbeda2636c4d357481de5bbbeba651dde4a5e7492d59937143c0fe0",
     "IF-033": "sha256:144b2d7ad0cc41cf92158a3b930fc900fc0d1d2f3ee09fe95673c519b39ed0e1",
     "IF-034": "sha256:c52961e61f9fa095668942a6fc6bbf8802b5e58faedd999a1188b34b3d685047",
-    "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
+    "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
     "IF-036": "sha256:5aa92fb81827b2b249325bbd3115ac27f6734dd1053ee007d1c8fa4598d00dfb",
     "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73",
     "IF-038": "sha256:067ae0931c600e817a1f83d553c154cb9b3d9ea041dd55e53aa87e38d3d6729d",
@@ -841,11 +842,12 @@
     "snapshot:IF-032": "sha256:4132d210bcc6843baf989c1037fe428469b2272c47b76d71fd0399d596d1d4c1",
     "snapshot:IF-033": "sha256:9af781a2abd2682f157edf033ca66f93056d4b37897acfad47d3cdc1755bccd1",
     "snapshot:IF-034": "sha256:133e9fd3d4d4eaa70fc153aa6868e7af93f03667fb600e68f6d4fa86661b96cb",
-    "snapshot:IF-035": "sha256:e25077d3d5e4d5d025e00bb5a3dc4f2eecb2d17a04c11a0b2845b9bb381b2ed6",
+    "snapshot:IF-035": "sha256:aa22f9276b52696deb26aedb25f9b795a4968f356d434f1cd1b1bb10d23c6eb3",
     "snapshot:IF-036": "sha256:b9805361144909c34af8e167890e6cdf4b694cd8d7a665bd121c99eed18d9fd1",
     "snapshot:IF-037": "sha256:45d4e680780c4150e6415a3b5e972ddc17bff1d1811212f7779f871a7d81b093",
     "snapshot:IF-038": "sha256:a12246274c2250d619414625e573c92668368947675134c2d2e303056896b247",
-    "snapshot:IF-039": "sha256:35bb404ae21b4ace339bebc63f938200e623a7f968d2e00bd4070481d23f7510"
+    "snapshot:IF-039": "sha256:35bb404ae21b4ace339bebc63f938200e623a7f968d2e00bd4070481d23f7510",
+    "snapshot:IF-040": "sha256:398dc8b661a84994933885ee3643c38883215ffd03a94e7cded7bfa5132bff1e"
   },
   "units": {
     "ADR-001": {
@@ -1013,25 +1015,25 @@
       }
     },
     "ADR-013": {
-      "at": "2026-11-30T12:00:50Z",
+      "at": "2026-12-01T11:21:08Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
       "text": "# ADR-013 Analyzer.Coverage 同时返回可执行行\n\n- Status: Proposed\n- Relates: FR-021, IF-035, IF-031\n\n## 背景\n\nAC-021-3 要求按模块统计行覆盖率并与 Coverage 阈值比较。IF-035 的 `Coverage` 只返回已执行的行，算不出分母：模块里哪些行含有语句，只有覆盖率文件知道（执行次数为 0 的语句块也在其中）。\n\n## 决策\n\n- `Coverage` 增加返回值 `statements`：覆盖率文件中全部语句块覆盖的行（文件 -> 行号），与 `executed` 同一格式。模块行覆盖率 = 模块路径内 `executed` 的行数 / `statements` 的行数 × 100。\n- 被否决的方案：用模块源文件的非空、非注释行作分母。import、类型声明与右括号都会算作未覆盖，结果明显偏低，阈值失去意义。\n- 被否决的方案：toolrun 自己解析覆盖率文件。覆盖率文件的格式属于具体语言，应留在 Analyzer 内。\n\n## 后果\n\n- IF-035 的签名变化，T-048 已实现的 Go Analyzer 随 T-049 修改；`harness snapshot` 更新接口快照，if.04 由本 ADR 说明这次变化。\n- 一个模块没有任何语句行时（只有类型声明）不计算覆盖率，unit.03 不检查它的阈值。",
       "upstream": {
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "IF-031": "sha256:4eb038dd4c4633aca5ee7e7b3cc88d134b391536529f93b5f5ec7d73477ce88b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "ADR-014": {
-      "at": "2026-11-30T12:00:52Z",
+      "at": "2026-12-01T11:21:11Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1f1d4ac04c2772b2d527f13fe43d5388a2e8f4a978f407da2275974bc823d8e3",
       "text": "# ADR-014 模块覆盖率计入集成测试与子进程\n\n- Status: Proposed\n- Relates: FR-021, IF-035, IF-031\n\n## 背景\n\nAC-021-3 按模块统计行覆盖率。最初的设计只全量运行单元测试（跳过名称含 `_AC_` 的集成测试），本仓库的 cli、app、gate 主要由集成测试覆盖：集成测试构建 harness 二进制并在子进程中运行。只算单元测试时 cli 为 0%、app 为 8.2%、gate 为 39.6%，与实际的测试程度不符，阈值失去意义。\n\n`go test -cover` 会把测试进程的 `GOCOVERDIR` 改为自己的临时目录，子进程写入的覆盖率数据不会合并进 `-coverprofile`。\n\n## 决策\n\n- 统计模块覆盖率的全量运行包含集成测试。按接口运行的测试仍只取测试名含接口编号的测试。\n- Go Analyzer 全量运行时设置环境变量 `HARNESS_COVERDIR` 为一个临时目录。测试构建被测二进制时，若该变量不为空，以 `go build -cover -coverpkg=<模块路径>/...` 构建，并把子进程的 `GOCOVERDIR` 设为该目录。运行结束后用 `go tool covdata textfmt` 转换，与 `-coverprofile` 合并。\n- 被否决的方案：调低阈值到只算单元测试时的数值。cli、app 的阈值会变成 0 与 5，不再约束什么。\n- 被否决的方案：为 cli、app、gate 补单元测试达到原阈值。要几千行与集成测试重复的测试。\n\n## 后果\n\n- `harness check unit` 的全量运行耗时与一次完整的 `go test ./...` 相当。\n- 用户项目的测试以子进程运行自己的程序时，按同样的约定使用 `HARNESS_COVERDIR`，子进程的覆盖率才会计入；不使用时只统计测试进程内执行的代码。",
       "upstream": {
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "IF-031": "sha256:4eb038dd4c4633aca5ee7e7b3cc88d134b391536529f93b5f5ec7d73477ce88b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "ADR-015": {
@@ -2079,10 +2081,10 @@
       }
     },
     "IF-035": {
-      "at": "2026-11-30T12:00:45Z",
+      "at": "2026-12-01T11:21:07Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
-      "text": "### IF-035 Analyzer\n- Module: MOD-14\n- Covers: FR-008, FR-009, FR-018, FR-050, FR-052, FR-053\n\n```go\n// IF-035\ntype Import struct{ Path string; Line int }\ntype Decl struct {\n\tID        string // 锚点上的接口编号\n\tFile      string\n\tLine      int    // 锚点行\n\tEntryLine int    // 函数或方法体的第一行；类型声明与契约为 0\n\tSignature string // 去掉注释与函数体、空白规范化后的声明\n}\n// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019）。\ntype Analyzer interface {\n\tImports(src []byte) []Import\n\t// ModuleDecl 返回模块声明文件（如 go.mod）中的模块路径及其行号；不是该文件时 ok 为 false。\n\tModuleDecl(path string, src []byte) (mod string, line int, ok bool)\n\t// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。\n\tAnchors(path string, src []byte) []Decl\n\t// Resolve 把 import 路径解析为仓库相对目录；标准库与第三方包 ok 为 false。\n\tResolve(root, importPath string) (dir string, ok bool)\n\t// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号，ADR-013）；\n\t// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率（ADR-014）。\n\tCoverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)\n}\nfunc AnalyzerFor(path string) (Analyzer, bool)\n```\n\nT-087 实现时修改 Analyzer，代码与快照更新后再改上面的签名块（签名块须与快照一致，规则 if.03）：\n\n- Coverage 移入 IF-040 Coverer，Analyzer 不再包含它。\n- Resolve 改为 `Resolve(root, from, importPath string) (target string, ok bool)`：把文件 from 中的 import 路径解析为仓库相对路径（目录或文件），相对 import 需要所在文件。",
+      "hash": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
+      "text": "### IF-035 Analyzer\n- Module: MOD-14\n- Covers: FR-008, FR-009, FR-018, FR-050, FR-052, FR-053\n\n```go\n// IF-035\ntype Import struct{ Path string; Line int }\ntype Decl struct {\n\tID        string // 锚点上的接口编号\n\tFile      string\n\tLine      int    // 锚点行\n\tEntryLine int    // 函数或方法体的第一行；类型声明与契约为 0\n\tSignature string // 去掉注释与函数体、空白规范化后的声明\n}\n// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019）。\ntype Analyzer interface {\n\tImports(src []byte) []Import\n\t// ModuleDecl 返回模块声明文件（如 go.mod）中的模块路径及其行号；不是该文件时 ok 为 false。\n\tModuleDecl(path string, src []byte) (mod string, line int, ok bool)\n\t// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。\n\tAnchors(path string, src []byte) []Decl\n\t// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。\n\t// 相对 import（如 ./a、../b）按 from 所在目录解析。\n\tResolve(root, from, importPath string) (target string, ok bool)\n}\nfunc AnalyzerFor(path string) (Analyzer, bool)\n```\n\n覆盖率采集在 IF-040 Coverer 中，语言可以只实现 Analyzer（静态提取）而不实现 Coverer。",
       "upstream": {
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
@@ -3180,7 +3182,7 @@
       }
     },
     "T-048": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:291c4282cfcc3531516748bab2305dbb5e176ef172f825dc03128beaf8c096c0",
       "text": "### T-048 Go 接口锚点与签名快照\n- Covers: FR-052\n- Design: IF-035, IF-039, IF-014, FLOW-01, FLOW-12\n- Flow: FLOW-01\n- Scope: internal/lang/**, internal/app/**, internal/cli/**, internal/workspace/**, internal/lock/**, internal/model/**, internal/rules/engine/**, internal/rules/builtin/**, internal/rules/custom/**, internal/vcs/**, internal/testreport/**, internal/approval/**\n- Depends: T-047\n\nGo Analyzer 的 Imports、Anchors、Resolve；`harness snapshot` 写 `docs/architecture/interfaces.txt`；规则 if.01 ~ if.04；锁文件的 `snapshot:IF-n`。补齐 FLOW-01 各模块的锚点。详细设计与代码签名不一致的接口，改设计或改代码，改设计时需人重新批准。",
@@ -3189,12 +3191,12 @@
         "FLOW-12": "sha256:0b1c9dd61cfe3cb3373bab9e8a13f44aa9c22146372f2af383eed706dcf771be",
         "FR-052": "sha256:8489677566027f291fd7cd00fa595d467c7d366834c42251dbde7a8f8fa06cfb",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
         "IF-039": "sha256:0fbcc9158b547c1fbd018ad3de17e475646bf2e9f43df574f12c0c6257ab261c"
       }
     },
     "T-049": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6baadac58b4fc584c68498832ebc140943770a355ac3bebb7d1ebb43e86aed4d",
       "text": "### T-049 单元测试追溯\n- Covers: FR-021\n- Design: IF-031, IF-033, IF-035, IF-014, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/workspace/**, internal/app/**, internal/cli/**, internal/rules/builtin/unit_0*.go, internal/rules/builtin/testdata/unit.0*/**, internal/rules/builtin/registry.go\n- Depends: T-048, T-057\n\nGo Analyzer 的 Coverage；Unit 运行器按接口运行测试并统计模块覆盖率；规则 unit.01 ~ unit.03。补齐 IF-004、IF-022 ~ IF-026 的单元测试；模块覆盖率低于阈值时补测试。",
@@ -3204,11 +3206,11 @@
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "IF-031": "sha256:4eb038dd4c4633aca5ee7e7b3cc88d134b391536529f93b5f5ec7d73477ce88b",
         "IF-033": "sha256:144b2d7ad0cc41cf92158a3b930fc900fc0d1d2f3ee09fe95673c519b39ed0e1",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-050": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:35673e79bdadccb574225dc2694230eb116e85fe594ab88dc832b8fa499c6c1d",
       "text": "### T-050 Go 模块依赖与封装\n- Covers: FR-053, FR-035\n- Design: IF-035, IF-014, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/**, internal/rules/builtin/deps_0*.go, internal/rules/builtin/testdata/deps.0*/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/**\n- Depends: T-049, T-058\n\n规则 deps.01 ~ deps.04：跨模块 import 须在 Depends 中且指向 Public，sourcePaths 内的源文件须有归属，Depends 中的模块须被使用。",
@@ -3217,11 +3219,11 @@
         "FR-035": "sha256:73c6fb37ae06b7e007adeebd7aa4452f68d2cba1efe70a790fd032b3ce559ae0",
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-051": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:206b63491a0210b06b9c354d55d044a7cc72e913ae0ca60a25133d4a8a324045",
       "text": "### T-051 机械改动任务\n- Covers: FR-050\n- Design: IF-035, IF-014, FLOW-09\n- Flow: FLOW-09\n- Scope: internal/lang/**, internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_05.go, internal/rules/builtin/task_09.go, internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_05.go, internal/rules/builtin/testdata/task.09/**, internal/rules/builtin/testdata/commit.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/**\n- Depends: T-050, T-059\n\n`Kind: mechanical` 与 Rewrite 的声明（task.09）；task.03、task.05、commit.03 豁免机械改动任务；commit.05 逐行校验只改 import 路径与模块声明行。",
@@ -3229,7 +3231,7 @@
         "FLOW-09": "sha256:a80efb6466a8a1fed636fc9404553c984fdcdecc1e04daaf27a6aebe0d17b7ce",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-052": {
@@ -3633,7 +3635,7 @@
       }
     },
     "T-087": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fa99d6324264dadf7d1d8848077cc24c413c988b604be38fb985fea8cc761603",
       "text": "### T-087 Analyzer 拆出 Coverer，Resolve 接收所在文件\n- Covers: AC-008-1, AC-021-2\n- Design: IF-035, IF-040, ADR-019, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/workspace/**, internal/rules/builtin/deps_01.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/unit_02.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_03.go, internal/rules/builtin/commit_05.go, internal/rules/builtin/util.go\n- Depends: T-086\n\n按 IF-035、IF-040 修改接口：Coverage 移入 Coverer，CovererFor 取代 unit.* 与 toolrun 中的 AnalyzerFor 判定；Resolve 增加 from 参数，Go 实现与调用处随之修改。行为不变，现有测试全部通过。",
@@ -3642,12 +3644,12 @@
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
         "IF-040": "sha256:0e5f87b15bf8e1749b9c8f8e514d030db8e10212c11350e455cfefefee5d3df4"
       }
     },
     "T-088": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3bba99e8170a294c65257a986f590967c217f19eabc233dab7873ce6de4d5d4c",
       "text": "### T-088 TypeScript/JavaScript 的 import 与锚点\n- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1\n- Design: IF-035, ADR-019, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/typescript/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go\n- Depends: T-087\n\n按 MOD-14 的扫描规则实现 TypeScript/JavaScript 的 Analyzer：import、export from、require、动态 import 的字面量，相对路径解析（补全扩展名与 index），锚点后声明的签名。",
@@ -3657,11 +3659,11 @@
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-089": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:471ee7f2b9e0db73bc7aeb7c6ab6d862cac86d74001f06afe098abcaca14e56d",
       "text": "### T-089 Python 的 import 与锚点\n- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1\n- Design: IF-035, ADR-019, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/python/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go\n- Depends: T-088\n\n实现 Python 的 Analyzer：import、from import、相对 import，按项目根与源码目录解析；`# harness:IF-n` 锚点后的 def、async def、class（含装饰器）签名。",
@@ -3671,11 +3673,11 @@
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-090": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:342a6147a27fcc47db997165b732ea2d1fd7da4de085a38082044297b8df2f79",
       "text": "### T-090 Java/Kotlin 的 import 与锚点\n- Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1\n- Design: IF-035, ADR-019, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/java/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go\n- Depends: T-089\n\n实现 Java/Kotlin 的 Analyzer：import 与通配 import，包名按 `src/main/java`、`src/main/kotlin`、项目根解析为目录；锚点后的类、接口、方法签名（含注解）。",
@@ -3685,11 +3687,11 @@
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-091": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:52ed2d5918e2f525330160cccb6cd698fface6bb6f0659e7f2ecaee37475aef3",
       "text": "### T-091 C/C++ 的 include 与锚点\n- Covers: AC-008-1, AC-008-2, AC-008-3, AC-008-4, AC-009-5, AC-018-1\n- Design: IF-035, ADR-019, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/cpp/**, internal/lang/textscan/**, internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go\n- Depends: T-090\n\n实现 C/C++ 的 Analyzer：带引号的 include 按所在目录与项目根解析，尖括号视为系统头文件；锚点后的函数原型、struct、class、typedef 签名。补充五种语言混合项目的依赖检查测试（AC-008-3）。",
@@ -3699,11 +3701,11 @@
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208"
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de"
       }
     },
     "T-092": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:4c396ca51de7473484dfd0eb4fbdbc27f03481a849c1e96958af8ded45950b14",
       "text": "### T-092 protobuf 语言（新增语言的示例扩展）\n- Covers: NFR-006, AC-018-1\n- Design: EXT-01, IF-003, IF-035\n- Extends: EXT-01\n- Scope: internal/lang/protobuf/**, internal/lang/registry.go\n- Depends: T-091\n\n按 EXT-01 新增 protobuf 语言：注释、`import \"x.proto\"`、`// harness:IF-n` 后的 service、rpc、message 签名。提交只改动语言包目录与注册表文件（AC-N006-1）。",
@@ -3711,12 +3713,12 @@
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "IF-003": "sha256:f99582967b3d08b88506ed685146b849adbdc7bc90e74dc478592b86022ece6d",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
     "T-093": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T11:21:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fbd1e352eff2b9e95331281aab4563009d3ab13fc4a64a84714f9139c12f6ae9",
       "text": "### T-093 OpenAPI 契约与契约快照\n- Covers: AC-018-1, AC-018-2, AC-009-4, AC-N006-1\n- Design: IF-004, IF-035, FLOW-12\n- Flow: FLOW-12\n- Scope: internal/lang/lang.go, internal/lang/spec/**, internal/lang/openapi/**, internal/lang/registry.go, internal/workspace/**, internal/app/snapshot.go, internal/app/snapshot_integration_test.go, internal/app/ext_integration_test.go\n- Depends: T-092\n\n语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。",
@@ -3725,7 +3727,7 @@
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "IF-004": "sha256:feab23fd636fd19dd3d28c0d054a657fea8a6c0c88292a4ad2769fdd87c3fba8",
-        "IF-035": "sha256:8672af046fe91542cb71ffe6032d8ca94904d522803f9f4177dc9b401b954208",
+        "IF-035": "sha256:fa7a10a7b34ea978ccd0b91dfaaecff181e07c4ea03e44dc1c0305d524bb02de",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },

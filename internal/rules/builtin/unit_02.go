@@ -53,7 +53,7 @@ func uncoverable(s *workspace.Snapshot) []string {
 			continue
 		}
 		has[f.Lang.Name()] = true
-		if _, a := lang.AnalyzerFor(f.Path); a {
+		if _, a := lang.CovererFor(f.Path); a {
 			ok[f.Lang.Name()] = true
 		}
 	}

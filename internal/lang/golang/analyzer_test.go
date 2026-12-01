@@ -87,12 +87,12 @@ func TestResolve_IF_035(t *testing.T) {
 		t.Fatal("不是 go.mod")
 	}
 	for in, want := range map[string]string{"example.com/m/internal/a": "internal/a", "example.com/m": "."} {
-		if got, ok := (Lang{}).Resolve(dir, in); !ok || got != want {
+		if got, ok := (Lang{}).Resolve(dir, "internal/b/b.go", in); !ok || got != want {
 			t.Errorf("Resolve(%q) = %q %v", in, got, ok)
 		}
 	}
 	for _, in := range []string{"fmt", "example.com/mx/a", "golang.org/x/tools"} {
-		if _, ok := (Lang{}).Resolve(dir, in); ok {
+		if _, ok := (Lang{}).Resolve(dir, "internal/b/b.go", in); ok {
 			t.Errorf("%s 不是仓库内的包", in)
 		}
 	}

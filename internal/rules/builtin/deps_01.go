@@ -54,7 +54,7 @@ func crossImports(s *workspace.Snapshot) []crossImport {
 			continue
 		}
 		for _, im := range a.Imports(src) {
-			dir, ok := a.Resolve(s.Root, im.Path)
+			dir, ok := a.Resolve(s.Root, f.Path, im.Path)
 			if !ok {
 				continue // 标准库与第三方包
 			}

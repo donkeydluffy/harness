@@ -1611,3 +1611,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-035 | 2026-11-30 | 修改 | FR-025 | AC-025-2：仓库中存在的路径不按熵判定，新增 B4 |
 | CHG-036 | 2026-11-30 | 修改 | FR-011 | 新增 AC-011-7：未完成任务引用的元素视为计划中，实现类检查暂不报告 |
 | CHG-037 | 2026-11-30 | 修改 | IF-007 | Breaking: vcs.Repo 增加 MergeBase 与 DiffFiles，供 test.06 与变异测试取相对基线的改动（T-086） |
+| CHG-038 | 2026-12-01 | 修改 | IF-035, IF-040 | Breaking: lang.Analyzer 的 Coverage 移入新接口 Coverer（CovererFor），Resolve 增加所在文件参数 from（T-087） |

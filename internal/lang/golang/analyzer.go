@@ -192,8 +192,8 @@ func space(prev, cur token.Token, first, afterIdentBracket, indexed bool) bool {
 	return true
 }
 
-// Resolve 按 go.mod 的模块路径把 import 路径解析为仓库相对目录。
-func (l Lang) Resolve(root, importPath string) (string, bool) {
+// Resolve 按 go.mod 的模块路径把 import 路径解析为仓库相对目录；Go 的 import 不依赖所在文件，from 不使用。
+func (l Lang) Resolve(root, from, importPath string) (string, bool) {
 	src, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
 		return "", false
@@ -281,7 +281,7 @@ func (l Lang) lines(root string, profile []byte) (map[string][]int, map[string][
 		if colon < 0 || len(f) != 3 {
 			continue
 		}
-		dir, ok := l.Resolve(root, path.Dir(row[:colon]))
+		dir, ok := l.Resolve(root, "", path.Dir(row[:colon]))
 		if !ok {
 			continue
 		}

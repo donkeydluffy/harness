@@ -408,3 +408,7 @@
 ### 2026-12-01 T-086
 - 结论：Done。vcs.Repo 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git diff --numstat -M <rev>` 加未跟踪文件，未跟踪文件按新增计、行数为文件行数）；TestRepoBaseline_IF_007 覆盖分叉后的合并基点、不存在的 ref、已提交、未提交与未跟踪的改动。接口快照与 MOD-07 签名块已更新，签名变化登记为 CHG-037（Breaking）。
 - 遗留：无。
+
+### 2026-12-01 T-087
+- 结论：Done。Coverage 从 Analyzer 移入新接口 Coverer（IF-040，spec.Coverer 与 lang.CovererFor），toolrun 的单元测试覆盖率、unit.01 的 coverable、unit.02 的语言判定改用 CovererFor；Analyzer.Resolve 增加所在文件参数 from，Go 实现不使用，deps.01 传入 import 所在文件。行为不变，全部测试通过；接口快照与 MOD-14 签名块已更新，签名变化登记为 CHG-038（Breaking）。
+- 遗留：无。

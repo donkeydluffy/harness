@@ -127,3 +127,18 @@ func TestRegister_IF_004(t *testing.T) {
 	}
 	Register(g)
 }
+
+// Coverer 与 Analyzer 分开：只有能采集覆盖率的语言返回 Coverer（Release 3 只有 Go，T-087）。
+func TestCovererFor_IF_040(t *testing.T) {
+	if _, ok := CovererFor("internal/a/a.go"); !ok {
+		t.Fatal("Go 应有 Coverer")
+	}
+	for _, p := range []string{"web/a.ts", "a.py", "README.md"} {
+		if _, ok := CovererFor(p); ok {
+			t.Errorf("%s 不应有 Coverer", p)
+		}
+	}
+	if _, ok := AnalyzerFor("internal/a/a.go"); !ok {
+		t.Fatal("Go 应有 Analyzer")
+	}
+}

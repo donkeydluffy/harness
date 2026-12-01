@@ -19,7 +19,7 @@ import (
 func Unit(s *workspace.Snapshot) (*testreport.UnitReport, error) {
 	rep := &testreport.UnitReport{SourceHash: s.SourceHash(), Interfaces: map[string]testreport.IFCoverage{},
 		Modules: map[string]float64{}, Skipped: []string{}}
-	analyzers := map[string]lang.Analyzer{} // 语言名 -> Analyzer
+	analyzers := map[string]lang.Coverer{} // 语言名 -> Coverer
 	for _, name := range s.Config.Languages {
 		if !hasSources(s, name) {
 			continue
@@ -35,7 +35,7 @@ func Unit(s *workspace.Snapshot) (*testreport.UnitReport, error) {
 		design[e.ID] = true
 	}
 	for _, d := range s.Anchors() {
-		a, ok := lang.AnalyzerFor(d.File)
+		a, ok := lang.CovererFor(d.File)
 		if _, seen := rep.Interfaces[d.ID]; !ok || seen || !design[d.ID] || d.Signature == "" {
 			continue
 		}
@@ -84,11 +84,11 @@ func testPattern(id string) string {
 	return strings.ReplaceAll(id, "-", "_") + "([^0-9]|$)"
 }
 
-// analyzerOf 返回该语言源文件的 Analyzer。
-func analyzerOf(s *workspace.Snapshot, name string) (lang.Analyzer, bool) {
+// analyzerOf 返回该语言源文件的 Coverer。
+func analyzerOf(s *workspace.Snapshot, name string) (lang.Coverer, bool) {
 	for _, f := range s.Sources {
 		if f.Lang != nil && f.Lang.Name() == name {
-			if a, ok := lang.AnalyzerFor(f.Path); ok {
+			if a, ok := lang.CovererFor(f.Path); ok {
 				return a, true
 			}
 		}

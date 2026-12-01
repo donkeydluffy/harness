@@ -19,6 +19,7 @@ type (
 	Pack     = spec.Pack
 	Packer   = spec.Packer
 	Analyzer = spec.Analyzer
+	Coverer  = spec.Coverer
 	Import   = spec.Import
 	Decl     = spec.Decl
 )
@@ -96,4 +97,14 @@ func AnalyzerFor(p string) (Analyzer, bool) {
 	}
 	a, ok := l.(Analyzer)
 	return a, ok
+}
+
+// CovererFor 返回文件所属语言的覆盖率采集器；语言未注册或不能采集覆盖率时 ok 为 false（IF-040）。
+func CovererFor(p string) (Coverer, bool) {
+	l, ok := ForPath(p)
+	if !ok {
+		return nil, false
+	}
+	c, ok := l.(Coverer)
+	return c, ok
 }

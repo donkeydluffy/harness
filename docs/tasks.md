@@ -859,7 +859,7 @@ secret.entropy 检查 Bash 命令时，相对项目根存在的文件或目录�
 IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git diff --numstat <rev>` 加未跟踪文件），供 test.06 与变异测试取相对基线的改动。
 
 ### T-087 Analyzer 拆出 Coverer，Resolve 接收所在文件
-- Status: Todo
+- Status: Done
 - Covers: AC-008-1, AC-021-2
 - Design: IF-035, IF-040, ADR-019, FLOW-11
 - Flow: FLOW-11

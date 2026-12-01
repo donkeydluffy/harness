@@ -71,9 +71,16 @@ type Analyzer interface {
 	ModuleDecl(path string, src []byte) (mod string, line int, ok bool)
 	// Anchors 返回 `// harness:IF-n` 锚点紧随的声明；锚点后不是声明时 Signature 为空。
 	Anchors(path string, src []byte) []Decl
-	// Resolve 把 import 路径解析为仓库相对目录；标准库与第三方包 ok 为 false。
-	Resolve(root, importPath string) (dir string, ok bool)
-	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号，ADR-013）；
-	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率（ADR-014）。
+	// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。
+	// 相对 import（如 ./a、../b）按 from 所在目录解析。
+	Resolve(root, from, importPath string) (target string, ok bool)
+}
+
+// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Release 3 只有 Go 实现。
+//
+// harness:IF-040
+type Coverer interface {
+	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；
+	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
 	Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)
 }

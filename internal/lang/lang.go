@@ -21,6 +21,9 @@ type (
 	Patterner = spec.Patterner
 	Analyzer  = spec.Analyzer
 	Coverer   = spec.Coverer
+	Inspector = spec.Inspector
+	TestFunc  = spec.TestFunc
+	Assertion = spec.Assertion
 	Import    = spec.Import
 	Decl      = spec.Decl
 )
@@ -118,4 +121,14 @@ func CovererFor(p string) (Coverer, bool) {
 	}
 	c, ok := l.(Coverer)
 	return c, ok
+}
+
+// InspectorFor 返回文件所属语言的测试检查器；语言未注册或没有检查器时 ok 为 false（IF-041）。
+func InspectorFor(p string) (Inspector, bool) {
+	l, ok := ForPath(p)
+	if !ok {
+		return nil, false
+	}
+	i, ok := l.(Inspector)
+	return i, ok
 }

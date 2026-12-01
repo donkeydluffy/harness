@@ -112,5 +112,8 @@ func Snapshot(root string) error
 IF-040
 type Coverer interface { Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error) }
 
+IF-041
+type Inspector interface { Tests(path string, src []byte) []TestFunc }
+
 IF-042
 func Codeowners(root string) (path string, err error)

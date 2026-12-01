@@ -122,6 +122,8 @@ type TestFunc struct {
 	Assertions []Assertion
 	Skipped    bool     // 带跳过标记
 	Mocks      []string // 被 mock 的目标，写法与 import 路径相同，可用 Resolve 解析
+	Helper     bool     // 测试辅助函数（参数含测试上下文，名称不是测试函数）
+	Calls      []string // 把测试上下文传入的同包函数名，供规则跨文件追踪辅助函数
 }
 // Inspector 是语言的可选接口：从测试文件提取测试函数、断言、跳过标记与 mock（ADR-020）。
 type Inspector interface {
@@ -156,5 +158,6 @@ func InspectorFor(path string) (Inspector, bool)
   | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |
   | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |
 
+  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。
   Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。
 - 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空。项目配置 `tools.<语言>.mutation` 可覆盖。

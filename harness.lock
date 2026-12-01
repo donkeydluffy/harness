@@ -1104,10 +1104,10 @@
       }
     },
     "ADR-020": {
-      "at": "2026-11-30T12:00:56Z",
+      "at": "2026-12-01T13:05:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
-      "text": "# ADR-020 测试有效性按静态特征判定，基线取合并基点\n\n- Status: Accepted\n- Relates: FR-022, FR-023, MOD-05, MOD-07, MOD-14, MOD-16\n\n## 背景\n\nFR-022 要求识别没有断言或只有恒真断言的测试、mock 了被测模块的接口测试，以及相对基线被削弱的测试。准确判定需要运行时信息（断言是否执行、mock 是否替换了被测代码），代价与语言相关。FR-023 的变异测试工具各语言不同，输出格式也不同。\n\n## 决策\n\n- 断言、跳过、mock 按 MOD-14 列出的调用与注解名静态识别；恒真只认字面量参数与两侧相同的比较。被否决：运行测试统计断言执行次数，需要每种语言的插桩，Release 3 只有 Go 有覆盖率采集。\n- 基线取 HEAD 与项目配置 `baseline`（默认 `origin/main`）的合并基点，比较基点版本与工作区版本的测试函数。被否决：与基线分支的最新提交比较，基线前进后会把别人的改动算到本分支。\n- 变异测试只把工具退出码与输出末尾记入报告，作为告警，不解析各工具的存活变异格式。被否决：为每个工具写输出解析器，结果只是告警，解析器的维护成本不值得。\n\n## 后果\n\n- 用自定义断言辅助函数的测试会被判为没有断言；需要改用标准断言，或用抑制注释引用一条 Open 的 DEBT。\n- CI 中计算合并基点需要完整历史，生成的 CI 配置已使用 `fetch-depth: 0`。\n- 变异测试的结论由人阅读报告判断。",
+      "hash": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
+      "text": "# ADR-020 测试有效性按静态特征判定，基线取合并基点\n\n- Status: Accepted\n- Relates: FR-022, FR-023, MOD-05, MOD-07, MOD-14, MOD-16\n\n## 背景\n\nFR-022 要求识别没有断言或只有恒真断言的测试、mock 了被测模块的接口测试，以及相对基线被削弱的测试。准确判定需要运行时信息（断言是否执行、mock 是否替换了被测代码），代价与语言相关。FR-023 的变异测试工具各语言不同，输出格式也不同。\n\n## 决策\n\n- 断言、跳过、mock 按 MOD-14 列出的调用与注解名静态识别；恒真只认字面量参数与两侧相同的比较。\n- 断言写在同包测试辅助函数中时（如 `wantViolation(t, ...)`），沿测试上下文的传递追踪辅助函数，调用含断言的辅助函数算作断言。本仓库 634 个被追溯测试中有 361 个只通过辅助函数断言。被否决：凡是传入 `t` 的调用都算断言，只做准备工作的 `writeTree(t, ...)` 也会被当作断言；把这些测试改为直接断言，改动量大且重复。被否决：运行测试统计断言执行次数，需要每种语言的插桩，Release 3 只有 Go 有覆盖率采集。\n- 基线取 HEAD 与项目配置 `baseline`（默认 `origin/main`）的合并基点，比较基点版本与工作区版本的测试函数。被否决：与基线分支的最新提交比较，基线前进后会把别人的改动算到本分支。\n- 变异测试只把工具退出码与输出末尾记入报告，作为告警，不解析各工具的存活变异格式。被否决：为每个工具写输出解析器，结果只是告警，解析器的维护成本不值得。\n\n## 后果\n\n- 用自定义断言辅助函数的测试会被判为没有断言；需要改用标准断言，或用抑制注释引用一条 Open 的 DEBT。\n- CI 中计算合并基点需要完整历史，生成的 CI 配置已使用 `fetch-depth: 0`。\n- 变异测试的结论由人阅读报告判断。",
       "upstream": {
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
@@ -2159,10 +2159,10 @@
       }
     },
     "IF-041": {
-      "at": "2026-11-30T12:00:45Z",
+      "at": "2026-12-01T13:05:54Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:686e0aa821705dc7214fafbf40474d8a3d72a751df176aaf88afe4c93b6fcbce",
-      "text": "### IF-041 Inspector\n- Module: MOD-14\n- Covers: FR-022\n\n```go\n// IF-041\ntype Assertion struct {\n\tLine    int\n\tTrivial bool // 恒真：参数全是字面量，或比较两侧是同一表达式\n}\ntype TestFunc struct {\n\tName       string\n\tLine       int\n\tAssertions []Assertion\n\tSkipped    bool     // 带跳过标记\n\tMocks      []string // 被 mock 的目标，写法与 import 路径相同，可用 Resolve 解析\n}\n// Inspector 是语言的可选接口：从测试文件提取测试函数、断言、跳过标记与 mock（ADR-020）。\ntype Inspector interface {\n\tTests(path string, src []byte) []TestFunc\n}\nfunc InspectorFor(path string) (Inspector, bool)\n```",
+      "hash": "sha256:171ac104dbcc08971e889df36417cd6b5f671327379c023c496a9786a1eed0cb",
+      "text": "### IF-041 Inspector\n- Module: MOD-14\n- Covers: FR-022\n\n```go\n// IF-041\ntype Assertion struct {\n\tLine    int\n\tTrivial bool // 恒真：参数全是字面量，或比较两侧是同一表达式\n}\ntype TestFunc struct {\n\tName       string\n\tLine       int\n\tAssertions []Assertion\n\tSkipped    bool     // 带跳过标记\n\tMocks      []string // 被 mock 的目标，写法与 import 路径相同，可用 Resolve 解析\n\tHelper     bool     // 测试辅助函数（参数含测试上下文，名称不是测试函数）\n\tCalls      []string // 把测试上下文传入的同包函数名，供规则跨文件追踪辅助函数\n}\n// Inspector 是语言的可选接口：从测试文件提取测试函数、断言、跳过标记与 mock（ADR-020）。\ntype Inspector interface {\n\tTests(path string, src []byte) []TestFunc\n}\nfunc InspectorFor(path string) (Inspector, bool)\n```",
       "upstream": {
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440"
       }
@@ -3782,49 +3782,49 @@
       }
     },
     "T-097": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T13:22:59Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:79a164966e29f8bf35aeaaaf44deb7bfdfb6445929a9b2b685a672915b91aab1",
-      "text": "### T-097 Go 的测试检查器与 test.04、test.05\n- Covers: AC-022-1, AC-022-2\n- Design: IF-041, ADR-020, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/spec/**, internal/lang/lang.go, internal/lang/golang/**, internal/rules/builtin/test_04.go, internal/rules/builtin/test_05.go, internal/rules/builtin/testdata/test.04/**, internal/rules/builtin/testdata/test.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/testeff_integration_test.go\n- Depends: T-096\n\n新增 IF-041 Inspector 与 Go 实现（测试函数、断言、恒真断言、跳过、mock 包）；test.04 检查被追溯测试的断言，test.05 检查接口单元测试不 mock 接口所属模块。本仓库现有测试中被判为无效的，在本任务中修正测试。",
+      "hash": "sha256:1208d9ee7ed3598f2e5c5c0eb58d09d211c0b18cbef0dc6844a82fafff9d7a71",
+      "text": "### T-097 Go 的测试检查器与 test.04、test.05\n- Covers: AC-022-1, AC-022-2\n- Design: IF-041, ADR-020, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/spec/**, internal/lang/lang.go, internal/lang/golang/**, internal/rules/builtin/test_04.go, internal/rules/builtin/test_05.go, internal/rules/builtin/testdata/test.04/**, internal/rules/builtin/testdata/test.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/testeff_integration_test.go, internal/app/testreport_integration_test.go\n- Depends: T-096\n\n新增 IF-041 Inspector 与 Go 实现（测试函数、断言、恒真断言、跳过、mock 包）；test.04 检查被追溯测试的断言，test.05 检查接口单元测试不 mock 接口所属模块。本仓库现有测试中被判为无效的，在本任务中修正测试。",
       "upstream": {
-        "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
+        "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
-        "IF-041": "sha256:686e0aa821705dc7214fafbf40474d8a3d72a751df176aaf88afe4c93b6fcbce"
+        "IF-041": "sha256:171ac104dbcc08971e889df36417cd6b5f671327379c023c496a9786a1eed0cb"
       }
     },
     "T-098": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T13:05:59Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:85e373308cdab63355f55d27b5253bf518d4e86926c5c410f85cec5bd434ec34",
       "text": "### T-098 其余语言的测试检查器\n- Covers: AC-022-1, AC-022-2\n- Design: IF-041, ADR-020, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/typescript/**, internal/lang/python/**, internal/lang/java/**, internal/lang/cpp/**, internal/app/testeff_integration_test.go\n- Depends: T-097\n\n按 MOD-14 的识别表实现 TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 的 Inspector。",
       "upstream": {
-        "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
+        "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
-        "IF-041": "sha256:686e0aa821705dc7214fafbf40474d8a3d72a751df176aaf88afe4c93b6fcbce"
+        "IF-041": "sha256:171ac104dbcc08971e889df36417cd6b5f671327379c023c496a9786a1eed0cb"
       }
     },
     "T-099": {
-      "at": "2026-12-01T07:00:51Z",
+      "at": "2026-12-01T13:05:59Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:17bde92fa55bf33d6aa7ea24eca85fcb006f937754ce29da7e36926b0cdf9280",
       "text": "### T-099 测试相对基线不被削弱\n- Covers: AC-022-3\n- Design: IF-007, IF-041, ADR-020, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/test_06.go, internal/rules/builtin/testdata/test.06/**, internal/rules/builtin/registry.go, internal/workspace/**, internal/app/testeff_integration_test.go\n- Depends: T-098\n\n新增 test.06：取 HEAD 与 `baseline` 的合并基点，比较基点版本与工作区版本的被追溯测试，断言减少、删除、新增跳过时要求锁定之后新增的、引用对应用例或接口的 CHG。",
       "upstream": {
-        "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
+        "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
         "FLOW-01": "sha256:e9edeae4d9d46e0482fee120ac46051d7273717066741cbb3ecee31264583568",
         "FR-022": "sha256:5b350262f1f0793acb75f4cd4142f46f1fc16d395df6f866ffec4f2cab886440",
         "IF-007": "sha256:7b27e0897e8ce4b77cb5deca8ed27c586832918f3ee5e4b75ad257a4568e683f",
-        "IF-041": "sha256:686e0aa821705dc7214fafbf40474d8a3d72a751df176aaf88afe4c93b6fcbce"
+        "IF-041": "sha256:171ac104dbcc08971e889df36417cd6b5f671327379c023c496a9786a1eed0cb"
       }
     },
     "T-100": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-01T13:05:59Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7038a91e0b12da0ffecb0d1eaa57e27c7241b6cc592fa19facccd54776c960a0",
       "text": "### T-100 变异测试\n- Covers: AC-023-1, AC-023-2\n- Design: IF-034, IF-043, IF-033, IF-038, ADR-020, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/registry.go, internal/cli/cli.go\n- Depends: T-099\n\n语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。",
       "upstream": {
-        "ADR-020": "sha256:0df43a6f2ba31fdc5378836bbd7347c8f8eedabda6d25f6c3a50e782b9aba9f6",
+        "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "IF-033": "sha256:144b2d7ad0cc41cf92158a3b930fc900fc0d1d2f3ee09fe95673c519b39ed0e1",
@@ -4164,10 +4164,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-14-lang.md#正文": {
-      "at": "2026-11-30T11:41:52Z",
+      "at": "2026-12-01T13:05:54Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:ae0027a7c647a91d7d3a59c5d47c56763e08ba39965a64defd8bd76d48469493",
-      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空。项目配置 `tools.<语言>.mutation` 可覆盖。",
+      "hash": "sha256:c0bdd471ba8e2fcd736267574e6ff7fd825c84835ff5f13d84be4b95ed850e38",
+      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空。项目配置 `tools.<语言>.mutation` 可覆盖。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-15-approval.md#正文": {

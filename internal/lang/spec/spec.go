@@ -87,3 +87,27 @@ type Coverer interface {
 	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
 	Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)
 }
+
+// Assertion 是测试函数中的一个断言（IF-041）。
+type Assertion struct {
+	Line    int
+	Trivial bool // 恒真：参数全是字面量，或比较两侧是同一表达式
+}
+
+// TestFunc 是测试文件中的一个测试函数（IF-041）。
+type TestFunc struct {
+	Name       string
+	Line       int
+	Assertions []Assertion
+	Skipped    bool     // 带跳过标记
+	Mocks      []string // 被 mock 的目标，写法与 import 路径相同，可用 Resolve 解析
+	Helper     bool     // 测试辅助函数（参数含测试上下文，名称不是测试函数）
+	Calls      []string // 把测试上下文传入的同包函数名，供规则跨文件追踪辅助函数
+}
+
+// Inspector 是语言的可选接口：从测试文件提取测试函数、断言、跳过标记与 mock（ADR-020）。
+//
+// harness:IF-041
+type Inspector interface {
+	Tests(path string, src []byte) []TestFunc
+}

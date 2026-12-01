@@ -420,3 +420,7 @@
 ### 2026-12-01 T-089
 - 结论：Done。textscan 增加 Code（注释与字符串字面量都替换为空格），Python 实现 Analyzer：在 Code 结果上逐行识别 import a.b（逗号分隔的每一项）与 from a.b import c（相对 import 保留开头的点，文档字符串、注释与 importlib 动态 import 不计）；相对 import 按所在包目录解析，绝对 import 依次在项目根与 src 下找 a/b.py 或包目录；`# harness:IF-n` 锚点后跳过注释行，装饰器、def、async def、class 的签名到括号外的 : 为止。单元测试与集成测试 AC-008-1/E2、AC-008-2/E1、AC-008-4/E1、AC-008-4/B1、AC-009-5/N1 通过。
 - 遗留：无。
+
+### 2026-12-01 T-090
+- 结论：Done。Java/Kotlin 实现 Analyzer：在去掉注释与字符串的源码上识别 import、通配 import、import static 与 Kotlin 的 import ... as；包名依次在 src/main/java、src/main/kotlin、项目根下解析，取最长的 C.java/C.kt 所在目录（含内部类与静态成员），通配 import 取包目录，Kotlin 顶层函数取直接含源文件的包目录；锚点后跳过注释行，注解与类、接口、方法、fun 的签名到括号外的 {、;、=（Kotlin 表达式体）或声明结束的换行为止。单元测试与集成测试 AC-008-1/B2、AC-008-4/N1 通过。
+- 遗留：无。

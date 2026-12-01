@@ -889,7 +889,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 实现 Python 的 Analyzer：import、from import、相对 import，按项目根与源码目录解析；`# harness:IF-n` 锚点后的 def、async def、class（含装饰器）签名。
 
 ### T-090 Java/Kotlin 的 import 与锚点
-- Status: Todo
+- Status: Done
 - Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
 - Design: IF-035, ADR-019, FLOW-01
 - Flow: FLOW-01

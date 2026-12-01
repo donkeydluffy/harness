@@ -101,6 +101,26 @@ func TestDeps_AC_008_4_B1(t *testing.T) {
 	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-02 的 Depends 声明了 MOD-03")
 }
 
+// Java 测试文件中的跨模块 import 不检查（T-090）。
+func TestDeps_AC_008_1_B2(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/store/S.java":     "package internal.store;\n\npublic class S {}\n",
+		"internal/api/Api.java":     "package internal.api;\n\nimport java.util.List;\n\npublic class Api {}\n",
+		"internal/api/ApiTest.java": "package internal.api;\n\nimport internal.store.S;\n\nclass ApiTest {}\n",
+	})
+	wantPass(t, checkJSON(t, dir, "deps.01"))
+}
+
+// MOD-02 声明的 MOD-01、MOD-03 都被使用：MOD-03 由 Java import 引用（T-090）。
+func TestDeps_AC_008_4_N1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"docs/architecture/overview.md": strings.Replace(depsOverview, "- Depends: MOD-01\n", "- Depends: MOD-01, MOD-03\n", 1),
+		"internal/cache/C.java":         "package internal.cache;\n\npublic class C {}\n",
+		"internal/store/Store.java":     "package internal.store;\n\nimport internal.cache.C;\n\npublic class Store {}\n",
+	})
+	wantPass(t, checkJSON(t, dir, "deps.03"))
+}
+
 func TestDeps_AC_053_1_B1(t *testing.T) {
 	dir := depsRepo(t, map[string]string{
 		"internal/store/disk/disk.go": "package disk\n",

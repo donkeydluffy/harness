@@ -47,6 +47,9 @@ type Pack struct {
 // Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。
 type Packer interface{ Pack() Pack }
 
+// Patterner 是语言的可选接口：按文件名模式（path.Match）归属文件，先于扩展名匹配（如 OpenAPI 契约，FR-018）。
+type Patterner interface{ Patterns() []string }
+
 // Import 是源码中的一条 import（IF-035）。
 type Import struct {
 	Path string

@@ -4,6 +4,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/lang/cpp"
 	"github.com/donkeydluffy/harness/internal/lang/golang"
 	"github.com/donkeydluffy/harness/internal/lang/java"
+	"github.com/donkeydluffy/harness/internal/lang/openapi"
 	"github.com/donkeydluffy/harness/internal/lang/protobuf"
 	"github.com/donkeydluffy/harness/internal/lang/python"
 	"github.com/donkeydluffy/harness/internal/lang/typescript"
@@ -17,4 +18,5 @@ func init() {
 	Register(java.Lang{})
 	Register(cpp.Lang{})
 	Register(protobuf.Lang{})
+	Register(openapi.Lang{})
 }

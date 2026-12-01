@@ -12,16 +12,17 @@ import (
 
 // 类型别名：语言实现依赖 spec，调用方使用 lang。
 type (
-	Language = spec.Language
-	Comment  = spec.Comment
-	TestKind = spec.TestKind
-	Tool     = spec.Tool
-	Pack     = spec.Pack
-	Packer   = spec.Packer
-	Analyzer = spec.Analyzer
-	Coverer  = spec.Coverer
-	Import   = spec.Import
-	Decl     = spec.Decl
+	Language  = spec.Language
+	Comment   = spec.Comment
+	TestKind  = spec.TestKind
+	Tool      = spec.Tool
+	Pack      = spec.Pack
+	Packer    = spec.Packer
+	Patterner = spec.Patterner
+	Analyzer  = spec.Analyzer
+	Coverer   = spec.Coverer
+	Import    = spec.Import
+	Decl      = spec.Decl
 )
 
 const (
@@ -47,8 +48,18 @@ func Register(l Language) {
 	langs[l.Name()] = l
 }
 
-// ForPath 按扩展名返回文件所属的语言（IF-004）。
+// ForPath 返回文件所属的语言：先按语言的文件名模式（Patterner）匹配，再按扩展名匹配（IF-004）。
 func ForPath(p string) (Language, bool) {
+	base := path.Base(p)
+	for _, l := range All() {
+		if pt, ok := l.(Patterner); ok {
+			for _, pat := range pt.Patterns() {
+				if m, _ := path.Match(pat, base); m {
+					return l, true
+				}
+			}
+		}
+	}
 	ext := strings.ToLower(path.Ext(p))
 	for _, l := range All() {
 		for _, e := range l.Extensions() {

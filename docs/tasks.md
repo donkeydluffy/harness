@@ -919,14 +919,14 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 按 EXT-01 新增 protobuf 语言：注释、`import "x.proto"`、`// harness:IF-n` 后的 service、rpc、message 签名。提交只改动语言包目录与注册表文件（AC-N006-1）。
 
 ### T-093 OpenAPI 契约与契约快照
-- Status: Todo
+- Status: Done
 - Covers: AC-018-1, AC-018-2, AC-009-4, AC-N006-1
-- Design: IF-004, IF-035, FLOW-12
-- Flow: FLOW-12
-- Scope: internal/lang/lang.go, internal/lang/spec/**, internal/lang/openapi/**, internal/lang/registry.go, internal/workspace/**, internal/app/snapshot.go, internal/app/snapshot_integration_test.go, internal/app/ext_integration_test.go
+- Design: IF-004, IF-035, FLOW-12, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/lang/lang.go, internal/lang/spec/**, internal/lang/openapi/**, internal/lang/registry.go, internal/workspace/**, internal/app/snapshot.go, internal/rules/builtin/if_03.go, internal/app/snapshot_integration_test.go, internal/app/ext_integration_test.go
 - Depends: T-092
 
-语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。
+语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。if.03 按设计代码块的语言选择分析器规范化设计签名，非 Go 接口的设计签名与代码不一致时同样失败（AC-009-4/E1）。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。
 
 ### T-094 依赖稳定性与扇出
 - Status: Todo

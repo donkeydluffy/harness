@@ -121,6 +121,114 @@ func TestDeps_AC_008_4_N1(t *testing.T) {
 	wantPass(t, checkJSON(t, dir, "deps.03"))
 }
 
+// polyglot 返回 internal/<from> 中五种语言各一个引用 internal/<to> 的文件，以及被引用的目标文件（T-091）。
+func polyglot(from, to string) map[string]string {
+	d, f := "internal/"+to+"/", "internal/"+from+"/"
+	return map[string]string{
+		d + "t.ts": "export const t = 1;\n", d + "t.py": "t = 1\n", d + "T.java": "package internal." + to + ";\n\npublic class T {}\n", d + "t.h": "int t(void);\n",
+		f + "r.go":   "package " + from + "\n\nimport _ \"demo/internal/" + to + "\"\n",
+		f + "r.ts":   "import { t } from \"../" + to + "/t\";\n",
+		f + "r.py":   "from internal." + to + ".t import t\n",
+		f + "R.java": "package internal." + from + ";\n\nimport internal." + to + ".T;\n\npublic class R {}\n",
+		f + "r.cc":   "#include \"../" + to + "/t.h\"\n",
+	}
+}
+
+// violationFiles 返回某条规则的违规所在的文件。
+func violationFiles(c checked, rule string) map[string]bool {
+	out := map[string]bool{}
+	for _, v := range c.vs {
+		if v.Rule == rule {
+			out[v.File] = true
+		}
+	}
+	return out
+}
+
+// 五种语言各有一个从 MOD-02 到 MOD-01 的引用，MOD-01 在 MOD-02 的 Depends 中。
+func TestDeps_AC_008_1_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, depsRepo(t, polyglot("store", "api")), "deps.01"))
+}
+
+// Java import 与 C++ include 跨模块引用未声明的模块，各报告一处违规。
+func TestDeps_AC_008_1_E3(t *testing.T) {
+	files := map[string]string{}
+	for k, v := range polyglot("api", "store") {
+		if !strings.HasSuffix(k, "r.go") && !strings.HasSuffix(k, "r.ts") && !strings.HasSuffix(k, "r.py") {
+			files[k] = v
+		}
+	}
+	c := checkJSON(t, depsRepo(t, files), "deps.01")
+	if got := violationFiles(c, "deps.01"); len(got) != 2 || !got["internal/api/R.java"] || !got["internal/api/r.cc"] {
+		t.Fatalf("应只报告 Java 与 C++ 各一处：%+v", c.vs)
+	}
+}
+
+// 模块内部引用、标准库与第三方包不算跨模块引用。
+func TestDeps_AC_008_1_B1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/api/x.ts":   "export const x = 1;\n",
+		"internal/api/r.ts":   "import React from \"react\";\nimport { x } from \"./x\";\n",
+		"internal/api/r.py":   "import os\nimport requests\n",
+		"internal/api/r.cc":   "#include <vector>\n#include \"r.h\"\n",
+		"internal/api/r.h":    "int r(void);\n",
+		"internal/api/R.java": "package internal.api;\n\nimport java.util.List;\n\npublic class R {}\n",
+	})
+	wantPass(t, checkJSON(t, dir, "deps.01"))
+}
+
+// TypeScript 的 paths 别名与 Python 的动态 import 认不出来，按第三方处理。
+func TestDeps_AC_008_1_B3(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/store/x.ts": "export const x = 1;\n",
+		"internal/api/r.ts":   "import { x } from \"@app/x\";\n",
+		"internal/api/r.py":   "import importlib\nmod = importlib.import_module(\"internal.store.x\")\n",
+	})
+	wantPass(t, checkJSON(t, dir, "deps.01"))
+}
+
+func TestDeps_AC_008_2_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, depsRepo(t, polyglot("store", "api")), "deps.02"))
+}
+
+func TestDeps_AC_008_2_B1(t *testing.T) {
+	wantPass(t, checkJSON(t, depsRepo(t, map[string]string{"scripts/a.ts": "export {};\n"}), "deps.02"))
+}
+
+func TestDeps_AC_008_2_B2(t *testing.T) {
+	wantPass(t, checkJSON(t, depsRepo(t, map[string]string{"internal/x/ci.yaml": "on: push\n"}), "deps.02"))
+}
+
+// 五种语言混合的项目，harness check deps 对每种语言都报告依赖违规。
+func TestDeps_AC_008_3_N1(t *testing.T) {
+	c := checkJSON(t, depsRepo(t, polyglot("api", "store")), "deps")
+	got := violationFiles(c, "deps.01")
+	for _, f := range []string{"r.go", "r.ts", "r.py", "R.java", "r.cc"} {
+		if !got["internal/api/"+f] {
+			t.Errorf("没有报告 %s：%+v", f, c.vs)
+		}
+	}
+}
+
+// .kt 与 .java、.js 与 .ts、.h/.cpp 与 .cc 按同一种语言的规则解析。
+func TestDeps_AC_008_3_B1(t *testing.T) {
+	files := polyglot("api", "store")
+	for _, k := range []string{"r.go", "r.ts", "r.py", "R.java", "r.cc"} {
+		delete(files, "internal/api/"+k)
+	}
+	files["internal/api/R.kt"] = "package internal.api\n\nimport internal.store.T\n"
+	files["internal/api/r.js"] = "const t = require(\"../store/t\");\n"
+	files["internal/api/r.cpp"] = "#include \"../store/t.h\"\n"
+	files["internal/api/r.h"] = "#include \"../store/t.h\"\n"
+	c := checkJSON(t, depsRepo(t, files), "deps.01")
+	got := violationFiles(c, "deps.01")
+	for _, f := range []string{"R.kt", "r.js", "r.cpp", "r.h"} {
+		if !got["internal/api/"+f] {
+			t.Errorf("没有报告 %s：%+v", f, c.vs)
+		}
+	}
+}
+
 func TestDeps_AC_053_1_B1(t *testing.T) {
 	dir := depsRepo(t, map[string]string{
 		"internal/store/disk/disk.go": "package disk\n",

@@ -899,7 +899,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 实现 Java/Kotlin 的 Analyzer：import 与通配 import，包名按 `src/main/java`、`src/main/kotlin`、项目根解析为目录；锚点后的类、接口、方法签名（含注解）。
 
 ### T-091 C/C++ 的 include 与锚点
-- Status: Todo
+- Status: Done
 - Covers: AC-008-1, AC-008-2, AC-008-3, AC-008-4, AC-009-5, AC-018-1
 - Design: IF-035, ADR-019, FLOW-01
 - Flow: FLOW-01

@@ -424,3 +424,7 @@
 ### 2026-12-01 T-090
 - 结论：Done。Java/Kotlin 实现 Analyzer：在去掉注释与字符串的源码上识别 import、通配 import、import static 与 Kotlin 的 import ... as；包名依次在 src/main/java、src/main/kotlin、项目根下解析，取最长的 C.java/C.kt 所在目录（含内部类与静态成员），通配 import 取包目录，Kotlin 顶层函数取直接含源文件的包目录；锚点后跳过注释行，注解与类、接口、方法、fun 的签名到括号外的 {、;、=（Kotlin 表达式体）或声明结束的换行为止。单元测试与集成测试 AC-008-1/B2、AC-008-4/N1 通过。
 - 遗留：无。
+
+### 2026-12-01 T-091
+- 结论：Done。C/C++ 实现 Analyzer：只识别带引号的 #include（尖括号视为系统头文件），依次在所在目录与项目根下解析为头文件所在目录；锚点后跳过注释行，函数原型或定义、struct、class、union、enum、typedef、template 的签名到括号外的 { 或 ; 为止。补齐五种语言混合项目的集成测试：AC-008-1/N1、E3、B1、B3，AC-008-2/N1、B1、B2，AC-008-3/N1、B1，AC-009-5/E1、E3，AC-018-1/N1 通过；AC-008-1 ~ AC-008-4 与 AC-009-5 的用例全部有通过的集成测试。
+- 遗留：无。

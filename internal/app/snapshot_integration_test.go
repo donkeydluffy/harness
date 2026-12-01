@@ -179,3 +179,36 @@ func TestCheck_AC_009_5_N1(t *testing.T) {
 	})
 	wantPass(t, checkJSON(t, dir, "if.01"))
 }
+
+// ---- AC-009-5、AC-018-1 C/C++ 与多语言锚点（T-091）----
+
+func TestCheck_AC_009_5_E1(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{"internal/store/store.cc": "int save(const char* b);\n", "internal/store/store.go": ""})
+	wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-002", "没有锚点")
+}
+
+func TestCheck_AC_009_5_E3(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{"internal/api/api.go": "package api\n",
+		"internal/store/serve.cc": "// harness:IF-001\nint serve(void);\n"})
+	if v := wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-001 属于 MOD-01"); v.File != "internal/store/serve.cc" {
+		t.Fatalf("位置：%+v", v)
+	}
+}
+
+func TestSnapshot_AC_018_1_N1(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{
+		"internal/api/api.go":     "package api\n",
+		"internal/store/store.go": "package store\n",
+		"internal/api/web.ts":     "// harness:IF-001\nexport function serve(port: number): void {\n}\n",
+		"internal/store/save.py":  "# harness:IF-002\ndef save(b: bytes) -> None:\n    pass\n",
+		"internal/api/Api.java":   "package internal.api;\n\npublic class Api {\n    // harness:IF-003\n    public int size() { return 0; }\n}\n",
+		"internal/store/load.cc":  "// harness:IF-004\nint load(const char* id) {\n  return 0;\n}\n",
+	})
+	got := snapshotOK(t, dir)
+	for _, want := range []string{"IF-001\nexport function serve(port: number): void\n", "IF-002\ndef save(b: bytes) -> None\n",
+		"IF-003\npublic int size()\n", "IF-004\nint load(const char* id)\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("快照缺少 %q：\n%s", want, got)
+		}
+	}
+}

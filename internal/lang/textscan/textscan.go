@@ -19,8 +19,36 @@ type Syntax struct {
 
 // Comments 返回 src 中的注释及起始行号；字符串字面量中的注释符号不计入。
 func (sx Syntax) Comments(src []byte) []spec.Comment {
-	s := string(src)
 	var out []spec.Comment
+	for _, c := range sx.spans(string(src)) {
+		out = append(out, spec.Comment{Text: string(src[c.start:c.end]), Line: c.line})
+	}
+	return out
+}
+
+// Strip 返回把注释替换为空格的源码（保留换行与字符串字面量），字节偏移与行号不变（ADR-019）。
+func (sx Syntax) Strip(src []byte) string {
+	b := []byte(string(src))
+	for _, c := range sx.spans(string(src)) {
+		for i := c.start; i < c.end; i++ {
+			if b[i] != '\n' {
+				b[i] = ' '
+			}
+		}
+	}
+	return string(b)
+}
+
+// Line 返回字节偏移 off 所在的行号（从 1 开始）。
+func Line(s string, off int) int {
+	return strings.Count(s[:off], "\n") + 1
+}
+
+type span struct{ start, end, line int }
+
+// spans 返回注释的字节范围与起始行号；字符串字面量中的注释符号不计入。
+func (sx Syntax) spans(s string) []span {
+	var out []span
 	line := 1
 	for i := 0; i < len(s); {
 		if s[i] == '\n' {
@@ -51,7 +79,7 @@ func (sx Syntax) Comments(src []byte) []spec.Comment {
 			if end < 0 {
 				end = len(s) - i
 			}
-			out = append(out, spec.Comment{Text: s[i : i+end], Line: line})
+			out = append(out, span{i, i + end, line})
 			i += end
 			continue
 		}
@@ -63,9 +91,8 @@ func (sx Syntax) Comments(src []byte) []spec.Comment {
 				if end >= 0 {
 					stop = i + len(b[0]) + end + len(b[1])
 				}
-				text := s[i:stop]
-				out = append(out, spec.Comment{Text: text, Line: line})
-				line += strings.Count(text, "\n")
+				out = append(out, span{i, stop, line})
+				line += strings.Count(s[i:stop], "\n")
 				i, matched = stop, true
 				break
 			}

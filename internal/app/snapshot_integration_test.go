@@ -148,3 +148,24 @@ func TestCheck_AC_052_4_B1(t *testing.T) {
 	addCHG(t, dir, "| CHG-002 | 2026-11-26 | 新增 | IF-009 | 新增 Load |")
 	wantPass(t, checkJSON(t, dir, "if.04"))
 }
+
+// ---- AC-009-5、AC-018-1 TypeScript 锚点（T-088）----
+
+func TestCheck_AC_009_5_E2(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{"internal/api/web.ts": "// harness:IF-001\nexport function serve(): void {}\n"})
+	v := wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-001 有 2 个锚点")
+	if !strings.Contains(v.Msg, "internal/api/api.go:5") || !strings.Contains(v.Msg, "internal/api/web.ts:1") {
+		t.Fatalf("应给出 Go 与 TypeScript 两处位置：%s", v.Msg)
+	}
+}
+
+func TestCheck_AC_018_1_E1(t *testing.T) {
+	dir := anchorRepo(t, map[string]string{
+		"internal/api/api.go": "package api\n\nfunc Serve() error { return nil }\n",
+		"internal/api/web.ts": "import { x } from \"./x\";\n\n// harness:IF-001\n\nserve();\n",
+	})
+	v := wantViolation(t, checkJSON(t, dir, "if.01"), "if.01", "IF-001 的锚点下一行不是声明")
+	if v.File != "internal/api/web.ts" || v.Line != 3 {
+		t.Fatalf("应给出锚点位置：%+v", v)
+	}
+}

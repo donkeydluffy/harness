@@ -412,3 +412,7 @@
 ### 2026-12-01 T-087
 - 结论：Done。Coverage 从 Analyzer 移入新接口 Coverer（IF-040，spec.Coverer 与 lang.CovererFor），toolrun 的单元测试覆盖率、unit.01 的 coverable、unit.02 的语言判定改用 CovererFor；Analyzer.Resolve 增加所在文件参数 from，Go 实现不使用，deps.01 传入 import 所在文件。行为不变，全部测试通过；接口快照与 MOD-14 签名块已更新，签名变化登记为 CHG-038（Breaking）。
 - 遗留：无。
+
+### 2026-12-01 T-088
+- 结论：Done。textscan 增加 Strip（注释替换为空格，保留换行、字符串与字节偏移）与 Line，Comments 与 Strip 共用注释扫描；TypeScript/JavaScript 实现 Analyzer：import、export from、require、动态 import 的字面量（跳过注释、字符串内与成员调用），以 . 开头的相对路径按所在文件解析并补全扩展名与 index、返回目标文件所在目录，锚点后跳过注释行的 function、class、interface、type、enum、export const 声明，签名到括号外的 {（type 到 ;）并规范化空白。单元测试 TestImports/TestResolve/TestAnchors_IF_035 与集成测试 AC-008-1/E1、AC-009-5/E2、AC-018-1/E1 通过；AC-008-1 等其他语言的用例由 T-089 ~ T-091 完成。
+- 遗留：无。

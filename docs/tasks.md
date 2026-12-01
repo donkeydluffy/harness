@@ -869,7 +869,7 @@ IF-007 增加 MergeBase（`git merge-base HEAD <ref>`）与 DiffFiles（`git dif
 按 IF-035、IF-040 修改接口：Coverage 移入 Coverer，CovererFor 取代 unit.* 与 toolrun 中的 AnalyzerFor 判定；Resolve 增加 from 参数，Go 实现与调用处随之修改。行为不变，现有测试全部通过。
 
 ### T-088 TypeScript/JavaScript 的 import 与锚点
-- Status: Todo
+- Status: Done
 - Covers: AC-008-1, AC-008-2, AC-008-4, AC-009-5, AC-018-1
 - Design: IF-035, ADR-019, FLOW-01
 - Flow: FLOW-01

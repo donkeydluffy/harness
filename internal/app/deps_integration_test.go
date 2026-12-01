@@ -46,6 +46,18 @@ func TestDeps_AC_053_1_E1(t *testing.T) {
 	}
 }
 
+// TypeScript 的相对 import 跨模块引用未声明的模块（T-088）。
+func TestDeps_AC_008_1_E1(t *testing.T) {
+	dir := depsRepo(t, map[string]string{
+		"internal/store/a.ts": "export const a = 1;\n",
+		"internal/api/web.ts": "// 页面\nimport { a } from \"../store/a\";\nimport React from \"react\";\n",
+	})
+	v := wantViolation(t, checkJSON(t, dir, "deps.01"), "deps.01", "MOD-01 import 了 MOD-02", "不在 MOD-01 的 Depends 中")
+	if v.File != "internal/api/web.ts" || v.Line != 2 {
+		t.Fatalf("应给出文件与行号：%+v", v)
+	}
+}
+
 func TestDeps_AC_053_1_B1(t *testing.T) {
 	dir := depsRepo(t, map[string]string{
 		"internal/store/disk/disk.go": "package disk\n",

@@ -212,3 +212,95 @@ func TestSnapshot_AC_018_1_N1(t *testing.T) {
 		}
 	}
 }
+
+// ---- AC-009-4 非 Go 接口的设计签名与快照（T-093）----
+
+// tsDesignRepo 返回 IF-001 的设计签名为 TypeScript、实现在 web.ts 的项目；design 为设计代码块正文，code 为实现文件。
+func tsDesignRepo(t *testing.T, design, code string) string {
+	t.Helper()
+	files := arch(t, "modules/modules.md", "```go\n// IF-001\nfunc Serve() error\n```", "```ts\n// IF-001\n"+design+"\n```")
+	mods := files["docs/architecture/modules/modules.md"]
+	dir := anchorRepo(t, map[string]string{
+		"docs/architecture/modules/modules.md": mods,
+		"internal/api/api.go":                  "package api\n",
+		"internal/api/web.ts":                  code,
+	})
+	snapshotOK(t, dir)
+	return dir
+}
+
+const webTS = "// harness:IF-001\nexport function serve(port: number): void {\n}\n"
+
+func TestCheck_AC_009_4_N1(t *testing.T) {
+	wantPass(t, checkJSON(t, tsDesignRepo(t, "export function serve(port: number): void", webTS), "if.03"))
+}
+
+func TestCheck_AC_009_4_E1(t *testing.T) {
+	code := strings.Replace(webTS, "port: number", "port: number, host: string", 1)
+	dir := tsDesignRepo(t, "export function serve(port: number): void", code)
+	wantViolation(t, checkJSON(t, dir, "if.03"), "if.03", "IF-001",
+		"设计为 export function serve(port: number): void", "代码为 export function serve(port: number, host: string): void")
+}
+
+func TestCheck_AC_009_4_B1(t *testing.T) {
+	design := "// 启动服务。\nexport function serve(\n  port: number /* 端口 */\n): void"
+	wantPass(t, checkJSON(t, tsDesignRepo(t, design, webTS), "if.03"))
+}
+
+// ---- AC-018-1、AC-018-2 契约文件与快照（T-093）----
+
+const (
+	userProto   = "syntax = \"proto3\";\n\nservice Users {\n  // harness:IF-001\n  rpc Get(GetRequest) returns (User);\n}\n"
+	openapiYAML = "openapi: 3.0.0\npaths:\n  /items:\n    # 列表\n    get:\n      x-harness-interface: IF-002\n      responses:\n        \"200\":\n          description: ok\n"
+)
+
+func contractRepo(t *testing.T, extra map[string]string) string {
+	t.Helper()
+	files := map[string]string{
+		"internal/api/api.go":         "package api\n",
+		"internal/store/store.go":     "package store\n",
+		"internal/api/users.proto":    userProto,
+		"internal/store/openapi.yaml": openapiYAML,
+		"internal/store/config.yaml":  "x-harness-interface: IF-009\n",
+		"internal/store/save.ts":      "// harness:IF-003\nexport function save(b: string): void {\n  return;\n}\n",
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	return anchorRepo(t, files)
+}
+
+func TestSnapshot_AC_018_1_N2(t *testing.T) {
+	got := snapshotOK(t, contractRepo(t, nil))
+	for _, want := range []string{"IF-001\nrpc Get(GetRequest) returns (User)\n", "IF-002\nGET /items responses: \"200\": description: ok\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("快照缺少 %q：\n%s", want, got)
+		}
+	}
+}
+
+func TestSnapshot_AC_018_1_B1(t *testing.T) {
+	if got := snapshotOK(t, contractRepo(t, nil)); strings.Contains(got, "IF-009") {
+		t.Fatalf("config.yaml 不是契约文件，不应提取：\n%s", got)
+	}
+}
+
+func TestSnapshot_AC_018_2_N1(t *testing.T) {
+	dir := contractRepo(t, nil)
+	first := snapshotOK(t, dir)
+	if second := snapshotOK(t, dir); second != first {
+		t.Fatalf("两次提取不一致：\n%s\n---\n%s", first, second)
+	}
+}
+
+func TestSnapshot_AC_018_2_B1(t *testing.T) {
+	before := snapshotOK(t, contractRepo(t, nil))
+	after := snapshotOK(t, contractRepo(t, map[string]string{
+		"internal/store/save.ts":      "// harness:IF-003\n// 保存。\nexport function save(b: string): void {\n  console.log(b);\n}\n",
+		"internal/store/openapi.yaml": strings.Replace(openapiYAML, "# 列表", "# 列出全部条目", 1) + "# 文件末尾的注释\n",
+		"internal/api/users.proto":    strings.Replace(userProto, "  // harness:IF-001\n", "  // harness:IF-001\n  // 取用户\n", 1),
+	}))
+	if after != before {
+		t.Fatalf("只改函数体与注释，快照应不变：\n%s\n---\n%s", before, after)
+	}
+}

@@ -83,3 +83,24 @@ func TestCheck_AC_033_5_E1(t *testing.T) {
 	src := prd(t, nfr002, "", "NFR-001, NFR-002 |", "NFR-001 |")
 	wantViolation(t, checkPRD(t, map[string]string{"docs/PRD.md": src}), "prd.11", "不预留扩展")
 }
+
+// ---- AC-N006-1 新增语言的示例扩展（T-093）----
+
+var protobufLang = map[string]string{
+	"internal/lang/protobuf/protobuf.go": "package protobuf\n\n// Lang 是 protobuf 语言。\ntype Lang struct{}\n",
+	"internal/lang/registry.go":          "package lang\n\n// Register(protobuf.Lang{})\n",
+}
+
+func TestCheck_AC_N006_1_N1(t *testing.T) {
+	c := checkJSON(t, extDemoRepo(t, "EXT-01", "internal/lang/protobuf/**, internal/lang/registry.go", protobufLang), "commits", "HEAD~1..HEAD", "commit.04")
+	wantPass(t, c)
+}
+
+func TestCheck_AC_N006_1_E1(t *testing.T) {
+	files := map[string]string{"internal/rules/builtin/deps_01.go": "package builtin\n\n// 为 protobuf 加特例\n"}
+	for k, v := range protobufLang {
+		files[k] = v
+	}
+	c := checkJSON(t, extDemoRepo(t, "EXT-01", "internal/lang/protobuf/**, internal/lang/registry.go", files), "commits", "HEAD~1..HEAD", "commit.04")
+	wantViolation(t, c, "commit.04", "internal/rules/builtin/deps_01.go")
+}

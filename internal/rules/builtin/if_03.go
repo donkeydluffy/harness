@@ -35,6 +35,15 @@ func (if03) Check(s *workspace.Snapshot) []engine.Violation {
 		if sig == "" || block == nil || plan[e.ID] {
 			continue // 没有快照由 if.01、if.02 报告，没有签名代码块由 arch.01 报告
 		}
+		if ext, ok := blockLangs[strings.ToLower(block.Lang)]; ok {
+			if design, compared := normalizeBlock(e.ID, block, ext); compared && tight(design) != tight(sig) {
+				if design == "" {
+					design = "（无法解析为声明）"
+				}
+				out = append(out, engine.Violation{File: e.File, Line: block.Line + 2, Msg: fmt.Sprintf("%s 的设计签名与代码不一致：设计为 %s，代码为 %s", e.ID, design, sig)})
+			}
+			continue
+		}
 		m := declNameRe.FindStringSubmatch(sig)
 		if m == nil {
 			continue
@@ -98,4 +107,38 @@ func normalizeGo(id, decl string) string {
 		return ""
 	}
 	return ds[0].Signature
+}
+
+// blockLangs 是非 Go 设计代码块的语言标注与用于规范化的文件扩展名（AC-009-4）；
+// 值为空表示不比较（OpenAPI 契约本身就是接口定义）。不在表中的语言按 Go 处理。
+var blockLangs = map[string]string{
+	"ts": ".ts", "typescript": ".ts", "js": ".js", "javascript": ".js", "py": ".py", "python": ".py",
+	"java": ".java", "kotlin": ".kt", "kt": ".kt", "c": ".c", "cpp": ".cc", "c++": ".cc", "proto": ".proto",
+	"yaml": "", "yml": "", "json": "",
+}
+
+// normalizeBlock 去掉代码块首行 // IF-n，在前面加该语言的锚点注释，用语言的分析器取第一个锚点的签名；
+// compared 为 false 表示该语言不比较。
+func normalizeBlock(id string, c *model.CodeBlock, ext string) (sig string, compared bool) {
+	a, ok := lang.AnalyzerFor("design" + ext)
+	if ext == "" || !ok {
+		return "", false
+	}
+	_, body, _ := strings.Cut(c.Text, "\n")
+	mark := "// harness:"
+	if ext == ".py" {
+		mark = "# harness:"
+	}
+	ds := a.Anchors("design"+ext, []byte(mark+id+"\n"+body+"\n"))
+	if len(ds) == 0 {
+		return "", true
+	}
+	return ds[0].Signature, true
+}
+
+var bracketSpaceRe = regexp.MustCompile(`([(\[]) | ([)\],])`)
+
+// tight 去掉 ( [ 之后与 ) ] , 之前的空格，换行位置不同的两段签名比较时视为相同（AC-009-4/B1）。
+func tight(sig string) string {
+	return bracketSpaceRe.ReplaceAllString(sig, "$1$2")
 }

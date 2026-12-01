@@ -432,3 +432,7 @@
 ### 2026-12-01 T-092
 - 结论：Done。按 EXT-01 新增 protobuf 语言（.proto）：注释、import（含 public、weak）、按所在目录与项目根解析、`// harness:IF-n` 后跳过注释行的 service、rpc、message 签名到 { 或 ; 为止；没有测试分类、Coverer 与语言配置包，init 的语言列表不变。改动只在 internal/lang/protobuf/** 与 internal/lang/registry.go。AC-018-1/N2 与 AC-N006-1 的集成测试由 T-093 完成。
 - 遗留：无。
+
+### 2026-12-01 T-093
+- 结论：Done。spec 增加可选接口 Patterner，ForPath 先按文件名模式匹配再按扩展名匹配；新增 openapi 语言（openapi*.yaml|yml|json、*.openapi.*），YAML 按缩进、JSON 按括号配对截取带 x-harness-interface 的 operation，签名为 `<METHOD> <path>` 加去掉注释与锚点行、空白规范化的内容；if.03 按设计代码块的语言选择分析器规范化设计签名，比较时忽略括号内侧与逗号前的空白，yaml/json 代码块不比较。集成测试 AC-009-4/N1、E1、B1，AC-018-1/N2、B1，AC-018-2/N1、B1，AC-N006-1/N1、E1 通过。
+- 遗留：无。

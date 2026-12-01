@@ -838,3 +838,44 @@ func instability(s *workspace.Snapshot, g map[string]map[string]bool) map[string
 	}
 	return out
 }
+
+// inspectedTest 是测试检查器从测试文件中提取的测试函数或辅助函数（IF-041）。
+type inspectedTest struct {
+	lang.TestFunc
+	File string
+	Kind lang.TestKind
+}
+
+var ifTokenRe = regexp.MustCompile(`IF_\d+`)
+
+// traced 判断测试名是否引用 AC 用例或接口（AC-022-1）。
+func traced(name string) bool {
+	return len(caseRefs(name)) > 0 || ifTokenRe.MatchString(name)
+}
+
+// inspectTests 返回有测试检查器的测试文件中的测试函数与辅助函数，以及没有检查器的语言名。
+func inspectTests(s *workspace.Snapshot) (out []inspectedTest, missing []string) {
+	miss := map[string]bool{}
+	for _, f := range s.Sources {
+		if f.Kind == lang.NotTest {
+			continue
+		}
+		in, ok := lang.InspectorFor(f.Path)
+		if !ok {
+			miss[f.Lang.Name()] = true
+			continue
+		}
+		src, err := f.Content()
+		if err != nil {
+			continue
+		}
+		for _, tf := range in.Tests(f.Path, src) {
+			out = append(out, inspectedTest{TestFunc: tf, File: f.Path, Kind: f.Kind})
+		}
+	}
+	for l := range miss {
+		missing = append(missing, l)
+	}
+	sort.Strings(missing)
+	return out, missing
+}

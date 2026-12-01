@@ -171,6 +171,8 @@ type Config struct {
 	Tools map[string]map[string]string `json:"tools"`
 	// Stability 是依赖稳定性与扇出的阈值（规则 deps.05、deps.06，AC-036-2、AC-036-3）。
 	Stability Stability `json:"stability"`
+	// Baseline 是基线分支；test.06 与变异测试取 HEAD 与它的合并基点（AC-022-3、AC-023-1）。
+	Baseline string `json:"baseline"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。
@@ -193,6 +195,7 @@ func DefaultConfig() *Config {
 		StopMaxBlocks:     3,
 		StaleCommits:      10,
 		Stability:         Stability{Tolerance: 0, MaxFanOut: 7},
+		Baseline:          "origin/main",
 	}
 }
 

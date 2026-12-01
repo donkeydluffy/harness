@@ -456,3 +456,7 @@
 ### 2026-12-01 T-098
 - 结论：Done。TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 按 MOD-14 的识别表实现 Inspector：在 textscan 的 Strip/Code 上配对括号取测试体与断言参数，字面量参数或两侧相同记为恒真；mock 分别取 jest.mock/vi.mock 参数、patch 的目标模块、@Mock 字段与 mock(X.class) 的 import、含 MOCK_METHOD 的类所继承类型的 include。Helper 与 Calls 暂为空。AC-022-1/N1、E2 与 AC-022-2/E1 的集成测试通过。
 - 遗留：无。
+
+### 2026-12-01 T-099
+- 结论：Done。harness.json 增加 baseline（默认 origin/main）；test.06 取 HEAD 与 baseline 的合并基点，对相对基点改动的测试文件比较基点版本与工作区版本的被追溯测试：被删除、新增跳过标记、断言数（直接断言加辅助函数调用）减少时，须有锁定之后新增的、说明或对象中引用对应用例、验收标准或接口编号的 CHG；基线不存在时失败并提示配置 baseline。规则样本用 git 仓库样本，基线为 HEAD~1。AC-022-3 的集成测试通过。
+- 遗留：无。

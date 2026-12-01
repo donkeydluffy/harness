@@ -979,7 +979,7 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 按 MOD-14 的识别表实现 TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 的 Inspector。
 
 ### T-099 测试相对基线不被削弱
-- Status: Todo
+- Status: Done
 - Covers: AC-022-3
 - Design: IF-007, IF-041, ADR-020, FLOW-01
 - Flow: FLOW-01

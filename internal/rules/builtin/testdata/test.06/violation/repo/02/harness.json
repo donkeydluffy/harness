@@ -1,0 +1,5 @@
+{
+  "languages": ["go"],
+  "sourcePaths": ["internal/**"],
+  "baseline": "HEAD~1"
+}

@@ -1037,12 +1037,22 @@ model.Export 按 formats.md 第 11 节输出实体、用例、术语、变更记
 
 custom 支持 kind `command`：经 IF-050 把项目模型写入标准输入，解析标准输出的违规数组，退出码非 0、超时（默认 30 秒）或输出不合法时报告失败；样本同样先运行（AC-046-4/B1）；`rule:<编号>` 的锁文件哈希另含 files 匹配的脚本。formats.md 第 11 节写明外部命令不得联网（AC-046-6）。写入门禁不运行外部命令规则的集成测试（AC-046-2/B1）。
 
+### T-119 if.04 对新增接口接受已有的登记
+- Status: Done
+- Covers: AC-009-1, AC-009-3
+- Design: MOD-05, IF-011, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/if_04.go, internal/rules/builtin/testdata/if.04/**, internal/app/snapshot_integration_test.go
+- Depends: T-105
+
+锁文件中没有其快照的新增接口，任何引用它的 CHG 或未被取代的 ADR 都算登记，不要求是锁定之后新增的：设计阶段登记的 CHG 在实现前被一次 lock 计入锁文件后，后续实现的接口不再需要逐个补 CHG。修改签名与删除接口仍要求锁定之后新增的 CHG 或 ADR，Breaking 标注要求不变。
+
 ### T-106 事件日志
 - Status: Todo
 - Covers: AC-028-2
 - Design: MOD-19, IF-044, ADR-024
 - Scope: internal/metrics/**
-- Depends: T-105
+- Depends: T-119
 
 metrics.Append 追加一行 JSON，超过 10 MB 先轮转为 events.1.jsonl；Tasks 为空时填入 InProgress 的任务。metrics.Read 按时间返回事件，含轮转的旧文件。
 

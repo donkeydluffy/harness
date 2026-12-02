@@ -8,7 +8,8 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// if04：接口快照中的签名相对锁文件变化时，须有锁定之后新增的、引用该接口的 CHG 或 ADR；
+// if04：接口快照中的签名相对锁文件变化时，须有引用该接口的 CHG 或 ADR：修改签名与删除接口须是锁定之后新增的，
+// 新增接口（锁文件中没有其快照）任一引用它的 CHG 或未被取代的 ADR 即可，设计阶段登记后被锁定的 CHG 仍算登记；
 // 删除接口或修改签名的 CHG 说明以 Breaking: 开头。违规信息列出依赖该接口所属模块的下游模块（AC-009-1、AC-009-2、AC-009-3）。
 type if04 struct{}
 
@@ -61,13 +62,13 @@ func (if04) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 		var chg, marked, adr bool
 		for _, c := range s.Project.Changes {
-			if _, old := base[c.ID]; !old && contains(c.Targets, id) {
+			if _, old := base[c.ID]; (!old || was == "") && contains(c.Targets, id) {
 				chg = true
 				marked = marked || strings.HasPrefix(strings.TrimSpace(c.Note), "Breaking:")
 			}
 		}
 		for _, e := range s.Project.ByKind["ADR"] {
-			if _, old := base[e.ID]; !old && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), id) {
+			if _, old := base[e.ID]; (!old || was == "") && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), id) {
 				adr = true
 			}
 		}

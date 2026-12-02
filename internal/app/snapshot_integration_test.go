@@ -365,3 +365,24 @@ func TestCheck_AC_009_3_B1(t *testing.T) {
 	addCHG(t, dir, "| CHG-002 | 2026-11-26 | 新增 | IF-009 | 新增 Load |")
 	wantPass(t, checkJSON(t, dir, "if.04"))
 }
+
+// 设计阶段登记的 CHG 在实现前已被锁定，新增接口的快照随后出现，仍算已登记（T-119）。
+func TestCheck_AC_009_3_B1_LockedBeforeImpl(t *testing.T) {
+	dir := anchorRepo(t, nil)
+	snapshotOK(t, dir)
+	addCHG(t, dir, "| CHG-002 | 2026-11-26 | 新增 | IF-009 | 设计阶段登记 Load |")
+	lockOK(t, dir)
+	writeFile(t, dir, "internal/store/load.go", "package store\n\n// harness:IF-009\nfunc Load() ([]byte, error) { return nil, nil }\n")
+	snapshotOK(t, dir)
+	wantPass(t, checkJSON(t, dir, "if.04"))
+}
+
+// 新增接口没有任何引用它的 CHG 或 ADR 时仍失败（T-119）。
+func TestCheck_AC_009_1_E1_NewWithoutRecord(t *testing.T) {
+	dir := anchorRepo(t, nil)
+	snapshotOK(t, dir)
+	lockOK(t, dir)
+	writeFile(t, dir, "internal/store/load.go", "package store\n\n// harness:IF-009\nfunc Load() ([]byte, error) { return nil, nil }\n")
+	snapshotOK(t, dir)
+	wantViolation(t, checkJSON(t, dir, "if.04"), "if.04", "IF-009 是新增的接口", "没有引用它的")
+}

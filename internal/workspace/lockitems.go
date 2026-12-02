@@ -70,17 +70,20 @@ func (s *Snapshot) LockItems() map[string]string {
 		items["config"] = ConfigHash(src)
 	}
 	for _, raw := range s.Config.Rules {
-		var d struct{ ID, Samples string }
+		var d struct {
+			ID, Samples string
+			Files       []string
+		}
 		if json.Unmarshal(raw, &d) == nil && d.ID != "" {
-			items["rule:"+d.ID] = ruleHash(s.Root, raw, d.Samples)
+			items["rule:"+d.ID] = ruleHash(s.Root, raw, d.Samples, d.Files)
 		}
 	}
 	return items
 }
 
-// ruleHash 是自定义规则的定义与样本目录（全部文件按路径排序）的哈希（formats.md 第 7 节 rule:<编号>，AC-054-2）。
-// 定义的变化也计入，保证修改规则后不执行 harness lock 时能被发现。
-func ruleHash(root string, def json.RawMessage, samples string) string {
+// ruleHash 是自定义规则的定义、样本目录（全部文件按路径排序）与 command 规则 files 匹配的文件的哈希
+// （formats.md 第 7 节 rule:<编号>，AC-054-2、AC-046-3）。定义的变化也计入，保证修改规则后不执行 harness lock 时能被发现。
+func ruleHash(root string, def json.RawMessage, samples string, globs []string) string {
 	parts := []string{ConfigHash(def)}
 	if samples != "" {
 		dir := filepath.Join(root, filepath.FromSlash(samples))
@@ -96,6 +99,28 @@ func ruleHash(root string, def json.RawMessage, samples string) string {
 			b, _ := os.ReadFile(p)
 			rel, _ := filepath.Rel(dir, p)
 			parts = append(parts, filepath.ToSlash(rel)+"\n"+string(b))
+		}
+	}
+	if len(globs) > 0 {
+		var paths []string
+		filepath.WalkDir(root, func(p string, de fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, p)
+			rel = filepath.ToSlash(rel)
+			switch {
+			case de.IsDir() && (rel == ".git" || rel == ".harness"):
+				return filepath.SkipDir
+			case !de.IsDir() && MatchAny(globs, rel):
+				paths = append(paths, rel)
+			}
+			return nil
+		})
+		sort.Strings(paths)
+		for _, rel := range paths {
+			b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+			parts = append(parts, "file:"+rel+"\n"+string(b))
 		}
 	}
 	return lock.Hash(strings.Join(parts, "\n"))

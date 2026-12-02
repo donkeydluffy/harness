@@ -1,5 +1,5 @@
-// Package custom 把 harness.json 的 rules 构造为规则（MOD-17，FR-054）：required、enum、ref、forbid 四类声明式规则，
-// 校验编号、样本与批准前检查登记。本模块不运行外部程序。
+// Package custom 把 harness.json 的 rules 构造为规则（MOD-17，FR-054、FR-046）：required、enum、ref、forbid 四类声明式规则
+// 与 command 外部命令规则（ADR-023），校验编号、样本与批准前检查登记。
 package custom
 
 import (
@@ -30,10 +30,13 @@ type Def struct {
 	Message    string   `json:"message"`
 	Samples    string   `json:"samples"`
 	ApproveFor []string `json:"approveFor"`
+	Command    string   `json:"command"` // command：在项目根以 sh -c 运行
+	Files      []string `json:"files"`   // command：命令用到的脚本文件 glob，内容纳入锁文件（AC-046-3）
+	Timeout    int      `json:"timeout"` // command：秒，默认 30
 }
 
 // Kinds 是支持的规则类型。
-var Kinds = []string{"required", "enum", "ref", "forbid"}
+var Kinds = []string{"required", "enum", "ref", "forbid", "command"}
 
 // UnitKinds 是可登记批准前检查的批准单位类型。
 var UnitKinds = []string{"requirement", "design", "adr", "task", "body"}
@@ -42,8 +45,9 @@ var idRe = regexp.MustCompile(`^([a-z][a-z0-9-]*)\.(\d{2,})$`)
 
 // Rule 是由声明构造的规则。
 type Rule struct {
-	Def Def
-	re  *regexp.Regexp
+	Def  Def
+	re   *regexp.Regexp
+	root string // command 规则运行的目录：项目根；运行样本时也在项目根，只换标准输入
 }
 
 func (r *Rule) ID() string       { return r.Def.ID }
@@ -65,6 +69,9 @@ func (r *Rule) Check(s *workspace.Snapshot) []engine.Violation {
 			msg += "：" + d.Message
 		}
 		out = append(out, engine.Violation{File: file, Line: line, Msg: msg})
+	}
+	if d.Kind == "command" {
+		return r.command(s)
 	}
 	if d.Kind == "forbid" {
 		for _, f := range files(s.Root, d.Paths) {
@@ -175,6 +182,14 @@ func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Viol
 			if d.Kind == "enum" && len(d.Values) == 0 {
 				errs = append(errs, "enum 规则须写 values")
 			}
+		case "command":
+			if strings.TrimSpace(d.Command) == "" {
+				errs = append(errs, "command 规则须写 command")
+			}
+			if d.Timeout < 0 {
+				errs = append(errs, "timeout 不能为负数")
+			}
+			r.root = s.Root
 		case "forbid":
 			re, err := regexp.Compile(d.Pattern)
 			switch {

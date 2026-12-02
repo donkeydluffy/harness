@@ -1028,7 +1028,7 @@ doc.04 的编号匹配不再消耗两侧的分隔字符，"、"这类单个字�
 model.Export 按 formats.md 第 11 节输出实体、用例、术语、变更记录与依赖白名单（依赖白名单字段在 T-113 补上前为空数组），键排序，两次输出逐字节一致。
 
 ### T-105 外部命令规则
-- Status: Todo
+- Status: Done
 - Covers: AC-046-2, AC-046-3, AC-046-6
 - Design: MOD-17, IF-036, IF-050, ADR-023, FLOW-01
 - Flow: FLOW-01

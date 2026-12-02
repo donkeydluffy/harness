@@ -225,6 +225,8 @@ Release 3 起锚点用各语言的行注释：Go、TypeScript/JavaScript、Java/
  "terms": [], "changes": [], "dependencies": []}
 ```
 
+外部命令不得联网，也不得修改项目文件：它在全量检查与批准前检查中运行，结果须只取决于标准输入与已锁定的脚本。harness 不强制这一点，由项目自己保证（AC-046-6）。
+
 标准输出为违规数组，空数组表示通过；`line` 可省略：
 
 ```json

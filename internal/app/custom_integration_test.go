@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -184,5 +186,135 @@ func TestCheck_AC_054_5_E1(t *testing.T) {
 	r := runHarness(t, customRepo(t, strings.Replace(tbdRule, `["design"]`, `["module"]`, 1)), "check", "acme")
 	if r.Code != 1 || !strings.Contains(r.Stdout, `批准单位类型 "module" 不存在`) {
 		t.Fatalf("不存在的批准单位类型应失败：%d %s", r.Code, r.Stdout)
+	}
+}
+
+// cmdRule 是外部命令规则 acme.04：脚本对标题为"过时"的 FR 报告违规；输入中出现"澄清"（只在主项目的 PRD 中）时执行 mode。
+func cmdRule(extra string) string {
+	return `{"id": "acme.04", "kind": "command", "command": "sh scripts/acme04.sh", "files": ["scripts/*.sh"], "samples": "rules/acme.04"` + extra + `}`
+}
+
+func cmdScript(mode string) string {
+	return "in=$(cat)\ncase \"$in\" in\n" +
+		`*'"title":"过时'*) echo '[{"file": "docs/PRD.md", "line": 6, "message": "FR-001 标题过时", "fix": "改标题"}]' ;;` + "\n" +
+		"*'\"title\":\"澄清'*) " + mode + " ;;\n" +
+		"*) echo '[]' ;;\nesac\n"
+}
+
+func cmdFiles(mode string) map[string]string {
+	return map[string]string{
+		"scripts/acme04.sh":                   cmdScript(mode),
+		"rules/acme.04/violation/docs/PRD.md": strings.Replace(frOnly, "FR-001 a", "FR-001 过时", 1),
+		"rules/acme.04/ok/docs/PRD.md":        frOnly,
+		"internal/x/x.go":                     "package x\n",
+	}
+}
+
+func cmdRepo(t *testing.T, mode, extra string) string {
+	t.Helper()
+	files := cmdFiles(mode)
+	files["docs/PRD.md"] = basePRD
+	files["harness.json"] = rulesConfig(cmdRule(extra))
+	return writeTree(t, files)
+}
+
+// ---- AC-046-2 外部命令规则 ----
+
+func TestCheck_AC_046_2_N1(t *testing.T) {
+	dir := cmdRepo(t, "echo '[]'", "")
+	editFile(t, dir, "docs/PRD.md", "### FR-002 澄清", "### FR-002 过时")
+	v := wantViolation(t, checkJSON(t, dir, "acme"), "acme.04", "FR-001 标题过时")
+	if v.File != "docs/PRD.md" || v.Line != 6 || v.Fix != "改标题" {
+		t.Fatalf("应按命令输出报告文件、行号与修复建议：%+v", v)
+	}
+}
+
+func TestCheck_AC_046_2_N2(t *testing.T) {
+	wantPass(t, checkJSON(t, cmdRepo(t, "echo '[]'", ""), "acme"))
+}
+
+func TestCheck_AC_046_2_E1(t *testing.T) {
+	wantViolation(t, checkJSON(t, cmdRepo(t, "echo 'oops not json'", ""), "acme"), "acme.04", "不是合法的违规 JSON", "oops not json")
+}
+
+func TestCheck_AC_046_2_E2(t *testing.T) {
+	wantViolation(t, checkJSON(t, cmdRepo(t, "echo boom >&2; exit 2", ""), "acme"), "acme.04", "退出码 2", "boom")
+}
+
+func TestCheck_AC_046_2_E3(t *testing.T) {
+	wantViolation(t, checkJSON(t, cmdRepo(t, "sleep 5", `, "timeout": 1`), "acme"), "acme.04", "超时", "1 秒")
+}
+
+func TestGate_AC_046_2_B1(t *testing.T) {
+	dir := cmdRepo(t, "touch ran.marker; echo '[]'", "")
+	hook(t, dir, "PreToolUse", writeTool(dir, "docs/PRD.md", basePRD+"\n"))
+	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(basePRD+"\n"), 0o644)
+	hook(t, dir, "PostToolUse", writeTool(dir, "docs/PRD.md", basePRD+"\n"))
+	if _, err := os.Stat(filepath.Join(dir, "ran.marker")); err == nil {
+		t.Fatal("写入门禁不应运行外部命令规则")
+	}
+	checkJSON(t, dir, "acme")
+	if _, err := os.Stat(filepath.Join(dir, "ran.marker")); err != nil {
+		t.Fatal("全量检查应运行外部命令规则")
+	}
+}
+
+// ---- AC-046-3 脚本纳入锁文件 ----
+
+func TestCheck_AC_046_3_N1(t *testing.T) {
+	dir := cmdRepo(t, "echo '[]'", "")
+	editFile(t, dir, "docs/PRD.md", "### FR-002 澄清", "### FR-002 过时")
+	r := runHarness(t, dir, "check")
+	if r.Code != 1 || !strings.Contains(r.Stdout, "[acme.04]") {
+		t.Fatalf("harness check 应运行登记的外部命令规则：%d %s", r.Code, r.Stdout)
+	}
+}
+
+// lockedCmdRepo 返回已锁定、检查通过的外部命令规则项目。
+func lockedCmdRepo(t *testing.T) string {
+	t.Helper()
+	files := traced(t, basePRD)
+	for k, v := range cmdFiles("echo '[]'") {
+		files[k] = v
+	}
+	files["harness.json"] = rulesConfig(cmdRule(""))
+	addGenerated(t, files)
+	dir := writeTree(t, files)
+	lockOK(t, dir)
+	wantPass(t, checkJSON(t, dir, "acme"))
+	return dir
+}
+
+func TestCheck_AC_046_3_E1(t *testing.T) {
+	dir := lockedCmdRepo(t)
+	editFile(t, dir, "harness.json", `"sh scripts/acme04.sh"`, `"sh ./scripts/acme04.sh"`)
+	wantViolation(t, checkJSON(t, dir, "acme"), "acme.04", "与锁文件不一致")
+}
+
+func TestCheck_AC_046_3_E2(t *testing.T) {
+	dir := lockedCmdRepo(t)
+	editFile(t, dir, "scripts/acme04.sh", "*) echo '[]' ;;", "*) echo '[]'  ;;")
+	wantViolation(t, checkJSON(t, dir, "acme"), "acme.04", "与锁文件不一致")
+}
+
+// ---- AC-046-4 外部命令规则同样先运行样本 ----
+
+func TestCheck_AC_046_4_B1(t *testing.T) {
+	dir := cmdRepo(t, "echo '[]'", "")
+	os.WriteFile(filepath.Join(dir, "scripts/acme04.sh"), []byte("cat >/dev/null; echo '[]'\n"), 0o644)
+	wantViolation(t, checkJSON(t, dir, "acme"), "acme.04", "违规样本", "失效")
+}
+
+// ---- AC-046-6 文档约定不得联网 ----
+
+func TestDocs_AC_046_6_N1(t *testing.T) {
+	b, err := os.ReadFile("../../docs/architecture/formats.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	i := strings.Index(s, "## 11. 外部命令规则")
+	if i < 0 || !strings.Contains(s[i:], "不得联网") {
+		t.Fatal("formats.md 第 11 节应写明外部命令规则不得联网")
 	}
 }

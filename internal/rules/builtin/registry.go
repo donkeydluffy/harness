@@ -39,6 +39,7 @@ func Rules() []engine.Rule {
 		test04{},
 		test05{},
 		test06{},
+		mutation01{},
 		debt01{},
 		debt02{},
 		debt03{},

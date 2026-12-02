@@ -989,11 +989,11 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 新增 test.06：取 HEAD 与 `baseline` 的合并基点，比较基点版本与工作区版本的被追溯测试，断言减少、删除、新增跳过时要求锁定之后新增的、引用对应用例或接口的 CHG。
 
 ### T-100 变异测试
-- Status: Todo
+- Status: Done
 - Covers: AC-023-1, AC-023-2
 - Design: IF-034, IF-043, IF-033, IF-038, ADR-020, FLOW-11
 - Flow: FLOW-11
-- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/registry.go, internal/cli/cli.go
+- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/testdata/mutation.01/**, internal/rules/builtin/registry.go, internal/cli/cli.go
 - Depends: T-099
 
 语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。

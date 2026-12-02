@@ -27,7 +27,8 @@ const usage = `用法：harness <命令> [参数]
 
 命令：
   check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]
-  check lint|unit|smoke [--json]   运行外部工具写报告后检查
+  check lint|unit|smoke|mutation [--json]
+                                   运行外部工具写报告后检查；mutation 只对相对基线改动的源文件运行，结果为告警
                                    运行检查；无参数时运行全部规则。
                                    commit 规则默认检查暂存区；--commits 检查范围内每个提交，
                                    也可写作 check commits origin/main..HEAD；

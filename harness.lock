@@ -3819,10 +3819,10 @@
       }
     },
     "T-100": {
-      "at": "2026-12-01T13:05:59Z",
+      "at": "2026-12-02T01:53:58Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:7038a91e0b12da0ffecb0d1eaa57e27c7241b6cc592fa19facccd54776c960a0",
-      "text": "### T-100 变异测试\n- Covers: AC-023-1, AC-023-2\n- Design: IF-034, IF-043, IF-033, IF-038, ADR-020, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/registry.go, internal/cli/cli.go\n- Depends: T-099\n\n语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。",
+      "hash": "sha256:00aff79c9d0bde7d671ce485b192aadda4c5d0b692ac678034492d1abed6a943",
+      "text": "### T-100 变异测试\n- Covers: AC-023-1, AC-023-2\n- Design: IF-034, IF-043, IF-033, IF-038, ADR-020, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/app/run.go, internal/app/mutation_integration_test.go, internal/rules/builtin/mutation_01.go, internal/rules/builtin/testdata/mutation.01/**, internal/rules/builtin/registry.go, internal/cli/cli.go\n- Depends: T-099\n\n语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。",
       "upstream": {
         "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",

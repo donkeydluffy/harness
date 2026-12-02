@@ -460,3 +460,7 @@
 ### 2026-12-01 T-099
 - 结论：Done。harness.json 增加 baseline（默认 origin/main）；test.06 取 HEAD 与 baseline 的合并基点，对相对基点改动的测试文件比较基点版本与工作区版本的被追溯测试：被删除、新增跳过标记、断言数（直接断言加辅助函数调用）减少时，须有锁定之后新增的、说明或对象中引用对应用例、验收标准或接口编号的 CHG；基线不存在时失败并提示配置 baseline。规则样本用 git 仓库样本，基线为 HEAD~1。AC-022-3 的集成测试通过。
 - 遗留：无。
+
+### 2026-12-02 T-100
+- 结论：Done。语言配置包增加 Mutation 工具（Go go-mutesting、TypeScript Stryker、Python mutmut、Java PIT，C/C++ 没有）；新增 toolrun.Mutation（IF-043）：取相对 baseline 合并基点改动的非测试源文件，按语言运行变异工具（tools.<lang>.mutation 可覆盖），结果写入 .harness/reports/mutation.json；没有工具或未安装时记为跳过并给出安装命令；合并基点与改动文件经 IF-007 取得（changedSince），与 MOD-16 声明的 MOD-07 依赖一致。mutation.01 把工具失败、跳过与没有改动的源文件报告为告警，不影响退出码；harness run mutation 接入。登记 CHG-042。AC-023-1、AC-023-2 的集成测试通过。
+- 遗留：无。

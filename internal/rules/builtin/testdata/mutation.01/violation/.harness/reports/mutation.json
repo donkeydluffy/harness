@@ -1,0 +1,17 @@
+{
+  "sourceHash": "x",
+  "base": "abc",
+  "results": [
+    {
+      "language": "go",
+      "files": [
+        "internal/a/a.go"
+      ],
+      "exit": 1,
+      "output": [
+        "1 mutant survived"
+      ]
+    }
+  ],
+  "skipped": []
+}

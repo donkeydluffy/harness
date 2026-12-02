@@ -2341,10 +2341,10 @@
       }
     },
     "IF-042": {
-      "at": "2026-11-30T12:00:41Z",
+      "at": "2026-12-02T09:05:00Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:51c2160228e3c3e31e3208b3c501cb0a471ff7bcf3e0baf47395282faedd0e9d",
-      "text": "### IF-042 Codeowners\n- Module: MOD-02\n- Covers: FR-009\n\n```go\n// IF-042\n// Codeowners 按模块的 Owner 生成 .github/CODEOWNERS：每个模块的 Paths 归其 Owner；接口锚点所在文件的 owner\n// 再加上依赖该接口所属模块的全部下游模块的 Owner（AC-009-6）。已有文件第一行不是生成标记时不覆盖并返回错误。\nfunc Codeowners(root string) (path string, err error)\n```",
+      "hash": "sha256:6e10729fd2ead477b3e1d4435d2a9e79344afa807ca94570f53cef23dcc128c4",
+      "text": "### IF-042 Codeowners\n- Module: MOD-02\n- Covers: FR-009\n\n```go\n// IF-042\n// Codeowners 按模块的 Owner 生成 .github/CODEOWNERS：每个模块的 Paths 归其 Owner；接口锚点所在文件的 owner\n// 再加上依赖该接口所属模块的全部下游模块的 Owner（AC-009-6）。已有文件第一行不是生成标记时不覆盖并返回错误。\nfunc Codeowners(root string) (path string, err error)\n```\n\n另导出 RegisterRules：把内置规则注册到 engine（只注册一次），供不经 Check 运行规则的调用方使用，如 cli 在调用 metrics 统计前注册（ADR-024）。它不是跨模块契约，不设接口编号。",
       "upstream": {
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838"
       }
@@ -4032,14 +4032,14 @@
       }
     },
     "T-096": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-02T09:05:10Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:818906881c7aeacfb7671ef24db974d768e395b9b4ca8cbc13ea37d8d8d24060",
       "text": "### T-096 harness codeowners\n- Covers: AC-009-6\n- Design: IF-042, FLOW-13\n- Flow: FLOW-13\n- Scope: internal/app/codeowners.go, internal/app/codeowners_test.go, internal/app/codeowners_integration_test.go, internal/cli/cli.go\n- Depends: T-095\n\n按模块 Owner 生成 .github 目录下的 CODEOWNERS：模块路径归其 Owner，接口锚点所在文件加上下游模块的 Owner；第一行为生成标记，已有文件没有标记时不覆盖。",
       "upstream": {
         "FLOW-13": "sha256:a9a32e404802a2bd23359ca05e158af384ac7d40f713d2ed80f87b900960a5bb",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
-        "IF-042": "sha256:51c2160228e3c3e31e3208b3c501cb0a471ff7bcf3e0baf47395282faedd0e9d"
+        "IF-042": "sha256:6e10729fd2ead477b3e1d4435d2a9e79344afa807ca94570f53cef23dcc128c4"
       }
     },
     "T-097": {
@@ -4180,12 +4180,13 @@
       }
     },
     "T-108": {
-      "at": "2026-12-02T06:30:06Z",
+      "at": "2026-12-02T09:05:10Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:e548230ca5610e0bc6c1826a44f6be90b4efa0189398e194eda88a226d14c5a9",
-      "text": "### T-108 规则统计 harness stats\n- Covers: AC-028-3\n- Design: IF-045, ADR-024, FLOW-15\n- Flow: FLOW-15\n- Scope: internal/metrics/**, internal/cli/**\n- Depends: T-107\n\nmetrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。",
+      "hash": "sha256:a42c94887bd525b7b850846b1a2a6d460a752afd43a881e9c8f2aa43aa0df538",
+      "text": "### T-108 规则统计 harness stats\n- Covers: AC-028-3\n- Design: IF-045, ADR-024, FLOW-15, FLOW-01\n- Flow: FLOW-15, FLOW-01\n- Scope: internal/metrics/**, internal/cli/**, internal/app/app.go\n- Depends: T-107\n\nmetrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。",
       "upstream": {
         "ADR-024": "sha256:869c38fe29ff976275d637ca7ad31d28a9e94fb28a0ce412cda65985986be7ae",
+        "FLOW-01": "sha256:782a3cea805f02be75a9c2bcac574b80837745b55e6291b6598c30a24b712c1e",
         "FLOW-15": "sha256:6a95ca17087d0420fbc927b6a5260c162732ab12a19c453234ff147bfdceb7cf",
         "FR-028": "sha256:fb4433f218fd38d1a46c17672fc39e415febe6c031cad89c8c931342858151b2",
         "IF-045": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5"
@@ -4204,12 +4205,13 @@
       }
     },
     "T-110": {
-      "at": "2026-12-02T06:30:06Z",
+      "at": "2026-12-02T09:05:10Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:d5cf06afd867fbbadb387c07459c0361ad33faf9250e6609b116b5d7f75763b4",
-      "text": "### T-110 模块健康报告\n- Covers: AC-032-1, AC-032-2\n- Design: IF-045, ADR-024, FLOW-15\n- Flow: FLOW-15\n- Scope: internal/metrics/**, internal/cli/**\n- Depends: T-109\n\nmetrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、未通过集成测试的验收用例数、近 30 天拦截次数；stats 子命令的 `--modules` 输出 Markdown 或 `--format json`，不支持的格式失败。",
+      "hash": "sha256:4261a5bad9d22d4f60356c701c25e7e083af5d0afe07d1235d46a9f3acd81703",
+      "text": "### T-110 模块健康报告\n- Covers: AC-032-1, AC-032-2\n- Design: IF-045, ADR-024, FLOW-15, FLOW-01\n- Flow: FLOW-15, FLOW-01\n- Scope: internal/metrics/**, internal/cli/**, internal/app/app.go\n- Depends: T-109\n\nmetrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、未通过集成测试的验收用例数、近 30 天拦截次数；stats 子命令的 `--modules` 输出 Markdown 或 `--format json`，不支持的格式失败。",
       "upstream": {
         "ADR-024": "sha256:869c38fe29ff976275d637ca7ad31d28a9e94fb28a0ce412cda65985986be7ae",
+        "FLOW-01": "sha256:782a3cea805f02be75a9c2bcac574b80837745b55e6291b6598c30a24b712c1e",
         "FLOW-15": "sha256:6a95ca17087d0420fbc927b6a5260c162732ab12a19c453234ff147bfdceb7cf",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9",
         "IF-045": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5"

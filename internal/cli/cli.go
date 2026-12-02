@@ -42,11 +42,12 @@ const usage = `用法：harness <命令> [参数]
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>]
                                    生成项目骨架；已存在且内容不同的文件跳过不覆盖
   gate <代理> <事件>               代理 hook 入口：从标准输入读取 hook 输入，输出门禁判定
+  stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
   version                          输出 harness 版本（也可写作 --version）
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "stats", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -83,6 +84,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return initCmd(root, args[1:], stdout, stderr)
 	case "gate":
 		return gateCmd(root, args[1:], os.Stdin, stdout, stderr)
+	case "stats":
+		return statsCmd(root, args[1:], stdout, stderr)
 	case "version", "--version":
 		if len(args) > 1 {
 			fmt.Fprintf(stderr, "harness: version 不接受参数\n\n%s", usage)

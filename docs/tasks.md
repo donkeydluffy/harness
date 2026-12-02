@@ -1067,11 +1067,11 @@ metrics.Append 追加一行 JSON，超过 10 MB 先轮转为 events.1.jsonl；Ta
 cli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。metrics.Append 首次写入时在 .harness/.gitignore 中补上事件日志，已有项目不必重新 init。
 
 ### T-108 规则统计 harness stats
-- Status: Todo
+- Status: Done
 - Covers: AC-028-3
-- Design: IF-045, ADR-024, FLOW-15
-- Flow: FLOW-15
-- Scope: internal/metrics/**, internal/cli/**
+- Design: IF-045, ADR-024, FLOW-15, FLOW-01
+- Flow: FLOW-15, FLOW-01
+- Scope: internal/metrics/**, internal/cli/**, internal/app/app.go
 - Depends: T-107
 
 metrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。
@@ -1088,9 +1088,9 @@ registry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违�
 ### T-110 模块健康报告
 - Status: Todo
 - Covers: AC-032-1, AC-032-2
-- Design: IF-045, ADR-024, FLOW-15
-- Flow: FLOW-15
-- Scope: internal/metrics/**, internal/cli/**
+- Design: IF-045, ADR-024, FLOW-15, FLOW-01
+- Flow: FLOW-15, FLOW-01
+- Scope: internal/metrics/**, internal/cli/**, internal/app/app.go
 - Depends: T-109
 
 metrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、未通过集成测试的验收用例数、近 30 天拦截次数；stats 子命令的 `--modules` 输出 Markdown 或 `--format json`，不支持的格式失败。

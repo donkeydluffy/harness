@@ -124,5 +124,8 @@ func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 IF-044
 func Append(root string, e Event) error
 
+IF-045
+func Summarize(root string, days int, now time.Time) (Stats, error)
+
 IF-050
 func Export(p *Project) ([]byte, error)

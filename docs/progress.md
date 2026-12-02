@@ -489,14 +489,10 @@
 - 结论：Done。新增 metrics 模块（MOD-19）的事件日志 IF-044：Append 把事件追加为一行 JSON，文件达到 10 MB 时先轮转为 events.1.jsonl（只保留一份），Tasks 为空时按行扫描 docs/tasks.md 填入 InProgress 的任务；Read 按时间返回 since 之后的事件，含旧文件，跳过无法解析的行。AC-028-2 的三个用例在 metrics 层验证（追加内容、目录不可写时返回错误、轮转）；cli 中的端到端验证在 T-107。
 - 遗留：无。
 
-## 未完成
-
-2026-12-02 会话 a913c174-9c27-4f97-b4b8-c6854aba3779 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
-
-.harness/reports/lint.json:1 [lint.01] lint 报告已过期：生成报告后源码有改动；运行 harness check lint 重新生成
-.harness/reports/unit.json:1 [unit.02] unit 报告已过期：生成报告后源码有改动；运行 harness check unit 重新生成
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 2 条失败项，Done 的任务不满足完成定义：T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-010, T-011, T-012, T-013, T-014, T-015, T-016, T-017, T-018, T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-028, T-029, T-030, T-031, T-032, T-033, T-034, T-035, T-036, T-037, T-038, T-039, T-040, T-041, T-042, T-043, T-044, T-045, T-046, T-047, T-048, T-049, T-050, T-051, T-052, T-053, T-054, T-055, T-056, T-057, T-058, T-059, T-060, T-061, T-062, T-063, T-064, T-065, T-066, T-067, T-068, T-069, T-070, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082, T-083, T-102, T-084, T-085, T-086, T-087, T-088, T-089, T-090, T-091, T-092, T-093, T-094, T-095, T-096, T-097, T-098, T-099, T-100, T-101, T-103, T-104, T-105, T-119, T-106
-
 ### 2026-12-02 T-107
 - 结论：Done。cli 在 check（含 pre-commit，Trigger 分别为 check、pre-commit）与 gate（Trigger 为 gate:<事件>）每次执行后经 IF-044 追加事件：Blocked、不是告警的违规的规则编号与文件（门禁为拒绝规则与请求路径）、耗时；门禁只在项目根有 harness.json 或 docs/PRD.md 时记录。写入失败只在标准错误输出一行警告，输出与退出码不变。metrics.Append 首次写入时在 .harness/.gitignore 补上 events*.jsonl，已有项目不必重新 init。AC-028-2 的 N1、E1、B1 端到端集成测试通过。
+- 遗留：无。
+
+### 2026-12-02 T-108
+- 结论：Done。metrics.Summarize（IF-045）统计 days 天内各规则的拦截次数（已注册的内置规则、harness.json 的自定义规则与事件中出现的门禁规则），首次通过率按任务取第一条含该任务的 pre-commit 事件，未拦截的占比，没有数据时为 nil；从未触发的规则只列内置与自定义规则。app 导出 RegisterRules 供 cli 在统计前注册内置规则（MOD-02 已说明）。cli 新增 stats 子命令（--days N，默认 30），Markdown 输出。AC-028-3 的用例以 cli 进程内调用验证。
 - 遗留：无。

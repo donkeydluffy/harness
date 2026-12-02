@@ -12,6 +12,9 @@ import (
 var registerOnce sync.Once
 
 // registerRules 把内置规则注册到引擎，进程内只执行一次。
+// RegisterRules 把内置规则注册到 engine（只注册一次），供不经 Check 运行规则的调用方使用，如 cli 在统计前注册（ADR-024）。
+func RegisterRules() { registerRules() }
+
 func registerRules() {
 	registerOnce.Do(func() {
 		for _, r := range builtin.Rules() {

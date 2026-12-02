@@ -115,6 +115,8 @@ func Snapshot(root string) error
 func Codeowners(root string) (path string, err error)
 ```
 
+另导出 RegisterRules：把内置规则注册到 engine（只注册一次），供不经 Check 运行规则的调用方使用，如 cli 在调用 metrics 统计前注册（ADR-024）。它不是跨模块契约，不设接口编号。
+
 ### IF-049 AuditDeps
 - Module: MOD-02
 - Covers: FR-026

@@ -9,12 +9,13 @@
 ## 1. 分层与依赖
 
 ```
-L4 入口   MOD-01 cli ──▶ app, adapter, version
+L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics
 L3 编排   MOD-02 app
 L2 能力   MOD-13 scaffold ──▶ adapter, lang, version
           MOD-11 gate ──────▶ approval, engine            MOD-12 adapter ──▶ gate ◀ EXT-02
-          MOD-16 toolrun ───▶ testreport, lang
-          MOD-17 custom ────▶ engine                      （项目自定义规则）
+          MOD-16 toolrun ───▶ testreport, lang, lock, vcs
+          MOD-19 metrics ───▶ engine                      （事件日志与统计）
+          MOD-17 custom ────▶ engine, model               （项目自定义规则）
           MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
           MOD-04 engine
           MOD-15 approval ──▶ workspace, lock, model
@@ -28,7 +29,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - workspace 只依赖叶子模块，负责一次性加载项目快照。
 - engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。
 - gate、scaffold、toolrun 依赖其下各层，不互相依赖。
-- app 是唯一的编排层；cli 只依赖 app、adapter 和 version。
+- app 是唯一的编排层；cli 另直接依赖 metrics：每次检查与门禁的结果由 cli 写入事件日志，harness stats 由 cli 直接调用 metrics（ADR-024）。
 
 ## 2. 模块
 
@@ -36,9 +37,9 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Status: Active
 - Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml
 - Public: cmd/harness/main.go
-- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18
+- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032
 - Core: false
 - Coverage: 60
 
@@ -49,8 +50,8 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Paths: internal/app/**
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17
-- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-054, FR-055, FR-056, FR-009, FR-023
+- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-054, FR-055, FR-056, FR-009, FR-023, FR-026, FR-027
 - Core: true
 - Coverage: 80
 
@@ -61,8 +62,8 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Paths: internal/model/**
 - Public: internal/model/model.go
 - Depends:
-- Interfaces: IF-001, IF-002
-- Covers: FR-003, FR-006, FR-010, FR-011, FR-019, FR-031, FR-033
+- Interfaces: IF-001, IF-002, IF-050
+- Covers: FR-003, FR-006, FR-010, FR-011, FR-019, FR-031, FR-033, FR-026, FR-046
 - Core: true
 - Coverage: 90
 
@@ -87,7 +88,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Public: internal/rules/builtin/registry.go
 - Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15
 - Interfaces: IF-014
-- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-055, FR-008, FR-009, FR-022, FR-036
+- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-055, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028
 - Core: true
 - Coverage: 90
 
@@ -99,7 +100,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Public: internal/lock/lock.go
 - Depends:
 - Interfaces: IF-005, IF-006
-- Covers: FR-004, FR-037, FR-041, FR-047, FR-048
+- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026
 - Core: true
 - Coverage: 90
 
@@ -123,7 +124,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/testreport/testreport.go
 - Depends:
 - Interfaces: IF-008, IF-033
-- Covers: FR-014, FR-020, FR-021, FR-039, FR-023
+- Covers: FR-014, FR-020, FR-021, FR-039, FR-023, FR-027
 - Core: false
 - Coverage: 85
 
@@ -135,7 +136,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14
 - Interfaces: IF-009, IF-010
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-055
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-055, FR-026, FR-027
 - Core: false
 - Coverage: 80
 
@@ -195,8 +196,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/lang/**
 - Public: internal/lang/lang.go
 - Depends:
-- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041
-- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006
+- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046
+- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026
 - Core: false
 - Coverage: 85
 
@@ -218,25 +219,25 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/toolrun/**
 - Public: internal/toolrun/toolrun.go
-- Depends: MOD-08, MOD-09, MOD-14, MOD-07
-- Interfaces: IF-030, IF-031, IF-032, IF-043
-- Covers: FR-014, FR-021, FR-055, FR-023
+- Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06
+- Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048
+- Covers: FR-014, FR-021, FR-055, FR-023, FR-026, FR-027
 - Core: false
 - Coverage: 75
 
-运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试）并写报告；全量检查只读报告（ADR-011）。
+运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试、变异测试、性能测量）并写报告，审计依赖白名单并写入锁文件；全量检查只读报告与锁文件（ADR-011、ADR-025、ADR-026）。
 
 ### MOD-17 custom
 - Status: Active
 - Paths: internal/rules/custom/**
 - Public: internal/rules/custom/custom.go
-- Depends: MOD-04, MOD-09
+- Depends: MOD-04, MOD-09, MOD-03
 - Interfaces: IF-036
-- Covers: FR-054
+- Covers: FR-054, FR-046
 - Core: false
 - Coverage: 85
 
-项目声明式自定义规则：按 `harness.json` 的 rules 构造规则，校验编号、样本与批准前检查登记（ADR-010）。
+项目自定义规则：按 `harness.json` 的 rules 构造声明式规则与外部命令规则，校验编号、样本与批准前检查登记（ADR-010、ADR-023）。
 
 ### MOD-18 version
 - Status: Active
@@ -249,6 +250,18 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Coverage: 80
 
 当前二进制的版本与发布版本判定。
+
+### MOD-19 metrics
+- Status: Active
+- Paths: internal/metrics/**
+- Public: internal/metrics/metrics.go
+- Depends: MOD-04, MOD-09
+- Interfaces: IF-044, IF-045
+- Covers: FR-028, FR-032
+- Core: false
+- Coverage: 75
+
+事件日志 `.harness/events.jsonl` 的追加与读取；规则统计与模块健康报告（ADR-024）。
 
 ## 3. 扩展点
 
@@ -282,4 +295,4 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 
 Release 2 随阶段一起删除（FR-048）。
 
-项目级扩展（不重新编译）：自定义规则写在 `harness.json` 的 `rules`，由 MOD-17 构造为 IF-011 规则（FR-054，ADR-010），可登记为某类批准单位的批准前检查。Release 1 的项目阶段配置已删除。
+项目级扩展（不重新编译）：自定义规则写在 `harness.json` 的 `rules`，由 MOD-17 构造为 IF-011 规则（FR-054、FR-046，ADR-010、ADR-023），含声明式规则与外部命令规则，可登记为某类批准单位的批准前检查。Release 1 的项目阶段配置已删除。

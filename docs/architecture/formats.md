@@ -125,6 +125,12 @@ Release 3 新增的字段：
 - `stability`：`{"tolerance": 0, "maxFanOut": 7}`，缺省取这两个默认值（规则 deps.05、deps.06）。
 - `tools.<语言>.mutation`：覆盖语言配置包的变异测试命令，`{files}` 替换为改动的源文件。
 
+Release 4 新增的字段：
+
+- `licenses`：允许的 license 列表（SPDX 标识，如 `["MIT", "Apache-2.0"]`）；缺省时只要求依赖白名单填写 license（AC-026-2）。
+- `cooldownDays`：依赖首次发布到允许引入的最少天数，默认 30（AC-026-3）。
+- `rules` 新增 `kind: "command"`：`command` 为在项目根以 `sh -c` 运行的命令，`files` 为命令用到的脚本文件 glob，`timeout` 为秒数（默认 30），见第 11 节。
+
 ## 7. 锁文件 `harness.lock`
 
 JSON，键按字典序排序，两次生成逐字节一致。
@@ -137,7 +143,8 @@ JSON，键按字典序排序，两次生成逐字节一致。
     "FR-001": { "hash": "sha256:…", "text": "### FR-001 …", "by": "name <email>", "at": "2026-11-25T10:00:00Z", "upstream": {} },
     "MOD-02": { "hash": "sha256:…", "text": "…", "by": "…", "at": "…", "upstream": { "FR-001": "sha256:…" } }
   },
-  "audit": {}
+  "audit": {},
+  "deps": { "go:github.com/x/y": { "exists": true, "firstPublished": "2024-01-02T00:00:00Z", "ok": true, "at": "2026-12-02T10:00:00Z" } }
 }
 ```
 
@@ -154,9 +161,11 @@ JSON，键按字典序排序，两次生成逐字节一致。
 | ADR 编号 | ADR 实体的哈希，用于判断哪些 ADR 是锁定之后新增的 |
 | `config` | `harness.json` 的规范化哈希（文件存在时，见第 6 节） |
 | `snapshot:IF-n` | 接口快照中该接口签名的哈希（AC-009-1） |
-| `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；定义或样本变化都要重新执行 `harness lock`（AC-054-2） |
+| `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；command 规则另含 `files` 匹配的文件；定义、样本或脚本变化都要重新执行 `harness lock`（AC-054-2、AC-046-3） |
 
 `units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。
+
+`deps` 由 harness audit deps 写入（AC-026-3）：键为 `<生态>:<包>`；`firstPublished` 缺省表示包仓库不提供发布时间，冷却期不适用；`ok` 为 false 时 `reason` 写明原因。`harness lock` 保留 `deps` 不变。
 
 锁文件不存在时视为空基线：依赖锁文件的规则不报告"消失"或"未登记"，`harness lock` 生成第一份锁文件。
 
@@ -182,4 +191,50 @@ Release 3 起锚点用各语言的行注释：Go、TypeScript/JavaScript、Java/
 
 ## 9. 外部工具报告
 
-`harness check lint`、`harness check unit` 分别写入 `.harness/reports/lint.json`、`.harness/reports/unit.json`（字段见 IF-033），其中 `sourceHash` 为生成时 sourcePaths 内源文件的哈希，与当前不同即过期。报告不提交到仓库；CI 中先运行这两个命令再运行 `harness check`。`harness check mutation` 写入 `.harness/reports/mutation.json`，只产生告警，不必在 CI 中运行。
+`harness check lint`、`harness check unit` 分别写入 `.harness/reports/lint.json`、`.harness/reports/unit.json`（字段见 IF-033），其中 `sourceHash` 为生成时 sourcePaths 内源文件的哈希，与当前不同即过期。报告不提交到仓库；CI 中先运行这两个命令再运行 `harness check`。`harness check mutation` 写入 `.harness/reports/mutation.json`，只产生告警，不必在 CI 中运行。`harness check perf` 写入 `.harness/reports/perf.json`（字段见 IF-033 的 PerfReport），同样按 `sourceHash` 判断过期。
+
+非功能需求可声明测量（AC-027-2）：
+
+```markdown
+### NFR-003 门禁延迟
+- Measure: go run ./scripts/gate-latency
+- Threshold: <= 200
+```
+
+`Measure` 命令在项目根运行，标准输出最后一行为数值；`Threshold` 为比较符（`<=`、`<`、`>=`、`>`）加数值。两者须成对出现（规则 perf.02）。
+
+## 10. 依赖白名单 docs/dependencies.md
+
+```markdown
+# 依赖白名单
+
+| 包 | 生态 | License | ADR |
+|---|---|---|---|
+| github.com/x/y | go | MIT | ADR-003 |
+```
+
+生态取 go、npm、pypi、maven、vcpkg、conan（IF-046）。文件正文是一个批准单位。规则 pkg.01 ~ pkg.03 读取本表。
+
+## 11. 外部命令规则
+
+标准输入为 IF-050 输出的项目模型 JSON：
+
+```json
+{"entities": [{"id": "FR-001", "kind": "FR", "title": "…", "fields": {"Status": "Active"}, "file": "docs/PRD.md", "line": 52}],
+ "cases": [{"id": "AC-001-1/N1", "text": "…", "file": "docs/PRD.md", "line": 60}],
+ "terms": [], "changes": [], "dependencies": []}
+```
+
+标准输出为违规数组，空数组表示通过；`line` 可省略：
+
+```json
+[{"file": "docs/PRD.md", "line": 52, "message": "FR-001 缺少 Owner", "fix": "补上 Owner 字段"}]
+```
+
+## 12. 事件日志 `.harness/events.jsonl`
+
+每行一个事件（字段见 IF-044），不提交到仓库；超过 10 MB 时轮转为 `.harness/events.1.jsonl`，只保留一份旧文件。
+
+```json
+{"at": "2026-12-02T10:00:00Z", "trigger": "gate:PreToolUse", "blocked": true, "rules": ["task.07"], "files": ["docs/tasks.md"], "millis": 42, "tasks": ["T-103"]}
+```

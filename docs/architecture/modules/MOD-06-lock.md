@@ -18,7 +18,7 @@ func Hash(text string) string
 
 ### IF-006 Lockfile
 - Module: MOD-06
-- Covers: FR-004, FR-037, FR-041, FR-047, FR-048
+- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026
 
 ```go
 // IF-006
@@ -28,6 +28,14 @@ type Lock struct {
 	Units     map[string]UnitApproval // 按批准单位编号（AC-047-1）
 	Legacy    []Approval              // Release 1 的按文件批准，只读；Write 不再写出
 	Audit     map[string]json.RawMessage
+	Deps      map[string]DepAudit // "<生态>:<包>" -> 审计结果（AC-026-3）
+}
+type DepAudit struct {
+	Exists         bool
+	FirstPublished time.Time // 零值：包仓库不提供发布时间，冷却期不适用
+	OK             bool
+	Reason         string    // 未通过的原因
+	At             time.Time
 }
 type UnitApproval struct {
 	Hash, Text, By string

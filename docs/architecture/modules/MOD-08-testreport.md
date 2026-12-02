@@ -20,7 +20,7 @@ func ParseFile(path string) ([]TestCase, error)  // 按扩展名分派：.xml / 
 
 ### IF-033 Reports
 - Module: MOD-08
-- Covers: FR-014, FR-021, FR-023
+- Covers: FR-014, FR-021, FR-023, FR-027
 
 ```go
 // IF-033
@@ -52,11 +52,24 @@ type MutationReport struct {
 	Results    []MutationResult
 	Skipped    []string         // "<语言>: <原因>"：没有工具或工具未安装（AC-023-2）
 }
-// ReadLint、ReadUnit、ReadMutation 读取 .harness/reports/ 下的报告；文件不存在时返回 nil 与 nil 错误。
+type PerfResult struct {
+	NFR       string
+	Measure   string    // 运行的测量命令
+	Values    []float64 // 3 次的数值
+	Median    float64
+	Error     string    // 命令失败或输出最后一行不是数值时的说明与输出末尾
+}
+type PerfReport struct {
+	SourceHash string
+	Results    []PerfResult
+}
+// ReadLint、ReadUnit、ReadMutation、ReadPerf 读取 .harness/reports/ 下的报告；文件不存在时返回 nil 与 nil 错误。
 func ReadLint(path string) (*LintReport, error)
 func ReadUnit(path string) (*UnitReport, error)
 func ReadMutation(path string) (*MutationReport, error)
+func ReadPerf(path string) (*PerfReport, error)
 func (r *LintReport) Write(path string) error // 问题按文件、行号排序
 func (r *UnitReport) Write(path string) error
 func (r *MutationReport) Write(path string) error
+func (r *PerfReport) Write(path string) error
 ```

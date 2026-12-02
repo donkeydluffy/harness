@@ -61,6 +61,39 @@ func PackFor(name string) (Pack, bool)
 
 默认工具见 PRD FR-014 的表格。
 
+### IF-046 Manifester
+- Module: MOD-14
+- Covers: FR-026
+
+```go
+// IF-046
+type Dependency struct {
+	Ecosystem, Name, Version string
+	Line                     int
+	Indirect                 bool // 如 go.mod 中标注 // indirect 的依赖，不检查（AC-026-1/B1）
+}
+type PackageInfo struct {
+	Exists         bool
+	FirstPublished time.Time // 零值：包仓库不提供发布时间（vcpkg、conan），冷却期不适用
+}
+// Manifester 是语言的可选接口：识别依赖清单文件、解析直接依赖、查询包仓库（ADR-025）。
+type Manifester interface {
+	Manifests() []string // 清单文件名模式，如 go.mod、package.json、requirements*.txt
+	Dependencies(path string, src []byte) []Dependency
+	Lookup(ctx context.Context, c *http.Client, ecosystem, name string) (PackageInfo, error)
+}
+func ManifesterFor(path string) (Manifester, bool)
+func ManifesterForEcosystem(ecosystem string) (Manifester, bool)
+```
+
+| 语言 | 清单文件 | 生态 | 包仓库 |
+|---|---|---|---|
+| Go | go.mod | go | Go module proxy（`proxy.golang.org`，取最早版本的时间） |
+| TypeScript/JavaScript | package.json（dependencies、devDependencies） | npm | npm registry（`time.created`） |
+| Python | pyproject.toml、requirements*.txt | pypi | PyPI JSON API（最早发布文件的上传时间） |
+| Java/Kotlin | pom.xml、build.gradle、build.gradle.kts | maven | Maven Central 搜索接口（最早版本的时间） |
+| C/C++ | vcpkg.json、conanfile.txt、conanfile.py | vcpkg、conan | vcpkg 与 conan-center 仓库中是否存在该包，不取发布时间 |
+
 ### IF-035 Analyzer
 - Module: MOD-14
 - Covers: FR-008, FR-009, FR-018, FR-050

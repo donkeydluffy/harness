@@ -10,7 +10,9 @@
 | `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |
 | `harness trace [--format md|json]` | IF-022 |
 | `harness lock` | IF-023 |
-| `harness check lint` / `check unit` / `check smoke` | IF-038：先运行外部工具写报告，再运行同名区域的规则 |
+| `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf` | IF-038：先运行外部工具写报告，再运行同名区域的规则 |
+| harness audit deps | IF-049：联网审计依赖白名单，结果写入锁文件 |
+| harness stats [--days N] [--modules] [--format md|json] | IF-045：`--modules` 调用 Modules，否则调用 Summarize；Markdown 为默认输出 |
 | `harness check pre-commit` | IF-022，规则固定为 prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |
 | `harness snapshot` | IF-039 |
 | `harness approve <产物路径、prd 或单位编号>` | IF-024 |
@@ -19,3 +21,5 @@
 | `harness gate <代理> <事件>` | IF-019 解码 → IF-025 → IF-019 编码 |
 
 退出码：0 通过，1 有违规，2 内部错误（AC-N004-2）；只有告警时为 0。`check` 把全部子命令名传入 IF-022 的 `CheckOptions.Commands`，供文档引用检查（AC-030-2）。用法提示与 `harness help` 列出 version（AC-049-2）。本模块不对外提供接口。
+
+事件日志：`check`（含 pre-commit）与 `gate` 每次执行后，cli 以命令名或门禁事件为 Trigger、以结果中不是告警的违规为 Rules 与 Files、以执行耗时为 Millis 调用 IF-044 Append；写入失败只在标准错误输出一行警告，不改变输出与退出码（AC-028-2，ADR-024）。

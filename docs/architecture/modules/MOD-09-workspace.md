@@ -24,6 +24,7 @@ type Snapshot struct {
 	Sources []SourceFile      // 按 sourcePaths 收集，惰性读取内容
 	Lint    *testreport.LintReport // WithTests 时读取，不存在为 nil
 	Unit    *testreport.UnitReport
+	Perf    *testreport.PerfReport
 	Commands []string         // cli 的子命令名，由 app 从 CheckOptions 填入
 	Diags   []model.Diagnostic
 }
@@ -41,14 +42,16 @@ func (s *Snapshot) ApprovalHash(rel string) string
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-055
+- Covers: FR-014, FR-041, FR-055, FR-026
 
 ```go
 // IF-010
-type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases */ }
+type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 ```
 
 ## 内部设计
 
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。
+
+Release 4：产物另含依赖白名单 docs/dependencies.md；WithTests 时另读 `.harness/reports/perf.json`；自定义规则 `rule:<编号>` 的锁文件哈希对 command 规则另含 Files 匹配的文件内容（AC-046-3）。

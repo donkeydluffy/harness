@@ -5,16 +5,18 @@
 每个流程的 Steps 按调用顺序列出"调用方模块 -> 被调用接口"（格式见 `docs/architecture/formats.md` 第 4 节）。
 
 ### FLOW-01 全量检查
-- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-054, FR-008
-- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028
+- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-054, FR-008, FR-046, FR-026, FR-028
+- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028, MOD-17 -> IF-050, MOD-05 -> IF-046, MOD-01 -> IF-044
 
 cli 调用 app.Check；app 加载快照（配置、语言注册表、产物、锁文件、git 仓库、测试报告），注册内置规则后运行引擎；规则通过语言接口提取注释和测试名；cli 按格式输出并设置退出码。
 
 Release 2：快照另读 lint 与 unit 报告；app 构造项目自定义规则并先用样本验证；依赖、封装、接口锚点类规则经 IF-035 解析 Go 源码，批准类规则经 IF-028 取批准状态。cli 把子命令名放入 CheckOptions，供文档引用检查。
 
+Release 4：外部命令规则由 custom 经 IF-050 取项目模型 JSON 后运行；pkg.01 经 IF-046 解析依赖清单；cli 把结果追加到事件日志（IF-044）。
+
 ### FLOW-02 写操作门禁
-- Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058
-- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019
+- Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058, FR-028
+- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044
 
 claudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。
 
@@ -53,8 +55,8 @@ cli 取当前版本放入 InitOptions；scaffold 按语言配置包生成配置�
 app 先确认交互式终端，有代理命令正在执行时等待其结束（IF-018 Running，ADR-018），列出范围内待批准的单位与差异，运行批准前检查（单位所在文件的结构规则、上游已批准、登记在该单位类型上的自定义规则），人确认后写入按单位的批准记录。
 
 ### FLOW-09 提交检查
-- Covers: FR-010, FR-013, FR-034, FR-050
-- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-007, MOD-02 -> IF-012, MOD-05 -> IF-035
+- Covers: FR-010, FR-013, FR-034, FR-050, FR-028
+- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-007, MOD-02 -> IF-012, MOD-05 -> IF-035, MOD-01 -> IF-044
 
 git 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息文件>`，检查暂存区与即将形成的提交信息；CI 调用 `harness check commits <范围>`，检查范围内每个提交。快照中的 Repo 提供提交与改动，规则 `commit.*`、`adr.03` 判定。pre-commit 钩子调用 `harness check pre-commit`，此时提交信息尚未写出，不运行依赖 Task 尾注的规则。只改产物与锁文件的需求提交可用 Change 尾注代替 Task 尾注（AC-013-5），此时依赖任务的 `commit.02`、`commit.04` 不适用。机械改动任务的提交由 `commit.05` 经 IF-035 逐行判定只改了 import 路径与模块声明行（AC-050-3）。
 
@@ -65,8 +67,8 @@ git 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息�
 Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单位批准，并删除 phase 字段。
 
 ### FLOW-11 外部工具报告
-- Covers: FR-014, FR-021, FR-023, FR-055
-- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012
+- Covers: FR-014, FR-021, FR-023, FR-055, FR-027
+- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012, MOD-02 -> IF-048
 
 `harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。
 
@@ -81,3 +83,15 @@ Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单�
 - Steps: MOD-01 -> IF-042, MOD-02 -> IF-009
 
 harness codeowners 命令：app 经 workspace 读取模块的 Paths、Owner、Depends 与源码锚点，写入 .github 目录下的 CODEOWNERS。
+
+### FLOW-14 依赖审计
+- Covers: FR-026
+- Steps: MOD-01 -> IF-049, MOD-02 -> IF-009, MOD-02 -> IF-047, MOD-16 -> IF-046, MOD-16 -> IF-006
+
+harness audit deps：app 加载快照，toolrun 对依赖白名单中的包按生态找到语言的 Manifester 查询包仓库，按冷却期判定后写入锁文件的 Deps。`harness check` 的 pkg.03 只读锁文件，不联网（ADR-025）。
+
+### FLOW-15 统计
+- Covers: FR-028, FR-032
+- Steps: MOD-01 -> IF-045, MOD-19 -> IF-044, MOD-19 -> IF-009, MOD-19 -> IF-012
+
+harness stats：cli 调用 metrics；metrics 读取事件日志，`--modules` 时另加载快照、运行 deps.*、test.04、test.05、test.02 统计各模块的违规与未通过的验收用例，按模块 Paths 归属拦截事件（ADR-024）。

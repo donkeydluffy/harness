@@ -55,7 +55,20 @@ type Project struct {
 	Cases    map[string]*Case // 用例编号 -> 用例
 	Terms    []Term           // 统一语言表格
 	Changes  []Change         // 变更日志表格（同一 CHG 编号可多行）
+	Dependencies []Dependency // 依赖白名单 docs/dependencies.md 的表格行（formats.md 第 10 节）
 }
+type Dependency struct{ Package, Ecosystem, License, ADR, File string; Line int }
+```
+
+### IF-050 Export
+- Module: MOD-03
+- Covers: FR-046
+
+```go
+// IF-050
+// Export 把项目模型序列化为外部命令规则的标准输入（formats.md 第 11 节）：实体（编号、类型、标题、字段、文件、行号）、
+// 用例、术语、变更记录与依赖白名单，键排序，同一模型两次输出逐字节一致。
+func Export(p *Project) ([]byte, error)
 ```
 
 ## 内部设计

@@ -1017,3 +1017,148 @@ Release 2 的 Go 接口签名与 Go 模块依赖约束被 FR-009、FR-018、FR-0
 - Depends: T-101
 
 doc.04 的编号匹配不再消耗两侧的分隔字符，"、"这类单个字符隔开的两个编号都检查（DEBT-025）；修复后报出的 PRD 中 AC-014-1 对已被取代需求的引用改为取代者并登记 CHG。
+
+### T-104 项目模型导出 JSON
+- Status: Todo
+- Covers: AC-046-2
+- Design: MOD-03, IF-050, ADR-023
+- Scope: internal/model/**
+- Depends: T-103
+
+model.Export 按 formats.md 第 11 节输出实体、用例、术语、变更记录与依赖白名单（依赖白名单字段在 T-113 补上前为空数组），键排序，两次输出逐字节一致。
+
+### T-105 外部命令规则
+- Status: Todo
+- Covers: AC-046-2, AC-046-3, AC-046-6
+- Design: MOD-17, IF-036, IF-050, ADR-023, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/custom/**, internal/workspace/lockitems.go, internal/app/custom_integration_test.go
+- Depends: T-104
+
+custom 支持 kind `command`：经 IF-050 把项目模型写入标准输入，解析标准输出的违规数组，退出码非 0、超时（默认 30 秒）或输出不合法时报告失败；样本同样先运行（AC-046-4/B1）；`rule:<编号>` 的锁文件哈希另含 files 匹配的脚本。formats.md 第 11 节写明外部命令不得联网（AC-046-6）。写入门禁不运行外部命令规则的集成测试（AC-046-2/B1）。
+
+### T-106 事件日志
+- Status: Todo
+- Covers: AC-028-2
+- Design: MOD-19, IF-044, ADR-024
+- Scope: internal/metrics/**
+- Depends: T-105
+
+metrics.Append 追加一行 JSON，超过 10 MB 先轮转为 events.1.jsonl；Tasks 为空时填入 InProgress 的任务。metrics.Read 按时间返回事件，含轮转的旧文件。
+
+### T-107 检查与门禁记录事件
+- Status: Todo
+- Covers: AC-028-2
+- Design: MOD-01, IF-044, ADR-024, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/cli/**, internal/app/events_integration_test.go
+- Depends: T-106
+
+cli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。
+
+### T-108 规则统计 harness stats
+- Status: Todo
+- Covers: AC-028-3
+- Design: IF-045, ADR-024, FLOW-15
+- Flow: FLOW-15
+- Scope: internal/metrics/**, internal/cli/**
+- Depends: T-107
+
+metrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。
+
+### T-109 内置规则样本自测
+- Status: Todo
+- Covers: AC-028-1
+- Design: MOD-05, IF-013, IF-014
+- Scope: internal/rules/builtin/registry_test.go
+- Depends: T-108
+
+registry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。
+
+### T-110 模块健康报告
+- Status: Todo
+- Covers: AC-032-1, AC-032-2
+- Design: IF-045, ADR-024, FLOW-15
+- Flow: FLOW-15
+- Scope: internal/metrics/**, internal/cli/**
+- Depends: T-109
+
+metrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、未通过集成测试的验收用例数、近 30 天拦截次数；stats 子命令的 `--modules` 输出 Markdown 或 `--format json`，不支持的格式失败。
+
+### T-111 性能测量
+- Status: Todo
+- Covers: AC-027-2
+- Design: IF-048, IF-038, IF-033, IF-009, ADR-026, FLOW-11
+- Flow: FLOW-11
+- Scope: internal/testreport/**, internal/toolrun/**, internal/workspace/**, internal/app/run.go, internal/app/perfcheck_integration_test.go, internal/rules/builtin/perf_01.go, internal/rules/builtin/perf_02.go, internal/rules/builtin/testdata/perf.01/**, internal/rules/builtin/testdata/perf.02/**, internal/rules/builtin/registry.go, internal/cli/cli.go
+- Depends: T-110
+
+toolrun.Perf 对声明了 Measure 的 NFR 运行 3 次取中位数，写 perf 报告；perf.01 比较阈值并检查报告是否过期，perf.02 检查 Measure 与 Threshold 成对、Threshold 格式。`harness check perf` 接入 IF-038。toolrun 中冒烟测试的注释改引用 AC-027-4。
+
+### T-112 截图验收的测试报告
+- Status: Todo
+- Covers: AC-027-3
+- Design: IF-008, FLOW-01
+- Scope: internal/app/screenshot_integration_test.go
+- Depends: T-111
+
+以 Playwright 风格的 JUnit 报告（测试名含验收用例编号）验证：通过的用例记为有通过的集成测试，失败的记为失败；不新增代码。
+
+### T-113 依赖白名单解析与 Go 依赖清单
+- Status: Todo
+- Covers: AC-026-1, AC-026-3
+- Design: IF-002, IF-046, IF-009, IF-010, ADR-025, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/model/**, internal/lang/lang.go, internal/lang/registry.go, internal/lang/spec/**, internal/lang/golang/**, internal/workspace/**
+- Depends: T-112
+
+model 解析 docs/dependencies.md 为 Dependencies；workspace 把它列为产物，配置增加 licenses、cooldownDays；lang 增加 Manifester 接口与 ManifesterFor、ManifesterForEcosystem；Go 解析 go.mod 的直接依赖（`// indirect` 标记 Indirect），经 Go module proxy 查询最早版本时间。
+
+### T-114 其余语言的依赖清单与包仓库查询
+- Status: Todo
+- Covers: AC-026-1, AC-026-3
+- Design: IF-046, MOD-14, ADR-025
+- Scope: internal/lang/**
+- Depends: T-113
+
+TypeScript/JavaScript（package.json，npm）、Python（pyproject.toml、requirements*.txt，PyPI）、Java/Kotlin（pom.xml、build.gradle*，Maven Central）、C/C++（vcpkg.json、conanfile*，只查包是否存在）实现 Manifester；查询用测试中的本地 HTTP 服务验证。
+
+### T-115 新增依赖须登记白名单
+- Status: Todo
+- Covers: AC-026-1, AC-026-2
+- Design: MOD-05, IF-046, ADR-025, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/pkg_01.go, internal/rules/builtin/pkg_02.go, internal/rules/builtin/testdata/pkg.01/**, internal/rules/builtin/testdata/pkg.02/**, internal/rules/builtin/registry.go, internal/app/pkg_integration_test.go
+- Depends: T-114
+
+pkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白名单中且引用存在的 ADR，给出清单文件与行号；pkg.02：白名单每行有 license，配置了 licenses 时须在其中。
+
+### T-116 harness audit deps
+- Status: Todo
+- Covers: AC-026-3
+- Design: IF-047, IF-049, IF-006, ADR-025, FLOW-14
+- Flow: FLOW-14
+- Scope: internal/lock/**, internal/toolrun/**, internal/app/audit.go, internal/app/audit_integration_test.go, internal/cli/**
+- Depends: T-115
+
+锁文件增加 deps；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。
+
+### T-117 依赖须审计通过
+- Status: Todo
+- Covers: AC-026-3
+- Design: MOD-05, IF-006, ADR-025, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/pkg_03.go, internal/rules/builtin/testdata/pkg.03/**, internal/rules/builtin/registry.go, internal/app/pkg_integration_test.go
+- Depends: T-116
+
+pkg.03：白名单中的包在锁文件中有审计结果且通过，否则失败并提示运行 audit deps 子命令；不联网。
+
+### T-118 Release 4 收尾：替换已被取代需求的引用，Current-Release 改为 4
+- Status: Todo
+- Covers: AC-003-5, AC-046-1, AC-046-4, AC-046-5, AC-046-7, AC-027-1, AC-027-4
+- Design: FLOW-01
+- Flow: FLOW-01
+- Scope: internal/app/custom_integration_test.go, internal/app/custom.go, internal/app/initci_integration_test.go, internal/app/run.go, internal/app/smoke_integration_test.go, internal/rules/builtin/smoke_01.go, internal/rules/custom/custom.go, internal/workspace/lockitems.go, internal/workspace/workspace.go
+- Depends: T-117
+
+Release 2 的声明式自定义规则与启动、冒烟测试命令被 FR-046、FR-027 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号；设计文档中新命令与依赖白名单路径恢复为行内代码；PRD 的 Current-Release 改为 4，全量检查通过后发布 v0.4.0（由人打 tag）。

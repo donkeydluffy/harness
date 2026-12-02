@@ -121,5 +121,8 @@ func Codeowners(root string) (path string, err error)
 IF-043
 func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 
+IF-044
+func Append(root string, e Event) error
+
 IF-050
 func Export(p *Project) ([]byte, error)

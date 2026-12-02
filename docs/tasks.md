@@ -1048,7 +1048,7 @@ custom 支持 kind `command`：经 IF-050 把项目模型写入标准输入，�
 锁文件中没有其快照的新增接口，任何引用它的 CHG 或未被取代的 ADR 都算登记，不要求是锁定之后新增的：设计阶段登记的 CHG 在实现前被一次 lock 计入锁文件后，后续实现的接口不再需要逐个补 CHG。修改签名与删除接口仍要求锁定之后新增的 CHG 或 ADR，Breaking 标注要求不变。
 
 ### T-106 事件日志
-- Status: Todo
+- Status: Done
 - Covers: AC-028-2
 - Design: MOD-19, IF-044, ADR-024
 - Scope: internal/metrics/**

@@ -201,3 +201,9 @@ Go 从源码构建时，干净且被 tag 指向的提交取 tag 为模块版本�
 代理的 Bash 命令以非 0 退出时，Claude Code 触发 PostToolUseFailure 而不是 PostToolUse。门禁只在 PostToolUse 中做命令后比对并清除 `.harness/snap/<会话>`，失败命令留下的快照让 `harness approve` 认为代理命令仍在执行，直到下一条成功的 Bash 命令；同时失败命令的写入也没有经过命令后比对。修复方向：适配器同时处理 PostToolUseFailure，按 PostToolUse 处理。
 
 已解决（T-083，AC-056-1）：适配器处理 PostToolUseFailure，生成的 hook 配置包含该事件。
+
+### DEBT-025 doc.04 漏检只隔一个字符的相邻编号
+- Status: Open
+- Module: MOD-05
+
+doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配编号两侧的分隔字符，后一侧会被当前匹配消耗，下一个编号就没有前导分隔字符可匹配。"FR-050、FR-0xx" 这样的写法只报告 FR-050，PRD 中 AC-014-1 对一条已被 FR-008 取代的需求的引用因此没有报出（T-101 发现）。修复方向：两侧改为不消耗字符的判断（Go regexp 不支持环视，可只匹配编号后手工检查前后字符）；修复后 AC-014-1 的引用会报出，一并改为 FR-008 并登记 CHG。

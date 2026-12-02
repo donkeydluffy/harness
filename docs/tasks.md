@@ -1007,3 +1007,13 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 - Depends: T-100
 
 Release 2 的 Go 接口签名与 Go 模块依赖约束被 FR-009、FR-018、FR-008 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号，PRD 的 Current-Release 改为 3，test.06 的"新 CHG"改为按合并基点版本的 PRD 判断（ADR-020），全量检查通过后发布 v0.3.0（由人打 tag）。
+
+### T-103 doc.04 检出只隔一个字符的相邻编号
+- Status: Done
+- Covers: AC-030-3
+- Design: MOD-05, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/doc_04.go, internal/rules/builtin/testdata/doc.04/**, internal/app/docref_integration_test.go
+- Depends: T-101
+
+doc.04 的编号匹配不再消耗两侧的分隔字符，"、"这类单个字符隔开的两个编号都检查（DEBT-025）；修复后报出的 PRD 中 AC-014-1 对已被取代需求的引用改为取代者并登记 CHG。

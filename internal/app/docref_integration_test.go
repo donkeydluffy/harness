@@ -92,6 +92,8 @@ func TestDoc_AC_030_3_N1(t *testing.T) {
 
 func TestDoc_AC_030_3_E1(t *testing.T) {
 	wantViolation(t, checkDocs(t, docRepo(t, map[string]string{"README.md": "# demo\n\n入口是 IF-099。\n"})), "doc.04", "IF-099", "不存在")
+	// 只隔一个字符的相邻编号：后一个同样检查
+	wantViolation(t, checkDocs(t, docRepo(t, map[string]string{"README.md": "# demo\n\n见 FR-002、IF-099。\n"})), "doc.04", "IF-099", "不存在")
 }
 
 func TestDoc_AC_030_3_E2(t *testing.T) {

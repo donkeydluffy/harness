@@ -455,7 +455,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | Kotlin | `ktlint` | `ktlint` |
 | C/C++ | `clang-format --dry-run -Werror` | `clang-tidy` |
 
-- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；Go 配置包另声明 import 语句的语法，供 FR-050、FR-053 使用，其余语言在 Release 3 补充（FR-008）。
+- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。
   - AC-014-1/N1: `harness init --lang go,python` 生成的项目配置包含两种语言的格式化与静态检查命令
   - AC-014-1/E1: `harness init --lang rust`，退出码非 0 并列出支持的语言
 - AC-014-2: 语言工具缺失时给出安装提示并失败，不静默跳过。
@@ -1618,3 +1618,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-042 | 2026-12-01 | 新增 | IF-043 | 新增变异测试入口 Mutation（AC-023-1、AC-023-2），语言配置包增加 Mutation 工具 |
 | CHG-043 | 2026-12-02 | 修改 | FR-035 | AC-035-2 的 import 识别改为引用 FR-008，不再限定 Go 代码 |
 | CHG-043 | 2026-12-02 | 修改 | AC-052-1, AC-052-2, AC-052-3, AC-052-4, AC-053-1, AC-053-2, AC-053-3 | Release 3 生效后 Go 部分的测试改用取代者的编号：AC-052-1 → AC-009-5，AC-052-2 → AC-018-1、AC-018-2，AC-052-3 → AC-009-4，AC-052-4 → AC-009-1、AC-009-3，AC-053-1 → AC-008-1，AC-053-2 → AC-008-2，AC-053-3 → AC-008-4 |
+| CHG-044 | 2026-12-02 | 修改 | FR-014 | AC-014-1 的 import 识别改为引用 FR-008：Release 3 起各语言都提供 import 识别 |

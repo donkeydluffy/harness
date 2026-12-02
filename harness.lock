@@ -659,7 +659,7 @@
     "ADR-017": "sha256:abe8c5ea25b0f2bcbb793eb1479bc3605ed18aaca61654a0f7bfc8aae3d9ecf3",
     "ADR-018": "sha256:d77fc9b069abcf6b38ec168a9c12a8d6fc035f75589b49568751d216acade9f4",
     "ADR-019": "sha256:61a62017ab92b1adcb17cecddfc10159b3eb2656e16efcd09e486a3defe227ea",
-    "ADR-020": "sha256:901b2d97c1ed4d2d6bb1051b5238b85c312c0c4c916a0b58806daf91f8d202de",
+    "ADR-020": "sha256:bd48598ad871a8761005d74f6e3072525efd6a305bf742370dc7feeb71fd5c81",
     "ADR-021": "sha256:456247ec253680f1b2680b6b7f110594ed9150e4d442adc9358a0dda82a92791",
     "ADR-022": "sha256:e3f13e51c7756f318b6e66fda910eb4980fdb2e767a9f253cf18255e0a839539",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
@@ -705,6 +705,7 @@
     "CHG-041": "sha256:06e094b6fc958e559af1ee104e464da4922dfe2d8feff37dc4845d1a76b096d7",
     "CHG-042": "sha256:66cbacf2cce6590a4d17495a6709d8fda310b68627ff744d5e3f012820593ec9",
     "CHG-043": "sha256:dd9589a2c99e723b24ffd24e5d840c9c2944a9d9c42d1b0ec4478853b0fe4ddf",
+    "CHG-044": "sha256:cb6f00362c6b12b4a588a69c12a3aa852ff22c1b5136341aa49b356c8b6f1ba7",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -718,7 +719,7 @@
     "FR-011": "sha256:67efcf13003e7bafa1fcd4b577333548e64ab25cc2819e831240048e56a94dac",
     "FR-012": "sha256:3e863bb45d39c36d904947ceb56f7d086b43809a53a46505e4568b16161af13c",
     "FR-013": "sha256:3e4ad58684b37da8351f076832b04d39a848a9e1e9c2031685e375a67975a6b4",
-    "FR-014": "sha256:092f6f42357e9f130d62d535dc35f60c258f1cf406309f5302df02d998eb927b",
+    "FR-014": "sha256:a409b987ef59c8e4fa28410eca947d7f5c48b423ea8be08d97b91df5041e9bbc",
     "FR-015": "sha256:719398c6feec098f447075fe5bcc046aa85084f0c2551bf2de34c0bef49d6c9b",
     "FR-016": "sha256:b63ca6928aa458daa968dec323018d6fe90a0538ee1774628cafa6cd00d25561",
     "FR-017": "sha256:261135508e52cef34006531d906dd6c49da50337e121033ab64656115c640412",
@@ -991,13 +992,13 @@
       }
     },
     "ADR-011": {
-      "at": "2026-12-02T02:29:48Z",
+      "at": "2026-12-02T04:18:48Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fe6b0c17c10123a9ee6a40ab8473bb5630a1aeb7345028321c3d76e18bd04b22",
       "text": "# ADR-011 外部工具只在专用命令中运行，全量检查读报告\n\n- Status: Accepted\n- Relates: FR-014, FR-021, FR-055, MOD-02, MOD-08, MOD-16, FLOW-11\n\n## 背景\n\nlint、按接口的覆盖率、冒烟测试都要运行外部程序，耗时长，结果还依赖本机环境。全量检查会在任务完成和每次会话结束时运行，必须快，而且结果确定。\n\n## 决策\n\n- `harness check lint`、`harness check unit` 运行工具，并把结果连同源码哈希写入 `.harness/reports/`；全量检查只读报告：报告缺失、过期或有问题时失败。测试报告沿用同样做法。\n- 冒烟测试不写报告、不计入全量检查，只在 `harness check smoke` 与 CI 中运行。\n- 被否决的方案：在全量检查中直接运行工具。会话结束检查会因此变慢，工具没装时还会挡住与源码无关的检查。\n\n## 后果\n\n- 代理改完源码要先运行 `harness check lint` 和 `harness check unit`，否则报告过期；失败信息会提示运行哪个命令。\n- 报告不提交到仓库，CI 中重新生成。\n- app 新增对 MOD-14、MOD-15、MOD-16、MOD-17 的依赖：编排外部工具报告、接口快照、批准与自定义规则。",
       "upstream": {
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6",
         "MOD-02": "sha256:8c6e9a6ab51c08c3e004a943f45e99666590867c952b216d50f4eb828d661ba1",
@@ -1256,14 +1257,14 @@
       }
     },
     "FLOW-07": {
-      "at": "2026-11-29T09:04:18Z",
+      "at": "2026-12-02T04:18:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
       "text": "### FLOW-07 初始化\n- Covers: FR-001, FR-013, FR-014, FR-016, FR-043, FR-051\n- Steps: MOD-01 -> IF-037, MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-13 -> IF-004, MOD-13 -> IF-034, MOD-13 -> IF-019, MOD-13 -> IF-037\n\ncli 取当前版本放入 InitOptions；scaffold 按语言配置包生成配置与缺失的工具配置文件，CI 固定版本不是发布版本号时拒绝。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7",
         "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84"
@@ -1306,12 +1307,12 @@
       }
     },
     "FLOW-11": {
-      "at": "2026-11-30T12:00:47Z",
+      "at": "2026-12-02T04:18:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
       "text": "### FLOW-11 外部工具报告\n- Covers: FR-014, FR-021, FR-023, FR-055\n- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012\n\n`harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6"
@@ -1427,10 +1428,10 @@
       "upstream": {}
     },
     "FR-014": {
-      "at": "2026-11-29T05:04:52Z",
+      "at": "2026-12-02T04:18:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
-      "text": "### FR-014 语言配置包\n- Release: 2\n- Priority: P0\n\n为每种支持的语言提供格式化、静态检查、编码规范配置，`harness check lint` 统一调用。默认工具：\n\n| 语言 | 格式化检查 | 静态检查 |\n|---|---|---|\n| Go | `gofmt -l` | `go vet ./...` |\n| TypeScript/JavaScript | `prettier --check` | `eslint` |\n| Python | `ruff format --check` | `ruff check` |\n| Java | `google-java-format --dry-run --set-exit-if-changed` | `pmd check` |\n| Kotlin | `ktlint` | `ktlint` |\n| C/C++ | `clang-format --dry-run -Werror` | `clang-tidy` |\n\n- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；Go 配置包另声明 import 语句的语法，供 FR-050、FR-053 使用，其余语言在 Release 3 补充（FR-008）。\n  - AC-014-1/N1: `harness init --lang go,python` 生成的项目配置包含两种语言的格式化与静态检查命令\n  - AC-014-1/E1: `harness init --lang rust`，退出码非 0 并列出支持的语言\n- AC-014-2: 语言工具缺失时给出安装提示并失败，不静默跳过。\n  - AC-014-2/N1: 工具齐全且代码合规，`harness check lint` 通过\n  - AC-014-2/E1: Python 项目未安装 ruff，`harness check lint` 失败并给出 ruff 的安装命令\n  - AC-014-2/B1: 项目把 Python 的静态检查改为 `flake8` 且未安装，提示安装的是 flake8 而不是 ruff\n- AC-014-3: 项目配置可按语言覆盖格式化检查与静态检查命令；未覆盖的使用默认工具。\n  - AC-014-3/N1: Go 项目未覆盖时，`harness check lint` 运行 `gofmt -l` 与 `go vet ./...`\n  - AC-014-3/N2: 项目把 Go 的静态检查改为 `staticcheck ./...`，lint 运行 staticcheck 而不运行 go vet\n  - AC-014-3/E1: 覆盖配置中出现项目未声明的语言，`harness check` 失败\n- AC-014-4: `harness check lint` 运行各语言的格式化检查与静态检查，把发现的问题（文件、行号、工具、消息）与生成时源码的内容哈希写入 `.harness/reports/lint.json`；有问题时退出码非 0。`.harness/` 下的文件（门禁的命令前快照等运行时副本）不检查、不报告。\n  - AC-014-4/N1: 一个未格式化的 Go 文件，报告中列出该文件与工具 gofmt\n  - AC-014-4/N2: `go vet` 发现的问题带文件与行号写入报告\n  - AC-014-4/B1: 项目声明了 Python 但没有 Python 源文件，不运行 Python 工具，通过\n  - AC-014-4/B2: `.harness/snap/s1/files/` 中有一个未格式化的 Go 文件副本，其余源文件已格式化，通过且报告中没有该副本\n- AC-014-5: 全量检查（任务完成定义、会话结束检查）读取 lint 报告，不运行外部工具：报告缺失、报告中的源码哈希与当前源码不一致（报告过期）、或报告含问题时失败。\n  - AC-014-5/N1: 报告与当前源码一致且没有问题，通过\n  - AC-014-5/E1: 报告含问题，失败并给出文件与行号\n  - AC-014-5/E2: 没有 lint 报告，失败并提示运行 `harness check lint`\n  - AC-014-5/B1: 生成报告后又改动了源码，报告过期，失败\n- AC-014-6: `harness init` 在缺失时生成各工具的配置文件（如 `.prettierrc`、`ruff.toml`、`.clang-format`），已有的不覆盖；这些文件归项目所有，不是生成文件，不受 cfg.02 校验。\n  - AC-014-6/N1: 空目录中 `harness init --lang python` 生成 `ruff.toml`\n  - AC-014-6/B1: 已有 `ruff.toml` 时 init 不改动它，内容逐字节不变\n  - AC-014-6/B2: 修改生成的 `ruff.toml` 后 `harness check` 不报告 cfg.02\n- AC-014-7: `harness init` 生成的 CI 配置在 `harness check` 之前运行 `harness check lint`。\n  - AC-014-7/N1: 生成的 GitHub Actions 配置中 lint 步骤位于 `harness check` 之前\n  - AC-014-7/B1: 生成的 GitLab CI 配置同样包含 lint 步骤",
+      "hash": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
+      "text": "### FR-014 语言配置包\n- Release: 2\n- Priority: P0\n\n为每种支持的语言提供格式化、静态检查、编码规范配置，`harness check lint` 统一调用。默认工具：\n\n| 语言 | 格式化检查 | 静态检查 |\n|---|---|---|\n| Go | `gofmt -l` | `go vet ./...` |\n| TypeScript/JavaScript | `prettier --check` | `eslint` |\n| Python | `ruff format --check` | `ruff check` |\n| Java | `google-java-format --dry-run --set-exit-if-changed` | `pmd check` |\n| Kotlin | `ktlint` | `ktlint` |\n| C/C++ | `clang-format --dry-run -Werror` | `clang-tidy` |\n\n- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。\n  - AC-014-1/N1: `harness init --lang go,python` 生成的项目配置包含两种语言的格式化与静态检查命令\n  - AC-014-1/E1: `harness init --lang rust`，退出码非 0 并列出支持的语言\n- AC-014-2: 语言工具缺失时给出安装提示并失败，不静默跳过。\n  - AC-014-2/N1: 工具齐全且代码合规，`harness check lint` 通过\n  - AC-014-2/E1: Python 项目未安装 ruff，`harness check lint` 失败并给出 ruff 的安装命令\n  - AC-014-2/B1: 项目把 Python 的静态检查改为 `flake8` 且未安装，提示安装的是 flake8 而不是 ruff\n- AC-014-3: 项目配置可按语言覆盖格式化检查与静态检查命令；未覆盖的使用默认工具。\n  - AC-014-3/N1: Go 项目未覆盖时，`harness check lint` 运行 `gofmt -l` 与 `go vet ./...`\n  - AC-014-3/N2: 项目把 Go 的静态检查改为 `staticcheck ./...`，lint 运行 staticcheck 而不运行 go vet\n  - AC-014-3/E1: 覆盖配置中出现项目未声明的语言，`harness check` 失败\n- AC-014-4: `harness check lint` 运行各语言的格式化检查与静态检查，把发现的问题（文件、行号、工具、消息）与生成时源码的内容哈希写入 `.harness/reports/lint.json`；有问题时退出码非 0。`.harness/` 下的文件（门禁的命令前快照等运行时副本）不检查、不报告。\n  - AC-014-4/N1: 一个未格式化的 Go 文件，报告中列出该文件与工具 gofmt\n  - AC-014-4/N2: `go vet` 发现的问题带文件与行号写入报告\n  - AC-014-4/B1: 项目声明了 Python 但没有 Python 源文件，不运行 Python 工具，通过\n  - AC-014-4/B2: `.harness/snap/s1/files/` 中有一个未格式化的 Go 文件副本，其余源文件已格式化，通过且报告中没有该副本\n- AC-014-5: 全量检查（任务完成定义、会话结束检查）读取 lint 报告，不运行外部工具：报告缺失、报告中的源码哈希与当前源码不一致（报告过期）、或报告含问题时失败。\n  - AC-014-5/N1: 报告与当前源码一致且没有问题，通过\n  - AC-014-5/E1: 报告含问题，失败并给出文件与行号\n  - AC-014-5/E2: 没有 lint 报告，失败并提示运行 `harness check lint`\n  - AC-014-5/B1: 生成报告后又改动了源码，报告过期，失败\n- AC-014-6: `harness init` 在缺失时生成各工具的配置文件（如 `.prettierrc`、`ruff.toml`、`.clang-format`），已有的不覆盖；这些文件归项目所有，不是生成文件，不受 cfg.02 校验。\n  - AC-014-6/N1: 空目录中 `harness init --lang python` 生成 `ruff.toml`\n  - AC-014-6/B1: 已有 `ruff.toml` 时 init 不改动它，内容逐字节不变\n  - AC-014-6/B2: 修改生成的 `ruff.toml` 后 `harness check` 不报告 cfg.02\n- AC-014-7: `harness init` 生成的 CI 配置在 `harness check` 之前运行 `harness check lint`。\n  - AC-014-7/N1: 生成的 GitHub Actions 配置中 lint 步骤位于 `harness check` 之前\n  - AC-014-7/B1: 生成的 GitLab CI 配置同样包含 lint 步骤",
       "upstream": {}
     },
     "FR-015": {
@@ -1845,12 +1846,12 @@
       }
     },
     "IF-010": {
-      "at": "2026-11-29T05:12:57Z",
+      "at": "2026-12-02T04:18:44Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1c7e34091a1af8f7bd2c8a08ba64a969228f091eeb25db0d50c9b319752f8801",
       "text": "### IF-010 Config\n- Module: MOD-09\n- Covers: FR-014, FR-041, FR-055\n\n```go\n// IF-010\ntype Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases */ }\nfunc LoadConfig(path string) (*Config, error) // 缺省字段填默认值\n```",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6"
       }
@@ -2055,12 +2056,12 @@
       }
     },
     "IF-030": {
-      "at": "2026-11-29T05:05:03Z",
+      "at": "2026-12-02T04:18:46Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:692b0b050c908f87c589aeff96e7f649ea0ccf6522ef43e3f4a2da0be111ec54",
       "text": "### IF-030 Lint\n- Module: MOD-16\n- Covers: FR-014\n\n```go\n// IF-030\n// MissingTool 是工具未安装时的错误；Hint 为安装命令，项目覆盖的命令没有内置提示时给出命令名（AC-014-2）。\ntype MissingTool struct{ Language, Command, Hint string }\n\n// Lint 对项目声明且存在源文件的每种语言，运行格式化检查与静态检查（项目配置的 tools 优先，否则用语言配置包的默认值），\n// 把问题与源码哈希写入 .harness/reports/lint.json（AC-014-3、AC-014-4）。\nfunc Lint(s *workspace.Snapshot) (*testreport.LintReport, error)\n```",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d"
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db"
       }
     },
     "IF-031": {
@@ -2082,23 +2083,23 @@
       }
     },
     "IF-033": {
-      "at": "2026-11-30T12:00:43Z",
+      "at": "2026-12-02T04:18:43Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:144b2d7ad0cc41cf92158a3b930fc900fc0d1d2f3ee09fe95673c519b39ed0e1",
       "text": "### IF-033 Reports\n- Module: MOD-08\n- Covers: FR-014, FR-021, FR-023\n\n```go\n// IF-033\ntype LintIssue struct{ File string; Line int; Tool, Msg string }\ntype LintReport struct {\n\tSourceHash string\n\tIssues     []LintIssue\n}\ntype IFCoverage struct {\n\tTests    []string // 测试名含该接口编号的单元测试\n\tPassed   bool\n\tEntryHit bool     // 锚点所在函数的入口行被执行\n}\ntype UnitReport struct {\n\tSourceHash string\n\tInterfaces map[string]IFCoverage // 接口编号 -> 结果\n\tModules    map[string]float64    // 模块编号 -> 行覆盖率（0-100）\n\tSkipped    []string              // 不支持覆盖率采集的语言\n}\ntype MutationResult struct {\n\tLanguage string\n\tFiles    []string // 送入工具的改动文件\n\tExit     int\n\tOutput   []string // 工具输出的最后 50 行\n}\ntype MutationReport struct {\n\tSourceHash string\n\tBase       string           // 基线合并基点\n\tResults    []MutationResult\n\tSkipped    []string         // \"<语言>: <原因>\"：没有工具或工具未安装（AC-023-2）\n}\n// ReadLint、ReadUnit、ReadMutation 读取 .harness/reports/ 下的报告；文件不存在时返回 nil 与 nil 错误。\nfunc ReadLint(path string) (*LintReport, error)\nfunc ReadUnit(path string) (*UnitReport, error)\nfunc ReadMutation(path string) (*MutationReport, error)\nfunc (r *LintReport) Write(path string) error // 问题按文件、行号排序\nfunc (r *UnitReport) Write(path string) error\nfunc (r *MutationReport) Write(path string) error\n```",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132"
       }
     },
     "IF-034": {
-      "at": "2026-11-30T11:41:52Z",
+      "at": "2026-12-02T04:18:45Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c52961e61f9fa095668942a6fc6bbf8802b5e58faedd999a1188b34b3d685047",
       "text": "### IF-034 Pack\n- Module: MOD-14\n- Covers: FR-014\n\n```go\n// IF-034\ntype Tool struct {\n\tCmd     string // 在项目根以 sh -c 运行\n\tOutput  string // files：每行一个文件名；lines：文件:行[:列]: 消息\n\tInstall string // 安装命令提示\n}\ntype Pack struct {\n\tSourcePaths  []string\n\tTest         string // CI 中的测试命令\n\tFormat, Lint Tool\n\tMutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）\n}\n// Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。\ntype Packer interface{ Pack() Pack }\nfunc PackFor(name string) (Pack, bool)\n```\n\n默认工具见 PRD FR-014 的表格。",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d"
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db"
       }
     },
     "IF-035": {
@@ -2133,12 +2134,12 @@
       }
     },
     "IF-038": {
-      "at": "2026-11-30T12:00:41Z",
+      "at": "2026-12-02T04:18:42Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:067ae0931c600e817a1f83d553c154cb9b3d9ea041dd55e53aa87e38d3d6729d",
       "text": "### IF-038 Run\n- Module: MOD-02\n- Covers: FR-014, FR-021, FR-023, FR-055\n\n```go\n// IF-038\n// MissingTool 是工具未安装时 Run 返回的错误，cli 据此给出安装提示（AC-014-2）。\ntype MissingTool = toolrun.MissingTool\nvar ToolKinds = []string{\"lint\", \"unit\", \"smoke\", \"mutation\"}\n// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043），\n// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*）并返回结果。\nfunc Run(root, kind string) (engine.Report, error)\n```",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6"
@@ -2207,7 +2208,7 @@
       }
     },
     "MOD-02": {
-      "at": "2026-12-02T02:29:28Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8c6e9a6ab51c08c3e004a943f45e99666590867c952b216d50f4eb828d661ba1",
       "text": "### MOD-02 app\n- Paths: internal/app/**\n- Public: internal/app/app.go\n- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17\n- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042\n- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-054, FR-055, FR-056, FR-009, FR-023\n- Core: true\n- Coverage: 80\n\n用例编排：check、trace、lock、approve、门禁、init、外部工具报告（lint、unit、smoke）、接口快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求。",
@@ -2217,7 +2218,7 @@
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-017": "sha256:0553e33e220e3ce1f65b6a1a908982f12d2dd65ef1e3d02bc0ca58579eed0265",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
@@ -2256,7 +2257,7 @@
       }
     },
     "MOD-05": {
-      "at": "2026-12-02T02:29:28Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f8b0d8b03b62cdf8b43447f00b38360df9fb47e00a8ca511afe2e77d70ad0862",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-055, FR-008, FR-009, FR-022, FR-036\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
@@ -2272,7 +2273,7 @@
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-019": "sha256:684dd2a5cad1347eb024405c3ba952f8d24e28866d1fab1dd03f0c3e8417867e",
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
@@ -2322,12 +2323,12 @@
       }
     },
     "MOD-08": {
-      "at": "2026-11-30T12:00:40Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:01b74ff191e6a0fafdc7c300317eddf9b81eaebc4139718a5e62ab46f8e32cc8",
       "text": "### MOD-08 testreport\n- Paths: internal/testreport/**\n- Public: internal/testreport/testreport.go\n- Depends:\n- Interfaces: IF-008, IF-033\n- Covers: FR-014, FR-020, FR-021, FR-039, FR-023\n- Core: false\n- Coverage: 85\n\n解析 JUnit XML 与 `go test -json`，输出统一的测试结果。",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
@@ -2335,13 +2336,13 @@
       }
     },
     "MOD-09": {
-      "at": "2026-11-29T05:12:49Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:523726963342b4fd051abf966c133ccf1d21b7727d71bd57aadb828fc7758e61",
       "text": "### MOD-09 workspace\n- Paths: internal/workspace/**\n- Public: internal/workspace/workspace.go\n- Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14\n- Interfaces: IF-009, IF-010\n- Covers: FR-003, FR-014, FR-030, FR-041, FR-055\n- Core: false\n- Coverage: 80\n\n加载项目快照：配置（`harness.json`）、产物模型、锁文件、git 仓库、测试报告、语言注册表。",
       "upstream": {
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6"
@@ -2384,7 +2385,7 @@
       }
     },
     "MOD-13": {
-      "at": "2026-11-29T09:04:13Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:db3eaafbf8fcf6bced232c9cfea5b7370dab91d492a4a1973ef1fb3b8a54f177",
       "text": "### MOD-13 scaffold\n- Paths: internal/scaffold/**\n- Public: internal/scaffold/scaffold.go\n- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18\n- Interfaces: IF-020, IF-021\n- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-055\n- Core: false\n- Coverage: 80\n\n`go:embed` 模板（产物骨架、skill、rule、CI、git hook）；生成与\"期望内容\"计算（供生成文件一致性检查）。",
@@ -2392,7 +2393,7 @@
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7",
@@ -2402,14 +2403,14 @@
       }
     },
     "MOD-14": {
-      "at": "2026-12-02T02:29:28Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:81ec463e941bf88af238b17caaaf7438e550ffaa10142a97287dcbe024592dca",
       "text": "### MOD-14 lang\n- Paths: internal/lang/**\n- Public: internal/lang/lang.go\n- Depends:\n- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041\n- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006\n- Core: false\n- Coverage: 85\n\n语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；Go 另有源码分析（import、接口锚点与签名、覆盖率）。",
       "upstream": {
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
@@ -2431,12 +2432,12 @@
       }
     },
     "MOD-16": {
-      "at": "2026-11-30T12:00:40Z",
+      "at": "2026-12-02T04:18:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:906478a1e3909555cbe4c0dc332ec2ccec28667d059049c56934ec56c3b274cf",
       "text": "### MOD-16 toolrun\n- Paths: internal/toolrun/**\n- Public: internal/toolrun/toolrun.go\n- Depends: MOD-08, MOD-09, MOD-14, MOD-07\n- Interfaces: IF-030, IF-031, IF-032, IF-043\n- Covers: FR-014, FR-021, FR-055, FR-023\n- Core: false\n- Coverage: 75\n\n运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试）并写报告；全量检查只读报告（ADR-011）。",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-021": "sha256:35cf3ac36aa7a588c2cab7b6f2992dad02fc680207cd606adf39ea6409287da4",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6"
@@ -3151,13 +3152,13 @@
       }
     },
     "T-045": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-02T04:18:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a684fc61cb0313107c51e396c367f8d76e13823b5033d2419fd4c08816e15524",
       "text": "### T-045 外部工具运行器与 lint\n- Covers: AC-014-2, AC-014-3, AC-014-4, AC-014-5\n- Design: MOD-16, IF-030, IF-031, IF-032, IF-033, IF-034, IF-038, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/toolrun/**, internal/lang/**, internal/testreport/**, internal/workspace/**, internal/app/**, internal/cli/**, internal/rules/builtin/lint_01.go, internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/lint.01/**, internal/rules/builtin/testdata/cfg.03/**, internal/rules/builtin/registry.go\n- Depends: T-044\n\n五种语言的语言配置包（IF-034）；toolrun 的 Lint、Unit、Smoke 运行器与报告读写；`harness check lint|unit|smoke`；规则 lint.01、cfg.03。Unit 的覆盖率采集在 T-049 接入 Go。",
       "upstream": {
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "IF-030": "sha256:692b0b050c908f87c589aeff96e7f649ea0ccf6522ef43e3f4a2da0be111ec54",
         "IF-031": "sha256:4eb038dd4c4633aca5ee7e7b3cc88d134b391536529f93b5f5ec7d73477ce88b",
         "IF-032": "sha256:856657cd1cbeda2636c4d357481de5bbbeba651dde4a5e7492d59937143c0fe0",
@@ -3180,13 +3181,13 @@
       }
     },
     "T-047": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-02T04:18:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1d2acff0cdf044b32f7e766506b25d2d9be2369b6a15ab9efb4b0c1be36a1ae5",
       "text": "### T-047 init 与 CI：语言配置包、工具配置文件、固定版本\n- Covers: AC-014-1, AC-014-6, AC-014-7, AC-055-2, FR-051\n- Design: IF-020, IF-021, IF-026, IF-034, IF-037, FLOW-07\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, internal/lang/**, internal/app/**, internal/cli/**\n- Depends: T-046\n\ninit 改用 IF-034 的语言配置包，缺失时生成工具配置文件；CI 模板依次运行 lint、unit、smoke、check、check commits；用户项目下载固定版本的发布归档并校验，没有发布版本号时拒绝（`--ci-version`）；cfg.02 按 CI 固定版本比对并提示升级。本仓库的 CI 配置用 `harness init` 重新生成。",
       "upstream": {
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6",
         "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
@@ -3300,12 +3301,12 @@
       }
     },
     "T-056": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-02T04:18:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:90d39314d0bd47ce55d5d2798d72e35dc8f394146d3122940420cd70b99f5272",
       "text": "### T-056 默认工具命令按语言配置包的输出格式解析\n- Covers: AC-014-3, AC-014-4\n- Design: IF-030, IF-034\n- Scope: internal/toolrun/**\n- Depends: T-049\n\n`harness init` 把各语言的默认命令写入 `tools`（AC-014-1），toolrun 却把 `tools` 中的命令一律按 `lines` 解析，`gofmt -l` 这类按文件名输出的默认命令因此查不出问题。`tools` 中的命令与语言配置包的默认命令相同时，沿用配置包声明的输出格式与安装提示。",
       "upstream": {
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "IF-030": "sha256:692b0b050c908f87c589aeff96e7f649ea0ccf6522ef43e3f4a2da0be111ec54",
         "IF-034": "sha256:c52961e61f9fa095668942a6fc6bbf8802b5e58faedd999a1188b34b3d685047"
       }
@@ -3548,13 +3549,13 @@
       }
     },
     "T-078": {
-      "at": "2026-11-30T12:00:57Z",
+      "at": "2026-12-02T04:18:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e0d53fd8fe3158d884b0983d911a6e2743e484500a5390adab0b65998516f9c2",
       "text": "### T-078 lint 不报告 .harness/ 下的文件\n- Covers: AC-014-4\n- Design: IF-030, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/toolrun/**, internal/app/lint_integration_test.go\n- Depends: T-077\n\n工具输出中 `.harness/` 下的文件丢弃，门禁快照中的未格式化副本不报为 lint.01（DEBT-022）。",
       "upstream": {
         "FLOW-11": "sha256:c9797dbf76e8d57709ef6ca3d5cdfe3de73607c98cf099576ba7350447b77593",
-        "FR-014": "sha256:ac8f230d498dcd1b1ef9fef09cdc7a3753949b04a78a84f74f7b6acd5e0ef52d",
+        "FR-014": "sha256:addbb8adc69e6a6f9719d96da2e8cac5c6dbbc042ecbd90c9212efb9020959db",
         "IF-030": "sha256:692b0b050c908f87c589aeff96e7f649ea0ccf6522ef43e3f4a2da0be111ec54"
       }
     },
@@ -3854,6 +3855,17 @@
         "FLOW-01": "sha256:af1b4babf9ddd1cef18943d6705067ff9cd6346be53befaefc06650840f169f4",
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525"
+      }
+    },
+    "T-103": {
+      "at": "2026-12-02T03:37:01Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e49318320f86fb9641a3b13147d5c38d8d88187bdf66913347d8bcfabe79d45f",
+      "text": "### T-103 doc.04 检出只隔一个字符的相邻编号\n- Covers: AC-030-3\n- Design: MOD-05, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/doc_04.go, internal/rules/builtin/testdata/doc.04/**, internal/app/docref_integration_test.go\n- Depends: T-101\n\ndoc.04 的编号匹配不再消耗两侧的分隔字符，\"、\"这类单个字符隔开的两个编号都检查（DEBT-025）；修复后报出的 PRD 中 AC-014-1 对已被取代需求的引用改为取代者并登记 CHG。",
+      "upstream": {
+        "FLOW-01": "sha256:af1b4babf9ddd1cef18943d6705067ff9cd6346be53befaefc06650840f169f4",
+        "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
+        "MOD-05": "sha256:f8b0d8b03b62cdf8b43447f00b38360df9fb47e00a8ca511afe2e77d70ad0862"
       }
     },
     "TERM": {

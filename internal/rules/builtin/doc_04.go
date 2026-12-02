@@ -22,7 +22,9 @@ func (doc04) Fix() string {
 }
 
 var (
-	docRefRe  = regexp.MustCompile(`(?:^|[^A-Za-z0-9-])((?:FR|NFR|IF|MOD|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)(?:$|[^A-Za-z0-9-])`)
+	// docRefRe 只匹配编号本身，两侧须是分隔字符由 refBoundary 判断：分隔字符若作为匹配的一部分会被消耗，
+	// "FR-001、FR-002" 中的后一个编号就匹配不到。
+	docRefRe  = regexp.MustCompile(`((?:FR|NFR|IF|MOD|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)`)
 	defLineRe = regexp.MustCompile(`^\s*(?:#+\s+|-\s+)((?:FR|NFR|IF|MOD|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)\b`)
 )
 
@@ -42,7 +44,7 @@ func (doc04) Check(s *workspace.Snapshot) []engine.Violation {
 		seen := map[string]bool{}
 		for _, m := range docRefRe.FindAllStringSubmatchIndex(l.Text, -1) {
 			id := l.Text[m[2]:m[3]]
-			if id == def || seen[id] {
+			if !refBoundary(l.Text, m[2], m[3]) || id == def || seen[id] {
 				continue
 			}
 			seen[id] = true
@@ -52,6 +54,14 @@ func (doc04) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 	}
 	return out
+}
+
+// refBoundary 判断 text[start:end] 两侧是行首行尾或分隔字符（字母、数字、- 以外的字符）。
+func refBoundary(text string, start, end int) bool {
+	word := func(c byte) bool {
+		return c == '-' || c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
+	}
+	return (start == 0 || !word(text[start-1])) && (end == len(text) || !word(text[end]))
 }
 
 // doneTaskLines 返回判断 docs/tasks.md 的某一行是否在 Done 任务一节内的函数。

@@ -23,34 +23,44 @@ func TestRulesSamples_IF_014(t *testing.T) {
 		if len(r.Covers()) == 0 {
 			t.Errorf("%s 没有声明覆盖的验收标准", r.ID())
 		}
-		dirs, _ := filepath.Glob(filepath.Join("testdata", r.ID(), "*"))
-		var samples []engine.Sample
-		for _, d := range dirs {
-			if fi, err := os.Stat(d); err != nil || !fi.IsDir() {
-				continue
-			}
-			root := d
-			if fi, err := os.Stat(filepath.Join(d, "repo")); err == nil && fi.IsDir() {
-				root = gitSample(t, filepath.Join(d, "repo"))
-			}
-			opt := workspace.LoadOptions{WithSources: true, WithTests: true}
-			if b, err := os.ReadFile(filepath.Join(d, "range")); err == nil {
-				opt.CommitRange = strings.TrimSpace(string(b))
-			}
-			s, err := workspace.Load(root, opt)
-			if err != nil {
-				t.Fatalf("%s: %v", d, err)
-			}
-			if b, err := os.ReadFile(filepath.Join(d, "commands")); err == nil {
-				s.Commands = strings.Fields(string(b)) // cli 的子命令名（doc.03）
-			}
-			name := filepath.Base(d)
-			samples = append(samples, engine.Sample{Name: name, Snapshot: s, WantViolation: !strings.HasPrefix(name, "ok")})
+		samples := samplesFor(t, r.ID())
+		if len(samples) == 0 {
+			t.Fatalf("%s 在 testdata 下没有样本目录", r.ID())
 		}
 		if err := engine.Verify(r, samples); err != nil {
 			t.Error(err)
 		}
 	}
+}
+
+// samplesFor 加载 testdata/<规则编号>/ 下的样本目录：名称以 ok 开头的为合规样本，其余为违规样本。
+func samplesFor(t *testing.T, id string) []engine.Sample {
+	t.Helper()
+	dirs, _ := filepath.Glob(filepath.Join("testdata", id, "*"))
+	var samples []engine.Sample
+	for _, d := range dirs {
+		if fi, err := os.Stat(d); err != nil || !fi.IsDir() {
+			continue
+		}
+		root := d
+		if fi, err := os.Stat(filepath.Join(d, "repo")); err == nil && fi.IsDir() {
+			root = gitSample(t, filepath.Join(d, "repo"))
+		}
+		opt := workspace.LoadOptions{WithSources: true, WithTests: true}
+		if b, err := os.ReadFile(filepath.Join(d, "range")); err == nil {
+			opt.CommitRange = strings.TrimSpace(string(b))
+		}
+		s, err := workspace.Load(root, opt)
+		if err != nil {
+			t.Fatalf("%s: %v", d, err)
+		}
+		if b, err := os.ReadFile(filepath.Join(d, "commands")); err == nil {
+			s.Commands = strings.Fields(string(b)) // cli 的子命令名（doc.03）
+		}
+		name := filepath.Base(d)
+		samples = append(samples, engine.Sample{Name: name, Snapshot: s, WantViolation: !strings.HasPrefix(name, "ok")})
+	}
+	return samples
 }
 
 // gitSample 把 repo/01、repo/02…依次作为完整目录树提交（步骤目录中的 MESSAGE 文件为提交信息），

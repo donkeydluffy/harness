@@ -1077,10 +1077,10 @@ cli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger�
 metrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。
 
 ### T-109 内置规则样本自测
-- Status: Todo
+- Status: Done
 - Covers: AC-028-1
 - Design: MOD-05, IF-013, IF-014
-- Scope: internal/rules/builtin/registry_test.go
+- Scope: internal/rules/builtin/registry_test.go, internal/rules/builtin/registry_integration_test.go
 - Depends: T-108
 
 registry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。

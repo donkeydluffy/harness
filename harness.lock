@@ -4193,10 +4193,10 @@
       }
     },
     "T-109": {
-      "at": "2026-12-02T06:30:06Z",
+      "at": "2026-12-02T09:35:12Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:5bb88a82c25ea5adf5f109b45941f75315bf1ba2a858588c3a2c9ca859acd05a",
-      "text": "### T-109 内置规则样本自测\n- Covers: AC-028-1\n- Design: MOD-05, IF-013, IF-014\n- Scope: internal/rules/builtin/registry_test.go\n- Depends: T-108\n\nregistry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。",
+      "hash": "sha256:b8c4486d9c15b44074dff9e7220305127259bed14eb251df9aaa91eebb8d42ad",
+      "text": "### T-109 内置规则样本自测\n- Covers: AC-028-1\n- Design: MOD-05, IF-013, IF-014\n- Scope: internal/rules/builtin/registry_test.go, internal/rules/builtin/registry_integration_test.go\n- Depends: T-108\n\nregistry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。",
       "upstream": {
         "FR-028": "sha256:fb4433f218fd38d1a46c17672fc39e415febe6c031cad89c8c931342858151b2",
         "IF-013": "sha256:66757fecbd7edcba054745ff2c4c3e9e7256ded418d79f925ead8fd55f97d0d5",

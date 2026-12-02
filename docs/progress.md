@@ -496,3 +496,7 @@
 ### 2026-12-02 T-108
 - 结论：Done。metrics.Summarize（IF-045）统计 days 天内各规则的拦截次数（已注册的内置规则、harness.json 的自定义规则与事件中出现的门禁规则），首次通过率按任务取第一条含该任务的 pre-commit 事件，未拦截的占比，没有数据时为 nil；从未触发的规则只列内置与自定义规则。app 导出 RegisterRules 供 cli 在统计前注册内置规则（MOD-02 已说明）。cli 新增 stats 子命令（--days N，默认 30），Markdown 输出。AC-028-3 的用例以 cli 进程内调用验证。
 - 遗留：无。
+
+### 2026-12-02 T-109
+- 结论：Done。registry 的样本加载提取为 samplesFor；registry_integration_test.go 按 AC-028-1 验证：每条内置规则的违规与合规样本符合预期，缺少合规样本、违规样本未被报告时 Verify 失败（以 prd.02 的样本与一条从不报告的规则验证）。只有测试，没有改产品代码。
+- 遗留：无。

@@ -1019,7 +1019,7 @@ Release 2 的 Go 接口签名与 Go 模块依赖约束被 FR-009、FR-018、FR-0
 doc.04 的编号匹配不再消耗两侧的分隔字符，"、"这类单个字符隔开的两个编号都检查（DEBT-025）；修复后报出的 PRD 中 AC-014-1 对已被取代需求的引用改为取代者并登记 CHG。
 
 ### T-104 项目模型导出 JSON
-- Status: Todo
+- Status: Done
 - Covers: AC-046-2
 - Design: MOD-03, IF-050, ADR-023
 - Scope: internal/model/**

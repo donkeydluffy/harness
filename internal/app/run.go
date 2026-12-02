@@ -13,10 +13,10 @@ import (
 type MissingTool = toolrun.MissingTool
 
 // ToolKinds 是会运行外部工具的检查（IF-038）。
-var ToolKinds = []string{"lint", "unit", "smoke", "mutation"}
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf"}
 
-// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043），
-// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*）并返回结果（IF-038）。工具未安装时返回 *toolrun.MissingTool。
+// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
+// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。工具未安装时返回 *toolrun.MissingTool。
 //
 // harness:IF-038
 func Run(root, kind string) (engine.Report, error) {
@@ -34,9 +34,11 @@ func Run(root, kind string) (engine.Report, error) {
 		_, err = toolrun.Unit(s)
 	case "mutation":
 		_, err = toolrun.Mutation(s)
+	case "perf":
+		_, err = toolrun.Perf(s)
 	case "smoke":
 		if strings.TrimSpace(s.Config.Smoke) == "" {
-			break // 未声明冒烟测试命令：是否必须声明由 smoke.01 判定（AC-055-1）
+			break // 未声明冒烟测试命令：是否必须声明由 smoke.01 判定（AC-027-1）
 		}
 		var code int
 		var tail []string

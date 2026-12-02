@@ -34,6 +34,8 @@ type Snapshot struct {
 	LintErr     error                  // lint 报告无法读取或解析
 	Unit        *testreport.UnitReport // LoadOptions.WithTests 时读取 unit 报告；不存在时为 nil
 	UnitErr     error                  // unit 报告无法读取或解析
+	Perf        *testreport.PerfReport // LoadOptions.WithTests 时读取 perf 报告；不存在时为 nil
+	PerfErr     error                  // perf 报告无法读取或解析
 	Commands    []string               // cli 的子命令名，由 app 从 CheckOptions 填入；为空时不检查子命令（AC-030-2）
 	Diags       []model.Diagnostic
 }
@@ -85,6 +87,7 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 		}
 		s.Lint, s.LintErr = testreport.ReadLint(filepath.Join(root, testreport.LintFile))
 		s.Unit, s.UnitErr = testreport.ReadUnit(filepath.Join(root, testreport.UnitFile))
+		s.Perf, s.PerfErr = testreport.ReadPerf(filepath.Join(root, testreport.PerfFile))
 	}
 	var docs []*model.Doc
 	for _, rel := range artifactFiles(root) {

@@ -54,12 +54,45 @@ type MutationReport struct {
 	Skipped    []string         `json:"skipped"` // "<语言>: <原因>"：没有工具或工具未安装（AC-023-2）
 }
 
+// PerfResult 是一条非功能需求的测量结果（AC-027-2）。
+type PerfResult struct {
+	NFR     string    `json:"nfr"`
+	Measure string    `json:"measure"` // 运行的测量命令
+	Values  []float64 `json:"values"`  // 各次的数值
+	Median  float64   `json:"median"`
+	Error   string    `json:"error,omitempty"` // 命令失败或输出最后一行不是数值时的说明与输出末尾
+}
+
+// PerfReport 是 harness check perf 的报告。
+type PerfReport struct {
+	SourceHash string       `json:"sourceHash"`
+	Results    []PerfResult `json:"results"`
+}
+
 // 报告的默认路径。
 const (
 	LintFile     = ".harness/reports/lint.json"
 	UnitFile     = ".harness/reports/unit.json"
 	MutationFile = ".harness/reports/mutation.json"
+	PerfFile     = ".harness/reports/perf.json"
 )
+
+// ReadPerf 读取 perf 报告；文件不存在时返回 nil 与 nil 错误。
+func ReadPerf(path string) (*PerfReport, error) {
+	var r PerfReport
+	if ok, err := readJSON(path, &r); !ok {
+		return nil, err
+	}
+	return &r, nil
+}
+
+// Write 写入报告。
+func (r *PerfReport) Write(path string) error {
+	if r.Results == nil {
+		r.Results = []PerfResult{}
+	}
+	return writeJSON(path, r)
+}
 
 // ReadMutation 读取 mutation 报告；文件不存在时返回 nil 与 nil 错误。
 func ReadMutation(path string) (*MutationReport, error) {

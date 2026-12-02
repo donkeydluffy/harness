@@ -1096,7 +1096,7 @@ registry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违�
 metrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、未通过集成测试的验收用例数、近 30 天拦截次数；stats 子命令的 `--modules` 输出 Markdown 或 `--format json`，不支持的格式失败。
 
 ### T-111 性能测量
-- Status: Todo
+- Status: InProgress
 - Covers: AC-027-2
 - Design: IF-048, IF-038, IF-033, IF-009, ADR-026, FLOW-11
 - Flow: FLOW-11

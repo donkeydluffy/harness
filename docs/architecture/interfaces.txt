@@ -127,5 +127,8 @@ func Append(root string, e Event) error
 IF-045
 func Summarize(root string, days int, now time.Time) (Stats, error)
 
+IF-048
+func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
+
 IF-050
 func Export(p *Project) ([]byte, error)

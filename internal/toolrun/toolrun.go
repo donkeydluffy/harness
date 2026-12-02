@@ -63,7 +63,7 @@ func configured(pack lang.Pack, cmd string) lang.Tool {
 	return lang.Tool{Cmd: cmd, Output: "lines", Install: "安装 " + firstWord(cmd) + " 后重试"}
 }
 
-// Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-055-2）。没有声明命令时返回错误。
+// Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-027-4）。没有声明命令时返回错误。
 //
 // harness:IF-032
 func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error) {

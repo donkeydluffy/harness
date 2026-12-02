@@ -504,3 +504,7 @@
 ### 2026-12-02 T-110
 - 结论：Done。metrics.Modules 按模块给出行覆盖率（unit 报告的模块覆盖率，没有报告时为 nil）与 Coverage 阈值、deps.* 违规数、test.04 与 test.05 违规数、Open 技术债数、模块 Covers 的需求下没有通过的集成测试的用例数（取 test.02 的违规；没有测试报告时计入全部 Active 用例）、近 30 天事件日志中文件属于该模块的拦截次数。违规按文件归属模块 Paths，文件不属于任何模块时取消息中的第一个模块编号。stats 子命令新增 --modules 与 --format md|json，两种输出取自同一份结果，其他格式失败并列出支持的格式。
 - 遗留：无。
+
+### 2026-12-02 T-111
+- 结论：Done。toolrun.Perf（IF-048）对声明了 Measure 的 Active NFR 在项目根运行测量命令 3 次，取标准输出最后一个非空行的数值与中位数，单次失败记入 Error（退出码与输出末尾，或不是数值的那一行），结果与源码哈希写入 .harness/reports/perf.json；快照在 WithTests 时读取它。perf.01 只读报告：报告缺失、过期、测量命令已改、测量失败或中位数不满足阈值时失败，给出各次数值与中位数；perf.02 要求 Measure 与 Threshold 成对、Threshold 为比较符加数值。check perf 接入 IF-038。AC-027-2 的集成测试通过。冒烟测试相关注释改引用 AC-027-1、AC-027-4。
+- 遗留：无。

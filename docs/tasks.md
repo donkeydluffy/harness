@@ -1106,7 +1106,7 @@ metrics.Modules 按模块给出覆盖率与阈值、deps.* 违规数、test.04 �
 toolrun.Perf 对声明了 Measure 的 NFR 运行 3 次取中位数，写 perf 报告；perf.01 比较阈值并检查报告是否过期，perf.02 检查 Measure 与 Threshold 成对、Threshold 格式。`harness check perf` 接入 IF-038。toolrun 中冒烟测试的注释改引用 AC-027-4。
 
 ### T-112 截图验收的测试报告
-- Status: Todo
+- Status: Done
 - Covers: AC-027-3
 - Design: IF-008, FLOW-01
 - Scope: internal/app/screenshot_integration_test.go

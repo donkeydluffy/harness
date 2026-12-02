@@ -38,11 +38,48 @@ type UnitReport struct {
 	Skipped    []string              `json:"skipped"`
 }
 
+// MutationResult 是一种语言的变异测试运行结果（AC-023-1）。
+type MutationResult struct {
+	Language string   `json:"language"`
+	Files    []string `json:"files"`  // 送入工具的改动文件
+	Exit     int      `json:"exit"`   // 工具退出码
+	Output   []string `json:"output"` // 工具输出的最后 50 行
+}
+
+// MutationReport 是 harness check mutation 的报告。
+type MutationReport struct {
+	SourceHash string           `json:"sourceHash"`
+	Base       string           `json:"base"` // 基线合并基点
+	Results    []MutationResult `json:"results"`
+	Skipped    []string         `json:"skipped"` // "<语言>: <原因>"：没有工具或工具未安装（AC-023-2）
+}
+
 // 报告的默认路径。
 const (
-	LintFile = ".harness/reports/lint.json"
-	UnitFile = ".harness/reports/unit.json"
+	LintFile     = ".harness/reports/lint.json"
+	UnitFile     = ".harness/reports/unit.json"
+	MutationFile = ".harness/reports/mutation.json"
 )
+
+// ReadMutation 读取 mutation 报告；文件不存在时返回 nil 与 nil 错误。
+func ReadMutation(path string) (*MutationReport, error) {
+	var r MutationReport
+	if ok, err := readJSON(path, &r); !ok {
+		return nil, err
+	}
+	return &r, nil
+}
+
+// Write 写入报告。
+func (r *MutationReport) Write(path string) error {
+	if r.Results == nil {
+		r.Results = []MutationResult{}
+	}
+	if r.Skipped == nil {
+		r.Skipped = []string{}
+	}
+	return writeJSON(path, r)
+}
 
 // ReadLint 读取 lint 报告；文件不存在时返回 nil 与 nil 错误（IF-033）。
 //

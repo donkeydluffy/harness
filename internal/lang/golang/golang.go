@@ -88,5 +88,6 @@ func (Lang) Pack() spec.Pack {
 		Test:        "mkdir -p .harness/reports && go test -json ./... > .harness/reports/go.jsonl",
 		Format:      spec.Tool{Cmd: "gofmt -l .", Output: "files", Install: "安装 Go 工具链（https://go.dev/dl/），gofmt 随附"},
 		Lint:        spec.Tool{Cmd: "go vet ./...", Output: "lines", Install: "安装 Go 工具链（https://go.dev/dl/），go vet 随附"},
+		Mutation:    spec.Tool{Cmd: "go-mutesting {files}", Output: "text", Install: "go install github.com/avito-tech/go-mutesting/cmd/go-mutesting@latest"},
 	}
 }

@@ -42,5 +42,6 @@ func (Lang) Pack() spec.Pack {
 		SourcePaths: []string{"src/**", "tests/**"},
 		Format:      spec.Tool{Cmd: "ruff format --check .", Output: "files", Install: "pip install ruff"},
 		Lint:        spec.Tool{Cmd: "ruff check --output-format concise .", Output: "lines", Install: "pip install ruff"},
+		Mutation:    spec.Tool{Cmd: "mutmut run --paths-to-mutate {files}", Output: "text", Install: "pip install mutmut"},
 	}
 }

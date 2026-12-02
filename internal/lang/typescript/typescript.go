@@ -46,5 +46,6 @@ func (Lang) Pack() spec.Pack {
 		SourcePaths: []string{"src/**", "test/**", "tests/**"},
 		Format:      spec.Tool{Cmd: "prettier --list-different .", Output: "files", Install: "npm install --save-dev prettier"},
 		Lint:        spec.Tool{Cmd: "eslint --format unix .", Output: "lines", Install: "npm install --save-dev eslint"},
+		Mutation:    spec.Tool{Cmd: "npx stryker run --mutate {files}", Output: "text", Install: "npm install --save-dev @stryker-mutator/core"},
 	}
 }

@@ -24,4 +24,12 @@ func TestReports_IF_033(t *testing.T) {
 	if r, err := ReadUnit(u); err != nil || r.Modules["MOD-01"] != 80 || r.Skipped == nil {
 		t.Fatalf("unit 报告：%v %+v", err, r)
 	}
+	m := filepath.Join(dir, "mutation.json")
+	if r, err := ReadMutation(m); r != nil || err != nil {
+		t.Fatalf("mutation 报告不存在时返回 nil：%v %v", r, err)
+	}
+	(&MutationReport{SourceHash: "h", Base: "abc", Results: []MutationResult{{Language: "go", Files: []string{"a.go"}, Exit: 1}}}).Write(m)
+	if r, err := ReadMutation(m); err != nil || r.Base != "abc" || r.Results[0].Exit != 1 || r.Skipped == nil {
+		t.Fatalf("mutation 报告：%v %+v", err, r)
+	}
 }

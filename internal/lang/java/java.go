@@ -45,5 +45,6 @@ func (Lang) Pack() spec.Pack {
 		SourcePaths: []string{"src/**"},
 		Format:      spec.Tool{Cmd: "google-java-format --dry-run --set-exit-if-changed $(find src -name '*.java')", Output: "files", Install: "brew install google-java-format（或从 https://github.com/google/google-java-format/releases 下载）"},
 		Lint:        spec.Tool{Cmd: "pmd check -d src -R rulesets/java/quickstart.xml -f emacs --no-progress", Output: "lines", Install: "brew install pmd（或从 https://pmd.github.io 下载）"},
+		Mutation:    spec.Tool{Cmd: "mvn -q org.pitest:pitest-maven:mutationCoverage", Output: "text", Install: "在 pom.xml 中加入 org.pitest:pitest-maven 插件（PIT 对整个项目运行）"},
 	}
 }

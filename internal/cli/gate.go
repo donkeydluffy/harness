@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/donkeydluffy/harness/internal/adapter"
 	"github.com/donkeydluffy/harness/internal/app"
@@ -22,10 +23,11 @@ func gateCmd(root string, args []string, stdin io.Reader, stdout, stderr io.Writ
 		fmt.Fprintf(stderr, "harness gate：未知代理 %q（可用：%s）\n", args[0], strings.Join(adapter.Names(), ", "))
 		return ExitInternal
 	}
+	start := time.Now()
 	in, err := io.ReadAll(stdin)
 	var d gate.Decision
+	var req gate.Request
 	if err == nil {
-		var req gate.Request
 		if req, err = a.Decode(args[1], in); err == nil {
 			if req.Root != "" {
 				root = req.Root // 项目根由适配器查找；hook 进程的当前目录可能是仓库的子目录
@@ -36,6 +38,7 @@ func gateCmd(root string, args []string, stdin io.Reader, stdout, stderr io.Writ
 	if err != nil {
 		d = gate.Decision{Rule: "gate.input", Reason: err.Error()}
 	}
+	recordGate(root, args[1], d.Allow, d.Rule, req.Paths, start, stderr)
 	out, code := a.Encode(args[1], d)
 	stdout.Write(out)
 	if !d.Allow {

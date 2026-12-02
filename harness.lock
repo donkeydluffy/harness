@@ -4167,10 +4167,10 @@
       }
     },
     "T-107": {
-      "at": "2026-12-02T06:30:06Z",
+      "at": "2026-12-02T08:47:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:a6cd03f6ca229ea8b9959e76ba977615ff2edfb318165c240baf7f0cc5b8d9d8",
-      "text": "### T-107 检查与门禁记录事件\n- Covers: AC-028-2\n- Design: MOD-01, IF-044, ADR-024, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/events_integration_test.go\n- Depends: T-106\n\ncli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。",
+      "hash": "sha256:7d41b7bea1c9d06a7d157cfd9f494c19094eac74fdae88c67162bd2347f0f543",
+      "text": "### T-107 检查与门禁记录事件\n- Covers: AC-028-2\n- Design: MOD-01, IF-044, ADR-024, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/events_integration_test.go, internal/metrics/**\n- Depends: T-106\n\ncli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。metrics.Append 首次写入时在 .harness/.gitignore 中补上事件日志，已有项目不必重新 init。",
       "upstream": {
         "ADR-024": "sha256:869c38fe29ff976275d637ca7ad31d28a9e94fb28a0ce412cda65985986be7ae",
         "FLOW-01": "sha256:782a3cea805f02be75a9c2bcac574b80837745b55e6291b6598c30a24b712c1e",

@@ -31,7 +31,7 @@ type Event struct {
 }
 
 // Append 把事件追加为一行 JSON；文件超过 MaxSize 时先轮转为 OldEventsFile（只保留一份旧文件）。
-// Tasks 为空时读取 docs/tasks.md 填入 InProgress 的任务。调用方忽略返回的错误，只输出警告（AC-028-2）。
+// Tasks 为空时读取 docs/tasks.md 填入 InProgress 的任务。事件日志不提交：.harness/.gitignore 中没有它时补上一行。调用方忽略返回的错误，只输出警告（AC-028-2）。
 //
 // harness:IF-044
 func Append(root string, e Event) error {
@@ -44,6 +44,9 @@ func Append(root string, e Event) error {
 	}
 	p := filepath.Join(root, filepath.FromSlash(EventsFile))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	if err := ignore(filepath.Dir(p)); err != nil {
 		return err
 	}
 	if st, err := os.Stat(p); err == nil && st.Size() >= MaxSize {
@@ -114,4 +117,24 @@ func inProgress(root string) []string {
 		}
 	}
 	return out
+}
+
+const ignoreLine = "events*.jsonl"
+
+// ignore 确保 dir/.gitignore 含事件日志的忽略规则；init 生成的 .gitignore 早于事件日志，已有项目不必重新 init。
+func ignore(dir string) error {
+	p := filepath.Join(dir, ".gitignore")
+	b, err := os.ReadFile(p)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.TrimSpace(line) == ignoreLine {
+			return nil
+		}
+	}
+	if len(b) > 0 && b[len(b)-1] != '\n' {
+		b = append(b, '\n')
+	}
+	return os.WriteFile(p, append(b, ignoreLine+"\n"...), 0o644)
 }

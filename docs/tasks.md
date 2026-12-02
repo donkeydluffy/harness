@@ -1057,14 +1057,14 @@ custom 支持 kind `command`：经 IF-050 把项目模型写入标准输入，�
 metrics.Append 追加一行 JSON，超过 10 MB 先轮转为 events.1.jsonl；Tasks 为空时填入 InProgress 的任务。metrics.Read 按时间返回事件，含轮转的旧文件。
 
 ### T-107 检查与门禁记录事件
-- Status: Todo
+- Status: Done
 - Covers: AC-028-2
 - Design: MOD-01, IF-044, ADR-024, FLOW-01
 - Flow: FLOW-01
-- Scope: internal/cli/**, internal/app/events_integration_test.go
+- Scope: internal/cli/**, internal/app/events_integration_test.go, internal/metrics/**
 - Depends: T-106
 
-cli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。
+cli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。metrics.Append 首次写入时在 .harness/.gitignore 中补上事件日志，已有项目不必重新 init。
 
 ### T-108 规则统计 harness stats
 - Status: Todo

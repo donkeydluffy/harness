@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/donkeydluffy/harness/internal/app"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
@@ -103,6 +104,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 var preCommitRules = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
 
 func check(root string, args []string, stdout, stderr io.Writer) int {
+	start, trigger := time.Now(), "check"
 	opt := app.CheckOptions{Commands: commands}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -126,6 +128,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "harness check: 未知参数 %q\n", a)
 			return ExitInternal
 		case a == "pre-commit":
+			trigger = "pre-commit"
 			opt.Rules = append(opt.Rules, preCommitRules...)
 		default:
 			opt.Rules = append(opt.Rules, a)
@@ -142,6 +145,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "harness check: 内部错误：", err)
 			return ExitInternal
 		}
+		recordCheck(root, trigger, rep, start, stderr)
 		return printReport(rep, opt.JSON, stdout, stderr)
 	}
 	rep, err := app.Check(root, opt)
@@ -149,6 +153,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "harness check: 内部错误：", err)
 		return ExitInternal
 	}
+	recordCheck(root, trigger, rep, start, stderr)
 	return printReport(rep, opt.JSON, stdout, stderr)
 }
 

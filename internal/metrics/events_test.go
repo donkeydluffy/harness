@@ -82,3 +82,20 @@ func TestAppend_AC_028_2_B1(t *testing.T) {
 		t.Fatalf("Read 应含轮转的旧文件并按时间排序：%d %v", len(es), err)
 	}
 }
+
+func TestAppend_GitIgnore_IF_044(t *testing.T) {
+	dir := project(t)
+	os.MkdirAll(filepath.Join(dir, ".harness"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".harness/.gitignore"), []byte("snap/\nsession/\n.gitignore\n"), 0o644)
+	Append(dir, Event{At: t0, Trigger: "check"})
+	Append(dir, Event{At: t0, Trigger: "check"})
+	b, _ := os.ReadFile(filepath.Join(dir, ".harness/.gitignore"))
+	if string(b) != "snap/\nsession/\n.gitignore\nevents*.jsonl\n" {
+		t.Fatalf("应只补一次事件日志的忽略规则：%q", b)
+	}
+	dir2 := project(t)
+	Append(dir2, Event{At: t0, Trigger: "check"})
+	if b, _ := os.ReadFile(filepath.Join(dir2, ".harness/.gitignore")); string(b) != "events*.jsonl\n" {
+		t.Fatalf("没有 .gitignore 时应新建：%q", b)
+	}
+}

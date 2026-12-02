@@ -43,6 +43,8 @@ const usage = `用法：harness <命令> [参数]
                                    生成项目骨架；已存在且内容不同的文件跳过不覆盖
   gate <代理> <事件>               代理 hook 入口：从标准输入读取 hook 输入，输出门禁判定
   stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
+  stats --modules [--format md|json]
+                                   按模块输出覆盖率与阈值、依赖违规、无效测试、Open 技术债、未通过的验收用例与近 30 天拦截次数
   version                          输出 harness 版本（也可写作 --version）
 `
 

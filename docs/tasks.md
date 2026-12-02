@@ -1086,7 +1086,7 @@ metrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率�
 registry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。
 
 ### T-110 模块健康报告
-- Status: Todo
+- Status: Done
 - Covers: AC-032-1, AC-032-2
 - Design: IF-045, ADR-024, FLOW-15, FLOW-01
 - Flow: FLOW-15, FLOW-01

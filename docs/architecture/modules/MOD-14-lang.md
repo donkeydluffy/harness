@@ -63,7 +63,7 @@ func PackFor(name string) (Pack, bool)
 
 ### IF-035 Analyzer
 - Module: MOD-14
-- Covers: FR-008, FR-009, FR-018, FR-050, FR-052, FR-053
+- Covers: FR-008, FR-009, FR-018, FR-050
 
 ```go
 // IF-035

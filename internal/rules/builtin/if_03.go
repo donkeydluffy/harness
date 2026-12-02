@@ -11,11 +11,11 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// if03：详细设计中接口代码块里与快照同名的声明，规范化后与快照中的签名一致（AC-052-3）。
+// if03：详细设计中接口代码块里与快照同名的声明，规范化后与快照中的签名一致（AC-009-4）。
 type if03 struct{}
 
 func (if03) ID() string       { return "if.03" }
-func (if03) Covers() []string { return []string{"AC-052-3"} }
+func (if03) Covers() []string { return []string{"AC-009-4"} }
 func (if03) Fix() string {
 	return "让详细设计的签名与代码一致：改代码后运行 harness snapshot，或改设计（设计改动须由人重新批准）"
 }

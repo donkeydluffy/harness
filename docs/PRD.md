@@ -2,7 +2,7 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 2
+- Current-Release: 3
 - Updated: 2026-11-26
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
@@ -821,7 +821,7 @@ harness 自身的开发受 harness 管理。
 - AC-035-1: 每个模块在架构声明中用 Public 字段列出公开路径（对外接口所在文件或目录）。
   - AC-035-1/N1: 模块声明 `Public: internal/store/store.go`，通过
   - AC-035-1/E1: 模块没有 Public 字段，失败
-- AC-035-2: 跨模块的 import 指向的目标不在被引用模块的公开路径内时失败，给出文件和行号；Release 2 只检查 Go 代码（import 识别同 FR-053）。
+- AC-035-2: 跨模块的 import 指向的目标不在被引用模块的公开路径内时失败，给出文件和行号；import 识别同 FR-008。
   - AC-035-2/N1: MOD-02 import MOD-01 的公开包，通过
   - AC-035-2/E1: MOD-02 import MOD-01 中不在 Public 内的子包，失败并给出文件与行号
   - AC-035-2/B1: 模块内部 import 自己的非公开包，通过
@@ -1616,3 +1616,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-040 | 2026-12-01 | 新增 | IF-042 | 新增 harness codeowners 命令的入口 Codeowners（AC-009-6） |
 | CHG-041 | 2026-12-01 | 新增 | IF-041 | 新增测试检查器 Inspector（AC-022-1、AC-022-2），含追踪测试辅助函数的 Helper 与 Calls |
 | CHG-042 | 2026-12-01 | 新增 | IF-043 | 新增变异测试入口 Mutation（AC-023-1、AC-023-2），语言配置包增加 Mutation 工具 |
+| CHG-043 | 2026-12-02 | 修改 | FR-035 | AC-035-2 的 import 识别改为引用 FR-008，不再限定 Go 代码 |
+| CHG-043 | 2026-12-02 | 修改 | AC-052-1, AC-052-2, AC-052-3, AC-052-4, AC-053-1, AC-053-2, AC-053-3 | Release 3 生效后 Go 部分的测试改用取代者的编号：AC-052-1 → AC-009-5，AC-052-2 → AC-018-1、AC-018-2，AC-052-3 → AC-009-4，AC-052-4 → AC-009-1、AC-009-3，AC-053-1 → AC-008-1，AC-053-2 → AC-008-2，AC-053-3 → AC-008-4 |

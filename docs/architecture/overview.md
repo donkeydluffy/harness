@@ -50,7 +50,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17
 - Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-052, FR-054, FR-055, FR-056, FR-009, FR-023
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-054, FR-055, FR-056, FR-009, FR-023
 - Core: true
 - Coverage: 80
 
@@ -87,7 +87,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Public: internal/rules/builtin/registry.go
 - Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15
 - Interfaces: IF-014
-- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-052, FR-053, FR-055, FR-008, FR-009, FR-022, FR-036
+- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-055, FR-008, FR-009, FR-022, FR-036
 - Core: true
 - Coverage: 90
 
@@ -196,7 +196,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/lang/lang.go
 - Depends:
 - Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041
-- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-052, FR-053, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006
+- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006
 - Core: false
 - Coverage: 85
 

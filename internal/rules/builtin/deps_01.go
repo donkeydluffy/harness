@@ -10,12 +10,12 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// deps01：非测试 Go 文件中跨模块的 import，目标模块须在本模块的 Depends 中（AC-053-1）。
+// deps01：非测试 Go 文件中跨模块的 import，目标模块须在本模块的 Depends 中（AC-008-1）。
 // 标准库、第三方包与测试文件中的 import 不检查。
 type deps01 struct{}
 
 func (deps01) ID() string          { return "deps.01" }
-func (deps01) Covers() []string    { return []string{"AC-053-1"} }
+func (deps01) Covers() []string    { return []string{"AC-008-1"} }
 func (deps01) Needs() engine.Input { return engine.InputSources }
 func (deps01) Fix() string {
 	return "去掉这处 import，或在架构设计中把目标模块加入本模块的 Depends（设计改动须由人重新批准）"

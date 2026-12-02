@@ -33,7 +33,7 @@ func ParseInterfaces(b []byte) map[string]string {
 	return out
 }
 
-// FormatInterfaces 按接口编号排序输出接口快照；同一输入的输出逐字节一致（AC-052-2/B1）。
+// FormatInterfaces 按接口编号排序输出接口快照；同一输入的输出逐字节一致（AC-018-2/N1）。
 func FormatInterfaces(sigs map[string]string) []byte {
 	ids := make([]string, 0, len(sigs))
 	for id := range sigs {

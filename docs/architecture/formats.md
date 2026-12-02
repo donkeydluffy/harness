@@ -62,7 +62,7 @@
 | ADR | Status, Relates；正文含 `## 背景`、`## 决策`、`## 后果` | Proposed / Accepted / Superseded；Superseded 时 Superseded-By |
 | T | Status, Covers, Design, Scope, Depends；可选 Extends, Flow | Status: Todo / InProgress / Done / Blocked；Covers: FR、NFR 或 AC 编号；Scope: 仓库相对路径 glob |
 | T（机械改动，可选） | Kind, Rewrite, Relates | Kind: mechanical；Rewrite: 逗号分隔的 `<旧前缀> -> <新前缀>`；Relates 须含一个 ADR；此时 Design 可为空（AC-050-1） |
-| CHG（接口变更） | 说明列以 `Breaking:` 开头 | 删除接口或修改签名的变更必须标注（AC-052-4） |
+| CHG（接口变更） | 说明列以 `Breaking:` 开头 | 删除接口或修改签名的变更必须标注（AC-009-3） |
 | DEBT | Status, Module | Open / Resolved |
 | 进度记录 | 标题 `### <日期> T-n`（日期在前，不构成任务实体；标题后可加说明），正文含 `- 结论：` 与 `- 遗留：` 两行 | 位于 `docs/progress.md`；同一任务可有多条，任意一条两行齐全即可 |
 | 产物文件 | 文件头 Status | Draft / Approved（Approved 只能由 `harness approve` 写入） |
@@ -153,7 +153,7 @@ JSON，键按字典序排序，两次生成逐字节一致。
 | CHG 编号 | 该编号全部表格行的哈希，用于判断哪些变更记录是锁定之后新增的 |
 | ADR 编号 | ADR 实体的哈希，用于判断哪些 ADR 是锁定之后新增的 |
 | `config` | `harness.json` 的规范化哈希（文件存在时，见第 6 节） |
-| `snapshot:IF-n` | 接口快照中该接口签名的哈希（AC-052-4） |
+| `snapshot:IF-n` | 接口快照中该接口签名的哈希（AC-009-1） |
 | `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；定义或样本变化都要重新执行 `harness lock`（AC-054-2） |
 
 `units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。

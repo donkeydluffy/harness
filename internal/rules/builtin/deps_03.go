@@ -5,12 +5,12 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// deps03：模块 Depends 中声明的模块须在本模块的非测试代码中被 import，否则是过时声明（AC-053-3）。
+// deps03：模块 Depends 中声明的模块须在本模块的非测试代码中被 import，否则是过时声明（AC-008-4）。
 // 只检查路径内有可分析源文件（Release 2 为 Go）的模块。
 type deps03 struct{}
 
 func (deps03) ID() string          { return "deps.03" }
-func (deps03) Covers() []string    { return []string{"AC-053-3"} }
+func (deps03) Covers() []string    { return []string{"AC-008-4"} }
 func (deps03) Needs() engine.Input { return engine.InputSources }
 func (deps03) Fix() string {
 	return "从 Depends 中删去没有使用的模块（设计改动须由人重新批准），或确认依赖确实存在于非测试代码中"

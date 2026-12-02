@@ -464,3 +464,37 @@
 ### 2026-12-02 T-100
 - 结论：Done。语言配置包增加 Mutation 工具（Go go-mutesting、TypeScript Stryker、Python mutmut、Java PIT，C/C++ 没有）；新增 toolrun.Mutation（IF-043）：取相对 baseline 合并基点改动的非测试源文件，按语言运行变异工具（tools.<lang>.mutation 可覆盖），结果写入 .harness/reports/mutation.json；没有工具或未安装时记为跳过并给出安装命令；合并基点与改动文件经 IF-007 取得（changedSince），与 MOD-16 声明的 MOD-07 依赖一致。mutation.01 把工具失败、跳过与没有改动的源文件报告为告警，不影响退出码；harness run mutation 接入。登记 CHG-042。AC-023-1、AC-023-2 的集成测试通过。
 - 遗留：无。
+
+## 未完成
+
+2026-12-02 会话 a913c174-9c27-4f97-b4b8-c6854aba3779 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
+
+docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 24 条失败项，Done 的任务不满足完成定义：T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-010, T-011, T-012, T-013, T-014, T-015, T-016, T-017, T-018, T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-028, T-029, T-030, T-031, T-032, T-033, T-034, T-035, T-036, T-037, T-038, T-039, T-040, T-041, T-042, T-043, T-044, T-045, T-046, T-047, T-048, T-049, T-050, T-051, T-052, T-053, T-054, T-055, T-056, T-057, T-058, T-059, T-060, T-061, T-062, T-063, T-064, T-065, T-066, T-067, T-068, T-069, T-070, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082, T-083, T-102, T-084, T-085, T-086, T-087, T-088, T-089, T-090, T-091, T-092, T-093, T-094, T-095, T-096, T-097, T-098, T-099, T-100
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_1_B1 被删除，但没有引用 AC-053-1/B1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_1_B2 被删除，但没有引用 AC-053-1/B2 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_1_E1 被删除，但没有引用 AC-053-1/E1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_1_N1 被删除，但没有引用 AC-053-1/N1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_2_B1 被删除，但没有引用 AC-053-2/B1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_2_E1 被删除，但没有引用 AC-053-2/E1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_2_N1 被删除，但没有引用 AC-053-2/N1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_3_B1 被删除，但没有引用 AC-053-3/B1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_3_E1 被删除，但没有引用 AC-053-3/E1 的新 CHG
+internal/app/deps_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestDeps_AC_053_3_N1 被删除，但没有引用 AC-053-3/N1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_1_E1 被删除，但没有引用 AC-052-1/E1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_1_E2 被删除，但没有引用 AC-052-1/E2 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_1_E3 被删除，但没有引用 AC-052-1/E3 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_1_N1 被删除，但没有引用 AC-052-1/N1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_3_B1 被删除，但没有引用 AC-052-3/B1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_3_E1 被删除，但没有引用 AC-052-3/E1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_3_N1 被删除，但没有引用 AC-052-3/N1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_4_B1 被删除，但没有引用 AC-052-4/B1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_4_E1 被删除，但没有引用 AC-052-4/E1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_4_E2 被删除，但没有引用 AC-052-4/E2 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestCheck_AC_052_4_N1 被删除，但没有引用 AC-052-4/N1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestSnapshot_AC_052_2_B1 被删除，但没有引用 AC-052-2/B1 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestSnapshot_AC_052_2_B2 被删除，但没有引用 AC-052-2/B2 的新 CHG
+internal/app/snapshot_integration_test.go:1 [test.06] 相对基线 origin/main，被追溯的测试 TestSnapshot_AC_052_2_N1 被删除，但没有引用 AC-052-2/N1 的新 CHG
+
+### 2026-12-02 T-101
+- 结论：Done。Current-Release 改为 3。Go 部分的接口签名与依赖约束测试改用取代者的编号（AC-052-1 → AC-009-5，AC-052-2 → AC-018-1、AC-018-2，AC-052-3 → AC-009-4，AC-052-4 → AC-009-1、AC-009-3，AC-053-1 → AC-008-1，AC-053-2 → AC-008-2，AC-053-3 → AC-008-4），测试名加 Go 前缀避免与多语言用例重名；规则 Covers、注释、设计 Covers、MOD-05 规则目录与 formats.md 同步；AC-035-2 的 import 识别改为引用 FR-008。登记 CHG-043。按人的决定修改 test.06（ADR-020）：新 CHG 指合并基点版本的 PRD 中没有的 CHG，不再按锁文件判断，否则提交前锁定后任何削弱或改名被追溯测试的改动都无法通过；AC-022-3/E1、N2 补了对应用例。
+- 遗留：PRD 第 458 行 AC-014-1 仍引用 FR-053；doc.04 的 docRefRe 两侧分隔字符会被前一个匹配消耗，"FR-050、FR-053" 这种只隔一个字符的相邻编号漏检后一个。

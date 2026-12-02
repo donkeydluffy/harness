@@ -998,12 +998,12 @@ if.04 的失败信息为每个下游模块附上 Owner，没有 Owner 的标注"
 
 语言配置包增加 Mutation 工具，toolrun 对相对基线改动的源文件运行并写 mutation 报告，`harness check mutation` 运行后输出 mutation.01 的告警，退出码不受影响。
 
-### T-101 Release 3 收尾：替换 FR-052、FR-053 的引用，Current-Release 改为 3
-- Status: Todo
+### T-101 Release 3 收尾：替换已被取代需求的引用，Current-Release 改为 3
+- Status: Done
 - Covers: AC-003-5
-- Design: FLOW-01
+- Design: FLOW-01, ADR-020
 - Flow: FLOW-01
-- Scope: internal/app/deps_integration_test.go, internal/app/snapshot_integration_test.go, internal/app/snapshot.go, internal/workspace/interfaces.go, internal/lang/golang/analyzer.go, internal/rules/builtin/deps_01.go, internal/rules/builtin/deps_02.go, internal/rules/builtin/deps_03.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_02.go, internal/rules/builtin/if_03.go, internal/rules/builtin/if_04.go
+- Scope: internal/app/deps_integration_test.go, internal/app/testeff_integration_test.go, internal/rules/builtin/test_06.go, internal/rules/builtin/testdata/test.06/**, internal/app/snapshot_integration_test.go, internal/app/snapshot.go, internal/workspace/interfaces.go, internal/lang/golang/analyzer.go, internal/rules/builtin/deps_01.go, internal/rules/builtin/deps_02.go, internal/rules/builtin/deps_03.go, internal/rules/builtin/if_01.go, internal/rules/builtin/if_02.go, internal/rules/builtin/if_03.go, internal/rules/builtin/if_04.go
 - Depends: T-100
 
-FR-052、FR-053 被 FR-009、FR-018、FR-008 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号，PRD 的 Current-Release 改为 3，全量检查通过后发布 v0.3.0（由人打 tag）。
+Release 2 的 Go 接口签名与 Go 模块依赖约束被 FR-009、FR-018、FR-008 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号，PRD 的 Current-Release 改为 3，test.06 的"新 CHG"改为按合并基点版本的 PRD 判断（ADR-020），全量检查通过后发布 v0.3.0（由人打 tag）。

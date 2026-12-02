@@ -93,7 +93,7 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 }
 
 // Normalize 把一段 Go 声明规范化为一行：去掉注释与结构体字段标签，按词法单元重新拼接空白，去掉右括号前多余的分号与逗号。
-// 只改空白、注释与换行的两段声明规范化后相同（AC-052-2/B2、AC-052-3/B1）。
+// 只改空白、注释与换行的两段声明规范化后相同（AC-018-2/B1、AC-009-4/B1）。
 func Normalize(src []byte) string {
 	fset := token.NewFileSet()
 	file := fset.AddFile("", fset.Base(), len(src))

@@ -10,7 +10,7 @@ import (
 // InterfacesFile 是接口快照文件的路径。
 const InterfacesFile = workspace.InterfacesFile
 
-// Snapshot 从源码锚点提取接口签名（IF-035），写入接口快照文件 docs/architecture/interfaces.txt（AC-052-2）。
+// Snapshot 从源码锚点提取接口签名（IF-035），写入接口快照文件 docs/architecture/interfaces.txt（AC-018-1）。
 //
 // harness:IF-039
 func Snapshot(root string) error {

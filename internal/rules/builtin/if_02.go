@@ -7,11 +7,11 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// if02：接口快照与当前源码重新提取的结果一致（AC-052-2）。
+// if02：接口快照与当前源码重新提取的结果一致（AC-018-2）。
 type if02 struct{}
 
 func (if02) ID() string          { return "if.02" }
-func (if02) Covers() []string    { return []string{"AC-052-2"} }
+func (if02) Covers() []string    { return []string{"AC-018-2"} }
 func (if02) Needs() engine.Input { return engine.InputSources }
 func (if02) Fix() string {
 	return "运行 harness snapshot 重新生成 " + workspace.InterfacesFile + " 并提交"

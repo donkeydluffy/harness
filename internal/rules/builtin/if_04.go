@@ -9,11 +9,11 @@ import (
 )
 
 // if04：接口快照中的签名相对锁文件变化时，须有锁定之后新增的、引用该接口的 CHG 或 ADR；
-// 删除接口或修改签名的 CHG 说明以 Breaking: 开头。违规信息列出依赖该接口所属模块的下游模块（AC-052-4）。
+// 删除接口或修改签名的 CHG 说明以 Breaking: 开头。违规信息列出依赖该接口所属模块的下游模块（AC-009-1、AC-009-2、AC-009-3）。
 type if04 struct{}
 
 func (if04) ID() string       { return "if.04" }
-func (if04) Covers() []string { return []string{"AC-052-4"} }
+func (if04) Covers() []string { return []string{"AC-009-1", "AC-009-2", "AC-009-3"} }
 func (if04) Fix() string {
 	return "在 PRD 变更日志新增引用该接口的 CHG（删除接口或修改签名时说明以 Breaking: 开头），或新增 Relates 含该接口的 ADR；确认后运行 harness lock"
 }

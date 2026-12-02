@@ -5,7 +5,7 @@
 每个流程的 Steps 按调用顺序列出"调用方模块 -> 被调用接口"（格式见 `docs/architecture/formats.md` 第 4 节）。
 
 ### FLOW-01 全量检查
-- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-053, FR-054
+- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-054, FR-008
 - Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028
 
 cli 调用 app.Check；app 加载快照（配置、语言注册表、产物、锁文件、git 仓库、测试报告），注册内置规则后运行引擎；规则通过语言接口提取注释和测试名；cli 按格式输出并设置退出码。
@@ -71,7 +71,7 @@ Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单�
 `harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。
 
 ### FLOW-12 接口快照
-- Covers: FR-018, FR-052
+- Covers: FR-018
 - Steps: MOD-01 -> IF-039, MOD-02 -> IF-009, MOD-09 -> IF-035
 
 `harness snapshot`：app 经 workspace 对 sourcePaths 内实现 IF-035 的语言文件（含 protobuf 与 OpenAPI 契约）提取锚点声明，按接口编号排序写入 `docs/architecture/interfaces.txt`。

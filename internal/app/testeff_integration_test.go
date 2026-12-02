@@ -123,6 +123,16 @@ func TestTestEff_AC_022_3_E1(t *testing.T) {
 	if v.File != "internal/api/init_test.go" || v.Line != 5 {
 		t.Fatalf("位置：%+v", v)
 	}
+
+	// 引用该用例的 CHG 在合并基点版本的 PRD 中已经存在，不算新 CHG
+	old := baselineRepo(t, "main")
+	git(t, old, "checkout", "-q", "main")
+	addCHG(t, old, "| CHG-002 | 2026-12-01 | 修改 | FR-001 | 调整 AC-001-1/N1 |")
+	git(t, old, "commit", "-q", "-am", "chg")
+	git(t, old, "checkout", "-q", "feature")
+	git(t, old, "merge", "-q", "main")
+	writeFile(t, old, "internal/api/init_test.go", asserting(2, false))
+	wantViolation(t, checkJSON(t, old, "test.06"), "test.06", "TestInit_AC_001_1_N1 的断言从 3 个减到 2 个")
 }
 
 func TestTestEff_AC_022_3_E2(t *testing.T) {
@@ -141,6 +151,10 @@ func TestTestEff_AC_022_3_N2(t *testing.T) {
 	dir := baselineRepo(t, "main")
 	writeFile(t, dir, "internal/api/init_test.go", asserting(2, false))
 	addCHG(t, dir, "| CHG-002 | 2026-12-01 | 修改 | FR-001 | 合并 AC-001-1/N1 中重复的断言 |")
+	wantPass(t, checkJSON(t, dir, "test.06"))
+
+	// 提交前锁定：CHG 进入锁文件，但合并基点版本的 PRD 中没有它，仍算新 CHG
+	writeFile(t, dir, "harness.lock", `{"items": {"CHG-002": "sha256:0"}, "version": 2}`+"\n")
 	wantPass(t, checkJSON(t, dir, "test.06"))
 }
 

@@ -13,12 +13,12 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// if01：设计中的接口在代码中恰有一个锚点，且锚点位于接口所属模块的路径内（AC-052-1）。
+// if01：设计中的接口在代码中恰有一个锚点，且锚点位于接口所属模块的路径内（AC-009-5）。
 // 只检查路径内有可分析源文件（Release 2 为 Go）的模块的接口。
 type if01 struct{}
 
 func (if01) ID() string          { return "if.01" }
-func (if01) Covers() []string    { return []string{"AC-052-1"} }
+func (if01) Covers() []string    { return []string{"AC-009-5"} }
 func (if01) Needs() engine.Input { return engine.InputSources }
 func (if01) Fix() string {
 	return "在接口实现处的声明紧前一行写 // harness:IF-n，每个接口只写一处，且位于所属模块的 Paths 内"

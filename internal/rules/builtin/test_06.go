@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang"
@@ -12,7 +13,7 @@ import (
 )
 
 // test06：相对 HEAD 与 baseline 的合并基点，被追溯测试的断言数减少、被删除、新增跳过标记时，
-// 须有锁定之后新增的、说明或对象中引用对应用例或接口编号的 CHG（AC-022-3，ADR-020）。
+// 须有合并基点版本的 PRD 中没有的、说明或对象中引用对应用例或接口编号的 CHG（AC-022-3，ADR-020）。
 type test06 struct{}
 
 func (test06) ID() string          { return "test.06" }
@@ -36,6 +37,7 @@ func (test06) Check(s *workspace.Snapshot) []engine.Violation {
 		return []engine.Violation{{File: ".", Line: 1, Msg: "读取相对基线的改动失败：" + err.Error()}}
 	}
 	var out []engine.Violation
+	isNew := newChanges(s, base)
 	for _, fc := range changed {
 		in, ok := lang.InspectorFor(fc.Path)
 		if !ok {
@@ -69,7 +71,7 @@ func (test06) Check(s *workspace.Snapshot) []engine.Violation {
 				continue
 			}
 			refs := testRefs(was.Name)
-			if !explained(s, refs) {
+			if !explained(s, isNew, refs) {
 				out = append(out, engine.Violation{File: fc.Path, Line: line,
 					Msg: fmt.Sprintf("相对基线 %s，被追溯的测试 %s %s，但没有引用 %s 的新 CHG", s.Config.Baseline, was.Name, what, strings.Join(refs, "、"))})
 			}
@@ -90,10 +92,25 @@ func testRefs(name string) []string {
 	return refs
 }
 
-// explained 判断是否有锁定之后新增的 CHG 在说明或对象中引用了 refs 之一（用例也可以只写其验收标准编号）。
-func explained(s *workspace.Snapshot, refs []string) bool {
+// newChanges 返回判断 CHG 是否为新增的函数：CHG 所在文件的合并基点版本中没有该编号的表格行。
+// 不用锁文件判断：提交 PRD 改动前必须锁定，锁定后的 CHG 仍是相对基点新增的（ADR-020）。
+func newChanges(s *workspace.Snapshot, base string) func(id, file string) bool {
+	old := map[string]string{}
+	return func(id, file string) bool {
+		text, ok := old[file]
+		if !ok {
+			b, _ := s.Repo.FileAt(base, file) // 基点中没有该文件：其中的 CHG 都是新增的
+			text = string(b)
+			old[file] = text
+		}
+		return !regexp.MustCompile(`(?m)^\|\s*` + regexp.QuoteMeta(id) + `\s*\|`).MatchString(text)
+	}
+}
+
+// explained 判断是否有新增的 CHG 在说明或对象中引用了 refs 之一（用例也可以只写其验收标准编号）。
+func explained(s *workspace.Snapshot, isNew func(id, file string) bool, refs []string) bool {
 	for _, c := range s.Project.Changes {
-		if _, old := s.Lock.Items[c.ID]; old {
+		if !isNew(c.ID, c.File) {
 			continue
 		}
 		for _, r := range refs {

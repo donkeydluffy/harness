@@ -1125,7 +1125,7 @@ toolrun.Perf 对声明了 Measure 的 NFR 运行 3 次取中位数，写 perf �
 模块 Depends 中声明的模块在未完成任务的 Design 中（尚未实现）时，deps.03 不报告该声明为过时：设计先声明了新模块和对它的依赖，在实现它的任务完成前，其他任务的提交不被阻止。引用它的任务全部 Done 后照常检查。
 
 ### T-113 依赖白名单解析与 Go 依赖清单
-- Status: Todo
+- Status: Done
 - Covers: AC-026-1, AC-026-3
 - Design: IF-002, IF-046, IF-009, IF-010, ADR-025, FLOW-01
 - Flow: FLOW-01

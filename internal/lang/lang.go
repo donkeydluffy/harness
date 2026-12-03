@@ -26,6 +26,11 @@ type (
 	Assertion = spec.Assertion
 	Import    = spec.Import
 	Decl      = spec.Decl
+
+	Manifester  = spec.Manifester
+	Dependency  = spec.Dependency
+	PackageInfo = spec.PackageInfo
+	Fetch       = spec.Fetch
 )
 
 const (
@@ -131,4 +136,33 @@ func InspectorFor(p string) (Inspector, bool) {
 	}
 	i, ok := l.(Inspector)
 	return i, ok
+}
+
+// ManifesterFor 返回能解析该依赖清单文件的语言（IF-046）：按文件名匹配语言的 Manifests 模式。
+func ManifesterFor(p string) (Manifester, bool) {
+	base := path.Base(p)
+	for _, l := range All() {
+		if m, ok := l.(Manifester); ok {
+			for _, pat := range m.Manifests() {
+				if ok, _ := path.Match(pat, base); ok {
+					return m, true
+				}
+			}
+		}
+	}
+	return nil, false
+}
+
+// ManifesterForEcosystem 返回负责该生态（go、npm、pypi、maven、vcpkg、conan）的语言（IF-046）。
+func ManifesterForEcosystem(ecosystem string) (Manifester, bool) {
+	for _, l := range All() {
+		if m, ok := l.(Manifester); ok {
+			for _, e := range m.Ecosystems() {
+				if e == ecosystem {
+					return m, true
+				}
+			}
+		}
+	}
+	return nil, false
 }

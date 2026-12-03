@@ -127,6 +127,9 @@ func Append(root string, e Event) error
 IF-045
 func Summarize(root string, days int, now time.Time) (Stats, error)
 
+IF-046
+type Manifester interface { Manifests() []string; Ecosystems() []string; Dependencies(path string, src []byte) []Dependency; Lookup(ctx context.Context, fetch Fetch, ecosystem, name string) (PackageInfo, error) }
+
 IF-048
 func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 

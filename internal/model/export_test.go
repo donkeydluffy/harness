@@ -62,3 +62,18 @@ func TestExport_Empty_IF_050(t *testing.T) {
 		t.Fatalf("%s", a)
 	}
 }
+
+func TestBuild_Dependencies_IF_002(t *testing.T) {
+	src := "# 依赖白名单\n\n| 包 | 生态 | License | ADR |\n|---|---|---|---|\n| github.com/x/y | go | MIT | ADR-003 |\n| lodash | npm |  | ADR-004 |\n"
+	d, _ := ParseMarkdown(DependenciesFile, []byte(src))
+	other, _ := ParseMarkdown("docs/PRD.md", []byte("# PRD\n\n| 包 | 生态 | License | ADR |\n|---|---|---|---|\n| a | go | MIT | ADR-1 |\n"))
+	p, _ := Build([]*Doc{d, other})
+	if len(p.Dependencies) != 2 || p.Dependencies[0] != (Dependency{"github.com/x/y", "go", "MIT", "ADR-003", DependenciesFile, 5}) ||
+		p.Dependencies[1].License != "" || p.Dependencies[1].Line != 6 {
+		t.Fatalf("只解析依赖白名单文件的表格：%+v", p.Dependencies)
+	}
+	b, _ := Export(p)
+	if !bytes.Contains(b, []byte(`"dependencies":[{"package":"github.com/x/y","ecosystem":"go","license":"MIT","adr":"ADR-003","file":"docs/dependencies.md","line":5}`)) {
+		t.Fatalf("导出依赖白名单：%s", b)
+	}
+}

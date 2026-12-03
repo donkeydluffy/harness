@@ -127,3 +127,17 @@ func TestInterfaces_IF_009(t *testing.T) {
 		t.Fatalf("读取快照：%v %v", got, ok)
 	}
 }
+
+func TestLoadConfig_Dependencies_IF_010(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, ConfigFile)
+	os.WriteFile(p, []byte(`{"licenses": ["MIT"]}`), 0o644)
+	cfg, err := LoadConfig(p)
+	if err != nil || len(cfg.Licenses) != 1 || cfg.CooldownDays != 30 {
+		t.Fatalf("licenses 与 cooldownDays 默认 30：%+v %v", cfg, err)
+	}
+	os.WriteFile(p, []byte(`{"cooldownDays": 7}`), 0o644)
+	if cfg, _ := LoadConfig(p); cfg.CooldownDays != 7 || cfg.Licenses != nil {
+		t.Fatalf("cooldownDays 可改：%+v", cfg)
+	}
+}

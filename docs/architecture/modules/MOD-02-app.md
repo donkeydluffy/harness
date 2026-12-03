@@ -123,6 +123,7 @@ func Codeowners(root string) (path string, err error)
 
 ```go
 // IF-049
-// AuditDeps 加载快照，经 IF-047 联网审计依赖白名单并写入锁文件，返回各包的结果（AC-026-3）。
-func AuditDeps(root string) (map[string]lock.DepAudit, error)
+// AuditDeps 加载快照，经 IF-047 用 fetch 审计依赖白名单并写入锁文件，返回各包的结果（AC-026-3）。
+// fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）。
+func AuditDeps(root string, fetch lang.Fetch) (map[string]lock.DepAudit, error)
 ```

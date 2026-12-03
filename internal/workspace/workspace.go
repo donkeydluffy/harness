@@ -57,6 +57,7 @@ var ArtifactGlobs = []string{
 	"docs/adr/*.md",
 	"docs/tasks.md",
 	"docs/debt.md",
+	"docs/dependencies.md",
 	"docs/progress.md",
 }
 
@@ -176,6 +177,10 @@ type Config struct {
 	Stability Stability `json:"stability"`
 	// Baseline 是基线分支；test.06 与变异测试取 HEAD 与它的合并基点（AC-022-3、AC-023-1）。
 	Baseline string `json:"baseline"`
+	// Licenses 是依赖白名单允许的 license；为空时只要求填写（AC-026-2）。
+	Licenses []string `json:"licenses"`
+	// CooldownDays 是依赖首次发布到允许引入的最少天数（AC-026-3）。
+	CooldownDays int `json:"cooldownDays"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。
@@ -199,6 +204,7 @@ func DefaultConfig() *Config {
 		StaleCommits:      10,
 		Stability:         Stability{Tolerance: 0, MaxFanOut: 7},
 		Baseline:          "origin/main",
+		CooldownDays:      30,
 	}
 }
 

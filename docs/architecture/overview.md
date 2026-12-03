@@ -9,12 +9,13 @@
 ## 1. 分层与依赖
 
 ```
-L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics
+L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit
 L3 编排   MOD-02 app
 L2 能力   MOD-13 scaffold ──▶ adapter, lang, version
           MOD-11 gate ──────▶ approval, engine            MOD-12 adapter ──▶ gate ◀ EXT-02
           MOD-16 toolrun ───▶ testreport, lang, lock, vcs
           MOD-19 metrics ───▶ engine                      （事件日志与统计）
+          MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
           MOD-17 custom ────▶ engine, model               （项目自定义规则）
           MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
           MOD-04 engine
@@ -37,7 +38,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Status: Active
 - Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml
 - Public: cmd/harness/main.go
-- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19
+- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20
 - Interfaces:
 - Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032
 - Core: false
@@ -262,6 +263,18 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Coverage: 75
 
 事件日志 `.harness/events.jsonl` 的追加与读取；规则统计与模块健康报告（ADR-024）。
+
+### MOD-20 audit
+- Status: Active
+- Paths: internal/audit/**
+- Public: internal/audit/audit.go
+- Depends:
+- Interfaces: IF-051
+- Covers: FR-026
+- Core: false
+- Coverage: 75
+
+以 HTTP GET 实现 IF-046 的 Fetch，是唯一引入网络包的模块，只由 cli 导入（ADR-025、NFR-001）。
 
 ## 3. 扩展点
 

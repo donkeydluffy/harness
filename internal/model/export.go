@@ -41,20 +41,29 @@ type exportChange struct {
 	Line    int      `json:"line"`
 }
 
+type exportDependency struct {
+	Package   string `json:"package"`
+	Ecosystem string `json:"ecosystem"`
+	License   string `json:"license"`
+	ADR       string `json:"adr"`
+	File      string `json:"file"`
+	Line      int    `json:"line"`
+}
+
 type export struct {
-	Entities     []exportEntity `json:"entities"`
-	Cases        []exportCase   `json:"cases"`
-	Terms        []exportTerm   `json:"terms"`
-	Changes      []exportChange `json:"changes"`
-	Dependencies []struct{}     `json:"dependencies"`
+	Entities     []exportEntity     `json:"entities"`
+	Cases        []exportCase       `json:"cases"`
+	Terms        []exportTerm       `json:"terms"`
+	Changes      []exportChange     `json:"changes"`
+	Dependencies []exportDependency `json:"dependencies"`
 }
 
 // Export 把项目模型序列化为外部命令规则的标准输入（formats.md 第 11 节，IF-050）。
-// 实体按文件与行号排序，用例按编号排序，map 的键由 encoding/json 排序，同一模型两次输出逐字节一致。
+// 实体按文件与行号排序，依赖白名单按书写顺序，用例按编号排序，map 的键由 encoding/json 排序，同一模型两次输出逐字节一致。
 //
 // harness:IF-050
 func Export(p *Project) ([]byte, error) {
-	out := export{Entities: []exportEntity{}, Cases: []exportCase{}, Terms: []exportTerm{}, Changes: []exportChange{}, Dependencies: []struct{}{}}
+	out := export{Entities: []exportEntity{}, Cases: []exportCase{}, Terms: []exportTerm{}, Changes: []exportChange{}, Dependencies: []exportDependency{}}
 	for _, d := range p.Docs {
 		for _, e := range d.Entities {
 			f := e.Fields
@@ -80,6 +89,9 @@ func Export(p *Project) ([]byte, error) {
 	}
 	for _, c := range p.Changes {
 		out.Changes = append(out.Changes, exportChange{c.ID, c.Date, c.Action, nonNil(c.Targets), c.Note, c.File, c.Line})
+	}
+	for _, d := range p.Dependencies {
+		out.Dependencies = append(out.Dependencies, exportDependency{d.Package, d.Ecosystem, d.License, d.ADR, d.File, d.Line})
 	}
 	return json.Marshal(out)
 }

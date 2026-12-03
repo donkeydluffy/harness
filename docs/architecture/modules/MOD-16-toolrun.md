@@ -63,7 +63,7 @@ func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 // IF-047
 // AuditDeps 对依赖白名单中的每个包经 IF-046 的 Lookup 查询包仓库，按冷却期（项目配置 cooldownDays，默认 30）判定，
 // 结果写入锁文件的 Deps 并返回（AC-026-3）。任一查询出现网络错误时返回错误，锁文件不变（AC-026-3/E4）。
-func AuditDeps(ctx context.Context, s *workspace.Snapshot, c *http.Client, now time.Time) (map[string]lock.DepAudit, error)
+func AuditDeps(ctx context.Context, s *workspace.Snapshot, fetch lang.Fetch, now time.Time) (map[string]lock.DepAudit, error)
 ```
 
 ### IF-048 Perf
@@ -84,5 +84,5 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 - 命令通过 `sh -c` 在项目根运行；命令的第一个词在 PATH 中找不到时返回 MissingTool，不写报告。
 - 源码哈希由 IF-009 的 `SourceHash` 计算，报告与当前源码的哈希不同即过期。
 - Mutation 经 IF-007 的 MergeBase、DiffFiles 取改动文件；没有改动的源文件时写入结果为空的报告。`{files}` 替换为按空格分隔、经 shell 转义的路径。
-- AuditDeps 只查询白名单中尚未审计、或审计结果早于白名单行改动的包；HTTP 客户端由调用方传入，测试中替换为本地服务。审计写锁文件，代理执行时被门禁的命令后比对恢复，因此实际由人执行（ADR-025）。
+- AuditDeps 只查询白名单中尚未审计、或审计结果早于白名单行改动的包；访问包仓库的 Fetch 由调用方传入（生产中为 IF-051），测试中替换为本地数据，本模块不引入网络包（NFR-001）。审计写锁文件，代理执行时被门禁的命令后比对恢复，因此实际由人执行（ADR-025）。
 - Perf 的命令与 Lint 一样在项目根以 `sh -c` 运行；单次失败记入 Error，不再运行余下的次数。

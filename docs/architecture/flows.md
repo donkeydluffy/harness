@@ -86,9 +86,9 @@ harness codeowners 命令：app 经 workspace 读取模块的 Paths、Owner、De
 
 ### FLOW-14 依赖审计
 - Covers: FR-026
-- Steps: MOD-01 -> IF-049, MOD-02 -> IF-009, MOD-02 -> IF-047, MOD-16 -> IF-046, MOD-16 -> IF-006
+- Steps: MOD-01 -> IF-051, MOD-01 -> IF-049, MOD-02 -> IF-009, MOD-02 -> IF-047, MOD-16 -> IF-046, MOD-16 -> IF-006
 
-harness audit deps：app 加载快照，toolrun 对依赖白名单中的包按生态找到语言的 Manifester 查询包仓库，按冷却期判定后写入锁文件的 Deps。`harness check` 的 pkg.03 只读锁文件，不联网（ADR-025）。
+harness audit deps：cli 把 audit 的 Fetch（IF-051）传给 app；app 加载快照，toolrun 对依赖白名单中的包按生态找到语言的 Manifester 经 Fetch 查询包仓库，按冷却期判定后写入锁文件的 Deps。`harness check` 的 pkg.03 只读锁文件，不联网（ADR-025）。
 
 ### FLOW-15 统计
 - Covers: FR-028, FR-032

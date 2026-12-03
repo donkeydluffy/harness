@@ -288,6 +288,17 @@ type Project struct {
 	Cases   map[string]*Case
 	Terms   []Term
 	Changes []Change
+	// Dependencies 是依赖白名单 docs/dependencies.md 的表格行（formats.md 第 10 节，AC-026-1）。
+	Dependencies []Dependency
+}
+
+// DependenciesFile 是依赖白名单的路径。
+const DependenciesFile = "docs/dependencies.md"
+
+// Dependency 是依赖白名单的一行。
+type Dependency struct {
+	Package, Ecosystem, License, ADR, File string
+	Line                                   int
 }
 
 // Case 是验收用例。
@@ -351,6 +362,13 @@ func Build(docs []*Doc) (*Project, []Diagnostic) {
 		}
 		for _, t := range d.Tables {
 			if len(t.Header) == 0 {
+				continue
+			}
+			if d.Path == DependenciesFile && len(t.Header) >= 4 && t.Header[0] == "包" {
+				for _, r := range t.Rows {
+					p.Dependencies = append(p.Dependencies, Dependency{Package: cell(r, 0), Ecosystem: cell(r, 1),
+						License: cell(r, 2), ADR: cell(r, 3), File: d.Path, Line: r.Line})
+				}
 				continue
 			}
 			for _, r := range t.Rows {

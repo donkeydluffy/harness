@@ -531,3 +531,7 @@ docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）�
 ### 2026-12-03 T-114
 - 结论：Done。TypeScript/JavaScript 解析 package.json 的 dependencies 与 devDependencies，查 npm registry 的 time.created；Python 解析 requirements*.txt 与 pyproject.toml（[project] dependencies、Poetry 依赖表），查 PyPI 最早的上传时间；Java/Kotlin 解析 pom.xml 的 <dependency> 与 build.gradle* 的常见配置，查 Maven Central 搜索接口最早的时间戳；C/C++ 解析 vcpkg.json、conanfile.txt、conanfile.py，只确认端口或配方存在。查询经 Fetch，单元测试用本地数据代替包仓库；ManifesterFor 与 ManifesterForEcosystem 的分派另有单元测试。
 - 遗留：Maven Central 搜索每次最多返回 200 个版本，版本更多的包首次发布时间可能偏晚；对冷却期判定只会更严格。
+
+### 2026-12-03 T-115
+- 结论：Done。pkg.01 取 HEAD 与 baseline 的合并基点，对其后改动的依赖清单比较新旧直接依赖：新增且未登记在白名单的报告清单文件与行号，白名单行引用的 ADR 不存在时报告白名单行；间接依赖、只升级版本不报告，testdata、vendor、node_modules 下的清单不检查。pkg.02 要求白名单每行填写 license，配置 licenses 时须在其中。集成测试覆盖 AC-026-1 与 AC-026-2 的全部用例，N1 以未登记的情况作对照。
+- 遗留：无。

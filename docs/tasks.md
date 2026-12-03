@@ -1144,7 +1144,7 @@ model 解析 docs/dependencies.md 为 Dependencies；workspace 把它列为产�
 TypeScript/JavaScript（package.json，npm）、Python（pyproject.toml、requirements*.txt，PyPI）、Java/Kotlin（pom.xml、build.gradle*，Maven Central）、C/C++（vcpkg.json、conanfile*，只查包是否存在）实现 Manifester；查询用测试中的本地 HTTP 服务验证。
 
 ### T-115 新增依赖须登记白名单
-- Status: Todo
+- Status: Done
 - Covers: AC-026-1, AC-026-2
 - Design: MOD-05, IF-046, ADR-025, FLOW-01
 - Flow: FLOW-01

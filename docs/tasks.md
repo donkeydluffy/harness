@@ -1114,13 +1114,23 @@ toolrun.Perf 对声明了 Measure 的 NFR 运行 3 次取中位数，写 perf �
 
 以 Playwright 风格的 JUnit 报告（测试名含验收用例编号）验证：通过的用例记为有通过的集成测试，失败的记为失败；不新增代码。
 
+### T-120 deps.03 不报告指向计划中模块的依赖声明
+- Status: Done
+- Covers: AC-011-7
+- Design: MOD-05, IF-011, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/deps_03.go, internal/rules/builtin/testdata/deps.03/**, internal/app/task_integration_test.go
+- Depends: T-112
+
+模块 Depends 中声明的模块在未完成任务的 Design 中（尚未实现）时，deps.03 不报告该声明为过时：设计先声明了新模块和对它的依赖，在实现它的任务完成前，其他任务的提交不被阻止。引用它的任务全部 Done 后照常检查。
+
 ### T-113 依赖白名单解析与 Go 依赖清单
 - Status: Todo
 - Covers: AC-026-1, AC-026-3
 - Design: IF-002, IF-046, IF-009, IF-010, ADR-025, FLOW-01
 - Flow: FLOW-01
 - Scope: internal/model/**, internal/lang/lang.go, internal/lang/registry.go, internal/lang/spec/**, internal/lang/golang/**, internal/workspace/**
-- Depends: T-112
+- Depends: T-120
 
 model 解析 docs/dependencies.md 为 Dependencies；workspace 把它列为产物，配置增加 licenses、cooldownDays；lang 增加 Manifester 接口与 ManifesterFor、ManifesterForEcosystem；Go 解析 go.mod 的直接依赖（`// indirect` 标记 Indirect），经 Go module proxy 查询最早版本时间。
 
@@ -1146,12 +1156,12 @@ pkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白�
 ### T-116 harness audit deps
 - Status: Todo
 - Covers: AC-026-3
-- Design: IF-047, IF-049, IF-006, ADR-025, FLOW-14
+- Design: IF-047, IF-049, IF-051, IF-006, MOD-20, ADR-025, FLOW-14
 - Flow: FLOW-14
-- Scope: internal/lock/**, internal/toolrun/**, internal/app/audit.go, internal/app/audit_integration_test.go, internal/cli/**
+- Scope: internal/lock/**, internal/toolrun/**, internal/audit/**, internal/app/audit.go, internal/app/audit_integration_test.go, internal/app/determinism_integration_test.go, internal/cli/**
 - Depends: T-115
 
-锁文件增加 deps；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。
+锁文件增加 deps；audit.Fetch 以 HTTP GET 访问包仓库，AC-N001-1/E1 的测试改为只允许 audit 直接引入网络包、只允许 cli 导入 audit；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。
 
 ### T-117 依赖须审计通过
 - Status: Todo

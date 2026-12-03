@@ -225,7 +225,11 @@ func TestCheck_AC_011_7_B2(t *testing.T) {
 	dir := anchorRepo(t, nil)
 	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-01 的 Depends 声明了 MOD-02")
 	write(t, dir, "docs/tasks.md", taskDoc(task("T-005", "Todo", "FR-001", "IF-001", "internal/api/**", "", "")))
+	wantPass(t, checkJSON(t, dir, "deps.03")) // 被依赖的 MOD-02 在 Todo 任务的 Design 中（尚未实现），不算过时声明；任务 Done 后照常报告。
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-006", "Todo", "FR-001", "MOD-02", "internal/store/**", "", "")))
 	wantPass(t, checkJSON(t, dir, "deps.03"))
+	write(t, dir, "docs/tasks.md", taskDoc(task("T-006", "Done", "FR-001", "MOD-02", "internal/store/**", "", "")))
+	wantViolation(t, checkJSON(t, dir, "deps.03"), "deps.03", "MOD-01 的 Depends 声明了 MOD-02")
 }
 
 func TestCheck_AC_011_7_N2(t *testing.T) {

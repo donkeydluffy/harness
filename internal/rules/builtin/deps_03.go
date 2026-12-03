@@ -5,7 +5,8 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// deps03：模块 Depends 中声明的模块须在本模块的非测试代码中被 import，否则是过时声明（AC-008-4）。
+// deps03：模块 Depends 中声明的模块须在本模块的非测试代码中被 import，否则是过时声明（AC-008-4）；
+// 计划中的模块不检查，指向计划中模块（尚未实现）的声明也不报告（AC-011-7）。
 // 只检查路径内有可分析源文件（Release 2 为 Go）的模块。
 type deps03 struct{}
 
@@ -31,7 +32,7 @@ func (deps03) Check(s *workspace.Snapshot) []engine.Violation {
 			continue
 		}
 		for _, d := range m.List("Depends") {
-			if dep := s.Project.ByID[d]; dep != nil && dep.Kind == "MOD" && !used[m.ID][d] {
+			if dep := s.Project.ByID[d]; dep != nil && dep.Kind == "MOD" && !used[m.ID][d] && !plan[d] {
 				out = append(out, at(m, "%s 的 Depends 声明了 %s，但非测试代码中没有 import 它（过时声明）", m.ID, d))
 			}
 		}

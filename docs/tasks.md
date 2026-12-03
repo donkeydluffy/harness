@@ -1182,3 +1182,13 @@ pkg.03：白名单中的包在锁文件中有审计结果且通过，否则失�
 - Depends: T-117
 
 Release 2 的声明式自定义规则与启动、冒烟测试命令被 FR-046、FR-027 取代：测试名、注释与设计 Covers 中对它们的引用改为对应的新编号；设计文档中新命令与依赖白名单路径恢复为行内代码；PRD 的 Current-Release 改为 4，全量检查通过后发布 v0.4.0（由人打 tag）。
+
+### T-121 新克隆的仓库运行检查后保持干净
+- Status: Done
+- Covers: AC-028-2
+- Design: MOD-19, IF-044, ADR-024, FLOW-01
+- Flow: FLOW-01
+- Scope: internal/metrics/**, internal/app/events_integration_test.go
+- Depends: T-118
+
+metrics.Append 新建 .harness/.gitignore 时同 init 模板一样忽略它自身，否则新克隆的仓库（如 CI）运行检查后出现未跟踪的 .harness/，goreleaser 认为工作区不干净而拒绝发布；已有的 .gitignore 只补事件日志一行，不改其余内容。修复后由人重新发布。

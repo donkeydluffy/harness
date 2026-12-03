@@ -95,7 +95,7 @@ func TestAppend_GitIgnore_IF_044(t *testing.T) {
 	}
 	dir2 := project(t)
 	Append(dir2, Event{At: t0, Trigger: "check"})
-	if b, _ := os.ReadFile(filepath.Join(dir2, ".harness/.gitignore")); string(b) != "events*.jsonl\n" {
-		t.Fatalf("没有 .gitignore 时应新建：%q", b)
+	if b, _ := os.ReadFile(filepath.Join(dir2, ".harness/.gitignore")); string(b) != ".gitignore\nevents*.jsonl\n" {
+		t.Fatalf("没有 .gitignore 时应新建并忽略它自身：%q", b)
 	}
 }

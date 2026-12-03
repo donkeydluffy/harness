@@ -415,6 +415,7 @@
     "AC-028-1/E2": "sha256:3371e738d66b37b901e459611e85967fe9f37418d5f877d88c272e9f6bee2dd7",
     "AC-028-1/N1": "sha256:fe1596de126fa549ea40d224ad8743263fc77f2472ab6270f4a114a818fdc564",
     "AC-028-2/B1": "sha256:872f6f719a5049b3ff999e3a5dab9bf03a803491daeba6b9a6cbee6fe8478cdf",
+    "AC-028-2/B2": "sha256:82c2268758b49e675b1308cb3a0e273d560dcf7d403177f2f5ca0a32fc5c24c7",
     "AC-028-2/E1": "sha256:94b83c6458d1aa499a4f89512b3002c7732563fdccddd1d95f209f71fdf64bbe",
     "AC-028-2/N1": "sha256:a844d3222a567fcd3e385020e3ae2044a67415f19ef8ea0e79f71836a7d56eba",
     "AC-028-3/B1": "sha256:36b88567f6fc47faa0cb1c8248ddd67b6831c97fdece54b621b5606710a3fa26",
@@ -789,6 +790,7 @@
     "CHG-047": "sha256:dbdeb04c29556f88180942a1d3bc2880b0d9cd05a350744a74bba5e73cf471c9",
     "CHG-048": "sha256:24253b92228452de9fe751918f293d1a41b0fa02c52734f20db3365200dcc681",
     "CHG-049": "sha256:88bdb48567283b502eaa9945742c1600ce8f8b26363cd8818bb9908949b3ec11",
+    "CHG-050": "sha256:bd73ae32a812df780fc58c84da1b2b56ea6c36e9074573015e1dfe168215ddf4",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -816,7 +818,7 @@
     "FR-025": "sha256:d2dede3e774ac51a7d6c3fb6719e5d337f3515a2862f20536ddbc2642b3c939f",
     "FR-026": "sha256:20692be37757205d7953587efa85c80ed2c5879b6777ed8f029f76e69b47f9f0",
     "FR-027": "sha256:bb59aeaf81611d0fc90918d58305245752473c3e6837ed1f2d403b1f087a6542",
-    "FR-028": "sha256:fa1f6f3c4e0d073780cccd82590943ba8944dc0e7fa784fbb1d080c880cd9530",
+    "FR-028": "sha256:76e832f5e2950098bb4f4ba31efa8c5671c78c2da873f373f954d9eb2060d86f",
     "FR-029": "sha256:43649eb0a39faf06abf10e021a22103c0828e7883cec3079f1aef9114bbbfb2c",
     "FR-030": "sha256:a80b03cd9aa3adaf4a051083d4a4df4dc33dad95bcaafff0276ee19326484ca1",
     "FR-031": "sha256:1cac6d9b3b7d00674467824f15e224fc149fa8c7dcb4b59767bf4a1d0c02801e",
@@ -1036,12 +1038,12 @@
       }
     },
     "ADR-007": {
-      "at": "2026-12-03T03:38:14Z",
+      "at": "2026-12-03T06:24:53Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9e5f951e4faf426d8c2ea7596611674146c45233e590fdc1dffb1cf2ee062a18",
       "text": "# ADR-007 规则只读一次性加载的项目快照\n\n- Status: Accepted\n- Relates: NFR-003, FR-028, MOD-09, MOD-04\n\n## 背景\n\n规则需要产物、锁文件、git、测试报告、源码等多种输入。若各规则自行读取，难以控制性能，也难以用样本测试规则。\n\n## 决策\n\nMOD-09 一次性加载只读快照，规则只接收快照。门禁路径使用轻量快照（不读测试报告和源码）。规则样本即构造好的快照。\n\n## 后果\n\n- 规则是纯函数，样本测试简单，结果确定（NFR-001）。\n- 快照加载成为性能热点，NFR-003 的基准测试以它为主要对象。\n- 编排层通过快照间接使用叶子模块，app 扇出保持在 7 以内。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "MOD-04": "sha256:9c4d9080b447dbc89e3c61a19438df203c86bbd57966cb38075aa3a3d57d920a",
         "MOD-09": "sha256:c18c8830d3db73095fc91d034c4a16099f6a90e7d018468062116ad26291348e",
         "NFR-003": "sha256:db1ded2f49600ca48257e28f4be4eb1fdc0d2d7e43dbbf66428a630c131c91ac"
@@ -1262,12 +1264,12 @@
       }
     },
     "ADR-024": {
-      "at": "2026-12-03T03:38:27Z",
+      "at": "2026-12-03T06:24:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
       "text": "# ADR-024 事件日志由 cli 记录，统计放在独立模块 metrics\n\n- Status: Proposed\n- Relates: FR-028, FR-032, MOD-01, MOD-02, MOD-19, IF-044, IF-045\n\n## 背景\n\nFR-028 要求门禁、全量检查与提交前检查每次执行都记录结果，FR-032 要按模块汇总覆盖率、违规、技术债与拦截次数。app 是这些命令的编排层，但它已直接依赖 9 个模块，等于本仓库的扇出上限（harness.json 的 stability.maxFanOut，ADR-022）。\n\n## 决策\n\n- 新增模块 MOD-19 metrics：事件日志的追加与读取（IF-044），规则统计与模块健康报告（IF-045）。它只依赖 engine 与 workspace；内置规则由调用方注册，不依赖 builtin，避免依赖比自己更不稳定的模块（deps.05）。\n- cli 在每次 `check`、`gate` 执行后调用 IF-044 追加事件；`harness stats` 由 cli 直接调用 IF-045。写入失败只输出警告，不改变输出与退出码。\n- 事件日志是 `.harness/events.jsonl`，每行一个 JSON，不提交；超过 10 MB 轮转一次，只保留一份旧文件。\n- 首次通过率按 pre-commit 事件中记录的 InProgress 任务计算：提交前检查运行时还没有提交信息，拿不到 Task 尾注。\n- 被否决：由 app 记录事件、在 app 中计算统计，要把扇出上限调到 10，并让本来就最常改动的 app 继续变大。被否决：SQLite 等嵌入式数据库，查询方便，但引入依赖，日志也不再能用文本工具查看。被否决：按规则记录一行事件，统计更直接，但一次全量检查会写几十行，门禁每次写入也要多次追加。\n\n## 后果\n\n- cli 新增对 MOD-19 的依赖；cli 的职责扩展为\"执行命令并记录结果\"。\n- 事件日志只在本机，CI 与其他成员的拦截不计入；统计反映的是本地代理会话。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9",
         "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
         "IF-045": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5",
@@ -1347,7 +1349,7 @@
       }
     },
     "FLOW-01": {
-      "at": "2026-12-03T03:38:08Z",
+      "at": "2026-12-03T06:24:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
       "text": "### FLOW-01 全量检查\n- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-046, FR-008, FR-046, FR-026, FR-028\n- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028, MOD-17 -> IF-050, MOD-05 -> IF-046, MOD-01 -> IF-044\n\ncli 调用 app.Check；app 加载快照（配置、语言注册表、产物、锁文件、git 仓库、测试报告），注册内置规则后运行引擎；规则通过语言接口提取注释和测试名；cli 按格式输出并设置退出码。\n\nRelease 2：快照另读 lint 与 unit 报告；app 构造项目自定义规则并先用样本验证；依赖、封装、接口锚点类规则经 IF-035 解析 Go 源码，批准类规则经 IF-028 取批准状态。cli 把子命令名放入 CheckOptions，供文档引用检查。\n\nRelease 4：外部命令规则由 custom 经 IF-050 取项目模型 JSON 后运行；pkg.01 经 IF-046 解析依赖清单；cli 把结果追加到事件日志（IF-044）。",
@@ -1358,7 +1360,7 @@
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "FR-017": "sha256:0553e33e220e3ce1f65b6a1a908982f12d2dd65ef1e3d02bc0ca58579eed0265",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-035": "sha256:eee98e32fcdfa39df20063924de8ea6930e4db644d7d742aa644beaa5f8e3b7e",
         "FR-042": "sha256:7e93d0e8add0e17b5bdf32a607bc3a4dc45b7bbd9674dc9e4fe47970b7df80ed",
@@ -1366,14 +1368,14 @@
       }
     },
     "FLOW-02": {
-      "at": "2026-12-03T03:38:08Z",
+      "at": "2026-12-03T06:24:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ecea88089ee3e0253bd0092ba9e51f437b6b20512a9f0ca3466ebe6d5051b8e5",
       "text": "### FLOW-02 写操作门禁\n- Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058, FR-028\n- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044\n\nclaudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。",
       "upstream": {
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-025": "sha256:3053b1aa2a4dc2a3997520c04bf4e45b4ee0d391115d9d8f94a9adeb752975ef",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
         "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
@@ -1447,14 +1449,14 @@
       }
     },
     "FLOW-09": {
-      "at": "2026-12-03T03:38:08Z",
+      "at": "2026-12-03T06:24:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d49fda195f7917e7bfa9c7c85ec11b56d4e27021678086dc58069876003e8603",
       "text": "### FLOW-09 提交检查\n- Covers: FR-010, FR-013, FR-034, FR-050, FR-028\n- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-007, MOD-02 -> IF-012, MOD-05 -> IF-035, MOD-01 -> IF-044\n\ngit 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息文件>`，检查暂存区与即将形成的提交信息；CI 调用 `harness check commits <范围>`，检查范围内每个提交。快照中的 Repo 提供提交与改动，规则 `commit.*`、`adr.03` 判定。pre-commit 钩子调用 `harness check pre-commit`，此时提交信息尚未写出，不运行依赖 Task 尾注的规则。只改产物与锁文件的需求提交可用 Change 尾注代替 Task 尾注（AC-013-5），此时依赖任务的 `commit.02`、`commit.04` 不适用。机械改动任务的提交由 `commit.05` 经 IF-035 逐行判定只改了 import 路径与模块声明行（AC-050-3）。",
       "upstream": {
         "FR-010": "sha256:4f92dbcc59005c34b10b8c30b5c61cda9ac553b9a4764c084ab1b823a0057106",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c"
       }
@@ -1511,12 +1513,12 @@
       }
     },
     "FLOW-15": {
-      "at": "2026-12-03T03:38:08Z",
+      "at": "2026-12-03T06:24:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ef7be38ae4b977371e5f7a9fc47bd5f8108a503d2581f983ba3d76e50c412396",
       "text": "### FLOW-15 统计\n- Covers: FR-028, FR-032\n- Steps: MOD-01 -> IF-045, MOD-19 -> IF-044, MOD-19 -> IF-009, MOD-19 -> IF-012\n\n`harness stats`：cli 调用 metrics；metrics 读取事件日志，`--modules` 时另加载快照、运行 deps.*、test.04、test.05、test.02 统计各模块的违规与未通过的验收用例，按模块 Paths 归属拦截事件（ADR-024）。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9"
       }
     },
@@ -1710,10 +1712,10 @@
       "upstream": {}
     },
     "FR-028": {
-      "at": "2026-12-03T03:37:47Z",
+      "at": "2026-12-03T06:24:48Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
-      "text": "### FR-028 harness 自测与度量\n- Release: 4\n- Priority: P1\n\n- AC-028-1: 每条内置规则至少有一个违规样本和一个合规样本，证明它会触发也不会误报；规则缺少样本或样本结果不符时 harness 自身的测试失败。\n  - AC-028-1/N1: 规则的违规样本被报告、合规样本不被报告，测试通过\n  - AC-028-1/E1: 新增的规则没有合规样本，harness 自身的测试失败\n  - AC-028-1/E2: 违规样本没有被规则报告，harness 自身的测试失败\n- AC-028-2: 门禁、`harness check` 与提交前检查每次执行，把结果（时间、触发场合、规则编号、通过或拦截、耗时、进行中的任务）追加到事件日志 `.harness/events.jsonl`；文件超过 10 MB 时轮转为 `.harness/events.1.jsonl`，只保留一份旧文件；写入失败不影响检查结果。\n  - AC-028-2/N1: 一次写入被门禁拦截，事件日志追加一条记录，含规则编号、拦截与耗时\n  - AC-028-2/E1: `.harness` 目录不可写，检查结果不变，输出一条警告\n  - AC-028-2/B1: 事件日志超过 10 MB，轮转后新事件写入新文件，旧文件只保留一份\n- AC-028-3: `harness stats` 输出每条规则的拦截次数、任务首次检查通过率（任务处于 InProgress 期间第一次提交前检查即通过的任务占比）、`--days N`（默认 30）天内从未触发的规则。\n  - AC-028-3/N1: 事件日志中有 3 次 prd.01 的拦截，输出 prd.01 拦截 3 次\n  - AC-028-3/N2: T-001 第一次提交前检查通过，T-002 第一次失败、第二次通过，首次通过率 50%\n  - AC-028-3/B1: 事件日志为空，各规则拦截次数为 0，首次通过率显示\"无数据\"\n  - AC-028-3/B2: `--days 7` 时，只在 8 天前触发过的规则列为从未触发",
+      "hash": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
+      "text": "### FR-028 harness 自测与度量\n- Release: 4\n- Priority: P1\n\n- AC-028-1: 每条内置规则至少有一个违规样本和一个合规样本，证明它会触发也不会误报；规则缺少样本或样本结果不符时 harness 自身的测试失败。\n  - AC-028-1/N1: 规则的违规样本被报告、合规样本不被报告，测试通过\n  - AC-028-1/E1: 新增的规则没有合规样本，harness 自身的测试失败\n  - AC-028-1/E2: 违规样本没有被规则报告，harness 自身的测试失败\n- AC-028-2: 门禁、`harness check` 与提交前检查每次执行，把结果（时间、触发场合、规则编号、通过或拦截、耗时、进行中的任务）追加到事件日志 `.harness/events.jsonl`；文件超过 10 MB 时轮转为 `.harness/events.1.jsonl`，只保留一份旧文件；写入失败不影响检查结果。\n  - AC-028-2/N1: 一次写入被门禁拦截，事件日志追加一条记录，含规则编号、拦截与耗时\n  - AC-028-2/E1: `.harness` 目录不可写，检查结果不变，输出一条警告\n  - AC-028-2/B1: 事件日志超过 10 MB，轮转后新事件写入新文件，旧文件只保留一份\n  - AC-028-2/B2: 新克隆的仓库没有 `.harness` 目录，运行 `harness check` 后 `git status` 不出现未跟踪文件\n- AC-028-3: `harness stats` 输出每条规则的拦截次数、任务首次检查通过率（任务处于 InProgress 期间第一次提交前检查即通过的任务占比）、`--days N`（默认 30）天内从未触发的规则。\n  - AC-028-3/N1: 事件日志中有 3 次 prd.01 的拦截，输出 prd.01 拦截 3 次\n  - AC-028-3/N2: T-001 第一次提交前检查通过，T-002 第一次失败、第二次通过，首次通过率 50%\n  - AC-028-3/B1: 事件日志为空，各规则拦截次数为 0，首次通过率显示\"无数据\"\n  - AC-028-3/B2: `--days 7` 时，只在 8 天前触发过的规则列为从未触发",
       "upstream": {}
     },
     "FR-029": {
@@ -2043,12 +2045,12 @@
       }
     },
     "IF-011": {
-      "at": "2026-12-03T03:37:56Z",
+      "at": "2026-12-03T06:24:50Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e7282c1bce02ae6311f177a3b6f71c589332bb3a0069c6f6e8bfcfdcbcbef151",
       "text": "### IF-011 Rule\n- Module: MOD-04\n- Covers: FR-028, FR-046\n\n```go\n// IF-011\ntype Rule interface {\n\tID() string                 // 如 \"trace.01\"\n\tCovers() []string           // 对应的验收标准，如 \"AC-007-1\"\n\tFix() string                // 默认修复建议\n\tCheck(s *workspace.Snapshot) []Violation\n}\ntype Violation struct {\n\tRule, File string\n\tLine       int\n\tMsg, Fix   string\n\tWarn       bool // 告警：输出但不影响退出码（AC-030-4、AC-047-1/E1）\n}\n\n// Needer 是可选接口：规则声明在产物文档之外需要的输入。未实现表示只读产物文档。\ntype Input uint8 // InputSources | InputTests | InputGit\ntype Needer interface{ Needs() Input }\nfunc Needs(r Rule) Input\n\nfunc Register(r Rule) // 编号重复时 panic（构建期即暴露）\nfunc Lookup(id string) (Rule, bool)\n```",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5"
       }
     },
@@ -2063,12 +2065,12 @@
       }
     },
     "IF-013": {
-      "at": "2026-12-03T03:37:56Z",
+      "at": "2026-12-03T06:24:50Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:52f03d38a7849d5487d24e76954b60f6976626fc935772c1b23b1c4f9ae4aa64",
       "text": "### IF-013 Verify\n- Module: MOD-04\n- Covers: FR-028, FR-046\n\n```go\n// IF-013\n// Verify 用违规样本和合规样本验证规则：违规样本必须报告，合规样本必须不报告。\ntype Sample struct{ Name string; Snapshot *workspace.Snapshot; WantViolation bool }\nfunc Verify(r Rule, samples []Sample) error\n```",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5"
       }
     },
@@ -2378,21 +2380,21 @@
       }
     },
     "IF-044": {
-      "at": "2026-12-03T03:38:05Z",
+      "at": "2026-12-03T06:24:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
       "text": "### IF-044 Events\n- Module: MOD-19\n- Covers: FR-028\n\n```go\n// IF-044\nconst EventsFile = \".harness/events.jsonl\"\n\ntype Event struct {\n\tAt      time.Time\n\tTrigger string   // gate:<事件> / check / pre-commit\n\tBlocked bool     // 有不是告警的违规，或门禁拒绝\n\tRules   []string // 报告违规的规则编号（不含告警）\n\tFiles   []string // 违规所在文件，供按模块统计\n\tMillis  int64\n\tTasks   []string // 当时 InProgress 的任务\n}\n\n// Append 把事件追加为一行 JSON；文件超过 10 MB 时先轮转为 events.1.jsonl（只保留一份旧文件）。\n// Tasks 为空时读取 docs/tasks.md 填入 InProgress 的任务。调用方忽略返回的错误，只输出警告（AC-028-2/E1）。\nfunc Append(root string, e Event) error\n\n// Read 按时间顺序返回 since 之后的事件，含轮转的旧文件；文件不存在时返回空列表。\nfunc Read(root string, since time.Time) ([]Event, error)\n```",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d"
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506"
       }
     },
     "IF-045": {
-      "at": "2026-12-03T03:38:05Z",
+      "at": "2026-12-03T06:24:51Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5",
       "text": "### IF-045 Stats\n- Module: MOD-19\n- Covers: FR-028, FR-032\n\n```go\n// IF-045\ntype RuleStat struct {\n\tRule   string\n\tBlocks int\n}\ntype Stats struct {\n\tRules     []RuleStat // 全部已注册的内置规则与项目自定义规则，按编号排序\n\tFirstPass *float64   // 任务首次提交前检查通过率（0-100）；没有数据时为 nil\n\tSilent    []string   // days 天内从未触发的规则\n}\n// Summarize 读取事件日志，统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则（AC-028-3）。\nfunc Summarize(root string, days int, now time.Time) (Stats, error)\n\ntype ModuleHealth struct {\n\tModule           string\n\tCoverage         *float64 // 行覆盖率；没有 unit 报告时为 nil\n\tThreshold        float64\n\tDepViolations    int // deps.* 的违规\n\tIneffectiveTests int // test.04、test.05 的违规\n\tOpenDebts        int\n\tFailingCases     int // 模块覆盖的需求下没有通过的集成测试的验收用例\n\tBlocks           int // 近 30 天事件日志中文件属于该模块的拦截\n}\n// Modules 按模块编号返回健康报告（AC-032-1）。\nfunc Modules(root string, now time.Time) ([]ModuleHealth, error)\n```",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9"
       }
     },
@@ -2451,7 +2453,7 @@
       }
     },
     "MOD-01": {
-      "at": "2026-12-03T03:37:50Z",
+      "at": "2026-12-03T06:24:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c0526bbe35401a5ee60c05a5f1420a6af4e72b490b9b99795c8d7bff05c108fb",
       "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
@@ -2462,7 +2464,7 @@
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9",
         "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
@@ -2512,18 +2514,18 @@
       }
     },
     "MOD-04": {
-      "at": "2026-12-03T03:37:50Z",
+      "at": "2026-12-03T06:24:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9c4d9080b447dbc89e3c61a19438df203c86bbd57966cb38075aa3a3d57d920a",
       "text": "### MOD-04 engine\n- Paths: internal/rules/engine/**\n- Public: internal/rules/engine/engine.go\n- Depends: MOD-09\n- Exempt-Stability: MOD-09 (ADR-022)\n- Interfaces: IF-011, IF-012, IF-013\n- Covers: FR-028, FR-030, FR-046\n- Core: true\n- Coverage: 90\n\n规则引擎：规则接口、注册表、按选择器运行、违规结构、样本自检。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5"
       }
     },
     "MOD-05": {
-      "at": "2026-12-03T03:37:50Z",
+      "at": "2026-12-03T06:24:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9181df44de3f3cbccc453296b9262f817c524ebf81acb54f0241a70cfd6d88df",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
@@ -2547,7 +2549,7 @@
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-031": "sha256:0fea8b855ebac3ad88c3e2331ec3818c23fa03450e7d35d0b58e8951849abe74",
         "FR-033": "sha256:ee931aefb0d0f42b5f12e042191d5939ee5af00648ef04359bc85768003b2875",
@@ -2736,12 +2738,12 @@
       }
     },
     "MOD-19": {
-      "at": "2026-12-03T03:37:50Z",
+      "at": "2026-12-03T06:24:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9e6e53ae22d47cb240d337c6b148bed3509a44cd43d4b5b36a1118c04ca01f3d",
       "text": "### MOD-19 metrics\n- Paths: internal/metrics/**\n- Public: internal/metrics/metrics.go\n- Depends: MOD-04, MOD-09\n- Interfaces: IF-044, IF-045\n- Covers: FR-028, FR-032\n- Core: false\n- Coverage: 75\n\n事件日志 `.harness/events.jsonl` 的追加与读取；规则统计与模块健康报告（ADR-024）。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9"
       }
     },
@@ -4187,32 +4189,32 @@
       }
     },
     "T-106": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T06:24:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:adf050d5a00ce552a78b94fd2123809956ec8a722a628f030250cc123f7c99bf",
       "text": "### T-106 事件日志\n- Covers: AC-028-2\n- Design: MOD-19, IF-044, ADR-024\n- Scope: internal/metrics/**\n- Depends: T-119\n\nmetrics.Append 追加一行 JSON，超过 10 MB 先轮转为 events.1.jsonl；Tasks 为空时填入 InProgress 的任务。metrics.Read 按时间返回事件，含轮转的旧文件。",
       "upstream": {
         "ADR-024": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
         "MOD-19": "sha256:9e6e53ae22d47cb240d337c6b148bed3509a44cd43d4b5b36a1118c04ca01f3d"
       }
     },
     "T-107": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T06:24:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7d41b7bea1c9d06a7d157cfd9f494c19094eac74fdae88c67162bd2347f0f543",
       "text": "### T-107 检查与门禁记录事件\n- Covers: AC-028-2\n- Design: MOD-01, IF-044, ADR-024, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/events_integration_test.go, internal/metrics/**\n- Depends: T-106\n\ncli 在 check（含 pre-commit）与 gate 每次执行后追加事件：Trigger、Blocked、不是告警的违规的规则编号与文件、耗时；写入失败只在标准错误输出一行警告，输出与退出码不变。metrics.Append 首次写入时在 .harness/.gitignore 中补上事件日志，已有项目不必重新 init。",
       "upstream": {
         "ADR-024": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
         "MOD-01": "sha256:c0526bbe35401a5ee60c05a5f1420a6af4e72b490b9b99795c8d7bff05c108fb"
       }
     },
     "T-108": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T06:24:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a42c94887bd525b7b850846b1a2a6d460a752afd43a881e9c8f2aa43aa0df538",
       "text": "### T-108 规则统计 harness stats\n- Covers: AC-028-3\n- Design: IF-045, ADR-024, FLOW-15, FLOW-01\n- Flow: FLOW-15, FLOW-01\n- Scope: internal/metrics/**, internal/cli/**, internal/app/app.go\n- Depends: T-107\n\nmetrics.Summarize 统计 days 天内各规则的拦截次数、首次通过率与从未触发的规则；cli 增加 stats 子命令（`--days`，默认 30），Markdown 输出。集成测试在 internal/cli 中以进程内调用 cli.Main 进行。",
@@ -4220,17 +4222,17 @@
         "ADR-024": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FLOW-15": "sha256:ef7be38ae4b977371e5f7a9fc47bd5f8108a503d2581f983ba3d76e50c412396",
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "IF-045": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5"
       }
     },
     "T-109": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T06:24:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b8c4486d9c15b44074dff9e7220305127259bed14eb251df9aaa91eebb8d42ad",
       "text": "### T-109 内置规则样本自测\n- Covers: AC-028-1\n- Design: MOD-05, IF-013, IF-014\n- Scope: internal/rules/builtin/registry_test.go, internal/rules/builtin/registry_integration_test.go\n- Depends: T-108\n\nregistry 的自身测试按 AC-028-1 的用例命名：每条内置规则的违规与合规样本符合预期；缺少合规样本、违规样本未被报告时测试失败（以测试内构造的规则验证）。",
       "upstream": {
-        "FR-028": "sha256:7740dba203351a456f7d284c16ec38c2793d2d94aa5826d07d6d8d046079858d",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "IF-013": "sha256:52f03d38a7849d5487d24e76954b60f6976626fc935772c1b23b1c4f9ae4aa64",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "MOD-05": "sha256:9181df44de3f3cbccc453296b9262f817c524ebf81acb54f0241a70cfd6d88df"
@@ -4378,6 +4380,19 @@
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "IF-011": "sha256:e7282c1bce02ae6311f177a3b6f71c589332bb3a0069c6f6e8bfcfdcbcbef151",
         "MOD-05": "sha256:9181df44de3f3cbccc453296b9262f817c524ebf81acb54f0241a70cfd6d88df"
+      }
+    },
+    "T-121": {
+      "at": "2026-12-03T06:24:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:42e24c36ab0b6840e6b64c504f3b3c84472c0604e0516d58602ad59ce2696866",
+      "text": "### T-121 新克隆的仓库运行检查后保持干净\n- Covers: AC-028-2\n- Design: MOD-19, IF-044, ADR-024, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/metrics/**, internal/app/events_integration_test.go\n- Depends: T-118\n\nmetrics.Append 新建 .harness/.gitignore 时同 init 模板一样忽略它自身，否则新克隆的仓库（如 CI）运行检查后出现未跟踪的 .harness/，goreleaser 认为工作区不干净而拒绝发布；已有的 .gitignore 只补事件日志一行，不改其余内容。修复后由人重新发布。",
+      "upstream": {
+        "ADR-024": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
+        "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
+        "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
+        "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
+        "MOD-19": "sha256:9e6e53ae22d47cb240d337c6b148bed3509a44cd43d4b5b36a1118c04ca01f3d"
       }
     },
     "TERM": {

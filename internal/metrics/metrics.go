@@ -121,7 +121,7 @@ func inProgress(root string) []string {
 
 const ignoreLine = "events*.jsonl"
 
-// ignore 确保 dir/.gitignore 含事件日志的忽略规则；init 生成的 .gitignore 早于事件日志，已有项目不必重新 init。
+// ignore 确保 dir/.gitignore 含事件日志的忽略规则，新建的文件也忽略它自身；init 生成的 .gitignore 早于事件日志，已有项目不必重新 init。
 func ignore(dir string) error {
 	p := filepath.Join(dir, ".gitignore")
 	b, err := os.ReadFile(p)
@@ -132,6 +132,10 @@ func ignore(dir string) error {
 		if strings.TrimSpace(line) == ignoreLine {
 			return nil
 		}
+	}
+	if len(b) == 0 {
+		// 新建时同 init 模板一样忽略它自身，否则新克隆的仓库运行检查后出现未跟踪的 .harness/。
+		b = []byte(".gitignore\n")
 	}
 	if len(b) > 0 && b[len(b)-1] != '\n' {
 		b = append(b, '\n')

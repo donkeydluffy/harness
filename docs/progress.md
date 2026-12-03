@@ -540,3 +540,7 @@
 ### 2026-12-03 T-118
 - 结论：Done。PRD 的 Current-Release 改为 4，CHG-049 登记 FR-054、FR-055 由 FR-046、FR-027 取代后测试改用取代者的编号（AC-054-1/2/3/4/5 → AC-046-1/3/4/5/7，AC-055-1/2 → AC-027-1/4；与已有测试同名的 AC-054-2 两个测试改用 TestCustom 前缀），代码注释、规则 Covers 与设计文档、ADR 中的引用一并替换。设计文档中的 harness stats、harness audit deps 与 docs/dependencies.md 恢复为行内代码；新建 docs/dependencies.md 登记本仓库唯一的第三方依赖 mvdan.cc/sh/v3（BSD-3-Clause，ADR-003），由人运行 harness audit deps 审计通过。Release 4 生效后检查范围扩大，另修两处：AC-028-2 的轮转文件写出完整路径，AC-046-6 补充 B1 用例及集成测试。
 - 遗留：formats.md 第 10 节说依赖白名单的正文是一个批准单位，但批准模块尚未把 docs/dependencies.md 列为批准单位，需另立任务；harness lock 运行 pkg.03，白名单新增的包须先运行 harness audit deps 才能 lock。v0.4.0 由人打 tag 发布。
+
+### 2026-12-03 T-121
+- 结论：Done。v0.4.0 的 release 工作流失败：go test 中的自检测试在仓库根目录运行 harness check，metrics.ignore 新建的 .harness/.gitignore 只忽略事件日志、不忽略它自身，新克隆的仓库因此出现未跟踪的 .harness/，goreleaser 认为工作区不干净而退出。新建时同 init 模板一样写入 .gitignore 一行；已有文件只补事件日志一行。补 AC-028-2/B2 集成测试（git 仓库中运行检查后 git status 为空），修复前失败、修复后通过；单元测试中新建文件的期望内容随之更新。
+- 遗留：由人发布修复后的版本（建议 v0.4.1）。

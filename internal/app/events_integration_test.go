@@ -100,3 +100,12 @@ func TestCheck_AC_028_2_B1(t *testing.T) {
 		t.Fatalf("旧文件应只保留一份，为轮转前的事件日志：%d 字节", len(old))
 	}
 }
+
+func TestCheck_AC_028_2_B2(t *testing.T) {
+	dir := gitRepo(t, map[string]string{"docs/PRD.md": basePRD})
+	runHarness(t, dir, "check", "prd")
+	readEvents(t, dir)
+	if st := git(t, dir, "status", "--porcelain", "--untracked-files=all"); st != "" {
+		t.Fatalf("新克隆的仓库运行检查后不应出现未跟踪文件：\n%s", st)
+	}
+}

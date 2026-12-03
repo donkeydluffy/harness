@@ -1204,7 +1204,7 @@ metrics.Append 新建 .harness/.gitignore 时同 init 模板一样忽略它自�
 approval 把 docs/dependencies.md 列为按单位批准的文件，正文单位归设计层（Summarize 未批准时建议 architect）；补 AC-047-1/N3 集成测试。
 
 ### T-123 lock 不运行依赖白名单的规则
-- Status: Todo
+- Status: Done
 - Covers: AC-004-3
 - Design: MOD-02, IF-023, ADR-025
 - Scope: internal/app/lock.go, internal/app/lock_integration_test.go

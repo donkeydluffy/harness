@@ -548,3 +548,7 @@
 ### 2026-12-03 T-122
 - 结论：Done。approval 的 unitFile 加入 docs/dependencies.md，白名单只有正文单位；layer 把它归设计层，未批准时 SessionStart 建议 architect。补 AC-047-1/N3 集成测试（先批准只有表头的白名单，新增一行后正文批准失效）与单元测试。
 - 遗留：本仓库的 docs/dependencies.md#正文 现为未批准，由人执行 harness approve docs/dependencies.md。
+
+### 2026-12-03 T-123
+- 结论：Done。Lock 改用 lockRules：产物文档规则中去掉 pkg.*，白名单有未审计的包时 lock 照常更新，check 仍报告 pkg.03。补 AC-004-3/B2 集成测试，换回 docRules 时该测试因 pkg.03 失败。approve 仍对白名单正文运行 pkg 规则，批准白名单前须先审计。
+- 遗留：无。

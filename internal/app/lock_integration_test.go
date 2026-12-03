@@ -225,3 +225,13 @@ func TestCheck_AC_019_3_E2(t *testing.T) {
 	addCHG(t, dir, "| CHG-002 | 2026-11-26 | 修改 | FR-001 | 复用用例编号 |")
 	wantViolation(t, checkJSON(t, dir, "prd"), "prd.03", "AC-001-1/E1 已 Removed")
 }
+
+func TestLock_AC_004_3_B2(t *testing.T) {
+	dir := lockedRepo(t, basePRD)
+	writeFile(t, dir, "docs/adr/ADR-003-y.md", adr003)
+	writeFile(t, dir, "docs/dependencies.md", allowlist("y|npm|MIT|ADR-003"))
+	if r := runHarness(t, dir, "lock"); r.Code != 0 {
+		t.Fatalf("白名单有未审计的包时 lock 应照常更新：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+	wantViolation(t, checkJSON(t, dir, "pkg"), "pkg.03", "harness audit deps")
+}

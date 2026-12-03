@@ -1154,7 +1154,7 @@ TypeScript/JavaScript（package.json，npm）、Python（pyproject.toml、requir
 pkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白名单中且引用存在的 ADR，给出清单文件与行号；pkg.02：白名单每行有 license，配置了 licenses 时须在其中。
 
 ### T-116 harness audit deps
-- Status: Todo
+- Status: Done
 - Covers: AC-026-3
 - Design: IF-047, IF-049, IF-051, IF-006, MOD-20, ADR-025, FLOW-14
 - Flow: FLOW-14

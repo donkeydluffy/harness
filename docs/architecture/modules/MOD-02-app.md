@@ -124,6 +124,6 @@ func Codeowners(root string) (path string, err error)
 ```go
 // IF-049
 // AuditDeps 加载快照，经 IF-047 用 fetch 审计依赖白名单并写入锁文件，返回各包的结果（AC-026-3）。
-// fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）。
-func AuditDeps(root string, fetch lang.Fetch) (map[string]lock.DepAudit, error)
+// fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）；参数写作函数类型，与 IF-046 的 Fetch 底层类型相同，app 不必依赖 MOD-14。
+func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error)
 ```

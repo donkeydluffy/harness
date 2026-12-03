@@ -521,13 +521,6 @@
 - 结论：Done。model 把 docs/dependencies.md 的表格解析为 Dependencies 并导出；workspace 把它列为产物，配置增加 licenses 与 cooldownDays（默认 30）；spec 定义 Manifester、Dependency、PackageInfo 与不引入网络包的 Fetch 类型，lang 提供 ManifesterFor 与 ManifesterForEcosystem；Go 解析 go.mod 的单行与块 require（// indirect 标记 Indirect），经 Fetch 查询 Go module proxy 的最早版本时间。实现中发现 Lookup 接收 *http.Client 会让全部包间接依赖 net/http、违反 AC-N001-1/E1，设计改为 MOD-20 audit 提供 Fetch，经人批准；deps.03 对该新模块的报告由 T-120 处理。
 - 遗留：无。
 
-## 未完成
-
-2026-12-03 会话 a913c174-9c27-4f97-b4b8-c6854aba3779 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
-
-docs/architecture/overview.md:37 [adr.03] 暂存区：MOD-01 的允许依赖由 [MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19] 变为 [MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20]，但同一提交中没有 ADR 引用它
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-001, T-002, T-003, T-004, T-005, T-006, T-007, T-008, T-009, T-010, T-011, T-012, T-013, T-014, T-015, T-016, T-017, T-018, T-019, T-020, T-021, T-022, T-023, T-024, T-025, T-026, T-027, T-028, T-029, T-030, T-031, T-032, T-033, T-034, T-035, T-036, T-037, T-038, T-039, T-040, T-041, T-042, T-043, T-044, T-045, T-046, T-047, T-048, T-049, T-050, T-051, T-052, T-053, T-054, T-055, T-056, T-057, T-058, T-059, T-060, T-061, T-062, T-063, T-064, T-065, T-066, T-067, T-068, T-069, T-070, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082, T-083, T-102, T-084, T-085, T-086, T-087, T-088, T-089, T-090, T-091, T-092, T-093, T-094, T-095, T-096, T-097, T-098, T-099, T-100, T-101, T-103, T-104, T-105, T-119, T-106, T-107, T-108, T-109, T-110, T-111, T-112, T-120, T-113
-
 ### 2026-12-03 T-114
 - 结论：Done。TypeScript/JavaScript 解析 package.json 的 dependencies 与 devDependencies，查 npm registry 的 time.created；Python 解析 requirements*.txt 与 pyproject.toml（[project] dependencies、Poetry 依赖表），查 PyPI 最早的上传时间；Java/Kotlin 解析 pom.xml 的 <dependency> 与 build.gradle* 的常见配置，查 Maven Central 搜索接口最早的时间戳；C/C++ 解析 vcpkg.json、conanfile.txt、conanfile.py，只确认端口或配方存在。查询经 Fetch，单元测试用本地数据代替包仓库；ManifesterFor 与 ManifesterForEcosystem 的分派另有单元测试。
 - 遗留：Maven Central 搜索每次最多返回 200 个版本，版本更多的包首次发布时间可能偏晚；对冷却期判定只会更严格。
@@ -535,3 +528,7 @@ docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）�
 ### 2026-12-03 T-115
 - 结论：Done。pkg.01 取 HEAD 与 baseline 的合并基点，对其后改动的依赖清单比较新旧直接依赖：新增且未登记在白名单的报告清单文件与行号，白名单行引用的 ADR 不存在时报告白名单行；间接依赖、只升级版本不报告，testdata、vendor、node_modules 下的清单不检查。pkg.02 要求白名单每行填写 license，配置 licenses 时须在其中。集成测试覆盖 AC-026-1 与 AC-026-2 的全部用例，N1 以未登记的情况作对照。
 - 遗留：无。
+
+### 2026-12-03 T-116
+- 结论：Done。锁文件增加 deps（键为 <生态>:<包>，没有发布时间时不写 firstPublished），harness lock 读入整个锁文件后写回，保留 deps。audit.Fetch 以 HTTP GET 访问包仓库，是唯一引入网络包的模块；AC-N001-1/E1 的测试改为只允许 audit、cli 与入口依赖 audit，其余包的传递依赖中不得有网络包。toolrun.AuditDeps 按生态找到语言的 Manifester 查询，按 cooldownDays 判定，已通过的不再查询、未通过的重新查询、不在白名单中的旧结果删除，任一查询网络错误时返回错误且锁文件不变；app.AuditDeps 的 fetch 参数写作函数类型，app 不依赖 MOD-14（IF-049 设计经人重新批准）。cli 的 audit deps 逐包输出结果，有未通过的包时退出码 1。集成测试覆盖 AC-026-3 的 E1、E2、E4、B1；另在临时目录对 npm、Go proxy、PyPI、Maven Central、vcpkg、conan 实际运行了一次，结果正确。
+- 遗留：没有锁文件时 audit deps 新建的锁文件 version 为 1，运行 harness lock 后迁移为 2。

@@ -2409,10 +2409,10 @@
       }
     },
     "IF-049": {
-      "at": "2026-12-03T01:51:36Z",
+      "at": "2026-12-03T03:04:33Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:bd93b01fd7e7f0e441cb7758ce4ba5e3d395a41b0dce3622c8928967e9bb4bd4",
-      "text": "### IF-049 AuditDeps\n- Module: MOD-02\n- Covers: FR-026\n\n```go\n// IF-049\n// AuditDeps 加载快照，经 IF-047 用 fetch 审计依赖白名单并写入锁文件，返回各包的结果（AC-026-3）。\n// fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）。\nfunc AuditDeps(root string, fetch lang.Fetch) (map[string]lock.DepAudit, error)\n```",
+      "hash": "sha256:4ac5ab41645ab8fa7130e41245d8885f27e068c4325339d5c6a5ed03d61bab4d",
+      "text": "### IF-049 AuditDeps\n- Module: MOD-02\n- Covers: FR-026\n\n```go\n// IF-049\n// AuditDeps 加载快照，经 IF-047 用 fetch 审计依赖白名单并写入锁文件，返回各包的结果（AC-026-3）。\n// fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）；参数写作函数类型，与 IF-046 的 Fetch 底层类型相同，app 不必依赖 MOD-14。\nfunc AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error)\n```",
       "upstream": {
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b"
       }
@@ -4306,7 +4306,7 @@
       }
     },
     "T-116": {
-      "at": "2026-12-03T02:24:10Z",
+      "at": "2026-12-03T03:04:35Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0d4dcc8ba18ec040e678b0905ef13af0e8cf685c840759a02cdc0cb4877c27b7",
       "text": "### T-116 harness audit deps\n- Covers: AC-026-3\n- Design: IF-047, IF-049, IF-051, IF-006, MOD-20, ADR-025, FLOW-14\n- Flow: FLOW-14\n- Scope: internal/lock/**, internal/toolrun/**, internal/audit/**, internal/app/audit.go, internal/app/audit_integration_test.go, internal/app/determinism_integration_test.go, internal/cli/**\n- Depends: T-115\n\n锁文件增加 deps；audit.Fetch 以 HTTP GET 访问包仓库，AC-N001-1/E1 的测试改为只允许 audit 直接引入网络包、只允许 cli 导入 audit；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。",
@@ -4316,7 +4316,7 @@
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
         "IF-047": "sha256:eaf6c039c9f37366f984f49ec54301522087c466fedb7b1a62b5b5960d7a278d",
-        "IF-049": "sha256:bd93b01fd7e7f0e441cb7758ce4ba5e3d395a41b0dce3622c8928967e9bb4bd4",
+        "IF-049": "sha256:4ac5ab41645ab8fa7130e41245d8885f27e068c4325339d5c6a5ed03d61bab4d",
         "IF-051": "sha256:6205a0da1bf0faf60f36ddc7aee2b70f9155a260559c238b424e9d8bf604cced",
         "MOD-20": "sha256:a71157f4a03bcd3ac07813cedd69170d9adbd67000e84709dafc17bb687d2a4d"
       }

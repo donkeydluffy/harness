@@ -14,8 +14,15 @@ var networkPackages = map[string]bool{
 	"net/http/httptrace": true, "net/http/httputil": true,
 }
 
-// networkDeps 返回包（不含测试）依赖的网络包，按 go list 输出顺序。
-func networkDeps(t *testing.T, pkg string) []string {
+const auditPkg = "github.com/donkeydluffy/harness/internal/audit"
+
+// mayUseAudit 是可以（传递地）依赖 audit 的包：audit 自身、导入它的 cli、以及入口（MOD-20，ADR-025）。
+var mayUseAudit = map[string]bool{
+	auditPkg: true, "github.com/donkeydluffy/harness/internal/cli": true, "github.com/donkeydluffy/harness/cmd/harness": true,
+}
+
+// networkDeps 返回包（不含测试）依赖的网络包，按 go list 输出顺序；依赖 audit 时另返回 true。
+func networkDeps(t *testing.T, pkg string) ([]string, bool) {
 	t.Helper()
 	cmd := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}", pkg)
 	cmd.Dir = "../.."
@@ -24,12 +31,14 @@ func networkDeps(t *testing.T, pkg string) []string {
 		t.Fatalf("go list %s：%v", pkg, err)
 	}
 	var bad []string
+	usesAudit := false
 	for _, p := range strings.Fields(string(out)) {
 		if networkPackages[p] {
 			bad = append(bad, p)
 		}
+		usesAudit = usesAudit || p == auditPkg
 	}
-	return bad
+	return bad, usesAudit
 }
 
 // ---- AC-N001-1 不发起网络请求 ----
@@ -41,16 +50,21 @@ func TestCheck_AC_N001_1_E1(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 只有 audit 引入网络包（harness audit deps 允许联网，NFR-001）；只有 cli 与入口经 audit 间接依赖网络包。
 	for _, pkg := range strings.Fields(string(out)) {
-		if strings.HasPrefix(pkg, "github.com/donkeydluffy/harness/internal/audit") {
-			continue // harness audit deps 允许联网（NFR-001）
-		}
-		if bad := networkDeps(t, pkg); len(bad) > 0 {
+		bad, usesAudit := networkDeps(t, pkg)
+		switch {
+		case usesAudit && !mayUseAudit[pkg]:
+			t.Errorf("%s 依赖了 audit；只有 cli 可以导入它，其他模块接收 Fetch 参数", pkg)
+		case !usesAudit && len(bad) > 0:
 			t.Errorf("%s 引入了网络包：%v", pkg, bad)
 		}
 	}
-	// 对照：引入 net/http 的包被识别出来。
-	if bad := networkDeps(t, "./internal/app/testdata/determinism/netpkg"); len(bad) == 0 {
+	// 对照：audit 确实引入网络包；引入 net/http 的其他包被识别出来。
+	if bad, _ := networkDeps(t, auditPkg); len(bad) == 0 {
+		t.Fatal("audit 应引入 net/http")
+	}
+	if bad, uses := networkDeps(t, "./internal/app/testdata/determinism/netpkg"); len(bad) == 0 || uses {
 		t.Fatal("没有识别出引入 net/http 的包")
 	}
 }

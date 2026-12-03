@@ -130,8 +130,17 @@ func Summarize(root string, days int, now time.Time) (Stats, error)
 IF-046
 type Manifester interface { Manifests() []string; Ecosystems() []string; Dependencies(path string, src []byte) []Dependency; Lookup(ctx context.Context, fetch Fetch, ecosystem, name string) (PackageInfo, error) }
 
+IF-047
+func AuditDeps(ctx context.Context, s *workspace.Snapshot, fetch lang.Fetch, now time.Time) (map[string]lock.DepAudit, error)
+
 IF-048
 func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 
+IF-049
+func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error)
+
 IF-050
 func Export(p *Project) ([]byte, error)
+
+IF-051
+func Fetch(ctx context.Context, url string) (body []byte, found bool, err error)

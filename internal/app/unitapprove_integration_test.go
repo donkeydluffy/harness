@@ -323,3 +323,16 @@ func TestLock_AC_047_6_B1(t *testing.T) {
 		t.Fatal("已是第 2 版的锁文件再次 harness lock，批准记录不应变化")
 	}
 }
+
+func TestApprove_AC_047_1_N3(t *testing.T) {
+	dir := unitRepo(t)
+	writeFile(t, dir, "docs/dependencies.md", "# 依赖白名单\n\n| 包 | 生态 | License | ADR |\n|---|---|---|---|\n")
+	if w := approvalWarnings(t, dir); !strings.Contains(w, "docs/dependencies.md#正文 未批准") {
+		t.Fatalf("依赖白名单的正文应是批准单位：\n%s", w)
+	}
+	mustApprove(t, dir, "docs/dependencies.md")
+	editFile(t, dir, "docs/dependencies.md", "|---|---|---|---|\n", "|---|---|---|---|\n| github.com/x/y | go | MIT | ADR-001 |\n")
+	if w := approvalWarnings(t, dir); !strings.Contains(w, "docs/dependencies.md#正文 批准已失效") {
+		t.Fatalf("新增一行后白名单正文的批准应失效：\n%s", w)
+	}
+}

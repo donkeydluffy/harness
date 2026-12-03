@@ -102,6 +102,7 @@
     "AC-004-2/E2": "sha256:439180c17087a68488451bd2a5ff3e6f83f773006ced56b4cdfd1efc0daa9b97",
     "AC-004-2/N1": "sha256:51ddf5a1b213f1490826437c4f68ce0f4ab499bbd25b8238e862e676bd088e0b",
     "AC-004-3/B1": "sha256:2759f80ae63d1a97e309f192f90a5b6f58dfc51dd7d10a900290f4d1e3d50e40",
+    "AC-004-3/B2": "sha256:bf828d7827a48a4e56cdd80194907d1f20ae0ce200ce546e938a03537c8fa97f",
     "AC-004-3/E1": "sha256:983da16fb87ca60d169f2e445b36a9bfac608f89679482bdcd4a4fbdb488e3d4",
     "AC-004-3/N1": "sha256:4307d9155724bf43835db1cc2e8438741c83f1167d871e6a1760eeff0573d2b5",
     "AC-005-1/B1": "sha256:68804223aeda0ec8f497c624608e0fc4ebd416a8ddb53959167a8ae93440ba39",
@@ -579,6 +580,7 @@
     "AC-047-1/E1": "sha256:acfa3f85e009734e7e49cce24306615a834390406bb0cb6704e341c50857b5ff",
     "AC-047-1/N1": "sha256:4db850c25b77ee2a79c9b56e1b27fca8ebb7ae0eb74388fbd6102ccd2a5e8f49",
     "AC-047-1/N2": "sha256:8d8fa0447af6e847326d164dffc608a85d6de6bb9465ba1cda92da6b06ddbb9e",
+    "AC-047-1/N3": "sha256:f24eed3653af278861ee01809a2cf9553cf8d8bc7fa8e9b2f0c0238970bb70df",
     "AC-047-2/B1": "sha256:1bad69dc1ce088c1a52baaa4740acbc06499c64094328999484dd772b5f47341",
     "AC-047-2/E1": "sha256:6b7354e60c9818a06486d58f9439d8221ad4774d701d4c1588c8f9fa84498bb8",
     "AC-047-2/N1": "sha256:dc10c11dc7eb6d92b44e751fd2e0cc2b73e2f58271c33b32285ea662829c9791",
@@ -739,7 +741,7 @@
     "ADR-022": "sha256:e3f13e51c7756f318b6e66fda910eb4980fdb2e767a9f253cf18255e0a839539",
     "ADR-023": "sha256:b27186fcd92293c838c88836c05a2550ff4c5db799380b70c79d7a7c3fec0426",
     "ADR-024": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
-    "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+    "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
     "ADR-026": "sha256:3c0cc7fdb7240b8dfe813786e69d7369fae2e5b7b0e2d85e6752eeb8c73c57b0",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
@@ -791,10 +793,11 @@
     "CHG-048": "sha256:24253b92228452de9fe751918f293d1a41b0fa02c52734f20db3365200dcc681",
     "CHG-049": "sha256:88bdb48567283b502eaa9945742c1600ce8f8b26363cd8818bb9908949b3ec11",
     "CHG-050": "sha256:bd73ae32a812df780fc58c84da1b2b56ea6c36e9074573015e1dfe168215ddf4",
+    "CHG-051": "sha256:4834191f7955a636f809a0bdc71951d416159583d5fd241cb6cea140660f4f1d",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
-    "FR-004": "sha256:be16b0178163e67b832f374663119f6bfe987c5e4e2ca92b902c53a7feec8c09",
+    "FR-004": "sha256:b03a88a013262a8b938aeae061cc9b7efeea333694b6bb40d286c6f4ae1f5b08",
     "FR-005": "sha256:b77558d1b2dca2ac2fc410f44aa10c59f2f4674578e1dd0f3e77b17e93a54b7e",
     "FR-006": "sha256:ec29c46dc3bf71d4d46f41b041f15995d109a31000ee6b2b4187b0de644283ab",
     "FR-007": "sha256:d7c6f640f0e8044fa5bd403bc0a39c6ba0b3b2965bc8d773a5fb0f9b8d9defba",
@@ -827,7 +830,7 @@
     "FR-034": "sha256:792e53872d8687b79f1157a344bb767eb0aff4c5f19b389cae9896ebb83ddb42",
     "FR-035": "sha256:d7b37c51355d6123e7f1e9bb69a0c7f7394d9e943f810cbc3c6c0e3fe43fc95f",
     "FR-036": "sha256:caad4b6241d991647b9bd5f16aed7407bd29be0980570be6f70d27f8326aef4e",
-    "FR-037": "sha256:757d73f4a510f3acc506f0c6bafb7027a6cbfb83e1e5fe8b4979520cc1e4f467",
+    "FR-037": "sha256:8f6a45e5fc316e624fb3911037ce2cbd4cc1a962a522b28eb2bf844c1e70e674",
     "FR-038": "sha256:ae3448f73c87786a090af5642a9bfea1ab5924d3c6d015c5d2324dc06b4606c1",
     "FR-039": "sha256:b10eb37f49ca4bb3a6c4d81636478fa33739b952e0525d229b2b83f23e0a3f6a",
     "FR-040": "sha256:609e7b3580c33fdd68106838a9fc39ef333be5351cbf4fd373b8de9a025e15cd",
@@ -837,7 +840,7 @@
     "FR-044": "sha256:5832dddf85028ca20362d3c3f7b7d3897fc5376fe4d99e64cb8eed83de5becce",
     "FR-045": "sha256:8343c2e77f102581b63717258653e1a8e6b7adad126a1ac1dedbd9838bb38c9d",
     "FR-046": "sha256:1b2e8df1fa4dc7fb7d42adef49880aecee91d680371c0fee9ca99ef7e9ec1cbd",
-    "FR-047": "sha256:3c7c590b05c410ee0522157f31054635dab84a95ce544d066f7a7a2c5bdd7f36",
+    "FR-047": "sha256:c868bf2c2314a9664b127d5d7a646ebabb3ebeb2eb5c86304fc7d59e24823730",
     "FR-048": "sha256:647d8df76c9a5b8c43214cd0b9d48b43cb90c4fb2da3ae405e0e0155bfacd13d",
     "FR-049": "sha256:a37794a1e6c6925f9b5fe4a19e3d988cdcbb0d903397bb9605e86513c463bfaa",
     "FR-050": "sha256:d8d4fcbe56f0f4ce90b3772cfbec6127e7826d24377c2e72e0560ff47a5908b6",
@@ -871,7 +874,7 @@
     "IF-020": "sha256:2c0bcab8d4df679a77c5ce4ad88f85bf02172653b6106ee620f06d0abf793f61",
     "IF-021": "sha256:82dfc28a06b1ebe84257e3bdcf9c7d8bedf6440d9a40d84710c88b97ca8eb1c1",
     "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
-    "IF-023": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3",
+    "IF-023": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1",
     "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
     "IF-025": "sha256:b75b999f7f1d7977f08e67e7f364ffe82fd39c4298da506ffdc1eb712cfca6eb",
     "IF-026": "sha256:9b0bcb737b73ccc9389490608608ddc29f9553658671eb705ba17b18973a96e7",
@@ -997,13 +1000,13 @@
       }
     },
     "ADR-004": {
-      "at": "2026-12-02T06:26:16Z",
+      "at": "2026-12-03T08:22:26Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:334be2bcdd57fd4f3f919834ee2b4c5bde98d716b88a01ad2c5ab3c8e01322e2",
       "text": "# ADR-004 锁文件记录哈希、批准与当前阶段\n\n- Status: Superseded\n- Superseded-By: ADR-009\n- Relates: FR-004, FR-037, FR-041, MOD-06\n\n## 背景\n\n需求变更检测、批准有效性、门禁配置锁定、当前阶段都需要\"人确认过的状态\"，且必须防止代理篡改。\n\n## 决策\n\n统一放在仓库根目录的 `harness.lock`（JSON，键排序）。代理不能直接编辑锁文件（`gate.protect`）；`harness lock` 只在检查通过时更新哈希；批准与阶段推进只能由交互式终端的 `harness approve` 和 `harness phase next` 写入。\n\n## 后果\n\n- 一个受保护文件承载全部\"受信状态\"，门禁只需保护它与 `harness.json`、hook 配置。\n- 多人并行修改时锁文件可能冲突；冲突解决后重新运行 `harness lock`。",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "MOD-06": "sha256:0746296674742741425575b4388f84fddedc3181de2aed168b3ac8db8bccb863"
       }
@@ -1063,15 +1066,15 @@
       }
     },
     "ADR-009": {
-      "at": "2026-12-03T03:38:16Z",
+      "at": "2026-12-03T08:22:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b765c0d4046a8fb221799afc25ef63e30a2b65e24eb01e2feabf235941d8c11c",
       "text": "# ADR-009 按单位批准取代阶段\n\n- Status: Accepted\n- Relates: FR-047, FR-048, FR-037, MOD-06, MOD-11, MOD-15, FLOW-02, FLOW-08\n\n## 背景\n\nRelease 1 按文件批准，并用线性阶段决定什么时候能写什么。到实现阶段后阶段不再前进，代理可以随时改需求和设计；改动一条需求又会让整个 PRD 的批准失效，与之无关的任务也被卡住。\n\n## 决策\n\n- 批准单位为一条需求、术语、待澄清项、设计元素、ADR、任务，以及每个文件中条目之外的正文（TERM-027）。哈希不含 Status 字段，PRD 正文不含变更日志。\n- 批准记录放在锁文件的 `units` 中，记下批准时的内容与各上游单位的哈希。上游变化或失效时下游失效，并能说出是哪个上游引起的。\n- 批准时内容写入锁文件，`harness approve` 据此显示差异。被否决的方案：从 git 历史取上次批准时的内容。批准与提交不一一对应，按提交查找既慢又会出错。\n- 删除阶段。产物任何时候都可写；能否开工由任务的批准链决定，门禁在源码写入时检查。\n- 被否决的方案：保留阶段，增加\"退回\"命令。退回仍以整个阶段为粒度，解决不了一条需求变化牵连全部任务的问题。\n- 本决策取代 ADR-004 中关于当前阶段与按文件批准的部分；锁文件的其余约定（受保护、键排序、只由 harness 命令写入）不变。\n\n## 后果\n\n- 锁文件变大：大约是全部产物文本的规范化副本。\n- 门禁写源码时需要计算一条批准链，只算当前 InProgress 任务这一条。\n- Release 1 的锁文件由 `harness lock` 一次性迁移；MOD-10、EXT-04 在 `Current-Release` 改为 2 时删除。",
       "upstream": {
         "FLOW-02": "sha256:ecea88089ee3e0253bd0092ba9e51f437b6b20512a9f0ca3466ebe6d5051b8e5",
         "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "MOD-06": "sha256:0746296674742741425575b4388f84fddedc3181de2aed168b3ac8db8bccb863",
         "MOD-11": "sha256:3a716ba3e3cb19f157dfc26bd86a85778b518c0c247deddf46db587542f765ab",
@@ -1279,10 +1282,10 @@
       }
     },
     "ADR-025": {
-      "at": "2026-12-03T03:38:28Z",
+      "at": "2026-12-03T08:22:29Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
-      "text": "# ADR-025 依赖白名单是 Markdown 产物，联网审计结果写入锁文件\n\n- Status: Proposed\n- Relates: FR-026, MOD-01, MOD-03, MOD-05, MOD-06, MOD-14, MOD-16, MOD-20, IF-046, IF-047, IF-051, NFR-001, NFR-006\n\n## 背景\n\nFR-026 要求新增的第三方依赖登记在白名单、引用 ADR、license 合规，并校验包确实存在且发布已满冷却期，防范依赖混淆与刚发布的恶意包。全量检查须确定、可离线运行（NFR-001），而包仓库查询需要联网。\n\n## 决策\n\n- 白名单是 `docs/dependencies.md` 的表格（包、生态、License、ADR），作为产物解析，正文是一个批准单位，与需求、设计一样经人评审批准。允许的 license 列表放在 harness.json 的 `licenses`。\n- 清单解析与包仓库查询是语言的可选接口 Manifester（IF-046），新增依赖生态按新增语言的扩展点（EXT-01，NFR-006）完成，不另设扩展点。只检查直接依赖。\n- `harness audit deps` 联网查询，结果写入锁文件的 `deps`；`harness check` 的 pkg.03 只读锁文件。锁文件受门禁保护，代理执行审计时其写入被命令后比对恢复，审计因此由人执行，代理无法伪造审计通过。\n- 网络访问只在新模块 MOD-20 audit（IF-051 Fetch）中实现，只由 cli 导入；语言、toolrun、app 只接收 Fetch 函数参数，不引入网络包。NFR-001 的 AC-N001-1/E1 要求除审计包外不引入网络包，单一二进制中 cli 必然间接依赖它，测试据此改为检查直接导入：只有 audit 直接引入网络包，只有 cli 导入 audit。\n- vcpkg、conan 拿不到可靠的发布时间，只校验包存在，冷却期记为不适用。\n- 被否决：白名单放 harness.json，改动要登记 CHG 或 ADR（cfg.01），但它不是批准单位，人不会逐条评审。被否决：`harness check` 直接联网，结果依赖网络与包仓库状态，违背确定性，CI 离线时也无法通过。被否决：Lookup 直接接收 *http.Client，语言包因此引入 net/http，全部模块都间接依赖网络，无法静态验证 NFR-001。被否决：审计时调用 curl，不引入网络包，但要求机器装有 curl，Windows 上不可靠，错误也只能从输出中解析。被否决：传递依赖也纳入白名单，数量大、每次升级都变，登记成本远超收益。\n\n## 后果\n\n- 代理新增依赖后需要人运行 `harness audit deps`，这是一个刻意的人工环节。\n- 白名单是新的产物，doc 类规则（引用、路径）同样适用。",
+      "hash": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
+      "text": "# ADR-025 依赖白名单是 Markdown 产物，联网审计结果写入锁文件\n\n- Status: Proposed\n- Relates: FR-026, MOD-01, MOD-03, MOD-05, MOD-06, MOD-14, MOD-16, MOD-20, IF-046, IF-047, IF-051, NFR-001, NFR-006\n\n## 背景\n\nFR-026 要求新增的第三方依赖登记在白名单、引用 ADR、license 合规，并校验包确实存在且发布已满冷却期，防范依赖混淆与刚发布的恶意包。全量检查须确定、可离线运行（NFR-001），而包仓库查询需要联网。\n\n## 决策\n\n- 白名单是 `docs/dependencies.md` 的表格（包、生态、License、ADR），作为产物解析，正文是一个批准单位，与需求、设计一样经人评审批准。允许的 license 列表放在 harness.json 的 `licenses`。`harness lock` 不运行 pkg 规则：锁定需求与设计不必等依赖审计，未审计的包照样被 `harness check` 拦下。\n- 清单解析与包仓库查询是语言的可选接口 Manifester（IF-046），新增依赖生态按新增语言的扩展点（EXT-01，NFR-006）完成，不另设扩展点。只检查直接依赖。\n- `harness audit deps` 联网查询，结果写入锁文件的 `deps`；`harness check` 的 pkg.03 只读锁文件。锁文件受门禁保护，代理执行审计时其写入被命令后比对恢复，审计因此由人执行，代理无法伪造审计通过。\n- 网络访问只在新模块 MOD-20 audit（IF-051 Fetch）中实现，只由 cli 导入；语言、toolrun、app 只接收 Fetch 函数参数，不引入网络包。NFR-001 的 AC-N001-1/E1 要求除审计包外不引入网络包，单一二进制中 cli 必然间接依赖它，测试据此改为检查直接导入：只有 audit 直接引入网络包，只有 cli 导入 audit。\n- vcpkg、conan 拿不到可靠的发布时间，只校验包存在，冷却期记为不适用。\n- 被否决：白名单放 harness.json，改动要登记 CHG 或 ADR（cfg.01），但它不是批准单位，人不会逐条评审。被否决：`harness check` 直接联网，结果依赖网络与包仓库状态，违背确定性，CI 离线时也无法通过。被否决：Lookup 直接接收 *http.Client，语言包因此引入 net/http，全部模块都间接依赖网络，无法静态验证 NFR-001。被否决：审计时调用 curl，不引入网络包，但要求机器装有 curl，Windows 上不可靠，错误也只能从输出中解析。被否决：传递依赖也纳入白名单，数量大、每次升级都变，登记成本远超收益。\n\n## 后果\n\n- 代理新增依赖后需要人运行 `harness audit deps`，这是一个刻意的人工环节。\n- 白名单是新的产物，doc 类规则（引用、路径）同样适用。",
       "upstream": {
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-046": "sha256:8a76b23a8dcf0339b6cdd1ed5f9cc18316ea7d039b9a33a55ef4ffacd8ae354f",
@@ -1368,7 +1371,7 @@
       }
     },
     "FLOW-02": {
-      "at": "2026-12-03T06:24:52Z",
+      "at": "2026-12-03T08:22:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ecea88089ee3e0253bd0092ba9e51f437b6b20512a9f0ca3466ebe6d5051b8e5",
       "text": "### FLOW-02 写操作门禁\n- Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058, FR-028\n- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044\n\nclaudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。",
@@ -1376,8 +1379,8 @@
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-025": "sha256:3053b1aa2a4dc2a3997520c04bf4e45b4ee0d391115d9d8f94a9adeb752975ef",
         "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-058": "sha256:575a9dba9e7d098cf163dd9552593659d58f4386c74fede2a2e1ccb20ce7a989"
       }
@@ -1437,14 +1440,14 @@
       }
     },
     "FLOW-08": {
-      "at": "2026-12-03T03:38:08Z",
+      "at": "2026-12-03T08:22:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
       "text": "### FLOW-08 人工批准\n- Covers: FR-037, FR-047, FR-046, FR-056\n- Steps: MOD-01 -> IF-024, MOD-02 -> IF-018, MOD-02 -> IF-009, MOD-02 -> IF-029, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-012, MOD-02 -> IF-005, MOD-02 -> IF-006\n\napp 先确认交互式终端，有代理命令正在执行时等待其结束（IF-018 Running，ADR-018），列出范围内待批准的单位与差异，运行批准前检查（单位所在文件的结构规则、上游已批准、登记在该单位类型上的自定义规则），人确认后写入按单位的批准记录。",
       "upstream": {
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047"
       }
     },
@@ -1462,14 +1465,14 @@
       }
     },
     "FLOW-10": {
-      "at": "2026-11-27T08:54:55Z",
+      "at": "2026-12-03T08:22:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fc179f1474858beaec7216e9cde7119971e440b1ed73c6aeaa44f9014d108be1",
       "text": "### FLOW-10 锁定\n- Covers: FR-004, FR-041, FR-047, FR-048\n- Steps: MOD-01 -> IF-023, MOD-02 -> IF-009, MOD-02 -> IF-012, MOD-02 -> IF-029, MOD-02 -> IF-005, MOD-02 -> IF-006\n\nRelease 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单位批准，并删除 phase 字段。",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
@@ -1544,10 +1547,10 @@
       "upstream": {}
     },
     "FR-004": {
-      "at": "2026-11-27T08:54:47Z",
+      "at": "2026-12-03T08:22:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
-      "text": "### FR-004 需求变更追踪\n- Release: 1\n- Priority: P0\n\n需求的新增、修改、删除都必须在 PRD 变更日志中登记，由锁文件做确定性比对。\n\n- AC-004-1: 某条需求的内容哈希与锁文件不一致，且变更日志中没有引用该需求的新 CHG 条目时，检查失败。\n  - AC-004-1/N1: 修改 FR-002 描述并新增引用 FR-002 的 CHG 条目，执行 `harness lock` 前检查通过\n  - AC-004-1/E1: 修改 FR-002 描述但没有新 CHG 条目，失败并指出 FR-002\n  - AC-004-1/B1: 只修改需求标题后的空白字符，哈希不变（规范化后计算），检查通过\n  - AC-004-1/E2: 新 CHG 条目引用的是 FR-003 而改动的是 FR-002，失败\n- AC-004-2: CHG 条目声明的动作（新增/修改/删除）必须与实际差异一致，例如声明\"修改 FR-n\"但 FR-n 实际被删除时失败。\n  - AC-004-2/N1: CHG 声明新增 FR-020，FR-020 是锁文件中不存在的新需求，通过\n  - AC-004-2/E1: CHG 声明修改 FR-003，FR-003 实际被改为 Removed，失败并提示应为删除\n  - AC-004-2/E2: CHG 声明删除 FR-004，FR-004 内容未变，失败\n  - AC-004-2/B1: 一个 CHG 编号下多行分别声明新增和修改不同需求，各自与差异一致，通过\n- AC-004-3: `harness lock` 在检查通过后更新锁文件；锁文件纳入版本控制。\n  - AC-004-3/N1: 检查通过后执行 `harness lock`，锁文件更新为当前哈希\n  - AC-004-3/E1: 检查未通过时执行 `harness lock`，退出码非 0，锁文件不变\n  - AC-004-3/B1: 没有锁文件的新项目首次执行 `harness lock`，生成锁文件",
+      "hash": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
+      "text": "### FR-004 需求变更追踪\n- Release: 1\n- Priority: P0\n\n需求的新增、修改、删除都必须在 PRD 变更日志中登记，由锁文件做确定性比对。\n\n- AC-004-1: 某条需求的内容哈希与锁文件不一致，且变更日志中没有引用该需求的新 CHG 条目时，检查失败。\n  - AC-004-1/N1: 修改 FR-002 描述并新增引用 FR-002 的 CHG 条目，执行 `harness lock` 前检查通过\n  - AC-004-1/E1: 修改 FR-002 描述但没有新 CHG 条目，失败并指出 FR-002\n  - AC-004-1/B1: 只修改需求标题后的空白字符，哈希不变（规范化后计算），检查通过\n  - AC-004-1/E2: 新 CHG 条目引用的是 FR-003 而改动的是 FR-002，失败\n- AC-004-2: CHG 条目声明的动作（新增/修改/删除）必须与实际差异一致，例如声明\"修改 FR-n\"但 FR-n 实际被删除时失败。\n  - AC-004-2/N1: CHG 声明新增 FR-020，FR-020 是锁文件中不存在的新需求，通过\n  - AC-004-2/E1: CHG 声明修改 FR-003，FR-003 实际被改为 Removed，失败并提示应为删除\n  - AC-004-2/E2: CHG 声明删除 FR-004，FR-004 内容未变，失败\n  - AC-004-2/B1: 一个 CHG 编号下多行分别声明新增和修改不同需求，各自与差异一致，通过\n- AC-004-3: `harness lock` 在检查通过后更新锁文件；锁文件纳入版本控制。依赖白名单的规则（pkg.01 ~ pkg.03）不参与 lock 的检查，只在 `harness check` 中运行。\n  - AC-004-3/N1: 检查通过后执行 `harness lock`，锁文件更新为当前哈希\n  - AC-004-3/E1: 检查未通过时执行 `harness lock`，退出码非 0，锁文件不变\n  - AC-004-3/B1: 没有锁文件的新项目首次执行 `harness lock`，生成锁文件\n  - AC-004-3/B2: 依赖白名单新增一行后尚未运行 `harness audit deps`，执行 `harness lock` 照常更新锁文件，`harness check` 仍报告该包未审计",
       "upstream": {}
     },
     "FR-005": {
@@ -1775,10 +1778,10 @@
       "upstream": {}
     },
     "FR-037": {
-      "at": "2026-11-28T00:48:28Z",
+      "at": "2026-12-03T08:22:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
-      "text": "### FR-037 人工审批\n- Release: 1\n- Priority: P0\n\n产物的批准只能由人完成，批准后内容变化自动失效。\n\n- AC-037-1: PRD、架构声明、详细设计、ADR、任务列表中单位的批准只能通过 `harness approve <产物路径、prd 或单位编号>` 写入锁文件（AC-047-1）；该命令要求交互式终端，非交互环境下拒绝执行。\n  - AC-037-1/N1: 人在终端执行 `harness approve prd` 并确认，PRD 中的单位均为已批准，锁文件新增批准记录\n  - AC-037-1/E1: 标准输入不是终端（管道或代理执行）时，`harness approve` 拒绝并退出码非 0\n  - AC-037-1/B1: 在确认提示处输入 n，PRD 与锁文件均不变\n  - AC-037-1/E2: PRD 存在检查失败项时执行 approve，拒绝批准\n- AC-037-2: 门禁拒绝代理直接把产物状态改为 Approved，也拒绝代理执行 `harness approve`。\n  - AC-037-2/N1: 代理编辑 PRD 的正文，放行\n  - AC-037-2/E1: 代理把 PRD 的 `Status: Draft` 改为 `Status: Approved`，拒绝\n  - AC-037-2/E2: 代理通过 Bash 执行 `harness approve prd`，拒绝\n- AC-037-3: 锁文件记录每次批准的批准人、时间、被批准内容的哈希；产物内容与批准哈希不一致时，`harness check` 将其视为 Draft 并报告\"批准已失效\"。\n  - AC-037-3/N1: 批准后内容未变，检查报告 PRD 为 Approved\n  - AC-037-3/E1: 批准后修改一条验收标准，检查报告\"批准已失效\"，PRD 视为 Draft\n  - AC-037-3/B1: 批准后只改变更日志之外的空白字符，规范化哈希不变，批准仍有效",
+      "hash": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+      "text": "### FR-037 人工审批\n- Release: 1\n- Priority: P0\n\n产物的批准只能由人完成，批准后内容变化自动失效。\n\n- AC-037-1: PRD、架构声明、详细设计、ADR、任务列表、依赖白名单中单位的批准只能通过 `harness approve <产物路径、prd 或单位编号>` 写入锁文件（AC-047-1）；该命令要求交互式终端，非交互环境下拒绝执行。\n  - AC-037-1/N1: 人在终端执行 `harness approve prd` 并确认，PRD 中的单位均为已批准，锁文件新增批准记录\n  - AC-037-1/E1: 标准输入不是终端（管道或代理执行）时，`harness approve` 拒绝并退出码非 0\n  - AC-037-1/B1: 在确认提示处输入 n，PRD 与锁文件均不变\n  - AC-037-1/E2: PRD 存在检查失败项时执行 approve，拒绝批准\n- AC-037-2: 门禁拒绝代理直接把产物状态改为 Approved，也拒绝代理执行 `harness approve`。\n  - AC-037-2/N1: 代理编辑 PRD 的正文，放行\n  - AC-037-2/E1: 代理把 PRD 的 `Status: Draft` 改为 `Status: Approved`，拒绝\n  - AC-037-2/E2: 代理通过 Bash 执行 `harness approve prd`，拒绝\n- AC-037-3: 锁文件记录每次批准的批准人、时间、被批准内容的哈希；产物内容与批准哈希不一致时，`harness check` 将其视为 Draft 并报告\"批准已失效\"。\n  - AC-037-3/N1: 批准后内容未变，检查报告 PRD 为 Approved\n  - AC-037-3/E1: 批准后修改一条验收标准，检查报告\"批准已失效\"，PRD 视为 Draft\n  - AC-037-3/B1: 批准后只改变更日志之外的空白字符，规范化哈希不变，批准仍有效",
       "upstream": {}
     },
     "FR-038": {
@@ -1845,10 +1848,10 @@
       "upstream": {}
     },
     "FR-047": {
-      "at": "2026-11-26T12:02:28Z",
+      "at": "2026-12-03T08:22:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
-      "text": "### FR-047 按条目批准\n- Release: 2\n- Priority: P0\n- Replaces: FR-038, AC-037-3, AC-024-1\n\n批准的单位从整个产物文件改为条目（TERM-027），下游只能建立在已批准的上游之上。改动一条需求只让这一条及依赖它的设计、任务失效，其余工作不受影响；代理可以随时起草，但草稿上建立不了任何东西。\n\n- AC-047-1: 锁文件按批准单位记录批准：单位编号、批准时的规范化内容哈希、批准人、时间，以及批准时所依赖上游单位的哈希。Status 字段与变更日志不计入哈希。\n  - AC-047-1/N1: 批准后修改 FR-002 的一条验收标准，只有 FR-002 的批准失效，PRD 中其他需求仍为已批准\n  - AC-047-1/N2: 修改 PRD 的背景段落，`docs/PRD.md#正文` 的批准失效，各需求仍为已批准\n  - AC-047-1/B1: 批准后只改空白字符，批准仍有效\n  - AC-047-1/E1: 新增的 FR 在批准前为未批准，`harness check` 列出它\n- AC-047-2: `harness approve <产物路径、prd 或单位编号>` 列出范围内新增、修改、批准失效的单位并显示自上次批准以来的差异，一次确认批准全部列出的单位；只运行这些单位自身及其上游的检查，不要求下游已覆盖（需求未被设计覆盖不阻止批准需求）。沿用 AC-037-1 的交互式终端要求。\n  - AC-047-2/N1: `harness approve prd` 列出新增的 FR-047 与修改的 FR-037 及差异，确认后两条都记为已批准\n  - AC-047-2/N2: `harness approve FR-047` 只批准这一条\n  - AC-047-2/E1: 列出的单位中有一条检查失败，拒绝批准并列出失败项，锁文件不变\n  - AC-047-2/B1: 范围内没有待批准的单位时提示无可批准内容，退出码 0，锁文件不变\n- AC-047-3: 批准链：设计元素只有在其 Covers、Relates 引用的单位都已批准时才能批准；任务只有在其 Covers、Design、Flow 引用的单位都已批准时才能批准。下游批准后上游内容变化或批准失效，下游视为批准失效，并报告是哪个上游单位引起的。\n  - AC-047-3/N1: FR-002 已批准，覆盖它的 MOD-02 批准成功\n  - AC-047-3/E1: MOD-02 覆盖未批准的 FR-050，拒绝批准 MOD-02 并列出 FR-050\n  - AC-047-3/E2: MOD-02 批准后 FR-002 被修改，检查报告 MOD-02 批准失效，原因为 FR-002 已变化\n  - AC-047-3/B1: MOD-02 批准后 FR-002 只改空白字符，MOD-02 仍有效\n- AC-047-4: 任务只有在自身及整条上游链都处于有效批准状态、关联需求没有 Open 的待澄清项时才能进入 InProgress；门禁在源码写入时检查当前 InProgress 任务的批准链，失效时拒绝写入并给出失效的单位。\n  - AC-047-4/N1: 任务与上游全部有效批准，改为 InProgress 并写入范围内源码，通过\n  - AC-047-4/E1: 任务未批准时改为 InProgress，失败\n  - AC-047-4/E2: 任务进行中，其引用的 MOD-02 覆盖的 FR-002 被修改，写入任务范围内源码被门禁拒绝并说明 FR-002 已变化\n  - AC-047-4/E3: 待澄清项 OQ-3 关联 FR-002 且 Open，关联 FR-002 的任务改为 InProgress，失败\n- AC-047-5: 代理可以随时新增或修改未批准的单位；修改已批准的单位使其批准失效。批准仍只能由人完成（AC-037-2）。\n  - AC-047-5/N1: 实现过程中代理在 PRD 新增一条 FR 草稿，门禁放行；覆盖它的任务不能进入 InProgress\n  - AC-047-5/E1: 代理修改已批准任务的 Scope，该任务批准失效，门禁拒绝写入该任务范围内的源码\n- AC-047-6: Release 1 格式的锁文件由 `harness lock` 一次性迁移：仍有效的按文件批准换算为该文件内全部单位的批准，已失效的文件中的单位均为未批准；迁移结果写入锁文件的审计记录。\n  - AC-047-6/N1: PRD 与架构按文件批准有效，迁移后其中每条需求、设计元素都为已批准\n  - AC-047-6/E1: 架构声明的按文件批准已失效，迁移后其中的设计元素均为未批准\n  - AC-047-6/B1: 已是新格式的锁文件再次执行 `harness lock`，批准记录不变",
+      "hash": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
+      "text": "### FR-047 按条目批准\n- Release: 2\n- Priority: P0\n- Replaces: FR-038, AC-037-3, AC-024-1\n\n批准的单位从整个产物文件改为条目（TERM-027），下游只能建立在已批准的上游之上。改动一条需求只让这一条及依赖它的设计、任务失效，其余工作不受影响；代理可以随时起草，但草稿上建立不了任何东西。\n\n- AC-047-1: 锁文件按批准单位记录批准：单位编号、批准时的规范化内容哈希、批准人、时间，以及批准时所依赖上游单位的哈希。Status 字段与变更日志不计入哈希。\n  - AC-047-1/N1: 批准后修改 FR-002 的一条验收标准，只有 FR-002 的批准失效，PRD 中其他需求仍为已批准\n  - AC-047-1/N2: 修改 PRD 的背景段落，`docs/PRD.md#正文` 的批准失效，各需求仍为已批准\n  - AC-047-1/N3: 批准后在依赖白名单 `docs/dependencies.md` 新增一行，`docs/dependencies.md#正文` 的批准失效\n  - AC-047-1/B1: 批准后只改空白字符，批准仍有效\n  - AC-047-1/E1: 新增的 FR 在批准前为未批准，`harness check` 列出它\n- AC-047-2: `harness approve <产物路径、prd 或单位编号>` 列出范围内新增、修改、批准失效的单位并显示自上次批准以来的差异，一次确认批准全部列出的单位；只运行这些单位自身及其上游的检查，不要求下游已覆盖（需求未被设计覆盖不阻止批准需求）。沿用 AC-037-1 的交互式终端要求。\n  - AC-047-2/N1: `harness approve prd` 列出新增的 FR-047 与修改的 FR-037 及差异，确认后两条都记为已批准\n  - AC-047-2/N2: `harness approve FR-047` 只批准这一条\n  - AC-047-2/E1: 列出的单位中有一条检查失败，拒绝批准并列出失败项，锁文件不变\n  - AC-047-2/B1: 范围内没有待批准的单位时提示无可批准内容，退出码 0，锁文件不变\n- AC-047-3: 批准链：设计元素只有在其 Covers、Relates 引用的单位都已批准时才能批准；任务只有在其 Covers、Design、Flow 引用的单位都已批准时才能批准。下游批准后上游内容变化或批准失效，下游视为批准失效，并报告是哪个上游单位引起的。\n  - AC-047-3/N1: FR-002 已批准，覆盖它的 MOD-02 批准成功\n  - AC-047-3/E1: MOD-02 覆盖未批准的 FR-050，拒绝批准 MOD-02 并列出 FR-050\n  - AC-047-3/E2: MOD-02 批准后 FR-002 被修改，检查报告 MOD-02 批准失效，原因为 FR-002 已变化\n  - AC-047-3/B1: MOD-02 批准后 FR-002 只改空白字符，MOD-02 仍有效\n- AC-047-4: 任务只有在自身及整条上游链都处于有效批准状态、关联需求没有 Open 的待澄清项时才能进入 InProgress；门禁在源码写入时检查当前 InProgress 任务的批准链，失效时拒绝写入并给出失效的单位。\n  - AC-047-4/N1: 任务与上游全部有效批准，改为 InProgress 并写入范围内源码，通过\n  - AC-047-4/E1: 任务未批准时改为 InProgress，失败\n  - AC-047-4/E2: 任务进行中，其引用的 MOD-02 覆盖的 FR-002 被修改，写入任务范围内源码被门禁拒绝并说明 FR-002 已变化\n  - AC-047-4/E3: 待澄清项 OQ-3 关联 FR-002 且 Open，关联 FR-002 的任务改为 InProgress，失败\n- AC-047-5: 代理可以随时新增或修改未批准的单位；修改已批准的单位使其批准失效。批准仍只能由人完成（AC-037-2）。\n  - AC-047-5/N1: 实现过程中代理在 PRD 新增一条 FR 草稿，门禁放行；覆盖它的任务不能进入 InProgress\n  - AC-047-5/E1: 代理修改已批准任务的 Scope，该任务批准失效，门禁拒绝写入该任务范围内的源码\n- AC-047-6: Release 1 格式的锁文件由 `harness lock` 一次性迁移：仍有效的按文件批准换算为该文件内全部单位的批准，已失效的文件中的单位均为未批准；迁移结果写入锁文件的审计记录。\n  - AC-047-6/N1: PRD 与架构按文件批准有效，迁移后其中每条需求、设计元素都为已批准\n  - AC-047-6/E1: 架构声明的按文件批准已失效，迁移后其中的设计元素均为未批准\n  - AC-047-6/B1: 已是新格式的锁文件再次执行 `harness lock`，批准记录不变",
       "upstream": {}
     },
     "FR-048": {
@@ -1974,27 +1977,27 @@
       }
     },
     "IF-005": {
-      "at": "2026-11-28T00:48:51Z",
+      "at": "2026-12-03T08:22:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
       "text": "### IF-005 Normalize\n- Module: MOD-06\n- Covers: FR-004, FR-037, FR-041\n\n```go\n// IF-005\n// Normalize 统一换行为 LF，去掉行尾空白，合并连续空行，去掉首尾空行。\nfunc Normalize(text string) string\n// Hash 返回 \"sha256:<hex>\"，输入先经 Normalize。\nfunc Hash(text string) string\n```",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385"
       }
     },
     "IF-006": {
-      "at": "2026-12-02T06:26:05Z",
+      "at": "2026-12-03T08:22:20Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
       "text": "### IF-006 Lockfile\n- Module: MOD-06\n- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026\n\n```go\n// IF-006\ntype Lock struct {\n\tVersion   int                     // 2；读到 1 时 Units 为空，Legacy 保留按文件批准供迁移\n\tItems     map[string]string\n\tUnits     map[string]UnitApproval // 按批准单位编号（AC-047-1）\n\tLegacy    []Approval              // Release 1 的按文件批准，只读；Write 不再写出\n\tAudit     map[string]json.RawMessage\n\tDeps      map[string]DepAudit // \"<生态>:<包>\" -> 审计结果（AC-026-3）\n}\ntype DepAudit struct {\n\tExists         bool\n\tFirstPublished time.Time // 零值：包仓库不提供发布时间，冷却期不适用\n\tOK             bool\n\tReason         string    // 未通过的原因\n\tAt             time.Time\n}\ntype UnitApproval struct {\n\tHash, Text, By string\n\tAt             time.Time\n\tUpstream       map[string]string // 批准时各上游单位的哈希\n}\ntype Approval struct{ Artifact, Hash, By string; At time.Time }\n\nfunc Read(path string) (*Lock, error) // 文件不存在时返回空 Lock 而非错误\nfunc (l *Lock) Write(path string) error // 键排序，末尾换行，两次写出逐字节一致；忽略并删除 phase 字段（AC-048-1）\n```",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
@@ -2105,7 +2108,7 @@
       }
     },
     "IF-017": {
-      "at": "2026-11-30T12:00:44Z",
+      "at": "2026-12-03T08:22:21Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fc4a6db185b49a29ea7d486487bcc380ab82ab408aaa467ef1da2094e82d27d3",
       "text": "### IF-017 Decide\n- Module: MOD-11\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057\n\n```go\n// IF-017\ntype Kind string // read / write / command / session_start / post_write / stop\ntype Request struct {\n\tKind      Kind\n\tRoot      string   // 项目根（绝对路径），由适配器从代理执行工具时的目录向上查找；快照、会话状态与判定都以它为根\n\tCwd       string   // 代理执行工具时的目录（绝对路径）；command 中的相对路径从这里开始解析\n\tPaths     []string // 已解析为仓库相对路径\n\tContent   string   // write 时的新内容或补丁\n\tCommand   string   // command 时的原始命令\n\tSessionID string\n}\ntype Decision struct {\n\tAllow    bool\n\tRule     string // 拒绝时的门禁规则编号，如 gate.write\n\tReason   string\n\tFeedback string // 反馈给代理的文字（检查结果、会话注入内容）\n}\nfunc Decide(s *workspace.Snapshot, req Request) Decision\n```",
@@ -2113,8 +2116,8 @@
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
         "FR-025": "sha256:3053b1aa2a4dc2a3997520c04bf4e45b4ee0d391115d9d8f94a9adeb752975ef",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-057": "sha256:a0fe8262237f6edb4ebd8a2a8027140a4b4416fc6c1b9476735203ab5dca2546"
       }
@@ -2173,25 +2176,25 @@
       }
     },
     "IF-023": {
-      "at": "2026-11-28T00:48:47Z",
+      "at": "2026-12-03T08:22:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3",
-      "text": "### IF-023 Lock\n- Module: MOD-02\n- Covers: FR-004, FR-047, FR-048\n\n```go\n// IF-023\n// ViolationsError 表示命令因检查未通过而没有执行（Lock、Approve 返回），cli 据此输出违规并以退出码 1 结束。\ntype ViolationsError struct{ Report engine.Report }\n\n// Lock 在产物文档规则（不需要源码、测试报告、git 的规则）通过后重算哈希写入锁文件；保留批准记录。\n// 写出的锁文件总是第 2 版：第 1 版的按文件批准经 IF-029 Migrate 迁移，读到的 phase 字段丢弃（AC-048-1）。\nfunc Lock(root string) error\n```",
+      "hash": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1",
+      "text": "### IF-023 Lock\n- Module: MOD-02\n- Covers: FR-004, FR-047, FR-048\n\n```go\n// IF-023\n// ViolationsError 表示命令因检查未通过而没有执行（Lock、Approve 返回），cli 据此输出违规并以退出码 1 结束。\ntype ViolationsError struct{ Report engine.Report }\n\n// Lock 在产物文档规则（不需要源码、测试报告、git 的规则）通过后重算哈希写入锁文件；保留批准记录。\n// 依赖白名单的规则 pkg.* 不参与：审计结果由 audit deps 写入锁文件，不阻止锁定需求与设计（AC-004-3）。\n// 写出的锁文件总是第 2 版：第 1 版的按文件批准经 IF-029 Migrate 迁移，读到的 phase 字段丢弃（AC-048-1）。\nfunc Lock(root string) error\n```",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
     "IF-024": {
-      "at": "2026-12-03T03:37:52Z",
+      "at": "2026-12-03T08:22:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
       "text": "### IF-024 Approve\n- Module: MOD-02\n- Covers: FR-037, FR-047, FR-046, FR-056\n\n```go\n// IF-024\ntype Terminal interface{ IsInteractive() bool; Confirm(prompt string) bool; Notify(msg string); Identity() string }\nvar ErrNotInteractive, ErrDeclined, ErrNothingPending error // 不在交互式终端中；批准人在确认提示处拒绝；范围内没有待批准单位\n// Approve 列出 target（产物路径、prd 或单位编号）范围内待批准的单位与差异（IF-029），\n// 运行批准前检查（MOD-15 内部设计、AC-046-7），人确认后把批准记录写入锁文件；没有待批准单位时返回 ErrNothingPending，cli 提示后以 0 退出（AC-047-2/B1）。\n// 锁文件仍有第 1 版的按文件批准时返回错误，提示先运行 harness lock；检查未通过时返回 *ViolationsError。\n// 代理命令正在执行（IF-018 Running）时先用 Notify 提示并等待其结束，再加载快照；快照早于 10 分钟前时改为 Confirm 询问是否继续。\n// 写入锁文件前再查一次，有命令开始执行则等待后重新列出待批准单位并再次确认（AC-056-1）。\nfunc Approve(root, target string, t Terminal) error\n```",
       "upstream": {
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047"
       }
     },
@@ -2216,31 +2219,31 @@
       }
     },
     "IF-027": {
-      "at": "2026-11-26T12:17:58Z",
+      "at": "2026-12-03T08:22:22Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
       "text": "### IF-027 Units\n- Module: MOD-15\n- Covers: FR-047\n\n```go\n// IF-027\ntype UnitKind string // requirement / term / question / design / adr / task / body\n\ntype Unit struct {\n\tID       string   // 如 FR-002、MOD-02、ADR-009、T-040、docs/PRD.md#正文\n\tKind     UnitKind\n\tFile     string\n\tLine     int\n\tHash     string   // 规范化内容哈希（IF-005），不含 Status 字段；PRD 正文不含变更日志\n\tText     string   // 规范化内容，批准时记入锁文件，用于显示下次批准的差异\n\tUpstream []string // 批准链上游的单位编号：设计元素取 Covers、Relates，任务取 Covers、Design、Flow；AC 归到所属需求\n}\n\n// Units 返回快照中的全部批准单位，按文件、行号排序。\nfunc Units(s *workspace.Snapshot) []Unit\n```",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138"
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd"
       }
     },
     "IF-028": {
-      "at": "2026-11-26T12:17:58Z",
+      "at": "2026-12-03T08:22:22Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:428ef7a9301799478b870755a067a0ca13644a92e432a1bdbe3b540f54e6a972",
       "text": "### IF-028 Evaluate\n- Module: MOD-15\n- Covers: FR-047, FR-048\n\n```go\n// IF-028\ntype State string // approved / unapproved / stale\n\ntype Status struct {\n\tUnit  Unit\n\tState State\n\tCause []string // stale 时引起失效的单位编号：内容变化时含自身，上游变化或失效时为上游编号\n}\n\n// Evaluate 返回每个单位的批准状态。批准记录存在且自身哈希、记录的上游哈希都与当前一致，\n// 且每个上游本身为 approved 时为 approved；没有记录为 unapproved；其余为 stale。\nfunc Evaluate(s *workspace.Snapshot) map[string]Status\n\n// Chain 返回单位及其全部上游（递归）的状态，按编号排序；任务开工与源码写入时使用（AC-047-4）。\nfunc Chain(s *workspace.Snapshot, id string) []Status\n\n// Summary 是会话开始注入的批准状态摘要（AC-048-3）。\ntype Summary struct {\n\tUnapproved, Stale int\n\tReady, InProgress []string // 可开工的任务、进行中的任务\n\tOpenQuestions     []string\n\tSkill             string   // clarify / architect / plan / implement\n}\nfunc Summarize(s *workspace.Snapshot) Summary\n```",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
     "IF-029": {
-      "at": "2026-11-26T12:17:58Z",
+      "at": "2026-12-03T08:22:22Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380",
       "text": "### IF-029 Pending\n- Module: MOD-15\n- Covers: FR-047\n\n```go\n// IF-029\ntype Pending struct {\n\tUnit   Unit\n\tBefore string // 上次批准时的内容；新增单位为空\n}\n\n// PendingIn 返回 target 范围内新增、修改、批准失效的单位。target 为产物路径、\"prd\" 或单位编号；\n// 无法识别时返回错误。\nfunc PendingIn(s *workspace.Snapshot, target string) ([]Pending, error)\n\n// Record 为确认批准的单位生成批准记录，记录各上游单位当前的哈希；不写文件。\nfunc Record(s *workspace.Snapshot, units []Unit, by string, at time.Time) map[string]lock.UnitApproval\n\n// Migrate 把 Release 1 的按文件批准换算为按单位批准（AC-047-6）：仍有效的文件批准换算为文件内全部单位，\n// 已失效的文件中的单位不记录；返回写入审计记录的说明。\nfunc Migrate(s *workspace.Snapshot) (map[string]lock.UnitApproval, json.RawMessage)\n```",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138"
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd"
       }
     },
     "IF-030": {
@@ -2453,7 +2456,7 @@
       }
     },
     "MOD-01": {
-      "at": "2026-12-03T06:24:49Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c0526bbe35401a5ee60c05a5f1420a6af4e72b490b9b99795c8d7bff05c108fb",
       "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
@@ -2466,20 +2469,20 @@
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-049": "sha256:765e0b6f3b403387ff75dcd60bef7dab96da73b623194fe1dbf91e23f6e7c367",
         "NFR-002": "sha256:1b9aa8ae4773d700beffc7653f801c01e1099f0b972001acfd7cc51db2976598"
       }
     },
     "MOD-02": {
-      "at": "2026-12-03T03:37:50Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1b9e239ea7e018807b3ae048bf40f135c7de4a9cdb381259f94a3f061642c727",
       "text": "### MOD-02 app\n- Paths: internal/app/**\n- Public: internal/app/app.go\n- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17\n- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049\n- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027\n- Core: true\n- Coverage: 80\n\n用例编排：check、trace、lock、approve、门禁、init、外部工具报告（lint、unit、smoke）、接口快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
@@ -2490,9 +2493,9 @@
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047"
       }
     },
@@ -2525,14 +2528,14 @@
       }
     },
     "MOD-05": {
-      "at": "2026-12-03T06:24:49Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9181df44de3f3cbccc453296b9262f817c524ebf81acb54f0241a70cfd6d88df",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
       "upstream": {
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-005": "sha256:a5ff1072bde13a3d9934bdba2db2b85575a996a182852541b07e0a42bd6dc03d",
         "FR-006": "sha256:9ada3a326d4333e1185fb2a06684196e93dcd4df1dc737b30c387857ce8c7fb1",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
@@ -2556,27 +2559,27 @@
         "FR-034": "sha256:b8b23faad1fcf5c282789d10493b6258eab72b3e39d489847d6135849c7a656b",
         "FR-035": "sha256:eee98e32fcdfa39df20063924de8ea6930e4db644d7d742aa644beaa5f8e3b7e",
         "FR-036": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-039": "sha256:b91b973e0e29320e0d4fe7fbe9a7d6bc724eabd6e6df06f3dd57945cb2cedb60",
         "FR-040": "sha256:f1b989982e42a8704338e1aae6fd93742c792366f4fdf835b13ef079d0ed3ed7",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-042": "sha256:7e93d0e8add0e17b5bdf32a607bc3a4dc45b7bbd9674dc9e4fe47970b7df80ed",
         "FR-043": "sha256:5bd2a1b296642bc6e9d4a6524bd2152766a832fcb09348cc10ca83268abe4be7",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c"
       }
     },
     "MOD-06": {
-      "at": "2026-12-02T06:26:00Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0746296674742741425575b4388f84fddedc3181de2aed168b3ac8db8bccb863",
       "text": "### MOD-06 lock\n- Paths: internal/lock/**\n- Public: internal/lock/lock.go\n- Depends:\n- Interfaces: IF-005, IF-006\n- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026\n- Core: true\n- Coverage: 90\n\n内容规范化与哈希、`harness.lock` 读写、批准记录、当前阶段。",
       "upstream": {
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
@@ -2632,7 +2635,7 @@
       }
     },
     "MOD-11": {
-      "at": "2026-11-30T12:00:40Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3a716ba3e3cb19f157dfc26bd86a85778b518c0c247deddf46db587542f765ab",
       "text": "### MOD-11 gate\n- Paths: internal/gate/**\n- Public: internal/gate/gate.go\n- Depends: MOD-03, MOD-04, MOD-09, MOD-15\n- Interfaces: IF-017, IF-018\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057\n- Core: true\n- Coverage: 90\n\n与代理无关的门禁判定：读写、命令、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。",
@@ -2640,8 +2643,8 @@
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
         "FR-025": "sha256:3053b1aa2a4dc2a3997520c04bf4e45b4ee0d391115d9d8f94a9adeb752975ef",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
         "FR-057": "sha256:a0fe8262237f6edb4ebd8a2a8027140a4b4416fc6c1b9476735203ab5dca2546"
@@ -2696,12 +2699,12 @@
       }
     },
     "MOD-15": {
-      "at": "2026-11-26T12:17:50Z",
+      "at": "2026-12-03T08:22:18Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8bc0da94a3e7e2d34d921e892f98a12151cbb525917c198a769472b28cd3b25e",
       "text": "### MOD-15 approval\n- Paths: internal/approval/**\n- Public: internal/approval/approval.go\n- Depends: MOD-03, MOD-06, MOD-09\n- Interfaces: IF-027, IF-028, IF-029\n- Covers: FR-047, FR-048\n- Core: true\n- Coverage: 85\n\n批准单位、内容哈希、批准链与批准状态、批准记录与 Release 1 锁文件迁移（ADR-009）。",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
       }
     },
@@ -2892,7 +2895,7 @@
       }
     },
     "T-002": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e4759b32cd11fdcf784ca1e92e7e8ba55c736d1f1c58b8ef207548690e9d946b",
       "text": "### T-002 锁文件、`harness lock` 与需求变更追踪\n- Covers: FR-004, AC-003-3, AC-019-3\n- Design: FLOW-10, IF-005, IF-006, IF-023, ADR-004\n- Flow: FLOW-01\n- Scope: internal/lock/**, internal/workspace/**, internal/cli/**, internal/app/lock.go, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/prd_03.go, internal/rules/builtin/testdata/prd.03/**, internal/rules/builtin/prd_08.go, internal/rules/builtin/testdata/prd.08/**, internal/app/lock_integration_test.go, internal/app/testdata/lock/**\n- Depends: T-001\n\n规范化与哈希、锁文件读写（键排序、逐字节稳定）、`harness lock`（检查通过才写，保留批准与阶段）、prd.03 编号不得消失或复用、prd.08 CHG 与哈希差异一致。",
@@ -2901,11 +2904,11 @@
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FLOW-10": "sha256:fc179f1474858beaec7216e9cde7119971e440b1ed73c6aeaa44f9014d108be1",
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
-        "FR-004": "sha256:0e16b1afa8ce707af93250a657c653aefe05d2f6f8b45366fb4fed9944d21f35",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
         "FR-019": "sha256:684dd2a5cad1347eb024405c3ba952f8d24e28866d1fab1dd03f0c3e8417867e",
         "IF-005": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
-        "IF-023": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3"
+        "IF-023": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1"
       }
     },
     "T-003": {
@@ -3040,14 +3043,14 @@
       }
     },
     "T-013": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c03714b24a771c6d653913f5e16f966e082c97195857b530e1b7e9fc3850170f",
       "text": "### T-013 人工批准与批准有效性\n- Covers: AC-037-1, AC-037-3\n- Design: FLOW-08, IF-005, IF-006, IF-024\n- Flow: FLOW-01\n- Scope: internal/cli/**, internal/app/approve.go, internal/workspace/approval.go, internal/lock/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/rules/builtin/approve_01.go, internal/rules/builtin/testdata/approve.01/**, internal/app/approve_integration_test.go, internal/app/testdata/approve/**\n- Depends: T-012\n\n`harness approve <产物>` 要求交互式终端并确认，写入批准人、时间、哈希；approve.01 内容与批准哈希不一致时视为 Draft。完成后用户在终端补录 PRD 与架构的批准。",
       "upstream": {
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "IF-005": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b"
@@ -3082,7 +3085,7 @@
       }
     },
     "T-016": {
-      "at": "2026-12-02T06:26:29Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7f5bda6dcf1197ef0121706b419d91af8563719a71d2136145bc86177c9b0fad",
       "text": "### T-016 写操作门禁与 Claude Code 适配器\n- Covers: AC-012-1, AC-012-2, AC-012-5, AC-037-2, AC-045-3, AC-045-4\n- Design: FLOW-02, FLOW-03, IF-017, IF-018, IF-019, IF-025, ADR-003, ADR-006\n- Flow: FLOW-02\n- Scope: go.mod, go.sum, internal/gate/**, internal/adapter/**, internal/cli/**, internal/app/gate.go, internal/app/gate_integration_test.go, internal/app/testdata/gate/**\n- Depends: T-015\n\ngate.protect、gate.artifact、gate.write；Bash 命令用 mvdan.cc/sh 事前解析，事后快照比对与回滚（大于 1 MiB 只报告）；claudecode 适配器解码 PreToolUse、编码 deny，无法解析即拒绝；`harness gate`。adapter 附 `TestExample_EXT_02` 示例适配器测试。",
@@ -3092,7 +3095,7 @@
         "FLOW-02": "sha256:ecea88089ee3e0253bd0092ba9e51f437b6b20512a9f0ca3466ebe6d5051b8e5",
         "FLOW-03": "sha256:61c7751ac93b900836a24a13bd093480e16806af559d710bd9ea2684753ae931",
         "FR-012": "sha256:f5c8632cbc6e85697643596f5018e8e1174d79f3309313c74a654d65fa4463af",
-        "FR-037": "sha256:b7f921bb9fa13ca20ddd2ee76883e55badbc4eb24d7c9e79060fffac2c41865f",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
         "FR-045": "sha256:efc03e02e46d19269848e97f5152ad252128bd8edcf3b6fceb11e5dd62007543",
         "IF-017": "sha256:fc4a6db185b49a29ea7d486487bcc380ab82ab408aaa467ef1da2094e82d27d3",
         "IF-018": "sha256:9507d66a51ee723d21d3a6af615640a616e0df90d454e8b84696b843e6fff539",
@@ -3387,13 +3390,13 @@
       }
     },
     "T-041": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7ca0578515ff79391ed66e8dd902737f15e7f102f5d616734cd3d5189b937c77",
       "text": "### T-041 按单位批准\n- Covers: AC-047-1, AC-047-2, AC-047-3\n- Design: MOD-15, IF-027, IF-028, IF-029, IF-006, IF-011, IF-024, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/approval/**, internal/lock/**, internal/rules/engine/**, internal/rules/builtin/approve_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/testdata/approve.01/**, internal/rules/builtin/testdata/task.07/**, internal/rules/builtin/registry.go, internal/app/**, internal/cli/**\n- Depends: T-040\n\n批准单位与哈希、批准链与状态（IF-027、IF-028），锁文件第 2 版的 `units`，`harness approve <路径、prd 或单位编号>` 显示差异并按单位记录。engine 的告警（Violation.Warn，不影响退出码）在此加入；approve.01 在锁文件为第 2 版时按单位列出未批准与失效项（告警），task.07 在第 2 版时按批准链判定。",
       "upstream": {
         "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
         "IF-011": "sha256:e7282c1bce02ae6311f177a3b6f71c589332bb3a0069c6f6e8bfcfdcbcbef151",
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
@@ -3404,27 +3407,27 @@
       }
     },
     "T-042": {
-      "at": "2026-12-02T06:26:29Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:eb1d536f0f3343178bfeb3d433f6d1019779c0ebeab1c11a1985608dd49ba005",
       "text": "### T-042 锁文件迁移\n- Covers: AC-047-6\n- Design: IF-029, IF-006, IF-023, FLOW-10\n- Flow: FLOW-10\n- Scope: internal/approval/**, internal/lock/**, internal/app/**\n- Depends: T-041\n\n`harness lock` 把 Release 1 的按文件批准迁移为按单位批准，写审计记录；`phase` 字段由 T-054 删除（在此之前门禁仍按阶段判定产物写入）。在本仓库执行迁移后，任务需要按单位批准才能开工。",
       "upstream": {
         "FLOW-10": "sha256:fc179f1474858beaec7216e9cde7119971e440b1ed73c6aeaa44f9014d108be1",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
-        "IF-023": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3",
+        "IF-023": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1",
         "IF-029": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380"
       }
     },
     "T-043": {
-      "at": "2026-12-02T06:26:29Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:93c59a0c987a3fe39b8e28dccd37968167a5b3bedcf533fa44692163daa184f3",
       "text": "### T-043 门禁按批准链判定\n- Covers: AC-047-4, AC-047-5, AC-048-2, AC-048-3\n- Design: IF-017, IF-028, IF-025, FLOW-02, FLOW-06\n- Flow: FLOW-02\n- Scope: internal/gate/**, internal/adapter/**, internal/approval/**, internal/phase/**, internal/app/**\n- Depends: T-042\n\n锁文件为第 2 版时：`docs/` 任何时候可写（去掉 gate.artifact），源码写入检查 InProgress 任务的批准链，会话开始注入批准状态摘要与建议的 skill。顺带为 IF-015 ~ IF-019、IF-025 补锚点与单元测试。",
       "upstream": {
         "FLOW-02": "sha256:ecea88089ee3e0253bd0092ba9e51f437b6b20512a9f0ca3466ebe6d5051b8e5",
         "FLOW-06": "sha256:6e100e3547a8cf61e1be20b3b3074b65bb1964fb073492d5a90079b6206a97f1",
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "IF-017": "sha256:fc4a6db185b49a29ea7d486487bcc380ab82ab408aaa467ef1da2094e82d27d3",
         "IF-025": "sha256:b75b999f7f1d7977f08e67e7f364ffe82fd39c4298da506ffdc1eb712cfca6eb",
@@ -3627,12 +3630,12 @@
       }
     },
     "T-059": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2d89410a802251c3703ab2d37b08d72ceef44aec55ecd32d0919530fc2654fda",
       "text": "### T-059 批准前检查不等待下游\n- Covers: AC-047-2\n- Design: MOD-02, IF-024\n- Scope: internal/app/approveunit.go, internal/app/api_test.go\n- Depends: T-050",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
         "MOD-02": "sha256:1b9e239ea7e018807b3ae048bf40f135c7de4a9cdb381259f94a3f061642c727"
       }
@@ -3730,13 +3733,13 @@
       }
     },
     "T-068": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b60d3de5a7f1653f0014021df57b54093db6f974a1e7c8d5e43e3ed3384d7992",
       "text": "### T-068 Lock 注释去掉第 1 版锁文件的过时说明\n- Covers: AC-047-6\n- Design: MOD-02, IF-023\n- Scope: internal/app/lock.go\n- Depends: T-061\n\nT-061 后 harness lock 写出的锁文件总是第 2 版，Lock 的注释仍写着\"没有批准记录的第 1 版锁文件在 Release 2 生效前保持第 1 版\"；改为与 IF-023 一致的说明，只改注释。",
       "upstream": {
-        "FR-047": "sha256:c2a809081822ecda5370d6f4152babbbec08258547ce2ad0a0b772a89d417138",
-        "IF-023": "sha256:f8d4a0708785c603816a969e2e53eef04a548a28d272ca19965af9919b915ec3",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
+        "IF-023": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1",
         "MOD-02": "sha256:1b9e239ea7e018807b3ae048bf40f135c7de4a9cdb381259f94a3f061642c727"
       }
     },
@@ -4278,12 +4281,12 @@
       }
     },
     "T-113": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0608edcc8e3e7b08cd5a4b2b32b23a8e070710714fd89c88c6bd8a15c8e27fe6",
       "text": "### T-113 依赖白名单解析与 Go 依赖清单\n- Covers: AC-026-1, AC-026-3\n- Design: IF-002, IF-046, IF-009, IF-010, ADR-025, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/model/**, internal/lang/lang.go, internal/lang/registry.go, internal/lang/spec/**, internal/lang/golang/**, internal/workspace/**\n- Depends: T-120\n\nmodel 解析 docs/dependencies.md 为 Dependencies；workspace 把它列为产物，配置增加 licenses、cooldownDays；lang 增加 Manifester 接口与 ManifesterFor、ManifesterForEcosystem；Go 解析 go.mod 的直接依赖（`// indirect` 标记 Indirect），经 Go module proxy 查询最早版本时间。",
       "upstream": {
-        "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-002": "sha256:23e288a6a3d1519e6f1c0b9aeb5b642b00ad89f6e49ff4032e4e98c1ccae13d9",
@@ -4293,24 +4296,24 @@
       }
     },
     "T-114": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:144ef372f7e0e45cda50f3379cd4b449eb95e676ca274a9e93543988426b5160",
       "text": "### T-114 其余语言的依赖清单与包仓库查询\n- Covers: AC-026-1, AC-026-3\n- Design: IF-046, MOD-14, ADR-025\n- Scope: internal/lang/**\n- Depends: T-113\n\nTypeScript/JavaScript（package.json，npm）、Python（pyproject.toml、requirements*.txt，PyPI）、Java/Kotlin（pom.xml、build.gradle*，Maven Central）、C/C++（vcpkg.json、conanfile*，只查包是否存在）实现 Manifester；查询用测试中的本地 HTTP 服务验证。",
       "upstream": {
-        "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-046": "sha256:8a76b23a8dcf0339b6cdd1ed5f9cc18316ea7d039b9a33a55ef4ffacd8ae354f",
         "MOD-14": "sha256:1f5f407c24e83c3960eaded36ec22a728fd5c8f318b028255e18fcd6618a8d89"
       }
     },
     "T-115": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:897e1a7db3946c992a534d6813d842cea7d63f31dd27e3f321cb22cc7ba5b28b",
       "text": "### T-115 新增依赖须登记白名单\n- Covers: AC-026-1, AC-026-2\n- Design: MOD-05, IF-046, ADR-025, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/pkg_01.go, internal/rules/builtin/pkg_02.go, internal/rules/builtin/testdata/pkg.01/**, internal/rules/builtin/testdata/pkg.02/**, internal/rules/builtin/registry.go, internal/app/pkg_integration_test.go\n- Depends: T-114\n\npkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白名单中且引用存在的 ADR，给出清单文件与行号；pkg.02：白名单每行有 license，配置了 licenses 时须在其中。",
       "upstream": {
-        "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-046": "sha256:8a76b23a8dcf0339b6cdd1ed5f9cc18316ea7d039b9a33a55ef4ffacd8ae354f",
@@ -4318,12 +4321,12 @@
       }
     },
     "T-116": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0d4dcc8ba18ec040e678b0905ef13af0e8cf685c840759a02cdc0cb4877c27b7",
       "text": "### T-116 harness audit deps\n- Covers: AC-026-3\n- Design: IF-047, IF-049, IF-051, IF-006, MOD-20, ADR-025, FLOW-14\n- Flow: FLOW-14\n- Scope: internal/lock/**, internal/toolrun/**, internal/audit/**, internal/app/audit.go, internal/app/audit_integration_test.go, internal/app/determinism_integration_test.go, internal/cli/**\n- Depends: T-115\n\n锁文件增加 deps；audit.Fetch 以 HTTP GET 访问包仓库，AC-N001-1/E1 的测试改为只允许 audit 直接引入网络包、只允许 cli 导入 audit；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。",
       "upstream": {
-        "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
         "FLOW-14": "sha256:ebdae1165ae463e70f38c3be9f1a89f3f86bb2bdef01d3dd9bda7354d3cf025e",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
@@ -4334,12 +4337,12 @@
       }
     },
     "T-117": {
-      "at": "2026-12-03T03:38:30Z",
+      "at": "2026-12-03T08:22:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:405b8a5a89cdc95f5fc9963d1cf641a1a1d1ceee1fe88577ebd8bc7b11529905",
       "text": "### T-117 依赖须审计通过\n- Covers: AC-026-3\n- Design: MOD-05, IF-006, ADR-025, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/rules/builtin/pkg_03.go, internal/rules/builtin/testdata/pkg.03/**, internal/rules/builtin/registry.go, internal/app/pkg_integration_test.go\n- Depends: T-116\n\npkg.03：白名单中的包在锁文件中有审计结果且通过，否则失败并提示运行 audit deps 子命令；不联网。",
       "upstream": {
-        "ADR-025": "sha256:f2baa54d328d2036ca96fcee88fae3a9b541c928aff35d62e65bef0b54324098",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
         "FLOW-01": "sha256:13272ca45c871d3ac5c26c01a02cf51ff08a543708405d31f932a4643a222fcb",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
@@ -4393,6 +4396,33 @@
         "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
         "MOD-19": "sha256:9e6e53ae22d47cb240d337c6b148bed3509a44cd43d4b5b36a1118c04ca01f3d"
+      }
+    },
+    "T-122": {
+      "at": "2026-12-03T08:22:31Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:43f2f760d93c4fc1de43fb278cea38aa871005eabe508910dacb1e7c30fc6ea8",
+      "text": "### T-122 依赖白名单正文是批准单位\n- Covers: AC-037-1, AC-047-1\n- Design: MOD-15, IF-027, ADR-009, ADR-025, FLOW-08\n- Flow: FLOW-08\n- Scope: internal/approval/**, internal/app/unitapprove_integration_test.go\n- Depends: T-121\n\napproval 把 docs/dependencies.md 列为按单位批准的文件，正文单位归设计层（Summarize 未批准时建议 architect）；补 AC-047-1/N3 集成测试。",
+      "upstream": {
+        "ADR-009": "sha256:b765c0d4046a8fb221799afc25ef63e30a2b65e24eb01e2feabf235941d8c11c",
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
+        "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
+        "FR-037": "sha256:5357751b4d5b89d38a5dee5733210bd17ef051884d0e798e0eac4b8a0d2953e8",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
+        "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
+        "MOD-15": "sha256:8bc0da94a3e7e2d34d921e892f98a12151cbb525917c198a769472b28cd3b25e"
+      }
+    },
+    "T-123": {
+      "at": "2026-12-03T08:22:31Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:a40c3cb6efc1d3c285261d8db592df410f8800b28da5aa1bf08f6f51ea1428a6",
+      "text": "### T-123 lock 不运行依赖白名单的规则\n- Covers: AC-004-3\n- Design: MOD-02, IF-023, ADR-025\n- Scope: internal/app/lock.go, internal/app/lock_integration_test.go\n- Depends: T-122\n\nLock 从产物文档规则中去掉 pkg.*；补 AC-004-3/B2 集成测试：白名单有未审计的包时 lock 成功，check 仍报告 pkg.03。",
+      "upstream": {
+        "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
+        "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
+        "IF-023": "sha256:9324cf5782fa4d383067082d84f34bf72371695cc911ad145da94ae3cdb667f1",
+        "MOD-02": "sha256:1b9e239ea7e018807b3ae048bf40f135c7de4a9cdb381259f94a3f061642c727"
       }
     },
     "TERM": {
@@ -4725,10 +4755,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-15-approval.md#正文": {
-      "at": "2026-12-03T03:38:02Z",
+      "at": "2026-12-03T08:22:22Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1d68017e4da783970510682b731a3ee9f1f4d393aeb05260e74122503f103442",
-      "text": "# MOD-15 approval 详细设计\n\n## 职责\n\n按批准单位（TERM-027）计算内容哈希、批准链与批准状态，生成批准记录（ADR-009）。只读快照，不写文件；写锁文件由 app 完成。\n\n## 接口\n\n## 内部设计\n\n- 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`。\n- 批准前检查（IF-024 调用）：只运行待批准单位自身所在文件的结构规则、上游必须 approved（AC-047-3），以及项目登记在该单位类型上的自定义规则（AC-046-7）；不运行覆盖类规则，也不运行 if.03（设计签名与代码一致，属于下游）和 task.07（任务批准有效，正是这次批准要解决的）。\n- 状态由 Evaluate 一次算出并缓存于调用方，门禁路径只为当前 InProgress 任务调用 Chain，保持 NFR-003 的耗时要求。",
+      "hash": "sha256:751fe4c80c930c3b9f719e64c2011566cd6b34e194295125f26edfc547896d5f",
+      "text": "# MOD-15 approval 详细设计\n\n## 职责\n\n按批准单位（TERM-027）计算内容哈希、批准链与批准状态，生成批准记录（ADR-009）。批准单位来自 PRD、架构、ADR、任务列表与依赖白名单；依赖白名单只有正文单位，归设计层（ADR-025）。只读快照，不写文件；写锁文件由 app 完成。\n\n## 接口\n\n## 内部设计\n\n- 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`。\n- 批准前检查（IF-024 调用）：只运行待批准单位自身所在文件的结构规则、上游必须 approved（AC-047-3），以及项目登记在该单位类型上的自定义规则（AC-046-7）；不运行覆盖类规则，也不运行 if.03（设计签名与代码一致，属于下游）和 task.07（任务批准有效，正是这次批准要解决的）。\n- 状态由 Evaluate 一次算出并缓存于调用方，门禁路径只为当前 InProgress 任务调用 Chain，保持 NFR-003 的耗时要求。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-16-toolrun.md#正文": {

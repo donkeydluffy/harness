@@ -9,7 +9,7 @@ FR-026 要求新增的第三方依赖登记在白名单、引用 ADR、license �
 
 ## 决策
 
-- 白名单是 `docs/dependencies.md` 的表格（包、生态、License、ADR），作为产物解析，正文是一个批准单位，与需求、设计一样经人评审批准。允许的 license 列表放在 harness.json 的 `licenses`。
+- 白名单是 `docs/dependencies.md` 的表格（包、生态、License、ADR），作为产物解析，正文是一个批准单位，与需求、设计一样经人评审批准。允许的 license 列表放在 harness.json 的 `licenses`。`harness lock` 不运行 pkg 规则：锁定需求与设计不必等依赖审计，未审计的包照样被 `harness check` 拦下。
 - 清单解析与包仓库查询是语言的可选接口 Manifester（IF-046），新增依赖生态按新增语言的扩展点（EXT-01，NFR-006）完成，不另设扩展点。只检查直接依赖。
 - `harness audit deps` 联网查询，结果写入锁文件的 `deps`；`harness check` 的 pkg.03 只读锁文件。锁文件受门禁保护，代理执行审计时其写入被命令后比对恢复，审计因此由人执行，代理无法伪造审计通过。
 - 网络访问只在新模块 MOD-20 audit（IF-051 Fetch）中实现，只由 cli 导入；语言、toolrun、app 只接收 Fetch 函数参数，不引入网络包。NFR-001 的 AC-N001-1/E1 要求除审计包外不引入网络包，单一二进制中 cli 必然间接依赖它，测试据此改为检查直接导入：只有 audit 直接引入网络包，只有 cli 导入 audit。

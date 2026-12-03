@@ -261,3 +261,18 @@ func TestSummarize_IF_028(t *testing.T) {
 		t.Fatalf("FR-002 修改后 T-002 不可开工，应建议 clarify：%+v", sum)
 	}
 }
+
+func TestUnits_Dependencies(t *testing.T) {
+	dir := demo(t)
+	if err := os.WriteFile(filepath.Join(dir, "docs/dependencies.md"),
+		[]byte("# 依赖白名单\n\n| 包 | 生态 | License | ADR |\n|---|---|---|---|\n| github.com/x/y | go | MIT | ADR-001 |\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u := byID(Units(load(t, dir)))["docs/dependencies.md#正文"]
+	if u.Kind != Body || !strings.Contains(u.Text, "github.com/x/y") {
+		t.Fatalf("依赖白名单应有一个含表格的正文单位：%+v", u)
+	}
+	if l := layer(u); l != "design" {
+		t.Fatalf("依赖白名单的正文应归设计层：%s", l)
+	}
+}

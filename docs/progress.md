@@ -544,3 +544,7 @@
 ### 2026-12-03 T-121
 - 结论：Done。v0.4.0 的 release 工作流失败：go test 中的自检测试在仓库根目录运行 harness check，metrics.ignore 新建的 .harness/.gitignore 只忽略事件日志、不忽略它自身，新克隆的仓库因此出现未跟踪的 .harness/，goreleaser 认为工作区不干净而退出。新建时同 init 模板一样写入 .gitignore 一行；已有文件只补事件日志一行。补 AC-028-2/B2 集成测试（git 仓库中运行检查后 git status 为空），修复前失败、修复后通过；单元测试中新建文件的期望内容随之更新。
 - 遗留：由人发布修复后的版本（建议 v0.4.1）。
+
+### 2026-12-03 T-122
+- 结论：Done。approval 的 unitFile 加入 docs/dependencies.md，白名单只有正文单位；layer 把它归设计层，未批准时 SessionStart 建议 architect。补 AC-047-1/N3 集成测试（先批准只有表头的白名单，新增一行后正文批准失效）与单元测试。
+- 遗留：本仓库的 docs/dependencies.md#正文 现为未批准，由人执行 harness approve docs/dependencies.md。

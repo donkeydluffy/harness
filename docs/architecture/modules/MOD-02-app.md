@@ -41,6 +41,7 @@ func Trace(root, format string) ([]byte, error)
 type ViolationsError struct{ Report engine.Report }
 
 // Lock 在产物文档规则（不需要源码、测试报告、git 的规则）通过后重算哈希写入锁文件；保留批准记录。
+// 依赖白名单的规则 pkg.* 不参与：审计结果由 audit deps 写入锁文件，不阻止锁定需求与设计（AC-004-3）。
 // 写出的锁文件总是第 2 版：第 1 版的按文件批准经 IF-029 Migrate 迁移，读到的 phase 字段丢弃（AC-048-1）。
 func Lock(root string) error
 ```

@@ -1192,3 +1192,22 @@ Release 2 的声明式自定义规则与启动、冒烟测试命令被 FR-046、
 - Depends: T-118
 
 metrics.Append 新建 .harness/.gitignore 时同 init 模板一样忽略它自身，否则新克隆的仓库（如 CI）运行检查后出现未跟踪的 .harness/，goreleaser 认为工作区不干净而拒绝发布；已有的 .gitignore 只补事件日志一行，不改其余内容。修复后由人重新发布。
+
+### T-122 依赖白名单正文是批准单位
+- Status: Done
+- Covers: AC-037-1, AC-047-1
+- Design: MOD-15, IF-027, ADR-009, ADR-025, FLOW-08
+- Flow: FLOW-08
+- Scope: internal/approval/**, internal/app/unitapprove_integration_test.go
+- Depends: T-121
+
+approval 把 docs/dependencies.md 列为按单位批准的文件，正文单位归设计层（Summarize 未批准时建议 architect）；补 AC-047-1/N3 集成测试。
+
+### T-123 lock 不运行依赖白名单的规则
+- Status: Todo
+- Covers: AC-004-3
+- Design: MOD-02, IF-023, ADR-025
+- Scope: internal/app/lock.go, internal/app/lock_integration_test.go
+- Depends: T-122
+
+Lock 从产物文档规则中去掉 pkg.*；补 AC-004-3/B2 集成测试：白名单有未审计的包时 lock 成功，check 仍报告 pkg.03。

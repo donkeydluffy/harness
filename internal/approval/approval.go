@@ -62,10 +62,11 @@ var kinds = map[string]UnitKind{
 	"MOD": Design, "EXT": Design, "IF": Design, "FLOW": Design, "ADR": ADR, "T": Task,
 }
 
-// unitFile 判断文件中的内容是否按单位批准：PRD、设计、ADR、任务列表。
+// unitFile 判断文件中的内容是否按单位批准：PRD、设计、ADR、任务列表、依赖白名单。
 func unitFile(p string) bool {
 	return p == workspace.PRDIndex || strings.HasPrefix(p, "docs/prd/") ||
-		strings.HasPrefix(p, "docs/architecture/") || strings.HasPrefix(p, "docs/adr/") || p == "docs/tasks.md"
+		strings.HasPrefix(p, "docs/architecture/") || strings.HasPrefix(p, "docs/adr/") || p == "docs/tasks.md" ||
+		p == model.DependenciesFile
 }
 
 func isPRD(p string) bool { return p == workspace.PRDIndex || strings.HasPrefix(p, "docs/prd/") }
@@ -399,10 +400,11 @@ type Summary struct {
 	NoApproved        bool   // 没有已批准的需求
 }
 
-// layer 返回单位所在的层：需求、设计、任务。
+// layer 返回单位所在的层：需求、设计、任务。依赖白名单的正文引用 ADR，归设计层（ADR-025）。
 func layer(u Unit) string {
 	switch {
-	case u.Kind == Design || u.Kind == ADR || strings.HasPrefix(u.File, "docs/architecture/") || strings.HasPrefix(u.File, "docs/adr/"):
+	case u.Kind == Design || u.Kind == ADR || strings.HasPrefix(u.File, "docs/architecture/") || strings.HasPrefix(u.File, "docs/adr/") ||
+		u.File == model.DependenciesFile:
 		return "design"
 	case u.Kind == Task || u.File == "docs/tasks.md":
 		return "task"

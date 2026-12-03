@@ -532,3 +532,7 @@
 ### 2026-12-03 T-116
 - 结论：Done。锁文件增加 deps（键为 <生态>:<包>，没有发布时间时不写 firstPublished），harness lock 读入整个锁文件后写回，保留 deps。audit.Fetch 以 HTTP GET 访问包仓库，是唯一引入网络包的模块；AC-N001-1/E1 的测试改为只允许 audit、cli 与入口依赖 audit，其余包的传递依赖中不得有网络包。toolrun.AuditDeps 按生态找到语言的 Manifester 查询，按 cooldownDays 判定，已通过的不再查询、未通过的重新查询、不在白名单中的旧结果删除，任一查询网络错误时返回错误且锁文件不变；app.AuditDeps 的 fetch 参数写作函数类型，app 不依赖 MOD-14（IF-049 设计经人重新批准）。cli 的 audit deps 逐包输出结果，有未通过的包时退出码 1。集成测试覆盖 AC-026-3 的 E1、E2、E4、B1；另在临时目录对 npm、Go proxy、PyPI、Maven Central、vcpkg、conan 实际运行了一次，结果正确。
 - 遗留：没有锁文件时 audit deps 新建的锁文件 version 为 1，运行 harness lock 后迁移为 2。
+
+### 2026-12-03 T-117
+- 结论：Done。pkg.03 只读锁文件：依赖白名单中的包在 deps 中没有审计结果时提示运行 harness audit deps，审计未通过时给出原因，位置为白名单中该行，不联网。集成测试 AC-026-3/N1 先经 app.AuditDeps（本地数据代替包仓库）审计再检查，并以审计未通过的包作对照；E3 在审计后新增白名单行，检查失败并指向新增的行。
+- 遗留：无。

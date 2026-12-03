@@ -1164,7 +1164,7 @@ pkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白�
 锁文件增加 deps；audit.Fetch 以 HTTP GET 访问包仓库，AC-N001-1/E1 的测试改为只允许 audit 直接引入网络包、只允许 cli 导入 audit；toolrun.AuditDeps 按生态查询白名单中的包并按冷却期判定，网络错误时锁文件不变；app.AuditDeps 与 cli 的 audit deps 子命令；`harness lock` 保留 deps。
 
 ### T-117 依赖须审计通过
-- Status: Todo
+- Status: Done
 - Covers: AC-026-3
 - Design: MOD-05, IF-006, ADR-025, FLOW-01
 - Flow: FLOW-01

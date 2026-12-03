@@ -1,0 +1,1 @@
+{"version": 2, "items": {}, "audit": {}, "deps": {"go:github.com/x/y": {"exists": false, "ok": false, "reason": "包仓库中不存在该包", "at": "2026-12-02T10:00:00Z"}}}

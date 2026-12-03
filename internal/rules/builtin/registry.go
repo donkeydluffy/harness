@@ -44,6 +44,7 @@ func Rules() []engine.Rule {
 		perf02{},
 		pkg01{},
 		pkg02{},
+		pkg03{},
 		debt01{},
 		debt02{},
 		debt03{},

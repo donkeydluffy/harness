@@ -3,6 +3,8 @@ package app_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
 )
 
 const baseGoMod = "module example.com/app\n\ngo 1.22\n\nrequire github.com/old/a v1.0.0\n"
@@ -109,4 +111,32 @@ func TestPkg_AC_026_2_E2(t *testing.T) {
 
 func TestPkg_AC_026_2_B1(t *testing.T) {
 	wantPass(t, checkJSON(t, licenseRepo(t, "", "GPL-3.0"), "pkg.02"))
+}
+
+// ---- AC-026-3 依赖须审计通过（pkg.03 只读锁文件） ----
+
+func TestPkg_AC_026_3_N1(t *testing.T) {
+	dir := auditRepo(t, "old|npm|MIT|ADR-003", "fmt|vcpkg|MIT|ADR-003")
+	if _, err := app.AuditDeps(dir, registry); err != nil {
+		t.Fatal(err)
+	}
+	wantPass(t, checkJSON(t, dir, "pkg.03"))
+	// 对照：审计未通过的包失败并给出原因。
+	writeFile(t, dir, "docs/dependencies.md", allowlist("old|npm|MIT|ADR-003", "ghost|npm|MIT|ADR-003"))
+	if _, err := app.AuditDeps(dir, registry); err != nil {
+		t.Fatal(err)
+	}
+	wantViolation(t, checkJSON(t, dir, "pkg.03"), "pkg.03", "npm:ghost 审计未通过", "不存在")
+}
+
+func TestPkg_AC_026_3_E3(t *testing.T) {
+	dir := auditRepo(t, "old|npm|MIT|ADR-003")
+	if _, err := app.AuditDeps(dir, registry); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dir, "docs/dependencies.md", allowlist("old|npm|MIT|ADR-003", "fresh|npm|MIT|ADR-003"))
+	v := wantViolation(t, checkJSON(t, dir, "pkg.03"), "pkg.03", "npm:fresh 没有审计结果", "harness audit deps")
+	if v.File != "docs/dependencies.md" || v.Line != 6 {
+		t.Fatalf("位置应为白名单中新增的行：%+v", v)
+	}
 }

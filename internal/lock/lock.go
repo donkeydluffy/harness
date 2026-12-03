@@ -61,6 +61,17 @@ type Lock struct {
 	Units   map[string]UnitApproval    `json:"units,omitempty"`
 	Legacy  []Approval                 `json:"approvals,omitempty"`
 	Audit   map[string]json.RawMessage `json:"audit"`
+	// Deps 是 harness audit deps 写入的依赖审计结果，键为 "<生态>:<包>"；harness lock 保留不变（AC-026-3）。
+	Deps map[string]DepAudit `json:"deps,omitempty"`
+}
+
+// DepAudit 是一个依赖的审计结果（formats.md 第 7 节）。
+type DepAudit struct {
+	Exists         bool      `json:"exists"`
+	FirstPublished time.Time `json:"firstPublished,omitzero"` // 零值：包仓库不提供发布时间，冷却期不适用
+	OK             bool      `json:"ok"`
+	Reason         string    `json:"reason,omitempty"` // 未通过的原因
+	At             time.Time `json:"at"`
 }
 
 // UnitApproval 是一个批准单位的批准记录（AC-047-1）：批准时的规范化内容与哈希、批准人、时间，

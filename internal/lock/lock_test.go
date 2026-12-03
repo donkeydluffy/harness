@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -141,5 +142,37 @@ func TestPhaseDropped_IF_006(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(p); strings.Contains(string(b), "phase") || strings.Contains(string(b), "approvals") {
 		t.Fatalf("写出后不应再有 phase 与空的按文件批准：%s", b)
+	}
+}
+
+func TestDeps_IF_006(t *testing.T) {
+	p := filepath.Join(t.TempDir(), File)
+	l := New()
+	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	l.Deps = map[string]DepAudit{
+		"go:github.com/x/y": {Exists: true, FirstPublished: time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC), OK: true, At: at},
+		"vcpkg:fmt":         {Exists: true, OK: true, At: at},
+		"npm:new":           {Exists: true, FirstPublished: at.AddDate(0, 0, -10), Reason: "首次发布于 10 天前", At: at},
+	}
+	if err := l.Write(p); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	if !strings.Contains(string(b), `"vcpkg:fmt": {
+      "at": "2026-12-02T10:00:00Z",
+      "exists": true,
+      "ok": true
+    }`) {
+		t.Fatalf("没有发布时间时不写 firstPublished，通过时不写 reason：\n%s", b)
+	}
+	got, err := Read(p)
+	if err != nil || !reflect.DeepEqual(got.Deps, l.Deps) {
+		t.Fatalf("读回：%+v %v", got.Deps, err)
+	}
+	if b2, _ := got.Marshal(); string(b2) != string(b) {
+		t.Fatal("两次写出应一致")
+	}
+	if b, _ := New().Marshal(); strings.Contains(string(b), "deps") {
+		t.Fatal("没有审计结果时不写 deps")
 	}
 }

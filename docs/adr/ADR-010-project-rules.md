@@ -1,11 +1,11 @@
 # ADR-010 项目规则不再挂在阶段上
 
 - Status: Accepted
-- Relates: FR-054, FR-048, NFR-009, MOD-04, MOD-17, EXT-03
+- Relates: FR-046, FR-048, NFR-009, MOD-04, MOD-17, EXT-03
 
 ## 背景
 
-ADR-005 让项目通过 `harness.json` 的 `phases` 给阶段追加规则，并用 `x.` 前缀区分项目规则。阶段删除后（ADR-009），规则需要新的挂载点；PRD 的 AC-054-4 也改为用项目自己的前缀（如 `acme.01`）。
+ADR-005 让项目通过 `harness.json` 的 `phases` 给阶段追加规则，并用 `x.` 前缀区分项目规则。阶段删除后（ADR-009），规则需要新的挂载点；PRD 的 AC-046-5 也改为用项目自己的前缀（如 `acme.01`）。
 
 ## 决策
 

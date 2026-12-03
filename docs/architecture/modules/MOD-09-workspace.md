@@ -42,7 +42,7 @@ func (s *Snapshot) ApprovalHash(rel string) string
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-055, FR-026
+- Covers: FR-014, FR-041, FR-027, FR-026
 
 ```go
 // IF-010
@@ -54,4 +54,4 @@ func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。
 
-Release 4：产物另含依赖白名单 docs/dependencies.md；WithTests 时另读 `.harness/reports/perf.json`；自定义规则 `rule:<编号>` 的锁文件哈希对 command 规则另含 Files 匹配的文件内容（AC-046-3）。
+Release 4：产物另含依赖白名单 `docs/dependencies.md`；WithTests 时另读 `.harness/reports/perf.json`；自定义规则 `rule:<编号>` 的锁文件哈希对 command 规则另含 Files 匹配的文件内容（AC-046-3）。

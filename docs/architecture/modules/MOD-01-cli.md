@@ -11,8 +11,8 @@
 | `harness trace [--format md|json]` | IF-022 |
 | `harness lock` | IF-023 |
 | `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf` | IF-038：先运行外部工具写报告，再运行同名区域的规则 |
-| harness audit deps | IF-049：联网审计依赖白名单，结果写入锁文件 |
-| harness stats [--days N] [--modules] [--format md|json] | IF-045：`--modules` 调用 Modules，否则调用 Summarize；Markdown 为默认输出 |
+| `harness audit deps` | IF-049：联网审计依赖白名单，结果写入锁文件 |
+| `harness stats [--days N] [--modules] [--format md|json]` | IF-045：`--modules` 调用 Modules，否则调用 Summarize；Markdown 为默认输出 |
 | `harness check pre-commit` | IF-022，规则固定为 prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |
 | `harness snapshot` | IF-039 |
 | `harness approve <产物路径、prd 或单位编号>` | IF-024 |

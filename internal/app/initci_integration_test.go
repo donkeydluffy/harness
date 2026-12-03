@@ -86,16 +86,16 @@ func TestInit_AC_014_7_B1(t *testing.T) {
 	}
 }
 
-// ---- AC-055-2 harness check smoke ----
+// ---- AC-027-4 harness check smoke ----
 
-func TestCheck_AC_055_2_N1(t *testing.T) {
+func TestCheck_AC_027_4_N1(t *testing.T) {
 	dir := writeTree(t, map[string]string{"harness.json": `{"smoke": "true"}`})
 	if r := runHarness(t, dir, "check", "smoke"); r.Code != 0 {
 		t.Fatalf("冒烟测试退出码 0 时应通过：%d %s", r.Code, r.Stdout)
 	}
 }
 
-func TestCheck_AC_055_2_E1(t *testing.T) {
+func TestCheck_AC_027_4_E1(t *testing.T) {
 	dir := writeTree(t, map[string]string{"harness.json": `{"smoke": "for i in $(seq 1 60); do echo line$i; done; exit 1"}`})
 	r := runHarness(t, dir, "check", "smoke")
 	if r.Code != 1 || !strings.Contains(r.Stdout, "line60") || !strings.Contains(r.Stdout, "line11\n") || strings.Contains(r.Stdout, "line10\n") {
@@ -103,7 +103,7 @@ func TestCheck_AC_055_2_E1(t *testing.T) {
 	}
 }
 
-func TestInit_AC_055_2_B1(t *testing.T) {
+func TestInit_AC_027_4_B1(t *testing.T) {
 	dir := t.TempDir()
 	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
 	if ci := readFile(t, dir, ".github/workflows/harness.yml"); !before(ci, "run: harness check smoke\n", "run: harness check\n") {

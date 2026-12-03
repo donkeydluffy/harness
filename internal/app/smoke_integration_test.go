@@ -9,20 +9,20 @@ func smokeRepo(t *testing.T, cfg string) string {
 	return writeTree(t, map[string]string{"harness.json": cfg, "docs/tasks.md": doneTasks})
 }
 
-// ---- AC-055-1 启动与冒烟测试命令声明 ----
+// ---- AC-027-1 启动与冒烟测试命令声明 ----
 
-func TestCheck_AC_055_1_N1(t *testing.T) {
+func TestCheck_AC_027_1_N1(t *testing.T) {
 	wantPass(t, checkJSON(t, smokeRepo(t, `{"start": "go run ./cmd/app", "smoke": "go run ./cmd/app --version"}`), "smoke.01"))
 }
 
-func TestCheck_AC_055_1_E1(t *testing.T) {
+func TestCheck_AC_027_1_E1(t *testing.T) {
 	wantViolation(t, checkJSON(t, smokeRepo(t, `{"start": "go run ./cmd/app"}`), "smoke.01"), "smoke.01", "T-001", "冒烟测试命令")
 }
 
-func TestCheck_AC_055_1_B1(t *testing.T) {
+func TestCheck_AC_027_1_B1(t *testing.T) {
 	wantPass(t, checkJSON(t, smokeRepo(t, `{"start": "none: 库项目，没有可启动的应用"}`), "smoke.01"))
 }
 
-func TestCheck_AC_055_1_E2(t *testing.T) {
+func TestCheck_AC_027_1_E2(t *testing.T) {
 	wantViolation(t, checkJSON(t, smokeRepo(t, `{"start": "none"}`), "smoke.01"), "smoke.01", "没有写明原因")
 }

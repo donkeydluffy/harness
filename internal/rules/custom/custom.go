@@ -1,4 +1,4 @@
-// Package custom 把 harness.json 的 rules 构造为规则（MOD-17，FR-054、FR-046）：required、enum、ref、forbid 四类声明式规则
+// Package custom 把 harness.json 的 rules 构造为规则（MOD-17，FR-046、FR-046）：required、enum、ref、forbid 四类声明式规则
 // 与 command 外部命令规则（ADR-023），校验编号、样本与批准前检查登记。
 package custom
 
@@ -145,7 +145,7 @@ func problem(id, format string, a ...any) engine.Violation {
 }
 
 // Load 解析项目配置的 rules 并构造规则（IF-036）；定义有误（类型不支持、编号无前缀或与内置规则冲突、
-// 批准单位类型不存在）时返回违规，该条规则不构造（AC-054-1、AC-054-4、AC-054-5）。builtin 为内置规则编号。
+// 批准单位类型不存在）时返回违规，该条规则不构造（AC-046-1、AC-046-5、AC-046-7）。builtin 为内置规则编号。
 //
 // harness:IF-036
 func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Violation) {
@@ -223,7 +223,7 @@ func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Viol
 	return rules, bad
 }
 
-// Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-054-3）。
+// Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-046-4）。
 func Verify(root string, rules []engine.Rule) []engine.Violation {
 	var bad []engine.Violation
 	for _, r := range rules {

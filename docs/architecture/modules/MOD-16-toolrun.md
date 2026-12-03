@@ -36,11 +36,11 @@ func Unit(s *workspace.Snapshot) (*testreport.UnitReport, error)
 
 ### IF-032 Smoke
 - Module: MOD-16
-- Covers: FR-055
+- Covers: FR-027
 
 ```go
 // IF-032
-// Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-055-2）。
+// Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-027-4）。
 func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error)
 ```
 

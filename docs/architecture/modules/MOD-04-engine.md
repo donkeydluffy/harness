@@ -6,7 +6,7 @@
 
 ### IF-011 Rule
 - Module: MOD-04
-- Covers: FR-028, FR-054
+- Covers: FR-028, FR-046
 
 ```go
 // IF-011
@@ -46,7 +46,7 @@ func Run(s *workspace.Snapshot, sel Selector) Report // 输出按 文件、行�
 
 ### IF-013 Verify
 - Module: MOD-04
-- Covers: FR-028, FR-054
+- Covers: FR-028, FR-046
 
 ```go
 // IF-013

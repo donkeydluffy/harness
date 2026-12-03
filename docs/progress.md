@@ -536,3 +536,7 @@
 ### 2026-12-03 T-117
 - 结论：Done。pkg.03 只读锁文件：依赖白名单中的包在 deps 中没有审计结果时提示运行 harness audit deps，审计未通过时给出原因，位置为白名单中该行，不联网。集成测试 AC-026-3/N1 先经 app.AuditDeps（本地数据代替包仓库）审计再检查，并以审计未通过的包作对照；E3 在审计后新增白名单行，检查失败并指向新增的行。
 - 遗留：无。
+
+### 2026-12-03 T-118
+- 结论：Done。PRD 的 Current-Release 改为 4，CHG-049 登记 FR-054、FR-055 由 FR-046、FR-027 取代后测试改用取代者的编号（AC-054-1/2/3/4/5 → AC-046-1/3/4/5/7，AC-055-1/2 → AC-027-1/4；与已有测试同名的 AC-054-2 两个测试改用 TestCustom 前缀），代码注释、规则 Covers 与设计文档、ADR 中的引用一并替换。设计文档中的 harness stats、harness audit deps 与 docs/dependencies.md 恢复为行内代码；新建 docs/dependencies.md 登记本仓库唯一的第三方依赖 mvdan.cc/sh/v3（BSD-3-Clause，ADR-003），由人运行 harness audit deps 审计通过。Release 4 生效后检查范围扩大，另修两处：AC-028-2 的轮转文件写出完整路径，AC-046-6 补充 B1 用例及集成测试。
+- 遗留：formats.md 第 10 节说依赖白名单的正文是一个批准单位，但批准模块尚未把 docs/dependencies.md 列为批准单位，需另立任务；harness lock 运行 pkg.03，白名单新增的包须先运行 harness audit deps 才能 lock。v0.4.0 由人打 tag 发布。

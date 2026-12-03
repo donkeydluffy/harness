@@ -91,7 +91,7 @@ func Rules() []engine.Rule
 | supp.01 | 抑制注释同一行引用 Open 的 DEBT | AC-042-1 |
 | task.09 | 机械改动任务声明 Rewrite 并引用 ADR | AC-050-1 |
 | commit.05 | 机械改动任务的提交只改 import 路径与模块声明行，且符合 Rewrite；不增删源文件 | AC-050-3 |
-| smoke.01 | 已有 Done 任务时项目配置声明启动与冒烟测试命令；`none` 须带原因 | AC-055-1 |
+| smoke.01 | 已有 Done 任务时项目配置声明启动与冒烟测试命令；`none` 须带原因 | AC-027-1 |
 
 ## 规则目录（Release 3 新增与扩展）
 

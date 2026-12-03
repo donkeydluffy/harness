@@ -11,7 +11,7 @@ import (
 )
 
 // projectRules 构造项目自定义规则（IF-036）并用样本验证（IF-013）。返回可运行的规则，以及定义有误、
-// 样本不符合预期、与锁文件不一致的问题（AC-054-1 ~ AC-054-4）；有问题的规则不运行。
+// 样本不符合预期、与锁文件不一致的问题（AC-046-1 ~ AC-046-5）；有问题的规则不运行。
 func projectRules(s *workspace.Snapshot) ([]engine.Rule, []engine.Violation) {
 	rules, bad := custom.Load(s, engine.IDs())
 	verified := custom.Verify(s.Root, rules)
@@ -43,7 +43,7 @@ func projectRules(s *workspace.Snapshot) ([]engine.Rule, []engine.Violation) {
 	return ok, bad
 }
 
-// runProject 把选中的项目规则及其问题加入报告（AC-054-2）。
+// runProject 把选中的项目规则及其问题加入报告（AC-046-3）。
 func runProject(s *workspace.Snapshot, sel engine.Selector, rules []engine.Rule, bad []engine.Violation, rep *engine.Report) {
 	for _, v := range bad {
 		if selected(sel, v.Rule) {
@@ -99,7 +99,7 @@ func selected(sel engine.Selector, id string) bool {
 	return false
 }
 
-// approveChecks 运行登记在待批准单位类型上的项目规则，只保留落在这些单位内的违规（AC-054-5）。
+// approveChecks 运行登记在待批准单位类型上的项目规则，只保留落在这些单位内的违规（AC-046-7）。
 func approveChecks(s *workspace.Snapshot, pending []approval.Pending) []engine.Violation {
 	rules, _ := projectRules(s)
 	var out []engine.Violation

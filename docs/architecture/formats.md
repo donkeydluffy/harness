@@ -114,7 +114,7 @@
 
 Release 2 新增与删除的字段：
 
-- `start`：启动命令；没有可启动应用的项目写 `none: <原因>`（AC-055-1）。`smoke` 为冒烟测试命令。
+- `start`：启动命令；没有可启动应用的项目写 `none: <原因>`（AC-027-1）。`smoke` 为冒烟测试命令。
 - `tools`：按语言覆盖 `format`、`lint` 命令，未覆盖的使用语言配置包的默认值；语言必须在 `languages` 中（AC-014-3，规则 cfg.03）。
 - `rules`：声明式自定义规则，字段见 IF-036 的 `Def`（如 `{"id": "acme.01", "kind": "forbid", "paths": ["internal/**"], "pattern": "fmt\\.Println", "message": "用日志", "samples": ".harness/rules/acme.01", "approveFor": ["design"]}`）。
 - `phases` 删除；存在时被忽略。
@@ -161,11 +161,11 @@ JSON，键按字典序排序，两次生成逐字节一致。
 | ADR 编号 | ADR 实体的哈希，用于判断哪些 ADR 是锁定之后新增的 |
 | `config` | `harness.json` 的规范化哈希（文件存在时，见第 6 节） |
 | `snapshot:IF-n` | 接口快照中该接口签名的哈希（AC-009-1） |
-| `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；command 规则另含 `files` 匹配的文件；定义、样本或脚本变化都要重新执行 `harness lock`（AC-054-2、AC-046-3） |
+| `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；command 规则另含 `files` 匹配的文件；定义、样本或脚本变化都要重新执行 `harness lock`（AC-046-3、AC-046-3） |
 
 `units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。
 
-`deps` 由 harness audit deps 写入（AC-026-3）：键为 `<生态>:<包>`；`firstPublished` 缺省表示包仓库不提供发布时间，冷却期不适用；`ok` 为 false 时 `reason` 写明原因。`harness lock` 保留 `deps` 不变。
+`deps` 由 `harness audit deps` 写入（AC-026-3）：键为 `<生态>:<包>`；`firstPublished` 缺省表示包仓库不提供发布时间，冷却期不适用；`ok` 为 false 时 `reason` 写明原因。`harness lock` 保留 `deps` 不变。
 
 锁文件不存在时视为空基线：依赖锁文件的规则不报告"消失"或"未登记"，`harness lock` 生成第一份锁文件。
 
@@ -203,7 +203,7 @@ Release 3 起锚点用各语言的行注释：Go、TypeScript/JavaScript、Java/
 
 `Measure` 命令在项目根运行，标准输出最后一行为数值；`Threshold` 为比较符（`<=`、`<`、`>=`、`>`）加数值。两者须成对出现（规则 perf.02）。
 
-## 10. 依赖白名单 docs/dependencies.md
+## 10. 依赖白名单 `docs/dependencies.md`
 
 ```markdown
 # 依赖白名单

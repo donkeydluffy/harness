@@ -1174,7 +1174,7 @@ pkg.01：依赖清单中相对基线合并基点新增的直接依赖须在白�
 pkg.03：白名单中的包在锁文件中有审计结果且通过，否则失败并提示运行 audit deps 子命令；不联网。
 
 ### T-118 Release 4 收尾：替换已被取代需求的引用，Current-Release 改为 4
-- Status: Todo
+- Status: Done
 - Covers: AC-003-5, AC-046-1, AC-046-4, AC-046-5, AC-046-7, AC-027-1, AC-027-4
 - Design: FLOW-01
 - Flow: FLOW-01

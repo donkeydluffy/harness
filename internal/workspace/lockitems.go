@@ -82,7 +82,7 @@ func (s *Snapshot) LockItems() map[string]string {
 }
 
 // ruleHash 是自定义规则的定义、样本目录（全部文件按路径排序）与 command 规则 files 匹配的文件的哈希
-// （formats.md 第 7 节 rule:<编号>，AC-054-2、AC-046-3）。定义的变化也计入，保证修改规则后不执行 harness lock 时能被发现。
+// （formats.md 第 7 节 rule:<编号>，AC-046-3、AC-046-3）。定义的变化也计入，保证修改规则后不执行 harness lock 时能被发现。
 func ruleHash(root string, def json.RawMessage, samples string, globs []string) string {
 	parts := []string{ConfigHash(def)}
 	if samples != "" {

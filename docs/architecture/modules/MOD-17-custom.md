@@ -4,13 +4,13 @@
 
 ## 职责
 
-把 `harness.json` 的 `rules` 构造为实现 IF-011 的规则，校验编号、样本与批准前检查登记（FR-054、FR-046）。外部命令规则经标准输入传入项目模型 JSON（IF-050），读取标准输出中的违规 JSON（formats.md 第 11 节，ADR-023）。
+把 `harness.json` 的 `rules` 构造为实现 IF-011 的规则，校验编号、样本与批准前检查登记（FR-046、FR-046）。外部命令规则经标准输入传入项目模型 JSON（IF-050），读取标准输出中的违规 JSON（formats.md 第 11 节，ADR-023）。
 
 ## 接口
 
 ### IF-036 Load
 - Module: MOD-17
-- Covers: FR-054, FR-046
+- Covers: FR-046, FR-046
 
 ```go
 // IF-036
@@ -31,10 +31,10 @@ type Def struct {
 }
 
 // Load 解析项目配置的 rules 并构造规则；定义有误（类型不支持、编号无前缀或与内置规则冲突、
-// 批准单位类型不存在）时返回违规，该条规则不构造（AC-054-1、AC-054-4、AC-054-5）。
+// 批准单位类型不存在）时返回违规，该条规则不构造（AC-046-1、AC-046-5、AC-046-7）。
 func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Violation)
 
-// Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-054-3）。
+// Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-046-4）。
 func Verify(root string, rules []engine.Rule) []engine.Violation
 
 // ApproveChecks 返回登记在某类批准单位上的规则编号。
@@ -44,7 +44,7 @@ func ApproveChecks(rules []engine.Rule, kind string) []string
 ## 内部设计
 
 - 四类规则：`required` 实体缺字段；`enum` 字段值不在 Values 中；`ref` 字段引用的编号不存在；`forbid` 匹配 Paths 的文件中出现 Pattern，逐行报告。
-- 样本目录与规则定义一起纳入锁文件（formats.md 第 7 节 `rule:<编号>`），修改后需 `harness lock`（AC-054-2）；command 规则另把 Files 匹配的文件内容一并纳入（AC-046-3）。
+- 样本目录与规则定义一起纳入锁文件（formats.md 第 7 节 `rule:<编号>`），修改后需 `harness lock`（AC-046-3）；command 规则另把 Files 匹配的文件内容一并纳入（AC-046-3）。
 - command 规则：标准输入为 IF-050 的输出；退出码非 0、超时或标准输出不是违规 JSON 数组时，以该规则编号报告一条失败（消息含标准错误或输出的开头），不再采信其输出（AC-046-2）。违规的 Rule 一律取该规则编号。
 - 自定义规则只由 app 在全量检查与批准前检查中构造并运行（FLOW-01、FLOW-08）；写入门禁不调用本模块，因此不运行外部命令（AC-046-2/B1）。
 - 外部命令不得联网由 skill 与文档约定，harness 不强制（AC-046-6）。

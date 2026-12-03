@@ -10,11 +10,11 @@ import (
 )
 
 // smoke01：存在 harness.json 的项目已有 Done 任务时，项目配置须声明启动命令与冒烟测试命令；没有可启动应用的项目把启动命令写为
-// "none: <原因>"，此时不要求冒烟测试命令（AC-055-1）。启动命令为 none 时任何时候都须写明原因。
+// "none: <原因>"，此时不要求冒烟测试命令（AC-027-1）。启动命令为 none 时任何时候都须写明原因。
 type smoke01 struct{}
 
 func (smoke01) ID() string       { return "smoke.01" }
-func (smoke01) Covers() []string { return []string{"AC-055-1"} }
+func (smoke01) Covers() []string { return []string{"AC-027-1"} }
 func (smoke01) Fix() string {
 	return "由人在 harness.json 中声明 start（启动命令，或 \"none: <原因>\"）与 smoke（冒烟测试命令），并在 PRD 变更日志登记对象为 harness.json 的 CHG"
 }

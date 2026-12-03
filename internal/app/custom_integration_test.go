@@ -40,9 +40,9 @@ func customRepo(t *testing.T, defs ...string) string {
 	return writeTree(t, files)
 }
 
-// ---- AC-054-1 声明式规则 ----
+// ---- AC-046-1 声明式规则 ----
 
-func TestCheck_AC_054_1_N1(t *testing.T) {
+func TestCheck_AC_046_1_N1(t *testing.T) {
 	c := checkJSON(t, customRepo(t, ownerRule), "acme")
 	v := wantViolation(t, c, "acme.01", "FR-001 缺少字段 Owner", "写明负责人")
 	if v.File != "docs/PRD.md" {
@@ -51,28 +51,28 @@ func TestCheck_AC_054_1_N1(t *testing.T) {
 	wantViolation(t, c, "acme.01", "FR-002 缺少字段 Owner")
 }
 
-func TestCheck_AC_054_1_N2(t *testing.T) {
+func TestCheck_AC_046_1_N2(t *testing.T) {
 	c := checkJSON(t, customRepo(t, printRule), "acme.02")
 	if v := wantViolation(t, c, "acme.02", "fmt\\.Println"); v.File != "internal/x/x.go" || v.Line != 5 {
 		t.Fatalf("应报告文件与行号：%+v", v)
 	}
 }
 
-func TestCheck_AC_054_1_E1(t *testing.T) {
+func TestCheck_AC_046_1_E1(t *testing.T) {
 	c := checkJSON(t, customRepo(t, strings.Replace(ownerRule, `"required"`, `"magic"`, 1)), "acme")
 	wantViolation(t, c, "acme.01", "不支持", "magic")
 }
 
-// ---- AC-054-2 登记并纳入锁文件 ----
+// ---- AC-046-3 登记并纳入锁文件 ----
 
-func TestCheck_AC_054_2_N1(t *testing.T) {
+func TestCustom_AC_046_3_N1(t *testing.T) {
 	r := runHarness(t, customRepo(t, ownerRule), "check")
 	if r.Code != 1 || !strings.Contains(r.Stdout, "[acme.01]") {
 		t.Fatalf("harness check 应运行登记的规则：%d %s", r.Code, r.Stdout)
 	}
 }
 
-func TestCheck_AC_054_2_E1(t *testing.T) {
+func TestCustom_AC_046_3_E1(t *testing.T) {
 	files := traced(t, basePRD)
 	for k, v := range ruleSamples() {
 		files[k] = v
@@ -90,9 +90,9 @@ func TestCheck_AC_054_2_E1(t *testing.T) {
 	wantViolation(t, checkJSON(t, dir, "acme"), "acme.02", "与锁文件不一致")
 }
 
-// ---- AC-054-3 样本 ----
+// ---- AC-046-4 样本 ----
 
-func TestCheck_AC_054_3_N1(t *testing.T) {
+func TestCheck_AC_046_4_N1(t *testing.T) {
 	c := checkJSON(t, customRepo(t, ownerRule), "acme")
 	for _, v := range c.vs {
 		if strings.Contains(v.Msg, "失效") {
@@ -102,7 +102,7 @@ func TestCheck_AC_054_3_N1(t *testing.T) {
 	wantViolation(t, c, "acme.01", "缺少字段 Owner")
 }
 
-func TestCheck_AC_054_3_E1(t *testing.T) {
+func TestCheck_AC_046_4_E1(t *testing.T) {
 	dir := customRepo(t, ownerRule)
 	editFile(t, dir, "rules/acme.01/violation/docs/PRD.md", "- Status: Active\n", "- Status: Active\n- Owner: bob\n")
 	c := checkJSON(t, dir, "acme")
@@ -114,7 +114,7 @@ func TestCheck_AC_054_3_E1(t *testing.T) {
 	}
 }
 
-func TestCheck_AC_054_3_E2(t *testing.T) {
+func TestCheck_AC_046_4_E2(t *testing.T) {
 	files := ruleSamples()
 	delete(files, "rules/acme.01/ok/docs/PRD.md")
 	files["docs/PRD.md"] = basePRD
@@ -122,9 +122,9 @@ func TestCheck_AC_054_3_E2(t *testing.T) {
 	wantViolation(t, checkJSON(t, writeTree(t, files), "acme"), "acme.01", "缺少样本 rules/acme.01/ok")
 }
 
-// ---- AC-054-4 编号前缀 ----
+// ---- AC-046-5 编号前缀 ----
 
-func TestCheck_AC_054_4_N1(t *testing.T) {
+func TestCheck_AC_046_5_N1(t *testing.T) {
 	c := checkJSON(t, customRepo(t, ownerRule), "acme")
 	for _, v := range c.vs {
 		if strings.Contains(v.Msg, "定义有误") {
@@ -133,19 +133,19 @@ func TestCheck_AC_054_4_N1(t *testing.T) {
 	}
 }
 
-func TestCheck_AC_054_4_E1(t *testing.T) {
+func TestCheck_AC_046_5_E1(t *testing.T) {
 	c := checkJSON(t, customRepo(t, strings.Replace(ownerRule, "acme.01", "prd.01", 1)), "prd.01")
 	wantViolation(t, c, "prd.01", "与内置规则冲突")
 }
 
-func TestCheck_AC_054_4_E2(t *testing.T) {
+func TestCheck_AC_046_5_E2(t *testing.T) {
 	r := runHarness(t, customRepo(t, strings.Replace(ownerRule, `"acme.01"`, `"01"`, 1)), "check")
 	if r.Code != 1 || !strings.Contains(r.Stdout, "编号须为 <项目前缀>.<两位以上序号>") {
 		t.Fatalf("没有前缀的编号应失败：%d %s", r.Code, r.Stdout)
 	}
 }
 
-// ---- AC-054-5 批准前检查 ----
+// ---- AC-046-7 批准前检查 ----
 
 // tbdRepo 返回登记了 acme.03（设计元素的批准前检查）的第 2 版锁文件仓库；FR-002 与 MOD-02 都含"待定"。
 func tbdRepo(t *testing.T) string {
@@ -161,7 +161,7 @@ func tbdRepo(t *testing.T) string {
 	return dir
 }
 
-func TestApprove_AC_054_5_N1(t *testing.T) {
+func TestApprove_AC_046_7_N1(t *testing.T) {
 	dir := tbdRepo(t)
 	mustApprove(t, dir, "prd")
 	out, code := approveUnit(t, dir, "MOD-02", "y")
@@ -174,7 +174,7 @@ func TestApprove_AC_054_5_N1(t *testing.T) {
 	mustApprove(t, dir, "MOD-01") // 违规只落在 MOD-02 内，不影响其他设计元素
 }
 
-func TestApprove_AC_054_5_N2(t *testing.T) {
+func TestApprove_AC_046_7_N2(t *testing.T) {
 	dir := tbdRepo(t)
 	mustApprove(t, dir, "prd")
 	if unitRecords(t, dir)["FR-002"] == nil {
@@ -182,7 +182,7 @@ func TestApprove_AC_054_5_N2(t *testing.T) {
 	}
 }
 
-func TestCheck_AC_054_5_E1(t *testing.T) {
+func TestCheck_AC_046_7_E1(t *testing.T) {
 	r := runHarness(t, customRepo(t, strings.Replace(tbdRule, `["design"]`, `["module"]`, 1)), "check", "acme")
 	if r.Code != 1 || !strings.Contains(r.Stdout, `批准单位类型 "module" 不存在`) {
 		t.Fatalf("不存在的批准单位类型应失败：%d %s", r.Code, r.Stdout)
@@ -316,5 +316,14 @@ func TestDocs_AC_046_6_N1(t *testing.T) {
 	i := strings.Index(s, "## 11. 外部命令规则")
 	if i < 0 || !strings.Contains(s[i:], "不得联网") {
 		t.Fatal("formats.md 第 11 节应写明外部命令规则不得联网")
+	}
+}
+
+func TestCheck_AC_046_6_B1(t *testing.T) {
+	// 脚本先访问本机的关闭端口（不出本机），再输出一条违规；harness 不拦截联网，照常按输出判定。
+	dir := cmdRepo(t, `curl -s -m 2 http://127.0.0.1:9/ >/dev/null 2>&1; echo "$?" > net.marker; echo '[{"file": "docs/PRD.md", "line": 1, "message": "联网后的结果"}]'`, "")
+	wantViolation(t, checkJSON(t, dir, "acme"), "acme.04", "联网后的结果")
+	if _, err := os.Stat(filepath.Join(dir, "net.marker")); err != nil {
+		t.Fatal("访问网络的命令应照常运行")
 	}
 }

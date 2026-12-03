@@ -4,7 +4,7 @@
 
 ## 职责
 
-harness 中唯一引入网络包的模块：用 HTTP GET 实现 IF-046 的 Fetch，供 harness audit deps 查询包仓库（FR-026，ADR-025）。全量检查、门禁与其他命令不经过本模块，保证 NFR-001 的"除依赖审计外不发起网络请求"可以按导入关系静态验证。
+harness 中唯一引入网络包的模块：用 HTTP GET 实现 IF-046 的 Fetch，供 `harness audit deps` 查询包仓库（FR-026，ADR-025）。全量检查、门禁与其他命令不经过本模块，保证 NFR-001 的"除依赖审计外不发起网络请求"可以按导入关系静态验证。
 
 ## 接口
 

@@ -42,6 +42,8 @@ func Rules() []engine.Rule {
 		mutation01{},
 		perf01{},
 		perf02{},
+		pkg01{},
+		pkg02{},
 		debt01{},
 		debt02{},
 		debt03{},

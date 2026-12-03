@@ -1135,7 +1135,7 @@ toolrun.Perf 对声明了 Measure 的 NFR 运行 3 次取中位数，写 perf �
 model 解析 docs/dependencies.md 为 Dependencies；workspace 把它列为产物，配置增加 licenses、cooldownDays；lang 增加 Manifester 接口与 ManifesterFor、ManifesterForEcosystem；Go 解析 go.mod 的直接依赖（`// indirect` 标记 Indirect），经 Go module proxy 查询最早版本时间。
 
 ### T-114 其余语言的依赖清单与包仓库查询
-- Status: Todo
+- Status: Done
 - Covers: AC-026-1, AC-026-3
 - Design: IF-046, MOD-14, ADR-025
 - Scope: internal/lang/**

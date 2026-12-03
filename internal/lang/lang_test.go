@@ -142,3 +142,27 @@ func TestCovererFor_IF_040(t *testing.T) {
 		t.Fatal("Go 应有 Analyzer")
 	}
 }
+
+func TestManifesterFor_IF_046(t *testing.T) {
+	files := map[string]string{
+		"go.mod": "go", "web/package.json": "typescript", "requirements-dev.txt": "python", "pyproject.toml": "python",
+		"pom.xml": "java", "app/build.gradle.kts": "java", "vcpkg.json": "cpp", "conanfile.py": "cpp",
+	}
+	for f, want := range files {
+		m, ok := ManifesterFor(f)
+		if !ok || m.(Language).Name() != want {
+			t.Errorf("%s 应由 %s 解析：%v %v", f, want, m, ok)
+		}
+	}
+	if _, ok := ManifesterFor("README.md"); ok {
+		t.Error("README.md 不是依赖清单")
+	}
+	for eco, want := range map[string]string{"go": "go", "npm": "typescript", "pypi": "python", "maven": "java", "vcpkg": "cpp", "conan": "cpp"} {
+		if m, ok := ManifesterForEcosystem(eco); !ok || m.(Language).Name() != want {
+			t.Errorf("生态 %s 应由 %s 负责", eco, want)
+		}
+	}
+	if _, ok := ManifesterForEcosystem("cargo"); ok {
+		t.Error("cargo 没有语言负责")
+	}
+}

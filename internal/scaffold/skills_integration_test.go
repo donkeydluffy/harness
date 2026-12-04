@@ -200,3 +200,43 @@ func TestSkills_ClarifyAsksChange(t *testing.T) {
 		t.Fatal("需求澄清 skill 缺少\"未来哪些东西会变化\"的问题")
 	}
 }
+
+// ---- AC-029 评审 skill ----
+
+// reviewProblems 检查评审 skill 声明在新上下文中运行（context: fork）、只读，
+// 每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话（AC-029-1、AC-029-2）。
+func reviewProblems(src string) []string {
+	var out []string
+	fm := frontmatter(src)
+	if fm["context"] != "fork" {
+		out = append(out, "frontmatter 缺少 context: fork")
+	}
+	for _, want := range []string{"新会话或子代理", "只读", "不修改任何文件", "文件、行号", "验收标准或设计编号", "只输出到对话"} {
+		if !strings.Contains(src, want) {
+			out = append(out, "缺少说明："+want)
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_029_1_N1(t *testing.T) {
+	if p := reviewProblems(skill(t, "review")); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_029_1_E1(t *testing.T) {
+	src := skill(t, "review")
+	for _, cut := range []string{"context: fork", "只读"} {
+		if p := reviewProblems(strings.ReplaceAll(src, cut, "")); len(p) == 0 {
+			t.Errorf("去掉 %q 后应报告问题", cut)
+		}
+	}
+}
+
+func TestSkills_AC_029_2_B1(t *testing.T) {
+	src := skill(t, "implement")
+	if !strings.Contains(src, "标为 Done 前") || !strings.Contains(src, "review skill") || !strings.Contains(src, "不运行评审也可以标为 Done") {
+		t.Fatal("implement skill 缺少标为 Done 前建议运行评审的说明")
+	}
+}

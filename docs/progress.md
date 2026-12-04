@@ -576,3 +576,7 @@
 ### 2026-12-04 T-129
 - 结论：Done。init 为每个启用的代理写入 hook 配置、skill 目录（多个代理共用目录时只写一份）与 `docs/agents/<代理>.md`，新增 claudecode、codex 的说明模板（四个门禁事件的支持方式与人工设置，Codex 须在 /hooks 中信任项目 hook）。Expected 以 hook 配置已存在的已登记代理为启用代理，都不存在时要求 claudecode；hook 配置缺失时报告，skill 与代理说明只比对已存在的，缺失时由 harness init 补写。本仓库用新版 init 补写了 `docs/agents/claudecode.md`。
 - 遗留：cursor 的说明模板随 T-131 加入；AC-044-3、AC-044-4 的集成测试在 T-132 补齐。
+
+### 2026-12-04 T-130
+- 结论：Done。新增 review skill 模板：frontmatter 的 `context: fork` 让 Claude Code 在子代理中运行，正文要求在新会话或子代理中只读审查 InProgress 任务的改动，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话；implement skill 在标为 Done 前建议运行评审，不运行也可以标为 Done。静态测试覆盖 AC-029-1/N1、E1 与 AC-029-2/B1，集成测试覆盖 AC-029-2/N1（没有评审时把任务标为 Done，门禁放行）。本仓库的 `.claude/skills` 由人按模板同步。标为 Done 前用新的 review skill 在 fork 子代理中评审了本任务的改动，它指出缺少 AC-029-2/N1 的测试，已补上。
+- 遗留：无。

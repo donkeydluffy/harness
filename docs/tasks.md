@@ -1270,7 +1270,7 @@ gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.clau
 init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查：hook 配置缺失时报告，skill 与代理说明只比对已存在的。init 生成文件清单的集成测试随之更新。
 
 ### T-130 评审 skill
-- Status: Todo
+- Status: Done
 - Covers: AC-029-1, AC-029-2
 - Design: MOD-13, IF-020, FLOW-07, ADR-027
 - Flow: FLOW-07

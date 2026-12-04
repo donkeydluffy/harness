@@ -40,7 +40,7 @@ func initDir(t *testing.T, langs string) string {
 // goInitFiles 是 harness init --lang go 生成的全部文件；内嵌模板缺失时与之不符（AC-N002-2/E1）。
 var goInitFiles = []string{
 	".claude/settings.json", ".claude/skills/architect/SKILL.md", ".claude/skills/change/SKILL.md",
-	".claude/skills/clarify/SKILL.md", ".claude/skills/implement/SKILL.md", ".claude/skills/plan/SKILL.md",
+	".claude/skills/clarify/SKILL.md", ".claude/skills/implement/SKILL.md", ".claude/skills/plan/SKILL.md", ".claude/skills/review/SKILL.md",
 	".claude/skills/test/SKILL.md", ".github/workflows/harness.yml", ".harness/.gitignore", "docs/PRD.md", "docs/agents/claudecode.md", "docs/architecture/overview.md", "docs/debt.md",
 	"docs/lang/go.md", "docs/progress.md", "docs/tasks.md", "harness.json",
 }
@@ -208,4 +208,12 @@ func TestInit_IgnoresGateRuntimeDirs(t *testing.T) {
 	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0"); r.Code != 0 || !strings.Contains(r.Stdout, "写入 .harness/.gitignore") {
 		t.Fatalf("%d %s", r.Code, r.Stdout)
 	}
+}
+
+// ---- AC-029-2 评审结论不被门禁读取 ----
+
+func TestInit_AC_029_2_N1(t *testing.T) {
+	dir := gateDir(t, true, activeTasks)
+	done := strings.Replace(activeTasks, "- Status: InProgress", "- Status: Done", 1)
+	wantAllow(t, hook(t, dir, "PreToolUse", writeTool(dir, "docs/tasks.md", done)))
 }

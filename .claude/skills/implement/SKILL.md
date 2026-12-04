@@ -34,3 +34,5 @@ check: harness check
    ```
 
 做不到时保持 InProgress，在进度记录中写明卡在哪里。
+
+标为 Done 前建议用 review skill 在新上下文中评审一次改动，按问题清单修改后再标为 Done；不运行评审也可以标为 Done。

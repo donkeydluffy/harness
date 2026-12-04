@@ -10,6 +10,6 @@
   "start": "go run ./cmd/harness version",
   "smoke": "go run ./cmd/harness version && go run ./cmd/harness check prd",
   "stability": {
-    "maxFanOut": 9
+    "maxFanOut": 11
   }
 }

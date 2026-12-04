@@ -240,3 +240,20 @@ func TestSkills_AC_029_2_B1(t *testing.T) {
 		t.Fatal("implement skill 缺少标为 Done 前建议运行评审的说明")
 	}
 }
+
+// ---- AC-015-4 ui skill ----
+
+func TestSkills_AC_015_4_N2(t *testing.T) {
+	b, err := templates.ReadFile("templates/skills/ui/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fm := frontmatter(string(b)); fm["name"] != "ui" || fm["check"] != "harness check ui" {
+		t.Errorf("ui skill 的 frontmatter 应为 name: ui、check: harness check ui：%v", fm)
+	}
+	for _, want := range []string{"design/tokens.json", "var(--color-primary)", "harness ui build", "harness:ignore-ui", "$extensions.harness.contrast"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("ui skill 正文应写明 %s", want)
+		}
+	}
+}

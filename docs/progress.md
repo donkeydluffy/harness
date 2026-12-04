@@ -628,3 +628,7 @@
 ### 2026-12-04 T-139
 - 结论：Done。新增 ui.01（token 文件合法，按 token 路径定位行号）、ui.02（每种输出格式的生成文件存在且与重新生成的内容一致，报告第一处不同的行）、ui.03（sourcePaths 内 StyleExts 文件的规范外样式值，跳过生成文件，同一行 harness:ignore-ui 引用 Open 技术债时豁免，引用已关闭或不存在的技术债照常报告）、ui.04（对比度组合不满足 AA 时报告组合与实际对比度）；design/tokens.json 不存在时都不报告。每条规则有合规、无 token 文件与违规样本。恢复暂存的规则代码时 stash 带上了旧的 harness.lock 并产生冲突，由人用 HEAD 版本恢复。
 - 遗留：门禁加载项目出错（gate.error）时 Stop 一直阻止、不会在 3 次后放行，读文件也被拦截，需另行登记处理；用 git stash 暂存部分路径时不要带上已暂存的保护文件。
+
+### 2026-12-04 T-142
+- 结论：Done。ui skill 模板随其他 skill 分发（frontmatter check: harness check ui，正文要求样式引用 token，未落地的路径与子命令写成纯文本以通过 doc.02、doc.03），init 生成文件列表加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试，另加 TestExample_EXT_05 演示 tailwind 输出格式经 All() 被 ui build 与 ui.02 覆盖。PRD 的 Current-Release 改为 6；生效后 doc.02 报告 AC-015-4 行内代码中的 docs/ui.md 不存在，改为纯文本并登记 CHG-058，由人重新锁定与批准。
+- 遗留：v0.6.0 由人打 tag 发布；门禁加载项目出错时 Stop 不放行、读文件也被拦截，需另行登记技术债。

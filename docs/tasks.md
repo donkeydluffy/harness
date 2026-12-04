@@ -1385,7 +1385,7 @@ TokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴
 app.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时列出 token 路径且不写文件；cli 新增 `ui build` 子命令，init 的 `--ui` 在 init 之后以 skeleton 为真调用 UIBuild。
 
 ### T-142 Release 6 集成测试与收尾：Current-Release 改为 6
-- Status: Todo
+- Status: Done
 - Covers: FR-015, NFR-010
 - Design: FLOW-07, FLOW-16, FLOW-17, MOD-13
 - Flow: FLOW-07

@@ -2,7 +2,7 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 5
+- Current-Release: 6
 - Updated: 2026-11-26
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
@@ -515,7 +515,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-015-3/E1: `#777777` 前景、白色背景的正文组合（约 4.48:1），失败并给出对比度
   - AC-015-3/E2: 对比度组合引用不存在的 token，失败
   - AC-015-3/B1: 与 E1 相同的颜色标为大字号，按 3:1 判定，通过
-- AC-015-4: `harness init` 总是生成 ui skill：引导编写设计规范 `docs/ui.md` 与设计 token，要求样式引用 token，结束前运行 `harness check ui`。`harness init --ui` 另写 `design/tokens.json` 骨架（含示例颜色与对比度组合）并生成 CSS 变量与 Tailwind 主题，骨架本身通过 `harness check ui`。
+- AC-015-4: `harness init` 总是生成 ui skill：引导编写设计规范（docs 目录下的 ui.md）与设计 token，要求样式引用 token，结束前运行 `harness check ui`。`harness init --ui` 另写 `design/tokens.json` 骨架（含示例颜色与对比度组合）并生成 CSS 变量与 Tailwind 主题，骨架本身通过 `harness check ui`。
   - AC-015-4/N1: `harness init --lang typescript --ui` 后 `harness check ui` 通过
   - AC-015-4/N2: ui skill 的 frontmatter 声明 `check: harness check ui`，正文要求样式引用 token，静态测试通过
   - AC-015-4/B1: 不带 `--ui` 的 init 不生成 `design/tokens.json`，ui 检查不运行
@@ -1832,3 +1832,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-057 | 2026-12-04 | 修改 | AC-015-1, AC-015-2, AC-015-3 | 写明文件路径、生成方式、扫描文件类型、豁免与对比度组合的声明方式，补充用例 |
 | CHG-057 | 2026-12-04 | 新增 | AC-015-4 | ui skill 与 harness init --ui |
 | CHG-057 | 2026-12-04 | 新增 | NFR-010 | 扩展场景：新增一种 token 输出格式 |
+| CHG-058 | 2026-12-04 | 修改 | AC-015-4 | 设计规范路径改为纯文本：它是目标项目中由 ui skill 引导编写的文件，不在本仓库中；语义不变 |
+| CHG-058 | 2026-12-04 | 修改 | FR-015 | AC-015-4 的设计规范路径改为纯文本，Current-Release 改为 6 |

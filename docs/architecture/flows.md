@@ -95,3 +95,15 @@ harness codeowners 命令：app 经 workspace 读取模块的 Paths、Owner、De
 - Steps: MOD-01 -> IF-045, MOD-19 -> IF-044, MOD-19 -> IF-009, MOD-19 -> IF-012
 
 `harness stats`：cli 调用 metrics；metrics 读取事件日志，`--modules` 时另加载快照、运行 deps.*、test.04、test.05、test.02 统计各模块的违规与未通过的验收用例，按模块 Paths 归属拦截事件（ADR-024）。
+
+### FLOW-16 UI 构建
+- Covers: FR-015
+- Steps: MOD-01 -> IF-057, MOD-02 -> IF-058, MOD-02 -> IF-053, MOD-02 -> IF-056
+
+harness ui build：cli 调用 app.UIBuild；app 读 token 文件经 design 解析，tokenfmt 用全部输出格式生成文件后由 app 写入。harness init --ui 在 init 之后以 skeleton 为真调用同一接口，先写入 scaffold 的骨架（ADR-029）。
+
+### FLOW-17 UI 检查
+- Covers: FR-015, NFR-010
+- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-02 -> IF-014, MOD-02 -> IF-012, MOD-05 -> IF-053, MOD-05 -> IF-054, MOD-05 -> IF-055, MOD-05 -> IF-056
+
+harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件经 design 解析、检查对比度并扫描样式文件，经 tokenfmt 重新生成输出文件并与工作区比较。新增输出格式只登记到 tokenfmt，ui.02 经 All() 覆盖它（EXT-05）。

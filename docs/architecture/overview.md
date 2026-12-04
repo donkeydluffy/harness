@@ -16,12 +16,13 @@ L2 能力   MOD-13 scaffold ──▶ adapter, lang, version
           MOD-16 toolrun ───▶ testreport, lang, lock, vcs
           MOD-19 metrics ───▶ engine                      （事件日志与统计）
           MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
+          MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
           MOD-17 custom ────▶ engine, model               （项目自定义规则）
           MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
           MOD-04 engine
           MOD-15 approval ──▶ workspace, lock, model
 L1 加载   MOD-09 workspace
-L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version
+L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design
 ```
 
 依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：
@@ -40,7 +41,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Public: cmd/harness/main.go
 - Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015
 - Core: false
 - Coverage: 60
 
@@ -50,9 +51,9 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Status: Active
 - Paths: internal/app/**
 - Public: internal/app/app.go
-- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17
-- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027
+- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
+- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015
 - Core: true
 - Coverage: 80
 
@@ -87,9 +88,9 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Status: Active
 - Paths: internal/rules/builtin/**
 - Public: internal/rules/builtin/registry.go
-- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15
+- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22
 - Interfaces: IF-014
-- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028
+- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015
 - Core: true
 - Coverage: 90
 
@@ -185,8 +186,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/scaffold/**
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18
-- Interfaces: IF-020, IF-021
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044
+- Interfaces: IF-020, IF-021, IF-058
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015
 - Core: false
 - Coverage: 80
 
@@ -276,6 +277,30 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 
 以 HTTP GET 实现 IF-046 的 Fetch，是唯一引入网络包的模块，只由 cli 导入（ADR-025、NFR-001）。
 
+### MOD-21 design
+- Status: Active
+- Paths: internal/design/**
+- Public: internal/design/design.go
+- Depends:
+- Interfaces: IF-053, IF-054, IF-055
+- Covers: FR-015
+- Core: true
+- Coverage: 85
+
+设计 token 文件（W3C DTCG）的解析与别名解析、对比度组合的 WCAG 2.2 对比度、样式文件与界面代码文件的规范外样式扫描（ADR-029）。只处理传入的字节，不读文件系统。
+
+### MOD-22 tokenfmt
+- Status: Active
+- Paths: internal/tokenfmt/**
+- Public: internal/tokenfmt/tokenfmt.go
+- Depends: MOD-21
+- Interfaces: IF-056
+- Covers: FR-015, NFR-010
+- Core: false
+- Coverage: 80
+
+token 输出格式：每种格式一个子包（css、tailwind），在 registry.go 登记（EXT-05，ADR-029）。
+
 ## 3. 扩展点
 
 ### EXT-01 新增编程语言
@@ -307,5 +332,12 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Relates: NFR-008
 
 Release 2 随阶段一起删除（FR-048）。
+
+### EXT-05 新增 token 输出格式
+- Status: Active
+- Interface: IF-056
+- Paths: internal/tokenfmt/<格式>/**, internal/tokenfmt/registry.go
+- Closed: MOD-05, MOD-21
+- Relates: NFR-010
 
 项目级扩展（不重新编译）：自定义规则写在 `harness.json` 的 `rules`，由 MOD-17 构造为 IF-011 规则（FR-046、FR-046，ADR-010、ADR-023），含声明式规则与外部命令规则，可登记为某类批准单位的批准前检查。Release 1 的项目阶段配置已删除。

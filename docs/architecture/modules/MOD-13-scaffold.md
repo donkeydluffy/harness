@@ -24,6 +24,17 @@ type Result struct{ Written, Skipped []string }
 func Generate(root string, opt InitOptions) (Result, error)
 ```
 
+### IF-058 TokenSkeleton
+- Module: MOD-13
+- Covers: FR-015
+
+```go
+// IF-058
+// TokenSkeleton 返回 harness init --ui 写入 design/tokens.json 的骨架：示例颜色、字号、间距、圆角、阴影
+// 与一组正文对比度组合，骨架本身通过 harness check ui（AC-015-4）。
+func TokenSkeleton() []byte
+```
+
 ### IF-021 Expected
 - Module: MOD-13
 - Covers: FR-041, FR-044
@@ -51,3 +62,5 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 - `ci/`：GitHub Actions、GitLab CI。用户项目下载固定版本的发布归档并用 checksums.txt 校验（AC-051-1，ADR-012），依次运行 `harness check lint`、`harness check smoke`、`harness check`、`harness check commits`（AC-014-7、AC-027-4）；harness 自身仓库仍从源码构建，构建前在 CI 工作区给当前提交打一个临时的发布版本 tag，不推送（AC-051-2）。
 - `langs/<语言>/files/`：工具配置文件（如 `ruff.toml`、`.prettierrc`、`.clang-format`）。
 - `githooks/`：commit-msg、pre-commit，只调用不带规则列表的子命令（AC-013-3）。Generate 写 git hook 时，已有文件第二行以 `# 由 harness init 生成` 开头而内容不同的视为旧版生成文件，直接替换并列入写入；没有该标记的跳过。
+
+Release 6：ui skill 模板 `templates/skills/ui/SKILL.md` 随其他 skill 分发，frontmatter 声明 `check: harness check ui`（AC-015-4）；token 骨架模板为 `templates/ui/tokens.json`。

@@ -129,3 +129,14 @@ if.03 按接口签名代码块的语言选择规范化方式（AC-009-4）：`go
 | perf.02 | NFR 的 Measure 与 Threshold 成对出现，Threshold 形如 `<= 数值`、`< 数值`、`>= 数值`、`> 数值` | AC-027-2 |
 
 规则样本机制（每条内置规则须有违规与合规样本，registry 的自身测试逐条运行）同时满足 AC-028-1。
+
+## 规则目录（Release 6）
+
+`design/tokens.json` 不存在时 ui.* 都不报告（AC-015-1/B1，ADR-029）。
+
+| 规则 | 检查 | 覆盖的验收标准 |
+|---|---|---|
+| ui.01 | token 文件符合 DTCG：经 IF-053 Parse，报告每处错误的 token 路径 | AC-015-1 |
+| ui.02 | 每种输出格式（IF-056 All）的生成文件存在且与重新生成的内容一致，否则提示运行 harness ui build | AC-015-1 |
+| ui.03 | sourcePaths 内 StyleExts 文件（跳过生成文件）经 IF-055 Scan 的规范外样式值；同一行引用 Open 技术债的 harness:ignore-ui 豁免 | AC-015-2 |
+| ui.04 | 对比度组合经 IF-054 CheckContrast 不满足 AA 时报告组合与实际对比度 | AC-015-3 |

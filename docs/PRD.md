@@ -49,6 +49,8 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-028 | 依赖白名单 | DependencyAllowlist | docs/dependencies.md 中允许引入的第三方依赖表格，每行记录包、生态、license 与引用的 ADR | |
 | TERM-029 | 事件日志 | EventLog | `.harness/events.jsonl`，门禁与检查每次执行的结果记录，不提交到仓库 | |
 | TERM-030 | 代理文件 | AgentFiles | 一种编程代理写入项目的 hook 配置与 skill 目录，由适配器登记；全部已登记代理的 hook 配置都是保护文件 | |
+| TERM-031 | 对比度组合 | ContrastPair | 设计 token 文件中声明的一组前景 token 与背景 token，标明是否大字号，按 WCAG 2.2 AA 检查对比度 | |
+| TERM-032 | token 输出格式 | TokenFormat | 由设计 token 生成的一种主题文件格式，如 CSS 变量、Tailwind 主题；每种格式一个生成器 | |
 
 ## 3. 功能需求
 
@@ -493,11 +495,30 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 - Release: 6
 - Priority: P1
 
-提供 UI 规范 skill，产出设计规范和设计 token；`harness check ui` 禁止使用规范外的颜色和样式。
+提供 UI 规范 skill，产出设计规范和设计 token；`harness ui build` 由设计 token 生成 CSS 变量与 Tailwind 主题；`harness check ui` 禁止使用规范外的颜色和样式。项目中存在 `design/tokens.json` 时 ui 检查才运行，没有界面的项目不受影响。
 
-- AC-015-1: 设计 token 以 W3C DTCG 格式存放于单一文件，可生成 CSS 变量和 Tailwind 主题。
-- AC-015-2: 样式文件和界面代码文件中出现 token 以外的颜色字面量、字号、间距、圆角、阴影值，或 Tailwind 任意值时报告违规，给出文件和行号。
-- AC-015-3: 设计 token 中声明的前景色与背景色组合必须满足 WCAG 2.2 AA 对比度（正文 4.5:1，大字号 3:1），否则失败。
+- AC-015-1: 设计 token 以 W3C DTCG 格式存放于 `design/tokens.json`。`harness ui build` 由它生成 CSS 变量文件 `design/tokens.css` 与 Tailwind 主题文件 `design/tailwind.theme.js`，别名 token 解析为被引用 token 的值；这两个文件是生成文件，内容与重新生成的不一致时 `harness check ui` 失败。token 文件不符合 DTCG（缺少 `$value`、`$type` 不受支持、别名引用不存在的 token）时失败并给出 token 路径。
+  - AC-015-1/N1: token 文件含颜色、字号、间距、圆角、阴影，`harness ui build` 生成两个文件，`harness check ui` 通过
+  - AC-015-1/E1: 别名 `{color.missing}` 引用不存在的 token，失败并给出 token 路径
+  - AC-015-1/E2: 手改生成的 `design/tokens.css`，`harness check ui` 报告它与重新生成的内容不一致
+  - AC-015-1/B1: 项目没有 `design/tokens.json`，ui 检查不运行，不报告任何违规
+  - AC-015-1/B2: 别名 token 的 CSS 变量与 Tailwind 主题取被引用 token 的值
+- AC-015-2: 扫描 `.css`、`.scss`、`.less`、`.html`、`.jsx`、`.tsx`、`.vue`、`.svelte` 文件（不含生成文件）。样式值须引用设计 token（CSS 变量或 Tailwind 主题类）：出现颜色字面量（十六进制、颜色函数、CSS 颜色名）、字号、间距、圆角、阴影的长度值，或 Tailwind 任意值时报告违规，给出文件和行号；字面量等于某个 token 的值也报告。`0`、`transparent`、`currentColor`、`inherit` 等关键字不算违规。同一行有 `harness:ignore-ui` 注释并引用 Open 的 DEBT-n 时豁免。
+  - AC-015-2/N1: 样式只用 `var(--color-primary)` 与 Tailwind 主题类，通过
+  - AC-015-2/E1: `.css` 中写 `color: #ff0000`，报告文件与行号
+  - AC-015-2/E2: `.tsx` 中写 `bg-[#123456]`，报告 Tailwind 任意值
+  - AC-015-2/E3: `.tsx` 的行内样式写 `padding: '13px'`，报告
+  - AC-015-2/B1: `margin: 0`、`color: transparent`、`currentColor` 不报告
+  - AC-015-2/B2: 同一行有 `harness:ignore-ui` 注释并引用 Open 的技术债时豁免；引用的技术债已 Resolved 或不存在时照常报告
+- AC-015-3: token 文件的 `$extensions` 中列出的对比度组合（前景 token、背景 token、是否大字号）满足 WCAG 2.2 AA：正文 4.5:1，大字号 3:1；不满足时失败并给出组合与实际对比度。未列出的组合不检查。
+  - AC-015-3/N1: 黑色前景、白色背景的正文组合（21:1），通过
+  - AC-015-3/E1: `#777777` 前景、白色背景的正文组合（约 4.48:1），失败并给出对比度
+  - AC-015-3/E2: 对比度组合引用不存在的 token，失败
+  - AC-015-3/B1: 与 E1 相同的颜色标为大字号，按 3:1 判定，通过
+- AC-015-4: `harness init` 总是生成 ui skill：引导编写设计规范 `docs/ui.md` 与设计 token，要求样式引用 token，结束前运行 `harness check ui`。`harness init --ui` 另写 `design/tokens.json` 骨架（含示例颜色与对比度组合）并生成 CSS 变量与 Tailwind 主题，骨架本身通过 `harness check ui`。
+  - AC-015-4/N1: `harness init --lang typescript --ui` 后 `harness check ui` 通过
+  - AC-015-4/N2: ui skill 的 frontmatter 声明 `check: harness check ui`，正文要求样式引用 token，静态测试通过
+  - AC-015-4/B1: 不带 `--ui` 的 init 不生成 `design/tokens.json`，ui 检查不运行
 
 ### FR-016 流程 skill 集
 - Status: Active
@@ -1488,6 +1509,21 @@ Release 4 不预留扩展：外部命令规则的输入输出格式、事件日�
   - AC-N009-1/N1: 示例规则的扩展提交通过 FR-034 开闭校验
   - AC-N009-1/E1: 示例规则的提交改动规则引擎模块时，开闭校验失败（回归测试）
 
+### NFR-010 扩展场景：新增一种 token 输出格式
+- Status: Active
+- Release: 6
+- Type: Scenario
+- Priority: P2
+- Adds: 一种设计 token 输出格式
+- Allowed-Paths: 该格式的生成器、生成器注册表文件
+- Closed-Modules: token 解析、UI 检查规则
+
+新增一种设计 token 输出格式（如 iOS、Android 或其他 CSS 框架的主题）时，只新增该格式的生成器，并在生成器注册表中登记一行；不修改 token 解析与 UI 检查规则。新增被扫描的文件类型不预留扩展。
+
+- AC-N010-1: 以 Tailwind 主题作为示例输出格式实现一次扩展：先实现 CSS 变量确定生成器接口，Tailwind 生成器的提交只涉及生成器文件与生成器注册表文件。
+  - AC-N010-1/N1: 新增输出格式的提交只改动该格式的生成器与生成器注册表文件，扩展点范围检查通过
+  - AC-N010-1/E1: 新增输出格式的提交同时改动 UI 检查规则，扩展点范围检查失败
+
 ## 5. 不做的事
 
 - 不用大模型判断需求与设计的语义是否匹配；只校验显式声明的引用关系。
@@ -1660,6 +1696,13 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: Cursor 是否继续支持？ A: 不支持，Cursor 可能下线；删除 Cursor 适配器与模板，FR-044 只保留 Codex，NFR-007 的示例代理改为 Codex。
 - Q: 只为 Cursor 引入的写入后比对（拿不到写入路径时先放行、写入后恢复）是否保留？ A: 删除；Codex 的 apply_patch 能在写入前取得全部路径，shell 写入仍由命令执行后比对处理。
 
+### 2026-12-04 第 29 轮
+- Q: ui 检查对哪些项目生效？init 怎么配合？ A: 项目中存在 `design/tokens.json` 时才运行，没有界面的项目（包括 harness 自身）不受影响（AC-015-1/B1）；ui skill 总是生成，`harness init --ui` 才写 token 骨架（AC-015-4）。
+- Q: CSS 变量与 Tailwind 主题由谁生成？ A: `harness ui build` 生成，两者是生成文件，与重新生成的内容不一致时 `harness check ui` 失败（AC-015-1）。
+- Q: 规范外样式扫描哪些文件、怎么处理例外？ A: 样式文件与常见界面代码文件；`0`、`transparent` 等关键字不算违规；同一行 `harness:ignore-ui` 注释引用 Open 的技术债时豁免（AC-015-2）。
+- Q: 对比度组合在哪里声明？ A: token 文件的 `$extensions` 中显式列出，只检查列出的组合（AC-015-3）。
+- Q: 未来哪些东西会变化？ A: 新增 token 输出格式，登记为 NFR-010；新增扫描的文件类型不预留扩展。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -1785,3 +1828,7 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-056 | 2026-12-04 | 修改 | AC-044-4/B1 | 测试改为只启用 claudecode 时不生成 Codex 的 skill 目录与说明 |
 | CHG-056 | 2026-12-04 | 修改 | IF-019 | 删除 cursor 适配器及其单元测试（ADR-028） |
 | CHG-056 | 2026-12-04 | 修改 | AC-044-2 | 删除 Verify 写入后比对的集成测试（ADR-028） |
+| CHG-057 | 2026-12-04 | 修改 | FR-015 | 补全验收标准与用例：token 文件路径与生成文件、扫描范围与豁免、对比度组合声明；只在存在 token 文件时运行 |
+| CHG-057 | 2026-12-04 | 修改 | AC-015-1, AC-015-2, AC-015-3 | 写明文件路径、生成方式、扫描文件类型、豁免与对比度组合的声明方式，补充用例 |
+| CHG-057 | 2026-12-04 | 新增 | AC-015-4 | ui skill 与 harness init --ui |
+| CHG-057 | 2026-12-04 | 新增 | NFR-010 | 扩展场景：新增一种 token 输出格式 |

@@ -1318,3 +1318,78 @@ PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.
 - Depends: T-133
 
 删除 Request.Verify 及 app.Gate 中 Verify 的 write、post_write 分支与对应集成测试；恢复清单的说明只剩命令执行后比对一种。
+
+### T-135 设计 token 解析
+- Status: Todo
+- Covers: AC-015-1
+- Design: MOD-21, IF-053, ADR-029
+- Scope: internal/design/**
+- Depends: T-134
+
+design 包解析 DTCG token 文件：组与 token、`$type` 继承、支持的类型（color、dimension、fontFamily、fontWeight、number、shadow）、颜色与尺寸的两种写法、别名解析与成环检测、`$extensions.harness.contrast` 中的对比度组合；返回全部 TokenError。单元测试覆盖每种错误。
+
+### T-136 对比度与规范外样式扫描
+- Status: Todo
+- Covers: AC-015-2, AC-015-3
+- Design: MOD-21, IF-054, IF-055, ADR-029
+- Scope: internal/design/**
+- Depends: T-135
+
+Ratio 与 CheckContrast 按 WCAG 2.2 相对亮度计算，带透明度的颜色报错；Scan 逐行匹配颜色字面量、指定属性中的长度、jsx/tsx 行内样式的数字与 Tailwind 任意值，关键字与 `var(...)` 不报告，读出同一行 harness:ignore-ui 引用的 DEBT 编号。
+
+### T-137 token 输出格式接口与 CSS 变量
+- Status: Todo
+- Covers: AC-015-1
+- Design: MOD-22, IF-056, ADR-029
+- Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go, internal/tokenfmt/registry.go, internal/tokenfmt/css/**
+- Depends: T-135
+
+tokenfmt 的 TokenFormat 接口、Register、All、Build，css 格式生成 `design/tokens.css`（`--` 加以 `-` 连接的路径），别名取被引用 token 的值，输出逐字节确定。
+
+### T-138 Tailwind 主题输出格式
+- Status: Todo
+- Covers: AC-015-1, AC-N010-1
+- Design: MOD-22, IF-056, EXT-05, ADR-029
+- Extends: EXT-05
+- Scope: internal/tokenfmt/tailwind/**, internal/tokenfmt/registry.go
+- Depends: T-137
+
+NFR-010 的示例扩展：tailwind 子包生成 `design/tailwind.theme.js`，按类型与顶层组名映射主题键；提交只改 tailwind 子包与注册表文件。
+
+### T-139 ui 检查规则
+- Status: Todo
+- Covers: AC-015-1, AC-015-2, AC-015-3
+- Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029
+- Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go
+- Depends: T-136, T-138
+
+ui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。
+
+### T-140 token 骨架与 ui skill
+- Status: Todo
+- Covers: AC-015-4
+- Design: MOD-13, IF-058, FLOW-07, ADR-029
+- Flow: FLOW-07
+- Scope: internal/scaffold/**, internal/app/init_integration_test.go
+- Depends: T-136
+
+TokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与一组正文对比度组合）；ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token；init 生成文件列表的测试加入 ui skill。
+
+### T-141 harness ui build 与 init --ui
+- Status: Todo
+- Covers: AC-015-1, AC-015-4
+- Design: MOD-02, IF-057, MOD-01, FLOW-16, ADR-029
+- Flow: FLOW-16
+- Scope: internal/app/ui.go, internal/app/ui_test.go, internal/cli/**
+- Depends: T-138, T-140
+
+app.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时列出 token 路径且不写文件；cli 新增 `ui build` 子命令，init 的 `--ui` 在 init 之后以 skeleton 为真调用 UIBuild。
+
+### T-142 Release 6 集成测试与收尾：Current-Release 改为 6
+- Status: Todo
+- Covers: FR-015, NFR-010
+- Design: FLOW-16, FLOW-17
+- Scope: internal/app/ui_integration_test.go
+- Depends: T-139, T-141
+
+按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。

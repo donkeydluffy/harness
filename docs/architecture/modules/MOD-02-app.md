@@ -81,6 +81,18 @@ func Gate(root string, req gate.Request) gate.Decision
 func Init(root string, opt scaffold.InitOptions) (scaffold.Result, error)
 ```
 
+### IF-057 UIBuild
+- Module: MOD-02
+- Covers: FR-015
+
+```go
+// IF-057
+// UIBuild 由 design/tokens.json 生成全部 token 输出格式的文件（IF-056 Build），返回写入的路径（AC-015-1）。
+// skeleton 为真且 token 文件不存在时先写入 scaffold.TokenSkeleton（harness init --ui，AC-015-4）。
+// token 文件不存在或解析失败时返回错误并列出出错的 token 路径，不写任何文件（AC-015-1/E1）。
+func UIBuild(root string, skeleton bool) ([]string, error)
+```
+
 ### IF-038 Run
 - Module: MOD-02
 - Covers: FR-014, FR-021, FR-023, FR-027

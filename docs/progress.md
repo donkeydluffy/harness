@@ -564,3 +564,7 @@
 ### 2026-12-04 T-126
 - 结论：Done。门禁的保护文件改为锁文件、项目配置加全部已登记代理的 hook 配置，不再写死 `.claude/settings.json`；harness 命令改动它们照常保留。Request 增加 Verify：Verify 的 write 放行并记录写前快照，Verify 的 post_write 与命令执行后比对共用 After，恢复范围外的改动，反馈写明“写入改动了不允许写入的文件”。单元测试覆盖登记代理的 hook 配置受保护，集成测试覆盖 Verify 的恢复与保留。
 - 遗留：Verify 的 post_write 只做比对恢复，不运行写后产物检查；产生 Verify 请求的 Cursor 适配器在 T-131。
+
+### 2026-12-04 T-127
+- 结论：Done。内置规则的生成文件豁免去掉写死的 `.claude/settings.json` 与 `.claude/skills/`，改为取全部已登记代理的 hook 配置与 skill 目录（IF-052）；单元测试覆盖登记代理的 hook 配置、skill 目录下的文件豁免，同名前缀的其他目录不豁免。
+- 遗留：无。

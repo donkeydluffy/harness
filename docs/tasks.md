@@ -1242,7 +1242,7 @@ IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register �
 gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.claude/settings.json`；Request 增加 Verify：Verify 的 write 放行并记录写前快照，Verify 的 post_write 按实际改动恢复范围外的文件，与命令执行后比对共用一套实现。
 
 ### T-127 生成文件豁免取自代理登记表
-- Status: Todo
+- Status: Done
 - Covers: AC-044-3
 - Design: MOD-05, IF-052, ADR-027
 - Scope: internal/rules/builtin/**

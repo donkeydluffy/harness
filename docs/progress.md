@@ -604,3 +604,7 @@
 ### 2026-12-04 T-135
 - 结论：Done。新增 design 包解析 DTCG token 文件：组的 $type 继承，支持 color、dimension、fontFamily、fontWeight、number、shadow；颜色接受十六进制与 srgb 颜色对象并统一为小写 6 位或 8 位十六进制，尺寸接受字符串与 value/unit 对象；别名按引用链解析，检测不存在、成环与类型不一致；阴影的各字段可以是别名；读取根 $extensions.harness.contrast 的对比度组合。有错误时按路径返回全部 TokenError。
 - 遗留：无。
+
+### 2026-12-04 T-136
+- 结论：Done。Ratio 按 WCAG 2.2 相对亮度计算对比度，CheckContrast 按正文 4.5、大字号 3 判定；Parse 拒绝对比度组合中带透明度的颜色。Scan 逐行匹配十六进制颜色、颜色函数、颜色属性值中的 CSS 颜色名、字号/间距/圆角/阴影属性中的非零长度、jsx/tsx 行内样式的非零数字与 Tailwind 任意值；var(...) 与关键字不报告，整行注释跳过，任意值内部的颜色与长度不重复报告，读出同一行 harness:ignore-ui 后的 DEBT 编号。
+- 遗留：jsx/tsx 行内样式按逗号分隔属性，引号内含逗号的多重阴影只检查第一段；拼接出来的样式值检查不到（ADR-029）。

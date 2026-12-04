@@ -1329,7 +1329,7 @@ PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.
 design 包解析 DTCG token 文件：组与 token、`$type` 继承、支持的类型（color、dimension、fontFamily、fontWeight、number、shadow）、颜色与尺寸的两种写法、别名解析与成环检测、`$extensions.harness.contrast` 中的对比度组合；返回全部 TokenError。单元测试覆盖每种错误。
 
 ### T-136 对比度与规范外样式扫描
-- Status: Todo
+- Status: Done
 - Covers: AC-015-2, AC-015-3
 - Design: MOD-21, IF-054, IF-055, ADR-029
 - Scope: internal/design/**

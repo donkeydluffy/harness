@@ -291,6 +291,9 @@ func (p *parser) pairs(root map[string]any) []ContrastPair {
 			case r.typ != "color":
 				p.fail(where, "%s 引用的 token {%s} 不是颜色", f.key, target)
 				ok = false
+			case len(p.done[target]) == 9:
+				p.fail(where, "%s 引用的颜色 {%s} 带透明度，无法计算对比度", f.key, target)
+				ok = false
 			}
 			*f.dst = target
 		}

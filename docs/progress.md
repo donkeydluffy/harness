@@ -568,3 +568,7 @@
 ### 2026-12-04 T-127
 - 结论：Done。内置规则的生成文件豁免去掉写死的 `.claude/settings.json` 与 `.claude/skills/`，改为取全部已登记代理的 hook 配置与 skill 目录（IF-052）；单元测试覆盖登记代理的 hook 配置、skill 目录下的文件豁免，同名前缀的其他目录不豁免。
 - 遗留：无。
+
+### 2026-12-04 T-128
+- 结论：Done。新增 Codex 适配器并在注册表登记：SessionStart、PreToolUse、PostToolUse、Stop 对应 session_start、write/command/read、post_write、stop；apply_patch（及 Edit、Write 别名）解析补丁头 Add/Update/Delete File 与 Move to 得到全部路径，内容取新增行，补丁中没有路径时解码失败即拒绝；HookConfig 生成 `.codex/hooks.json`，SkillDir 为 `.agents/skills`，找不到 harness 时 PreToolUse 拒绝、SessionStart 注入说明。用编译出的二进制在本仓库验证：范围内 apply_patch 放行，范围外拒绝并给出 T-128 的文件范围，一次补丁中有一个文件在范围外整次拒绝，写 `.codex/hooks.json` 被 gate.protect 拒绝，会话开始输出批准状态与可开工任务。
+- 遗留：Codex 补丁格式依据 Codex 的 apply_patch 约定，官方 hook 文档未给出补丁示例；AC-044 的集成测试在 Current-Release 改为 5 时（T-132）补齐。projectRoot 与 hookCommand 与 claudecode 各有一份，EXT-02 要求新代理不改已有适配器。

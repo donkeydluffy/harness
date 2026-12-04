@@ -1251,7 +1251,7 @@ gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.clau
 内置规则的生成文件与生成目录取全部已登记代理的 HookConfig 与 SkillDir。
 
 ### T-128 Codex 适配器
-- Status: Todo
+- Status: Done
 - Covers: AC-044-1, AC-044-2
 - Design: MOD-12, IF-019, FLOW-02, FLOW-03, ADR-027
 - Scope: internal/adapter/codex/**, internal/adapter/registry.go

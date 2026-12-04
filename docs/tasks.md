@@ -1211,3 +1211,87 @@ approval 把 docs/dependencies.md 列为按单位批准的文件，正文单位�
 - Depends: T-122
 
 Lock 从产物文档规则中去掉 pkg.*；补 AC-004-3/B2 集成测试：白名单有未审计的包时 lock 成功，check 仍报告 pkg.03。
+
+### T-124 代理文件登记表
+- Status: Todo
+- Covers: AC-044-3, AC-044-4
+- Design: MOD-09, IF-052, ADR-027
+- Scope: internal/workspace/**
+- Depends: T-123
+
+workspace 增加 AgentFiles、RegisterAgent、Agents（IF-052），按名称去重并保持注册顺序；受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`。
+
+### T-125 适配器登记代理文件
+- Status: Todo
+- Covers: AC-044-4
+- Design: MOD-12, IF-019, IF-052, ADR-027
+- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**
+- Depends: T-124
+
+IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。
+
+### T-126 门禁保护全部代理的 hook 配置，拿不到路径时写入后比对
+- Status: Todo
+- Covers: AC-044-2, AC-044-3
+- Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-027
+- Flow: FLOW-02
+- Scope: internal/gate/**, internal/app/gate.go, internal/app/gate_integration_test.go
+- Depends: T-125
+
+gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.claude/settings.json`；Request 增加 Verify：Verify 的 write 放行并记录写前快照，Verify 的 post_write 按实际改动恢复范围外的文件，与命令执行后比对共用一套实现。
+
+### T-127 生成文件豁免取自代理登记表
+- Status: Todo
+- Covers: AC-044-3
+- Design: MOD-05, IF-052, ADR-027
+- Scope: internal/rules/builtin/**
+- Depends: T-124
+
+内置规则的生成文件与生成目录取全部已登记代理的 HookConfig 与 SkillDir。
+
+### T-128 Codex 适配器
+- Status: Todo
+- Covers: AC-044-1, AC-044-2
+- Design: MOD-12, IF-019, FLOW-02, FLOW-03, ADR-027
+- Scope: internal/adapter/codex/**, internal/adapter/registry.go
+- Depends: T-125, T-126
+
+`harness gate codex <事件>`：SessionStart、PreToolUse(apply_patch 解析补丁头得到全部路径，内容取新增行；Bash)、PostToolUse、Stop 四个事件对齐 Claude Code；HookConfig 生成 `.codex/hooks.json`，SkillDir 为 `.agents/skills`；找不到 harness 时输出拒绝。
+
+### T-129 init 生成各代理的 hook 配置、skill 与说明文档
+- Status: Todo
+- Covers: AC-044-2, AC-044-3, AC-044-4
+- Design: MOD-13, IF-020, IF-021, FLOW-07, ADR-027
+- Scope: internal/scaffold/**
+- Depends: T-128
+
+init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查。
+
+### T-130 评审 skill
+- Status: Todo
+- Covers: AC-029-1, AC-029-2
+- Design: MOD-13, IF-020, ADR-027
+- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_test.go
+- Depends: T-129
+
+新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。
+
+### T-131 Cursor 适配器（EXT-02 扩展）
+- Status: Todo
+- Covers: AC-N007-1, AC-044-1, AC-044-2
+- Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-027
+- Extends: EXT-02
+- Flow: FLOW-07
+- Scope: internal/adapter/cursor/**, internal/scaffold/templates/agents/cursor/**, internal/adapter/registry.go
+- Depends: T-129, T-126
+
+`harness gate cursor <事件>`：sessionStart、preToolUse(Write、Delete，解码不出路径时发 Verify)、beforeReadFile、beforeShellExecution、afterShellExecution 与 afterFileEdit、stop（followup_message）；HookConfig 生成 `.cursor/hooks.json`，阻断类 hook 设 failClosed；提交只涉及适配器目录、模板目录与注册表一行。
+
+### T-132 Release 5 收尾：Current-Release 改为 5
+- Status: Todo
+- Covers: FR-044, FR-029, NFR-007
+- Design: FLOW-01
+- Scope: internal/app/**
+- Depends: T-130, T-131
+
+PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.5.0。

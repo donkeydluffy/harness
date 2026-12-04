@@ -136,12 +136,12 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/workspace/**
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14
-- Interfaces: IF-009, IF-010
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027
+- Interfaces: IF-009, IF-010, IF-052
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044
 - Core: false
 - Coverage: 80
 
-加载项目快照：配置（`harness.json`）、产物模型、锁文件、git 仓库、测试报告、语言注册表。
+加载项目快照：配置（`harness.json`）、产物模型、锁文件、git 仓库、测试报告、语言注册表。代理文件登记表（IF-052）记录各代理的 hook 配置与 skill 目录，供门禁、规则与 init 取路径（ADR-027）。
 
 ### MOD-10 phase
 - Status: Removed
@@ -161,7 +161,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/gate/gate.go
 - Depends: MOD-03, MOD-04, MOD-09, MOD-15
 - Interfaces: IF-017, IF-018
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044
 - Core: true
 - Coverage: 90
 
@@ -171,14 +171,14 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/adapter/**
 - Public: internal/adapter/adapter.go
-- Depends: MOD-11
+- Depends: MOD-09, MOD-11
 - Exempt-Stability: MOD-11 (ADR-022)
 - Interfaces: IF-019
-- Covers: FR-012, FR-058
+- Covers: FR-012, FR-058, FR-044
 - Core: false
 - Coverage: 85
 
-代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`。
+代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 接入 `codex`，再以 `cursor` 作为 EXT-02 的一次扩展（ADR-027）。
 
 ### MOD-13 scaffold
 - Status: Active
@@ -186,11 +186,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18
 - Interfaces: IF-020, IF-021
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook）；生成与"期望内容"计算（供生成文件一致性检查）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）。
 
 ### MOD-14 lang
 - Status: Active

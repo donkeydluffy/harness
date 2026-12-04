@@ -40,6 +40,24 @@ func (s *Snapshot) ApprovalDocs(rel string) []*model.Doc
 func (s *Snapshot) ApprovalHash(rel string) string
 ```
 
+### IF-052 AgentFiles
+- Module: MOD-09
+- Covers: FR-044
+
+```go
+// IF-052
+// AgentFiles 是一种编程代理写入项目的文件：hook 配置与 skill 目录（ADR-027）。
+type AgentFiles struct {
+	Name       string // 适配器名称，如 claudecode
+	HookConfig string // hook 配置文件的仓库相对路径，如 .codex/hooks.json
+	SkillDir   string // skill 目录的仓库相对路径，如 .agents/skills；多个代理可共用
+}
+// RegisterAgent 登记代理文件；名称重复时 panic。适配器注册时调用（IF-019）。
+func RegisterAgent(a AgentFiles)
+// Agents 返回已登记的代理文件，按名称排序。门禁的保护文件、生成文件豁免、受检 Markdown、init 与 cfg.02 从这里取路径。
+func Agents() []AgentFiles
+```
+
 ### IF-010 Config
 - Module: MOD-09
 - Covers: FR-014, FR-041, FR-027, FR-026

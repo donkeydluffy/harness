@@ -48,6 +48,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-027 | 批准单位 | ApprovalUnit | 单独批准、单独失效的内容：一条需求、术语、待澄清项、设计元素、ADR、任务（不含 Status 字段），以及每个产物文件中条目之外的文字（编号为 `<文件路径>#正文`） | |
 | TERM-028 | 依赖白名单 | DependencyAllowlist | docs/dependencies.md 中允许引入的第三方依赖表格，每行记录包、生态、license 与引用的 ADR | |
 | TERM-029 | 事件日志 | EventLog | `.harness/events.jsonl`，门禁与检查每次执行的结果记录，不提交到仓库 | |
+| TERM-030 | 代理文件 | AgentFiles | 一种编程代理写入项目的 hook 配置与 skill 目录，由适配器登记；全部已登记代理的 hook 配置都是保护文件 | |
 
 ## 3. 功能需求
 
@@ -489,7 +490,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 
 ### FR-015 UI 设计规范
 - Status: Active
-- Release: 5
+- Release: 6
 - Priority: P1
 
 提供 UI 规范 skill，产出设计规范和设计 token；`harness check ui` 禁止使用规范外的颜色和样式。
@@ -758,8 +759,12 @@ harness 自身的开发受 harness 管理。
 - Release: 5
 - Priority: P2
 
-- AC-029-1: 提供评审 skill，在新上下文中对照 PRD 验收标准和设计审查改动，输出问题清单。
-- AC-029-2: 评审结论只作建议，不影响任何门禁的结果。
+- AC-029-1: `harness init` 生成评审 skill：在新上下文中（Claude Code 以 fork 子代理运行）只读审查当前改动，对照 InProgress 任务 Covers 的验收标准与 Design 引用的设计，输出问题清单，每条问题给出文件、行号与对应的验收标准或设计编号；不修改任何文件。
+  - AC-029-1/N1: 生成的评审 skill 声明在新上下文中运行、只读，并要求每条问题给出文件、行号与对应编号，静态测试通过
+  - AC-029-1/E1: 评审 skill 缺少新上下文或只读的声明，harness 自身测试失败
+- AC-029-2: 评审结论只输出到对话，不写文件，任何门禁与检查规则都不读取它。implement skill 在把任务标为 Done 前建议运行评审；不运行评审也可以标为 Done。
+  - AC-029-2/N1: 没有运行评审时把任务标为 Done，门禁放行
+  - AC-029-2/B1: implement skill 含有标为 Done 前建议运行评审的说明，静态测试通过
 
 ### FR-030 文档引用与过期检查
 - Status: Active
@@ -1010,8 +1015,25 @@ harness 自身的开发受 harness 管理。
 - Release: 5
 - Priority: P1
 
-- AC-044-1: 提供 Codex 和 Cursor 适配器，接入 FR-012 的门禁判定。
-- AC-044-2: 某个代理无法在写入前拦截时，用该代理可用的最强替代手段（写入后回滚或结束时阻断），并在文档中写明差异。
+- AC-044-1: 提供 Codex 和 Cursor 适配器：`harness gate codex <事件>`、`harness gate cursor <事件>` 读取该代理 hook 的输入，按与 Claude Code 相同的门禁判定（FR-012、AC-025-4、AC-047-4）放行或拒绝，并以该代理的输出格式返回结果与原因。
+  - AC-044-1/N1: Codex 用 apply_patch 修改 InProgress 任务范围内的源文件，门禁放行
+  - AC-044-1/E1: Codex 用 apply_patch 修改任务范围外的源文件，门禁拒绝并给出任务的文件范围
+  - AC-044-1/E2: Cursor 编辑 `harness.lock`，门禁拒绝
+  - AC-044-1/B1: Codex 的一次 apply_patch 修改多个文件，其中一个在范围外，整次拒绝
+- AC-044-2: 两个代理都对齐 Claude Code 的四个门禁事件：会话开始输出批准状态与可开工任务，写入前拦截，命令执行后按实际改动比对，结束时有失败检查则阻断。代理缺少某个事件或无法在写入前拦截某类写入时，用该代理可用的最强替代手段（写入后恢复范围外的改动，或结束时阻断）；文档列出每个代理每个事件的支持方式与差异。
+  - AC-044-2/N1: Codex 会话开始，输出批准状态与可开工任务
+  - AC-044-2/N2: Cursor 结束时 `harness check` 有失败项，阻断结束并给出失败项
+  - AC-044-2/E1: 代理执行的 shell 命令改动了任务范围外的源文件，命令执行后门禁把该文件恢复为执行前的内容并说明原因
+  - AC-044-2/B1: 文档的差异表列出 claudecode、codex、cursor 三个代理四个事件各自的支持方式
+- AC-044-3: `harness init --agent` 可同时启用多个代理，为 Codex、Cursor 生成 `.codex/hooks.json`、`.cursor/hooks.json`；这些文件是保护文件（AC-025-4），cfg.02 检查它们与重新生成的内容一致。代理需要人手动开启或信任的设置写在生成的文档中。
+  - AC-044-3/N1: `harness init --agent claudecode,codex,cursor` 生成三个代理的 hook 配置
+  - AC-044-3/E1: 手改 `.cursor/hooks.json` 后，`harness check` 报告 cfg.02
+  - AC-044-3/E2: 代理直接写 `.codex/hooks.json`，门禁拒绝
+  - AC-044-3/B1: 只启用 claudecode 的项目没有 `.codex/hooks.json`，cfg.02 不要求它存在
+- AC-044-4: 启用 Codex、Cursor 时，`harness init` 把同一套 skill 写入该代理的 skill 目录（目录由适配器声明），内容与 `.claude/skills/` 中的相同；这些文件是生成文件，cfg.02 检查它们与重新生成的内容一致，AC-030-1 的受检 Markdown 也包含它们。
+  - AC-044-4/N1: `harness init --agent codex,cursor` 后，两个代理的 skill 目录中都有全部 skill
+  - AC-044-4/E1: 手改 Cursor skill 目录中的一个 skill，`harness check` 报告 cfg.02
+  - AC-044-4/B1: 只启用 codex 时，不生成 Cursor 的 skill 目录
 
 ### FR-045 流程阶段定义
 - Status: Active
@@ -1433,7 +1455,9 @@ Release 4 不预留扩展：外部命令规则的输入输出格式、事件日�
 
 新增一种编程代理（如 Codex、Cursor 之外的代理）的门禁支持时，只新增该代理的 hook 适配器和配置模板，并在代理注册表中登记一行；不修改门禁判定逻辑。
 
-- AC-N007-1: 以示例代理实现一次扩展，提交只涉及适配器目录、模板目录和注册表文件。
+- AC-N007-1: 以 Cursor 作为示例代理实现一次扩展：先实现 Codex 确定适配器接口，Cursor 的提交只涉及适配器目录、模板目录和注册表文件。
+  - AC-N007-1/N1: 新增 Cursor 的提交只改动 Cursor 的适配器目录、配置模板与代理注册表文件，扩展点范围检查通过
+  - AC-N007-1/E1: 新增代理的提交同时改动门禁判定模块，扩展点范围检查失败
 
 ### NFR-008 扩展场景：新增一个流程阶段
 - Status: Active
@@ -1617,6 +1641,18 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 ### 2026-12-02 第 25 轮
 - Q: 未来哪些东西会变化？ A: 依赖清单解析与包仓库查询归入语言配置包，新增依赖生态按 NFR-006 扩展；其余不预留扩展。
 
+### 2026-12-03 第 26 轮
+- Q: Release 5 包含哪些需求？ A: FR-044、NFR-007、FR-029；FR-015 工作量最大且与门禁无关，移到 Release 6。
+- Q: Codex、Cursor 的门禁做到什么程度？ A: 对齐 Claude Code 的四个事件；缺少的事件用写入后恢复或结束时阻断代替，文档列出差异表（AC-044-2）。
+- Q: `harness init` 是否生成 Codex、Cursor 的 hook 配置？ A: 生成，列为保护文件并由 cfg.02 检查；可同时启用多个代理（AC-044-3）。
+- Q: NFR-007 的示例代理用什么？ A: 用 Cursor：先做 Codex 确定接口，Cursor 作为一次扩展验证开闭（AC-N007-1）。
+
+### 2026-12-03 第 27 轮
+- Q: 评审的问题清单放在哪里？ A: 只输出到对话，不写文件，规则不读取（AC-029-2）。
+- Q: 评审由谁触发？ A: 人随时可调用；implement skill 在标为 Done 前建议运行，不强制（AC-029-2）。
+- Q: 启用 Codex、Cursor 时是否分发 skill？ A: 分发到各代理的 skill 目录，内容相同，作为生成文件由 cfg.02 检查（AC-044-4）。
+- Q: 未来哪些东西会变化？ A: 新增编程代理按 NFR-007 扩展；评审 skill 不预留扩展。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -1717,3 +1753,8 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-051 | 2026-12-03 | 修改 | FR-004 | AC-004-3：依赖白名单的规则不参与 `harness lock` 的检查，补充 B2 |
 | CHG-051 | 2026-12-03 | 修改 | FR-037 | AC-037-1 的批准范围加入依赖白名单 |
 | CHG-051 | 2026-12-03 | 修改 | FR-047 | AC-047-1 补充 N3：依赖白名单正文是批准单位 |
+| CHG-052 | 2026-12-03 | 修改 | FR-015 | 移到 Release 6 |
+| CHG-052 | 2026-12-03 | 修改 | FR-044 | 补全验收标准与用例：适配器判定、四个事件对齐与差异表、init 生成配置（AC-044-3） |
+| CHG-052 | 2026-12-03 | 修改 | NFR-007 | 示例代理定为 Cursor，补充用例 |
+| CHG-052 | 2026-12-03 | 修改 | FR-029 | 补全验收标准与用例：评审 skill 只读、新上下文、只输出到对话，implement 建议评审 |
+| CHG-052 | 2026-12-03 | 新增 | AC-044-4 | 启用 Codex、Cursor 时分发 skill |

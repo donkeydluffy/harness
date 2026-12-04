@@ -608,3 +608,7 @@
 ### 2026-12-04 T-136
 - 结论：Done。Ratio 按 WCAG 2.2 相对亮度计算对比度，CheckContrast 按正文 4.5、大字号 3 判定；Parse 拒绝对比度组合中带透明度的颜色。Scan 逐行匹配十六进制颜色、颜色函数、颜色属性值中的 CSS 颜色名、字号/间距/圆角/阴影属性中的非零长度、jsx/tsx 行内样式的非零数字与 Tailwind 任意值；var(...) 与关键字不报告，整行注释跳过，任意值内部的颜色与长度不重复报告，读出同一行 harness:ignore-ui 后的 DEBT 编号。
 - 遗留：jsx/tsx 行内样式按逗号分隔属性，引号内含逗号的多重阴影只检查第一段；拼接出来的样式值检查不到（ADR-029）。
+
+### 2026-12-04 T-137
+- 结论：Done。tokenfmt 包定义 TokenFormat 接口与 Register、All、Build，名称或输出路径重复时 panic；registry.go 登记 css 格式。css 格式生成 design/tokens.css，每个 token 一行 `--<路径以 - 连接>: <值>;`，按路径排序，别名取被引用 token 的值。
+- 遗留：无。

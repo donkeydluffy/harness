@@ -1338,7 +1338,7 @@ design 包解析 DTCG token 文件：组与 token、`$type` 继承、支持的�
 Ratio 与 CheckContrast 按 WCAG 2.2 相对亮度计算，带透明度的颜色报错；Scan 逐行匹配颜色字面量、指定属性中的长度、jsx/tsx 行内样式的数字与 Tailwind 任意值，关键字与 `var(...)` 不报告，读出同一行 harness:ignore-ui 引用的 DEBT 编号。
 
 ### T-137 token 输出格式接口与 CSS 变量
-- Status: Todo
+- Status: Done
 - Covers: AC-015-1
 - Design: MOD-22, IF-056, ADR-029
 - Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go, internal/tokenfmt/registry.go, internal/tokenfmt/css/**

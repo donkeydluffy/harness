@@ -1361,19 +1361,18 @@ NFR-010 的示例扩展：tailwind 子包生成 `design/tailwind.theme.js`，按
 - Covers: AC-015-1, AC-015-2, AC-015-3
 - Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029
 - Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go
-- Depends: T-136, T-138
+- Depends: T-136, T-138, T-141
 
-ui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。
+ui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。排在 T-141 之后：app 先依赖 design 与 tokenfmt，builtin 新增这两个依赖后才不会比 app 更不稳定（deps.05）。
 
-### T-140 token 骨架与 ui skill
-- Status: Todo
+### T-140 token 骨架
+- Status: Done
 - Covers: AC-015-4
-- Design: MOD-13, IF-058, FLOW-07, ADR-029
-- Flow: FLOW-07
-- Scope: internal/scaffold/**, internal/app/init_integration_test.go
+- Design: MOD-13, IF-058, ADR-029
+- Scope: internal/scaffold/ui.go, internal/scaffold/ui_test.go, internal/scaffold/templates/ui/**
 - Depends: T-136
 
-TokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与一组正文对比度组合）；ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token；init 生成文件列表的测试加入 ui skill。
+TokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与正文对比度组合），单元测试确认骨架可解析且对比度组合满足 AA。ui skill 的 `check: harness check ui` 要在 ui 规则登记后才能选中规则，移到 T-142。
 
 ### T-141 harness ui build 与 init --ui
 - Status: Todo
@@ -1388,8 +1387,9 @@ app.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时�
 ### T-142 Release 6 集成测试与收尾：Current-Release 改为 6
 - Status: Todo
 - Covers: FR-015, NFR-010
-- Design: FLOW-16, FLOW-17
-- Scope: internal/app/ui_integration_test.go
+- Design: FLOW-07, FLOW-16, FLOW-17, MOD-13
+- Flow: FLOW-07
+- Scope: internal/app/ui_integration_test.go, internal/app/init_integration_test.go, internal/scaffold/templates/skills/ui/**, internal/scaffold/skills_integration_test.go
 - Depends: T-139, T-141
 
-按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。
+ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token（AC-015-4/N2），init 生成文件列表的测试加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。

@@ -616,3 +616,7 @@
 ### 2026-12-04 T-138
 - 结论：Done。tailwind 子包生成 design/tailwind.theme.js（CommonJS），color、shadow、fontFamily、fontWeight 按类型映射到 colors、boxShadow、fontFamily、fontWeight，dimension 按顶层组 spacing、radius、font-size 映射到 spacing、borderRadius、fontSize，其余不写入；主题键下的层级为去掉顶层组名后的路径，映射到同一键时报冲突。作为 EXT-05 的示例扩展，代码改动只涉及 tailwind 子包与 tokenfmt 的 registry.go。
 - 遗留：AC-N010-1 的扩展点范围集成测试在 T-142 编写。
+
+### 2026-12-04 T-140
+- 结论：Done。scaffold.TokenSkeleton 返回内嵌的 token 骨架模板 templates/ui/tokens.json：示例颜色、字号、间距、圆角、阴影与三组正文对比度组合；单元测试确认骨架可解析、对比度满足 AA、示例 token 齐全。ui 规则要比 app 晚登记才不违反 deps.05，ui skill 的 check 须选中 ui 规则，因此 skill 移到 T-142，T-139 排在 T-141 之后（tasks.md 已重新批准）。
+- 遗留：ui skill 与 init 生成文件列表在 T-142；扇出上限已调为 11（ADR-029）。

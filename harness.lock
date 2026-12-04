@@ -4873,10 +4873,10 @@
       }
     },
     "T-139": {
-      "at": "2026-12-04T12:45:01Z",
+      "at": "2026-12-04T13:07:08Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:95d1e97d109b92d5212d93ab60eee32eada32a13fec078a5217aff682d9d6f0c",
-      "text": "### T-139 ui 检查规则\n- Covers: AC-015-1, AC-015-2, AC-015-3\n- Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029\n- Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go\n- Depends: T-136, T-138\n\nui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。",
+      "hash": "sha256:8650c950a92e5bdb9441f161d735ee6530a95f1c68a3c6be84f5e7aae789032d",
+      "text": "### T-139 ui 检查规则\n- Covers: AC-015-1, AC-015-2, AC-015-3\n- Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029\n- Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go\n- Depends: T-136, T-138, T-141\n\nui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。排在 T-141 之后：app 先依赖 design 与 tokenfmt，builtin 新增这两个依赖后才不会比 app 更不稳定（deps.05）。",
       "upstream": {
         "ADR-029": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
         "FLOW-17": "sha256:d2beb221e0763cb3f2d140e7b1a395fde54ceced87f6cfff7e2093b12a0625e2",
@@ -4888,13 +4888,12 @@
       }
     },
     "T-140": {
-      "at": "2026-12-04T12:45:01Z",
+      "at": "2026-12-04T13:07:08Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:b2fe3c235bab5f4d90fc2bcc87475ec31557b5130f49e14c95d16e88d1591b89",
-      "text": "### T-140 token 骨架与 ui skill\n- Covers: AC-015-4\n- Design: MOD-13, IF-058, FLOW-07, ADR-029\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, internal/app/init_integration_test.go\n- Depends: T-136\n\nTokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与一组正文对比度组合）；ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token；init 生成文件列表的测试加入 ui skill。",
+      "hash": "sha256:24f85bf125d15005e9f55460404c8c544ccfe01f644a4b3f4cf47bee0ae949a6",
+      "text": "### T-140 token 骨架\n- Covers: AC-015-4\n- Design: MOD-13, IF-058, ADR-029\n- Scope: internal/scaffold/ui.go, internal/scaffold/ui_test.go, internal/scaffold/templates/ui/**\n- Depends: T-136\n\nTokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与正文对比度组合），单元测试确认骨架可解析且对比度组合满足 AA。ui skill 的 `check: harness check ui` 要在 ui 规则登记后才能选中规则，移到 T-142。",
       "upstream": {
         "ADR-029": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
-        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
         "FR-015": "sha256:303ce10c917ca50ca88773357e8bd20629ea0a336782c7d649de38b5e1ecf47f",
         "IF-058": "sha256:2c90c658c09790b63a7e1e4c46bb2200d4faef91dd013c98beab616ae2cbe781",
         "MOD-13": "sha256:a6eff4f4ff6d3c1b624cc8ff086c8f167bd289d443c9f000512af244cb871233"
@@ -4915,14 +4914,16 @@
       }
     },
     "T-142": {
-      "at": "2026-12-04T08:40:10Z",
+      "at": "2026-12-04T13:07:08Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:fb85738040a19ad98b18a3961b61fafb0839e7d2114b5fa4d7f28e19869f3f92",
-      "text": "### T-142 Release 6 集成测试与收尾：Current-Release 改为 6\n- Covers: FR-015, NFR-010\n- Design: FLOW-16, FLOW-17\n- Scope: internal/app/ui_integration_test.go\n- Depends: T-139, T-141\n\n按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。",
+      "hash": "sha256:1297e3d9cd78d3a681fe357afff66cee91c2c3eb7fffb38d0f73bb9124204caa",
+      "text": "### T-142 Release 6 集成测试与收尾：Current-Release 改为 6\n- Covers: FR-015, NFR-010\n- Design: FLOW-07, FLOW-16, FLOW-17, MOD-13\n- Flow: FLOW-07\n- Scope: internal/app/ui_integration_test.go, internal/app/init_integration_test.go, internal/scaffold/templates/skills/ui/**, internal/scaffold/skills_integration_test.go\n- Depends: T-139, T-141\n\nui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token（AC-015-4/N2），init 生成文件列表的测试加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。",
       "upstream": {
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
         "FLOW-16": "sha256:310fcd305fbab2f00f0d6802d3d85f3b8fa9b94dc2f679b7245fb54bc36acc66",
         "FLOW-17": "sha256:d2beb221e0763cb3f2d140e7b1a395fde54ceced87f6cfff7e2093b12a0625e2",
         "FR-015": "sha256:303ce10c917ca50ca88773357e8bd20629ea0a336782c7d649de38b5e1ecf47f",
+        "MOD-13": "sha256:a6eff4f4ff6d3c1b624cc8ff086c8f167bd289d443c9f000512af244cb871233",
         "NFR-010": "sha256:b13136e34608438c78edce647f7dd386232d0dbf3b8683013283f2edc549c00a"
       }
     },

@@ -8,9 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/donkeydluffy/harness/internal/app"
-	"github.com/donkeydluffy/harness/internal/gate"
 )
 
 // gatePRD 是带一段正文的 basePRD。
@@ -430,26 +427,5 @@ func TestGate_AC_058_1_B2(t *testing.T) {
 	hookIn(t, dir, "internal/api", "PreToolUse", bashTool("go generate ./..."))
 	if !snapAt(dir, ".") || snapAt(dir, "internal/api") {
 		t.Fatal("没有 harness.json 时，项目根应为 git 仓库根")
-	}
-}
-
-// ---- AC-044-2 拿不到写入路径时写入后比对（ADR-027 Verify） ----
-
-func TestGate_Verify_AC_044_2_E1(t *testing.T) {
-	dir := gateDir(t, true, activeTasks)
-	if d := app.Gate(dir, gate.Request{Kind: gate.Write, Root: dir, SessionID: "v1", Verify: true}); !d.Allow {
-		t.Fatalf("Verify 的写入应放行：%+v", d)
-	}
-	os.WriteFile(filepath.Join(dir, "other/b.go"), []byte("changed\n"), 0o644)
-	os.WriteFile(filepath.Join(dir, "internal/api/a.go"), []byte("package api // ok\n"), 0o644)
-	d := app.Gate(dir, gate.Request{Kind: gate.PostWrite, Root: dir, SessionID: "v1", Verify: true, Paths: []string{"other/b.go"}})
-	if b, _ := os.ReadFile(filepath.Join(dir, "other/b.go")); string(b) != "package other\n" {
-		t.Fatalf("范围外修改未恢复：%q", b)
-	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "internal/api/a.go")); string(b) != "package api // ok\n" {
-		t.Fatal("范围内修改被恢复")
-	}
-	if !strings.Contains(d.Feedback, "写入改动了不允许写入的文件") || !strings.Contains(d.Feedback, "other/b.go（modified）已恢复为写入前状态") {
-		t.Fatalf("反馈：%+v", d)
 	}
 }

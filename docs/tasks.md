@@ -1310,7 +1310,7 @@ PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.
 删除 cursor 适配器、说明模板与注册表中的一行；Release 5 集成测试改为只用 Codex：补 AC-044-1/E3（apply_patch 修改锁文件被拒绝）、AC-044-2/N3（Codex 结束时有失败项被阻断），AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 的示例扩展改为 Codex。
 
 ### T-134 删除写入后比对 Verify
-- Status: Todo
+- Status: Done
 - Covers: AC-044-2
 - Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-028
 - Flow: FLOW-02

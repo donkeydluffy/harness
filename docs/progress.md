@@ -596,3 +596,7 @@
 ### 2026-12-04 T-133
 - 结论：Done。按 ADR-028 删除 cursor 适配器、说明模板与注册表中的一行，`harness gate cursor` 与 `harness init --agent cursor` 报告未知代理。Release 5 集成测试改为只用 Codex：新增 AC-044-1/E3（apply_patch 修改锁文件被 gate.protect 拒绝）、AC-044-2/N3（Codex 结束时有失败项，decision 为 block 并给出失败项），AC-044-2/E1 改用 Codex 的 Bash 命令，AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 以 Codex 作为示例扩展。删改测试由 CHG-056 登记。
 - 遗留：test.06 以 origin/main 的合并基点判断 CHG 是否为新增，CHG-055 先推送后删测试时已不算新增，另登记 CHG-056；T-133 与 T-134 的提交一起推送。
+
+### 2026-12-04 T-134
+- 结论：Done。按 ADR-028 删除 Request.Verify、app.Gate 中 Verify 的写入与写后比对分支及对应集成测试；app.Gate 只在命令放行时记录命令前快照，带命令的 post_write 做命令执行后比对，恢复清单的说明回到“命令改动了不允许写入的文件”。全量检查通过。
+- 遗留：v0.5.1 由人打 tag 发布；已用 `--agent cursor` 初始化的项目须由人删除 Cursor 的 hook 配置与说明（ADR-028）。

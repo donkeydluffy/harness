@@ -1291,7 +1291,7 @@ init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写
 `harness gate cursor <事件>`：sessionStart、preToolUse(Write、Delete，解码不出路径时发 Verify)、beforeReadFile、beforeShellExecution、afterShellExecution 与 afterFileEdit、stop（followup_message）；HookConfig 生成 `.cursor/hooks.json`，阻断类 hook 设 failClosed；提交只涉及适配器目录、模板目录与注册表一行。
 
 ### T-132 Release 5 收尾：Current-Release 改为 5
-- Status: Todo
+- Status: Done
 - Covers: FR-044, FR-029, NFR-007
 - Design: FLOW-01
 - Scope: internal/app/**

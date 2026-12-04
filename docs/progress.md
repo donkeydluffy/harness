@@ -584,3 +584,7 @@
 ### 2026-12-04 T-131
 - 结论：Done。新增 Cursor 适配器，作为 EXT-02 的一次扩展只改 `internal/adapter/cursor`、`internal/scaffold/templates/agents/cursor` 与注册表（导入与注册各一行）。sessionStart、preToolUse（Write、Delete）、beforeReadFile、beforeShellExecution、afterShellExecution、afterFileEdit、stop 分别对应 session_start、write、read、command、post_write、post_write（Verify）、stop；项目根取 cwd 或 workspace_roots，会话取 conversation_id。Write 的输入字段官方未写明，按 file_path、path 尝试，取不到时发 Verify 的 write，afterFileEdit 按实际改动恢复范围外的文件。能阻断的事件总是输出 permission（failClosed 下没有输出也阻断），stop 拒绝时输出 followup_message。用编译出的二进制在临时项目验证：init 同时启用三个代理时生成三份 hook 配置、一份 `.agents/skills` 与三份代理说明，写 harness.lock 被拒绝，Verify 写入后新建的范围外文件被删除，stop 有失败检查时输出 followup_message。
 - 遗留：afterFileEdit、afterShellExecution 的恢复说明写在 agent_message 中，但 Cursor 不读取这两个事件的输出，代理看不到，设计中“写入标准错误”的说法与实现不同，已在代理说明中写明；Write 的真实输入字段需用 Cursor 的实际 payload 确认；AC-044、AC-N007-1 的集成测试在 T-132 补齐。
+
+### 2026-12-04 T-132
+- 结论：Done。PRD 的 Current-Release 改为 5；新增 Release 5 集成测试，以编译出的 harness 按 Codex、Cursor 的 hook 输入覆盖 AC-044-1 ~ AC-044-4 的全部用例，以本仓库真实的 EXT-02 定义覆盖 AC-N007-1/N1、E1（只改 Cursor 的适配器目录、模板目录与注册表时 commit.04 通过，同时改门禁判定时失败）。全量检查通过。
+- 遗留：Cursor 的 Write 工具输入字段与 Codex 的补丁格式需用真实代理的 payload 确认；Cursor 的写后恢复说明代理看不到（docs/agents/cursor.md 已写明）。v0.5.0 由人打 tag 发布。

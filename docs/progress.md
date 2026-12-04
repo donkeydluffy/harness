@@ -588,3 +588,7 @@
 ### 2026-12-04 T-132
 - 结论：Done。PRD 的 Current-Release 改为 5；新增 Release 5 集成测试，以编译出的 harness 按 Codex、Cursor 的 hook 输入覆盖 AC-044-1 ~ AC-044-4 的全部用例，以本仓库真实的 EXT-02 定义覆盖 AC-N007-1/N1、E1（只改 Cursor 的适配器目录、模板目录与注册表时 commit.04 通过，同时改门禁判定时失败）。全量检查通过。
 - 遗留：Cursor 的 Write 工具输入字段与 Codex 的补丁格式需用真实代理的 payload 确认；Cursor 的写后恢复说明代理看不到（docs/agents/cursor.md 已写明）。v0.5.0 由人打 tag 发布。
+
+### 2026-12-04 T-132
+- 结论：用 Codex 0.164 的真实会话确认 hook 输入（记录型 hook 原样保存输入）：apply_patch 的 tool_name 为 `apply_patch`，补丁在 `tool_input.command`，以 Begin Patch、Update File、Add File、End Patch 分段，新增行以 + 开头，路径相对 cwd，一次补丁可改多个文件；PostToolUse 的 tool_name 同为 apply_patch；SessionStart、PreToolUse、PostToolUse、Stop 都带 session_id 与 cwd，Bash 命令在 `tool_input.command`。与 codex 适配器的解析一致，用 v0.5.0 回放两轮共 12 个真实输入全部解码，补丁写入与 hook 配置写入分别被 gate.write、gate.protect 拒绝。未明确要求时 Codex 会用 shell 重定向写文件，由命令判定与命令执行后比对处理。
+- 遗留：Cursor 的 Write 输入字段未能验证（本机没有 Cursor）；人决定不再支持 Cursor，另行删除。

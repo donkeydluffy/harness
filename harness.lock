@@ -4558,10 +4558,10 @@
       }
     },
     "T-129": {
-      "at": "2026-12-04T02:12:50Z",
+      "at": "2026-12-04T05:35:28Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:b19cd9165c692c707b28e4a8cdc028bfa1e231ced7ace0ab19dd83003c43a66f",
-      "text": "### T-129 init 生成各代理的 hook 配置、skill 与说明文档\n- Covers: AC-044-2, AC-044-3, AC-044-4\n- Design: MOD-13, IF-020, IF-021, FLOW-07, ADR-027\n- Scope: internal/scaffold/**\n- Depends: T-128\n\ninit 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查。",
+      "hash": "sha256:efbc9e7343f04d69735f0067683475ff37225154a6ccaada7fd280fbf0106f1c",
+      "text": "### T-129 init 生成各代理的 hook 配置、skill 与说明文档\n- Covers: AC-044-2, AC-044-3, AC-044-4\n- Design: MOD-13, IF-020, IF-021, FLOW-07, ADR-027\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, internal/app/init_integration_test.go\n- Depends: T-128\n\ninit 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查：hook 配置缺失时报告，skill 与代理说明只比对已存在的。init 生成文件清单的集成测试随之更新。",
       "upstream": {
         "ADR-027": "sha256:8a8cb91971b17b8f039c036f72dafcada22f03bd76313ecda1f4fc23c6056b20",
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
@@ -4572,12 +4572,13 @@
       }
     },
     "T-130": {
-      "at": "2026-12-04T02:12:50Z",
+      "at": "2026-12-04T05:35:28Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:acc64d4c7a1129cff42a353636bb9811f03668e5bfe82fd4d3ff0558fcb9a162",
-      "text": "### T-130 评审 skill\n- Covers: AC-029-1, AC-029-2\n- Design: MOD-13, IF-020, ADR-027\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_test.go\n- Depends: T-129\n\n新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。",
+      "hash": "sha256:669eb4ca1edcb8522e3a31a1649573aa81a38eca55e53fbed784be50f8801b4b",
+      "text": "### T-130 评审 skill\n- Covers: AC-029-1, AC-029-2\n- Design: MOD-13, IF-020, FLOW-07, ADR-027\n- Flow: FLOW-07\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go, internal/app/init_integration_test.go\n- Depends: T-129\n\n新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。",
       "upstream": {
         "ADR-027": "sha256:8a8cb91971b17b8f039c036f72dafcada22f03bd76313ecda1f4fc23c6056b20",
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
         "FR-029": "sha256:ebe337f8439c4579a2066f9ae428f52096f20b018659e447b2e0be27bd55e032",
         "IF-020": "sha256:8210fa4978d5c859b28c660be00bafe1243bde6a26983c20dd69537ea436f9c8",
         "MOD-13": "sha256:5bf892fda5f06adb1bec25c89b6d5d7b8828de2c27a1521cf5ad989f7d20f3bf"

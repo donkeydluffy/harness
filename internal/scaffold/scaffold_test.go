@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/scaffold"
@@ -64,5 +65,70 @@ func TestExpected_IF_021(t *testing.T) {
 		if !bytes.Equal(want[p], got) {
 			t.Errorf("%s 的期望内容与生成内容不一致", p)
 		}
+	}
+}
+
+// 每个启用的代理写入 hook 配置、skill 目录（同一目录只写一次）与代理说明（AC-044-3、AC-044-4）。
+func TestGenerate_Agents_IF_020(t *testing.T) {
+	files, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode", "codex"}, CIVersion: "0.2.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{".claude/settings.json", ".codex/hooks.json", ".claude/skills/plan/SKILL.md", ".agents/skills/plan/SKILL.md",
+		"docs/agents/claudecode.md", "docs/agents/codex.md"} {
+		if files[want] == nil {
+			t.Errorf("缺少 %s", want)
+		}
+	}
+	if !bytes.Equal(files[".claude/skills/plan/SKILL.md"], files[".agents/skills/plan/SKILL.md"]) {
+		t.Error("各代理的 skill 内容应相同")
+	}
+	only, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"codex"}, CIVersion: "0.2.0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p := range only {
+		if strings.HasPrefix(p, ".claude/") || p == "docs/agents/claudecode.md" {
+			t.Errorf("只启用 codex 时不应生成 %s", p)
+		}
+	}
+	if _, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"nope"}}); err == nil {
+		t.Error("未知代理应返回错误")
+	}
+}
+
+// 已登记代理中 hook 配置存在的视为启用；都不存在时要求 claudecode（AC-044-3/B1）。
+func TestExpected_Agents_IF_021(t *testing.T) {
+	expected := func(agents ...string) (string, map[string][]byte) {
+		dir := t.TempDir()
+		if len(agents) > 0 {
+			if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: agents, CIVersion: "0.2.0"}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s, err := workspace.Load(dir, workspace.LoadOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := scaffold.Expected(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return dir, want
+	}
+	dir, want := expected("claudecode", "codex")
+	for _, p := range []string{".claude/settings.json", ".codex/hooks.json", ".claude/skills/plan/SKILL.md", ".agents/skills/plan/SKILL.md", "docs/agents/codex.md"} {
+		got, err := os.ReadFile(filepath.Join(dir, p))
+		if err != nil || !bytes.Equal(want[p], got) {
+			t.Errorf("%s 的期望内容与生成内容不一致：%v", p, err)
+		}
+	}
+	_, want = expected("claudecode")
+	if want[".codex/hooks.json"] != nil || want[".agents/skills/plan/SKILL.md"] != nil || want[".claude/skills/plan/SKILL.md"] == nil {
+		t.Error("只启用 claudecode 时只比对它的文件")
+	}
+	_, want = expected()
+	if want[".claude/settings.json"] == nil || want[".codex/hooks.json"] != nil || want[".claude/skills/plan/SKILL.md"] != nil {
+		t.Error("没有任何 hook 配置时要求 claudecode 的 hook 配置；不存在的 skill 不比对")
 	}
 }

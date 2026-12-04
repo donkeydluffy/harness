@@ -199,9 +199,6 @@ func Files(opt InitOptions) (map[string][]byte, error) {
 	if err := copyTree(out, "templates/artifacts"); err != nil {
 		return nil, err
 	}
-	if err := copyTreeTo(out, "templates/skills", ".claude/skills"); err != nil {
-		return nil, err
-	}
 	cfg := struct {
 		Languages   []string                     `json:"languages"`
 		SourcePaths []string                     `json:"sourcePaths"`
@@ -253,10 +250,27 @@ func Files(opt InitOptions) (map[string][]byte, error) {
 		if !ok {
 			return nil, &UnsupportedError{"代理", name, adapter.Names()}
 		}
-		p, content := a.HookConfig(binary)
-		out[p] = content
+		if err := agentFiles(out, a, binary); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
+}
+
+// agentFiles 放入一个代理的生成文件：hook 配置、skill 目录下的全部 skill（多个代理共用目录时内容相同）
+// 与代理说明 docs/agents/<代理>.md（AC-044-2、AC-044-3、AC-044-4）。
+func agentFiles(out map[string][]byte, a adapter.Adapter, binary string) error {
+	p, content := a.HookConfig(binary)
+	out[p] = content
+	if err := copyTreeTo(out, "templates/skills", a.SkillDir()); err != nil {
+		return err
+	}
+	doc, err := templates.ReadFile("templates/agents/" + a.Name() + "/README.md")
+	if err != nil {
+		return fmt.Errorf("代理 %s 缺少说明模板：%w", a.Name(), err)
+	}
+	out["docs/agents/"+a.Name()+".md"] = doc
+	return nil
 }
 
 // CIConfig 返回 harness init 为语言列表 langs 生成、固定 harness 版本 pin 的 CI 配置（ci 为 github 或 gitlab）。

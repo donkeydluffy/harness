@@ -1260,19 +1260,21 @@ gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.clau
 `harness gate codex <事件>`：SessionStart、PreToolUse(apply_patch 解析补丁头得到全部路径，内容取新增行；Bash)、PostToolUse、Stop 四个事件对齐 Claude Code；HookConfig 生成 `.codex/hooks.json`，SkillDir 为 `.agents/skills`；找不到 harness 时输出拒绝。
 
 ### T-129 init 生成各代理的 hook 配置、skill 与说明文档
-- Status: Todo
+- Status: Done
 - Covers: AC-044-2, AC-044-3, AC-044-4
 - Design: MOD-13, IF-020, IF-021, FLOW-07, ADR-027
-- Scope: internal/scaffold/**
+- Flow: FLOW-07
+- Scope: internal/scaffold/**, internal/app/init_integration_test.go
 - Depends: T-128
 
-init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查。
+init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查：hook 配置缺失时报告，skill 与代理说明只比对已存在的。init 生成文件清单的集成测试随之更新。
 
 ### T-130 评审 skill
 - Status: Todo
 - Covers: AC-029-1, AC-029-2
-- Design: MOD-13, IF-020, ADR-027
-- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_test.go
+- Design: MOD-13, IF-020, FLOW-07, ADR-027
+- Flow: FLOW-07
+- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go, internal/app/init_integration_test.go
 - Depends: T-129
 
 新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。

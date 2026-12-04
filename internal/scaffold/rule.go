@@ -14,16 +14,39 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// Expected 返回纳入版本库的生成文件的期望内容（IF-021）：claudecode 的 hook 配置必有；
+// Expected 返回纳入版本库的生成文件的期望内容（IF-021）：已登记代理中 hook 配置存在的视为启用，
+// 比对其 hook 配置、skill 与代理说明，一个都不存在时要求 claudecode 的（AC-044-3/B1）；hook 配置缺失时报告，
+// skill 与代理说明只比对已存在的（缺失时 harness init 补写）；
 // CI 配置只比对已存在的那一份（缺少 CI 配置由 ci.01 报告），按其中固定的 harness 版本生成（AC-051-3）。
 // git hook 不在版本库中，不比对。
 //
 // harness:IF-021
 func Expected(s *workspace.Snapshot) (map[string][]byte, error) {
 	out := map[string][]byte{}
-	if a, ok := adapter.Get("claudecode"); ok {
-		p, b := a.HookConfig("harness")
-		out[p] = b
+	var enabled []string
+	for _, f := range workspace.Agents() {
+		if _, err := os.Stat(filepath.Join(s.Root, filepath.FromSlash(f.HookConfig))); err == nil {
+			enabled = append(enabled, f.Name)
+		}
+	}
+	if len(enabled) == 0 {
+		enabled = []string{"claudecode"}
+	}
+	for _, name := range enabled {
+		a, ok := adapter.Get(name)
+		if !ok {
+			continue
+		}
+		files := map[string][]byte{}
+		if err := agentFiles(files, a, "harness"); err != nil {
+			return nil, err
+		}
+		hook, _ := a.HookConfig("harness")
+		for p, b := range files {
+			if _, err := os.Stat(filepath.Join(s.Root, filepath.FromSlash(p))); p == hook || err == nil {
+				out[p] = b
+			}
+		}
 	}
 	for ci, p := range ciFiles {
 		cur, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p)))

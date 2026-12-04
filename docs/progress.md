@@ -572,3 +572,7 @@
 ### 2026-12-04 T-128
 - 结论：Done。新增 Codex 适配器并在注册表登记：SessionStart、PreToolUse、PostToolUse、Stop 对应 session_start、write/command/read、post_write、stop；apply_patch（及 Edit、Write 别名）解析补丁头 Add/Update/Delete File 与 Move to 得到全部路径，内容取新增行，补丁中没有路径时解码失败即拒绝；HookConfig 生成 `.codex/hooks.json`，SkillDir 为 `.agents/skills`，找不到 harness 时 PreToolUse 拒绝、SessionStart 注入说明。用编译出的二进制在本仓库验证：范围内 apply_patch 放行，范围外拒绝并给出 T-128 的文件范围，一次补丁中有一个文件在范围外整次拒绝，写 `.codex/hooks.json` 被 gate.protect 拒绝，会话开始输出批准状态与可开工任务。
 - 遗留：Codex 补丁格式依据 Codex 的 apply_patch 约定，官方 hook 文档未给出补丁示例；AC-044 的集成测试在 Current-Release 改为 5 时（T-132）补齐。projectRoot 与 hookCommand 与 claudecode 各有一份，EXT-02 要求新代理不改已有适配器。
+
+### 2026-12-04 T-129
+- 结论：Done。init 为每个启用的代理写入 hook 配置、skill 目录（多个代理共用目录时只写一份）与 `docs/agents/<代理>.md`，新增 claudecode、codex 的说明模板（四个门禁事件的支持方式与人工设置，Codex 须在 /hooks 中信任项目 hook）。Expected 以 hook 配置已存在的已登记代理为启用代理，都不存在时要求 claudecode；hook 配置缺失时报告，skill 与代理说明只比对已存在的，缺失时由 harness init 补写。本仓库用新版 init 补写了 `docs/agents/claudecode.md`。
+- 遗留：cursor 的说明模板随 T-131 加入；AC-044-3、AC-044-4 的集成测试在 T-132 补齐。

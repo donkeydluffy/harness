@@ -592,3 +592,7 @@
 ### 2026-12-04 T-132
 - 结论：用 Codex 0.164 的真实会话确认 hook 输入（记录型 hook 原样保存输入）：apply_patch 的 tool_name 为 `apply_patch`，补丁在 `tool_input.command`，以 Begin Patch、Update File、Add File、End Patch 分段，新增行以 + 开头，路径相对 cwd，一次补丁可改多个文件；PostToolUse 的 tool_name 同为 apply_patch；SessionStart、PreToolUse、PostToolUse、Stop 都带 session_id 与 cwd，Bash 命令在 `tool_input.command`。与 codex 适配器的解析一致，用 v0.5.0 回放两轮共 12 个真实输入全部解码，补丁写入与 hook 配置写入分别被 gate.write、gate.protect 拒绝。未明确要求时 Codex 会用 shell 重定向写文件，由命令判定与命令执行后比对处理。
 - 遗留：Cursor 的 Write 输入字段未能验证（本机没有 Cursor）；人决定不再支持 Cursor，另行删除。
+
+### 2026-12-04 T-133
+- 结论：Done。按 ADR-028 删除 cursor 适配器、说明模板与注册表中的一行，`harness gate cursor` 与 `harness init --agent cursor` 报告未知代理。Release 5 集成测试改为只用 Codex：新增 AC-044-1/E3（apply_patch 修改锁文件被 gate.protect 拒绝）、AC-044-2/N3（Codex 结束时有失败项，decision 为 block 并给出失败项），AC-044-2/E1 改用 Codex 的 Bash 命令，AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 以 Codex 作为示例扩展。删改测试由 CHG-056 登记。
+- 遗留：test.06 以 origin/main 的合并基点判断 CHG 是否为新增，CHG-055 先推送后删测试时已不算新增，另登记 CHG-056；T-133 与 T-134 的提交一起推送。

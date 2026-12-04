@@ -767,7 +767,7 @@
     "ADR-025": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
     "ADR-026": "sha256:3c0cc7fdb7240b8dfe813786e69d7369fae2e5b7b0e2d85e6752eeb8c73c57b0",
     "ADR-027": "sha256:118c38967d873b143ea949db281a3bcdae886fc9756c71f60efa38226a3442ce",
-    "ADR-028": "sha256:5c57850f49d23c1798cbf98e3947b17859b0f8c8df099dac486bf6c60c24878e",
+    "ADR-028": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
     "CHG-003": "sha256:0ce85cdae4b10648ac115017008f04197561a5e1b9fcf4de1b4164dd08bf4f80",
@@ -823,6 +823,7 @@
     "CHG-053": "sha256:1e8796999340819d78032d870accadeb76f49ed27dd0da126f7e865f48d68efa",
     "CHG-054": "sha256:6a681262c52fd361b31ae2423868cfe8567afbff4f6c9ab04b5b85505c1e2c46",
     "CHG-055": "sha256:7c9fb8d186a3c3c851755a094deca3c7e0294b41e0caea89491e6b730f681888",
+    "CHG-056": "sha256:dfcb10b81312a2bdd9fa2a54d0fb837f8e73a51549254046f049957583f195d3",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -1363,10 +1364,10 @@
       }
     },
     "ADR-028": {
-      "at": "2026-12-04T07:49:26Z",
+      "at": "2026-12-04T08:10:28Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:5c57850f49d23c1798cbf98e3947b17859b0f8c8df099dac486bf6c60c24878e",
-      "text": "# ADR-028 不再支持 Cursor\n\n- Status: Proposed\n- Relates: FR-044, NFR-007, MOD-11, MOD-12, MOD-13, IF-017, EXT-02\n\n## 背景\n\nRelease 5 按 ADR-027 接入了 Codex 与 Cursor（v0.5.0）。Cursor 可能下线，人决定不再支持它（PRD 第 28 轮澄清）。Cursor 的 Write 工具输入字段官方未写明，本机也没有 Cursor 可用来确认；为它引入的 Request.Verify（拿不到写入路径时先放行、写入后比对恢复）没有其他使用者。Codex 的 hook 输入已用真实会话确认，apply_patch 在写入前就能取得全部路径。\n\n## 决策\n\n- 删除 cursor 适配器（`internal/adapter/cursor`）、它的说明模板与注册表中的一行。`harness gate cursor` 与 `harness init --agent cursor` 不再可用，报告未知代理。\n- 删除 IF-017 Request 的 Verify 字段及 app 中的对应分支；写入前拿不到路径的写入不再有写入后恢复的退路。代理的 shell 写入仍由命令执行后比对（FLOW-03）处理。\n- NFR-007 的示例扩展改为 Codex：Codex 适配器的提交只涉及适配器目录与注册表文件。\n- 代理文件登记表（IF-052）、IF-019 的 SkillDir 与 `.agents/skills` 保留，Codex 仍在使用。\n\n## 后果\n\n- 已用 `--agent cursor` 初始化的项目留有 `.cursor/hooks.json`：它不再在登记表中，不受门禁保护，也不由 cfg.02 比对；hook 命令 `harness gate cursor` 报告未知代理并以非零退出，Cursor 中配置了 failClosed 的 hook 因此阻断。由人删除 Cursor 的 hook 配置与 docs/agents 下的 Cursor 说明。\n- 以后接入的代理若也拿不到写入路径，需要重新设计写入后比对，并另立 ADR。\n- 被否决：保留 Cursor 适配器但不再维护。没有真实会话验证过它的输入，保留只会留下未经验证的门禁。被否决：保留 Verify 供以后的代理使用。没有使用者的代码路径无法验证，需要时再按当时代理的行为设计。",
+      "hash": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
+      "text": "# ADR-028 不再支持 Cursor\n\n- Status: Proposed\n- Relates: FR-044, NFR-007, MOD-11, MOD-12, MOD-13, IF-017, EXT-02\n\n## 背景\n\nRelease 5 按 ADR-027 接入了 Codex 与 Cursor（v0.5.0）。Cursor 可能下线，人决定不再支持它（PRD 第 28 轮澄清）。Cursor 的 Write 工具输入字段官方未写明，本机也没有 Cursor 可用来确认；为它引入的 Request.Verify（拿不到写入路径时先放行、写入后比对恢复）没有其他使用者。Codex 的 hook 输入已用真实会话确认，apply_patch 在写入前就能取得全部路径。\n\n## 决策\n\n- 删除 cursor 适配器（适配器目录下的 cursor 包）、它的说明模板与注册表中的一行。`harness gate cursor` 与 `harness init --agent cursor` 不再可用，报告未知代理。\n- 删除 IF-017 Request 的 Verify 字段及 app 中的对应分支；写入前拿不到路径的写入不再有写入后恢复的退路。代理的 shell 写入仍由命令执行后比对（FLOW-03）处理。\n- NFR-007 的示例扩展改为 Codex：Codex 适配器的提交只涉及适配器目录与注册表文件。\n- 代理文件登记表（IF-052）、IF-019 的 SkillDir 与 `.agents/skills` 保留，Codex 仍在使用。\n\n## 后果\n\n- 已用 `--agent cursor` 初始化的项目留有 `.cursor/hooks.json`：它不再在登记表中，不受门禁保护，也不由 cfg.02 比对；hook 命令 `harness gate cursor` 报告未知代理并以非零退出，Cursor 中配置了 failClosed 的 hook 因此阻断。由人删除 Cursor 的 hook 配置与 docs/agents 下的 Cursor 说明。\n- 以后接入的代理若也拿不到写入路径，需要重新设计写入后比对，并另立 ADR。\n- 被否决：保留 Cursor 适配器但不再维护。没有真实会话验证过它的输入，保留只会留下未经验证的门禁。被否决：保留 Verify 供以后的代理使用。没有使用者的代码路径无法验证，需要时再按当时代理的行为设计。",
       "upstream": {
         "EXT-02": "sha256:f72541ec4289e6294a6367568b7b86660ff081487d1dc820eba9be1c47a372c8",
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
@@ -4632,12 +4633,12 @@
       }
     },
     "T-133": {
-      "at": "2026-12-04T07:49:27Z",
+      "at": "2026-12-04T08:10:30Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:5aa92380e570d0930c6c6d990df47cf372121f1c069bf85022af2c97814544be",
       "text": "### T-133 删除 Cursor 适配器\n- Covers: AC-044-1, AC-044-2, AC-044-3, AC-044-4, AC-N007-1\n- Design: MOD-12, IF-019, MOD-13, IF-020, FLOW-07, ADR-028\n- Flow: FLOW-07\n- Scope: internal/adapter/cursor/**, internal/adapter/registry.go, internal/scaffold/templates/agents/cursor/**, internal/app/agents_integration_test.go\n- Depends: T-132\n\n删除 cursor 适配器、说明模板与注册表中的一行；Release 5 集成测试改为只用 Codex：补 AC-044-1/E3（apply_patch 修改锁文件被拒绝）、AC-044-2/N3（Codex 结束时有失败项被阻断），AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 的示例扩展改为 Codex。",
       "upstream": {
-        "ADR-028": "sha256:5c57850f49d23c1798cbf98e3947b17859b0f8c8df099dac486bf6c60c24878e",
+        "ADR-028": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
         "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f",
@@ -4648,12 +4649,12 @@
       }
     },
     "T-134": {
-      "at": "2026-12-04T07:49:27Z",
+      "at": "2026-12-04T08:10:30Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:db71bc63ca3300b5a8d8ec82f5eb9b33a518f682f52b51a7318d4def2a21525c",
       "text": "### T-134 删除写入后比对 Verify\n- Covers: AC-044-2\n- Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-028\n- Flow: FLOW-02\n- Scope: internal/gate/gate.go, internal/app/gate.go, internal/app/gate_integration_test.go\n- Depends: T-133\n\n删除 Request.Verify 及 app.Gate 中 Verify 的 write、post_write 分支与对应集成测试；恢复清单的说明只剩命令执行后比对一种。",
       "upstream": {
-        "ADR-028": "sha256:5c57850f49d23c1798cbf98e3947b17859b0f8c8df099dac486bf6c60c24878e",
+        "ADR-028": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
         "FLOW-02": "sha256:548b884c7752c899816b17b3796dd978788847a33886cb5e2f49540b17d46e66",
         "FLOW-03": "sha256:d7192a6766669e53e2d92fafbac3641594180d89a6c1300295a9e80ded19fce5",
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",

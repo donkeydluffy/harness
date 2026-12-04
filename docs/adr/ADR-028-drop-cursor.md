@@ -9,7 +9,7 @@ Release 5 按 ADR-027 接入了 Codex 与 Cursor（v0.5.0）。Cursor 可能下�
 
 ## 决策
 
-- 删除 cursor 适配器（`internal/adapter/cursor`）、它的说明模板与注册表中的一行。`harness gate cursor` 与 `harness init --agent cursor` 不再可用，报告未知代理。
+- 删除 cursor 适配器（适配器目录下的 cursor 包）、它的说明模板与注册表中的一行。`harness gate cursor` 与 `harness init --agent cursor` 不再可用，报告未知代理。
 - 删除 IF-017 Request 的 Verify 字段及 app 中的对应分支；写入前拿不到路径的写入不再有写入后恢复的退路。代理的 shell 写入仍由命令执行后比对（FLOW-03）处理。
 - NFR-007 的示例扩展改为 Codex：Codex 适配器的提交只涉及适配器目录与注册表文件。
 - 代理文件登记表（IF-052）、IF-019 的 SkillDir 与 `.agents/skills` 保留，Codex 仍在使用。

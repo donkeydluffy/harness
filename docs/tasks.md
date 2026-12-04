@@ -1300,7 +1300,7 @@ init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写
 PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.5.0。
 
 ### T-133 删除 Cursor 适配器
-- Status: Todo
+- Status: Done
 - Covers: AC-044-1, AC-044-2, AC-044-3, AC-044-4, AC-N007-1
 - Design: MOD-12, IF-019, MOD-13, IF-020, FLOW-07, ADR-028
 - Flow: FLOW-07

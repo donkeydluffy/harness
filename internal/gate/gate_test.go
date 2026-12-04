@@ -90,3 +90,16 @@ func TestUnfinishedSection(t *testing.T) {
 		t.Fatalf("正文中的标题应转义：%q", got)
 	}
 }
+
+// 已登记代理的 hook 配置都是保护文件（AC-044-3/E2、ADR-027）。
+func TestDecide_AgentHookConfig_IF_017(t *testing.T) {
+	workspace.RegisterAgent(workspace.AgentFiles{Name: "gatetest", HookConfig: ".gatetest/hooks.json", SkillDir: ".agents/skills"})
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`}))
+	d := Decide(s, Request{Kind: Write, Paths: []string{".gatetest/hooks.json"}})
+	if d.Allow || d.Rule != "gate.protect" {
+		t.Fatalf("hook 配置应受保护：%+v", d)
+	}
+	if !AfterAllowed(s, "harness init")(".gatetest/hooks.json") || AfterAllowed(s, "sh x.sh")(".gatetest/hooks.json") {
+		t.Fatal("只有 harness 命令可以改动 hook 配置")
+	}
+}

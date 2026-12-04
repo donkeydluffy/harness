@@ -32,6 +32,9 @@ type Request struct {
 	Content   string   // write 时写入后的完整内容（无法得到时为新增片段）
 	Command   string   // command 时的原始命令
 	SessionID string
+	// Verify 表示代理输入中拿不到写入路径（ADR-027）：write 放行并记录写前快照，
+	// post_write 按实际改动比对并恢复范围外的文件，与命令执行后比对相同（AC-044-2）。
+	Verify bool
 }
 
 // Decision 是门禁判定（IF-017）。
@@ -81,8 +84,14 @@ func Decide(s *workspace.Snapshot, req Request) Decision {
 	}
 }
 
-// protectedFiles 只能由人或 harness 命令修改。
-var protectedFiles = []string{"harness.lock", workspace.ConfigFile, ".claude/settings.json"}
+// protectedFiles 返回只能由人或 harness 命令修改的文件：锁文件、项目配置与全部已登记代理的 hook 配置（ADR-027）。
+func protectedFiles() []string {
+	out := []string{"harness.lock", workspace.ConfigFile}
+	for _, a := range workspace.Agents() {
+		out = append(out, a.HookConfig)
+	}
+	return out
+}
 
 // protectedDirs 下是门禁自身的状态（会话计数、命令前快照）。
 var protectedDirs = []string{".harness/session/", ".harness/snap/"}
@@ -92,7 +101,7 @@ func decideWrite(s *workspace.Snapshot, p, content string) Decision {
 	switch {
 	case strings.HasPrefix(p, "../") || p == "..":
 		return allow() // 仓库外的文件不受本项目流程约束
-	case contains(protectedFiles, p) || hasPrefix(p, protectedDirs):
+	case contains(protectedFiles(), p) || hasPrefix(p, protectedDirs):
 		return deny("gate.protect", "%s 只能由人或 harness 命令修改（锁文件、项目配置、hook 配置、门禁状态）", p)
 	case workspace.Approvable(p) && content != "" && approvesStatus(s, p, content):
 		return deny("gate.protect", "代理不能把 %s 的状态改为 %s；批准须由人在终端执行 harness approve", p, workspace.ApprovedStatus(p))
@@ -204,7 +213,7 @@ func AfterAllowed(s *workspace.Snapshot, cmd string) func(string) bool {
 	harness := onlyHarness(cmd)
 	removed := regenRemovals(s, cmd)
 	return func(p string) bool {
-		return (harness && (contains(protectedFiles, p) || contains(workspace.RegeneratedFiles, p))) || removed[p] || Allowed(s, p)
+		return (harness && (contains(protectedFiles(), p) || contains(workspace.RegeneratedFiles, p))) || removed[p] || Allowed(s, p)
 	}
 }
 

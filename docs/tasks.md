@@ -1232,7 +1232,7 @@ workspace 增加 AgentFiles、RegisterAgent、Agents（IF-052）：名称重复�
 IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`；与登记一起提交，否则单独改受检 Markdown 会让 claudecode 的 skill 暂时不受检查。
 
 ### T-126 门禁保护全部代理的 hook 配置，拿不到路径时写入后比对
-- Status: Todo
+- Status: Done
 - Covers: AC-044-2, AC-044-3
 - Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-027
 - Flow: FLOW-02

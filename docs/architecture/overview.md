@@ -178,7 +178,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Core: false
 - Coverage: 85
 
-代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 接入 `codex`，再以 `cursor` 作为 EXT-02 的一次扩展（ADR-027）。
+代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 以 `codex` 作为 EXT-02 的一次扩展（ADR-027）；不支持 Cursor（ADR-028）。
 
 ### MOD-13 scaffold
 - Status: Active

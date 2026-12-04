@@ -30,4 +30,5 @@ Release 5 接入 Codex 与 Cursor（FR-044），并以 Cursor 验证扩展点 EX
 - Cursor 在没有 claudecode 的项目中读 `.agents/skills`；与 claudecode 同时启用时会同时读到 `.claude/skills` 与 `.agents/skills` 中的同名 skill，内容相同，接受这一重复。
 - Cursor 的 stop 无法硬阻断：失败项作为 followup_message 让代理继续修复，超过 loop_limit 后代理照常结束，靠 pre-commit 与 CI 兜底。差异表写明这一点。
 - Cursor 的 Write 输入字段以真实 payload 样本为准；解码不出路径时走 Verify，安全性不降低，只是拒绝变为事后恢复。
+- Cursor 适配器与 Request.Verify 已由 ADR-028 删除，本文中有关 Cursor 与 Verify 的决策不再有效。
 - 被否决：在 gate 中按代理名写死路径表。新增代理就要改封闭模块。被否决：把 skill 写到 `.cursor/skills`。与 `.agents/skills` 相比多一份拷贝，Codex 也读不到。被否决：只为启用的代理保护 hook 配置。启用状态没有记录在项目配置中，按文件是否存在判定会让代理先删除文件再绕过。

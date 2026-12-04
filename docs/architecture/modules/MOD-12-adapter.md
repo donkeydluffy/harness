@@ -52,18 +52,4 @@ hook 配置 `.codex/hooks.json`，skill 目录 `.agents/skills`。
 | PostToolUse（apply_patch、Bash） | post_write；Bash 后执行 IF-018 After | `additionalContext` 反馈 |
 | Stop | stop | 拒绝时 `decision: "block"`，reason 作为下一轮提示 |
 
-## cursor 适配器
-
-hook 配置 `.cursor/hooks.json`（`"version": 1`，能阻断的 hook 设 `failClosed: true`），skill 目录 `.agents/skills`。
-
-| 事件 | 请求 | 输出 |
-|---|---|---|
-| sessionStart | session_start | `additional_context` 注入 |
-| preToolUse（Write、Delete） | write；解码不出路径时 Verify | 拒绝时 `permission: "deny"` 与 `agent_message` |
-| beforeReadFile | read | 同上 |
-| beforeShellExecution | command | 同上 |
-| afterShellExecution | post_write，执行 IF-018 After | 不能阻断，恢复清单写入标准错误 |
-| afterFileEdit | post_write（Verify 时执行 IF-018 After） | 同上 |
-| stop | stop | 拒绝时 `followup_message`，受 `loop_limit` 限制 |
-
-cursor 是 EXT-02 的一次扩展：只新增 `internal/adapter/cursor/**`、`internal/scaffold/templates/agents/cursor/**` 与 `internal/adapter/registry.go` 的一行（AC-N007-1）。
+codex 是 EXT-02 的一次扩展：适配器只新增 `internal/adapter/codex/**` 与 `internal/adapter/registry.go` 的一行，配置模板在 `internal/scaffold/templates/agents/codex/**`（AC-N007-1）。不支持 Cursor（ADR-028）。

@@ -19,9 +19,6 @@ type Request struct {
 	Content   string   // write 时的新内容或补丁
 	Command   string   // command 时的原始命令
 	SessionID string
-	// Verify 表示代理输入中拿不到写入路径（ADR-027）：write 放行并记录写前快照，
-	// post_write 按实际改动比对并恢复范围外的文件，与命令执行后比对相同（AC-044-2）。
-	Verify bool
 }
 type Decision struct {
 	Allow    bool

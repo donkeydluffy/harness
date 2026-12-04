@@ -1298,3 +1298,23 @@ init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写
 - Depends: T-130, T-131
 
 PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.5.0。
+
+### T-133 删除 Cursor 适配器
+- Status: Todo
+- Covers: AC-044-1, AC-044-2, AC-044-3, AC-044-4, AC-N007-1
+- Design: MOD-12, IF-019, MOD-13, IF-020, FLOW-07, ADR-028
+- Flow: FLOW-07
+- Scope: internal/adapter/cursor/**, internal/adapter/registry.go, internal/scaffold/templates/agents/cursor/**, internal/app/agents_integration_test.go
+- Depends: T-132
+
+删除 cursor 适配器、说明模板与注册表中的一行；Release 5 集成测试改为只用 Codex：补 AC-044-1/E3（apply_patch 修改锁文件被拒绝）、AC-044-2/N3（Codex 结束时有失败项被阻断），AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 的示例扩展改为 Codex。
+
+### T-134 删除写入后比对 Verify
+- Status: Todo
+- Covers: AC-044-2
+- Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-028
+- Flow: FLOW-02
+- Scope: internal/gate/gate.go, internal/app/gate.go, internal/app/gate_integration_test.go
+- Depends: T-133
+
+删除 Request.Verify 及 app.Gate 中 Verify 的 write、post_write 分支与对应集成测试；恢复清单的说明只剩命令执行后比对一种。

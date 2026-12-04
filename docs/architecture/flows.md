@@ -18,13 +18,13 @@ Release 4：外部命令规则由 custom 经 IF-050 取项目模型 JSON 后运�
 - Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058, FR-028, FR-044
 - Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044
 
-claudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。Release 5：codex、cursor 适配器按各自的事件解码为同样的请求（ADR-027）。
+claudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。Release 5：codex 适配器按自己的事件解码为同样的请求（ADR-027）。
 
 ### FLOW-03 命令执行后比对
 - Covers: FR-012, FR-056, FR-044
 - Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-017, MOD-11 -> IF-018, MOD-01 -> IF-019
 
-PreToolUse(Bash) 放行时 gate 调用 Before 记录状态；PostToolUse(Bash) 时调用 After，恢复范围外改动并把恢复清单反馈给代理。恢复前另存被覆盖的内容，清单列出另存位置（AC-056-2）。拿不到写入路径的写入（Request.Verify，如 cursor 的 preToolUse）走同一机制：写入前记录，afterFileEdit 时比对恢复（ADR-027）。
+PreToolUse(Bash) 放行时 gate 调用 Before 记录状态；PostToolUse(Bash) 时调用 After，恢复范围外改动并把恢复清单反馈给代理。恢复前另存被覆盖的内容，清单列出另存位置（AC-056-2）。
 
 ### FLOW-04 写后产物检查
 - Covers: FR-012

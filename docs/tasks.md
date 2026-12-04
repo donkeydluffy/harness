@@ -1347,7 +1347,7 @@ Ratio 与 CheckContrast 按 WCAG 2.2 相对亮度计算，带透明度的颜色�
 tokenfmt 的 TokenFormat 接口、Register、All、Build，css 格式生成 `design/tokens.css`（`--` 加以 `-` 连接的路径），别名取被引用 token 的值，输出逐字节确定。
 
 ### T-138 Tailwind 主题输出格式
-- Status: Todo
+- Status: Done
 - Covers: AC-015-1, AC-N010-1
 - Design: MOD-22, IF-056, EXT-05, ADR-029
 - Extends: EXT-05

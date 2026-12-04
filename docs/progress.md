@@ -612,3 +612,7 @@
 ### 2026-12-04 T-137
 - 结论：Done。tokenfmt 包定义 TokenFormat 接口与 Register、All、Build，名称或输出路径重复时 panic；registry.go 登记 css 格式。css 格式生成 design/tokens.css，每个 token 一行 `--<路径以 - 连接>: <值>;`，按路径排序，别名取被引用 token 的值。
 - 遗留：无。
+
+### 2026-12-04 T-138
+- 结论：Done。tailwind 子包生成 design/tailwind.theme.js（CommonJS），color、shadow、fontFamily、fontWeight 按类型映射到 colors、boxShadow、fontFamily、fontWeight，dimension 按顶层组 spacing、radius、font-size 映射到 spacing、borderRadius、fontSize，其余不写入；主题键下的层级为去掉顶层组名后的路径，映射到同一键时报冲突。作为 EXT-05 的示例扩展，代码改动只涉及 tailwind 子包与 tokenfmt 的 registry.go。
+- 遗留：AC-N010-1 的扩展点范围集成测试在 T-142 编写。

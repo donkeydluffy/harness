@@ -556,3 +556,7 @@
 ### 2026-12-04 T-124
 - 结论：Done。workspace 新增代理文件登记表（IF-052）：AgentFiles 记录适配器名称、hook 配置路径与 skill 目录，RegisterAgent 名称重复时 panic，Agents 返回按名称排序的副本；单元测试覆盖排序、副本隔离与重复登记。CHG-053 登记新接口。
 - 遗留：受检 Markdown 改取登记表的 skill 目录与适配器登记一起在 T-125 完成；T-125 修改 IF-019 签名，须另登记 Breaking 的 CHG 并由人 lock。
+
+### 2026-12-04 T-125
+- 结论：Done。IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 以 HookConfig 的路径与 SkillDir 登记代理文件（IF-052）。受检 Markdown 的 skill 路径改为取全部已登记代理的 skill 目录（去重），未登记的目录不检查。CHG-054 以 Breaking 登记签名变化。
+- 遗留：门禁保护文件与内置规则的生成文件豁免仍写死 Claude Code 路径，分别由 T-126、T-127 改为取登记表。

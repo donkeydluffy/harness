@@ -1759,3 +1759,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-052 | 2026-12-03 | 修改 | FR-029 | 补全验收标准与用例：评审 skill 只读、新上下文、只输出到对话，implement 建议评审 |
 | CHG-052 | 2026-12-03 | 新增 | AC-044-4 | 启用 Codex、Cursor 时分发 skill |
 | CHG-053 | 2026-12-04 | 新增 | IF-052 | 新增代理文件登记表 AgentFiles、RegisterAgent、Agents（ADR-027，T-124） |
+| CHG-054 | 2026-12-04 | 修改 | IF-019 | Breaking: Adapter 增加 SkillDir，返回代理读取 skill 的目录；Register 同时登记代理文件（ADR-027，T-125） |

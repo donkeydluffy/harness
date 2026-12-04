@@ -27,7 +27,7 @@ var (
 // excludedSections 是 PRD 中不检查的章节（AC-030-1、AC-030-3/B1）。
 var excludedSections = []string{"澄清记录", "变更日志"}
 
-// CheckedDocs 返回受检 Markdown 的全部文件：README.md、AGENTS.md、CLAUDE.md、.claude/skills/**/SKILL.md 与 docs/**/*.md，
+// CheckedDocs 返回受检 Markdown 的全部文件：README.md、AGENTS.md、CLAUDE.md、已登记代理的 skill 目录下的 SKILL.md（IF-052）与 docs/**/*.md，
 // 不含进度文件。
 func (s *Snapshot) CheckedDocs() []string {
 	var out []string
@@ -48,7 +48,9 @@ func (s *Snapshot) CheckedDocs() []string {
 			return nil
 		})
 	}
-	walk(".claude/skills", func(rel string) bool { return path.Base(rel) == "SKILL.md" })
+	for _, d := range skillDirs() {
+		walk(d, func(rel string) bool { return path.Base(rel) == "SKILL.md" })
+	}
 	walk("docs", func(rel string) bool { return strings.HasSuffix(rel, ".md") && rel != "docs/progress.md" })
 	sort.Strings(out)
 	return out
@@ -131,5 +133,19 @@ func (s *Snapshot) futureLines() map[string]map[int]bool {
 			}
 		}
 	}
+	return out
+}
+
+// skillDirs 返回已登记代理的 skill 目录，去重后按字母排序。
+func skillDirs() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, a := range Agents() {
+		if a.SkillDir != "" && !seen[a.SkillDir] {
+			seen[a.SkillDir] = true
+			out = append(out, a.SkillDir)
+		}
+	}
+	sort.Strings(out)
 	return out
 }

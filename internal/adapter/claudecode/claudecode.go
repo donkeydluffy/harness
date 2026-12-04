@@ -184,6 +184,9 @@ func (Adapter) Encode(event string, d gate.Decision) ([]byte, int) {
 	return append(b, '\n'), 0
 }
 
+// SkillDir 返回 Claude Code 读取 skill 的目录。
+func (Adapter) SkillDir() string { return ".claude/skills" }
+
 // HookConfig 返回 .claude/settings.json 的 hooks 配置。harness 内部错误时以退出码 2 退出，
 // Claude Code 把退出码 2 视为阻断，保证失败即拒绝。
 func (Adapter) HookConfig(binary string) (string, []byte) {

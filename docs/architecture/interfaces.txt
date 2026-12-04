@@ -47,7 +47,7 @@ IF-018
 func Before(root, sessionID string) error
 
 IF-019
-type Adapter interface { Name() string; Decode(event string, stdin []byte) (gate.Request, error); Encode(event string, d gate.Decision) (stdout []byte, exit int); HookConfig(binary string) (path string, content []byte) }
+type Adapter interface { Name() string; Decode(event string, stdin []byte) (gate.Request, error); Encode(event string, d gate.Decision) (stdout []byte, exit int); HookConfig(binary string) (path string, content []byte); SkillDir() string }
 
 IF-020
 func Generate(root string, opt InitOptions) (Result, error)

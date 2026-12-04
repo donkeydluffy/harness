@@ -1222,7 +1222,7 @@ Lock 从产物文档规则中去掉 pkg.*；补 AC-004-3/B2 集成测试：白�
 workspace 增加 AgentFiles、RegisterAgent、Agents（IF-052）：名称重复时 panic，Agents 按名称排序。
 
 ### T-125 适配器登记代理文件
-- Status: Todo
+- Status: Done
 - Covers: AC-044-4
 - Design: MOD-12, IF-019, MOD-09, IF-052, FLOW-02, ADR-027
 - Flow: FLOW-02

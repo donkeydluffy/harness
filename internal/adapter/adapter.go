@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/donkeydluffy/harness/internal/gate"
+	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
 // Adapter 是一种编程代理的 hook 适配器（IF-019）。
@@ -20,6 +21,8 @@ type Adapter interface {
 	Encode(event string, d gate.Decision) (stdout []byte, exit int)
 	// HookConfig 返回写入项目的 hook 配置文件路径与内容。
 	HookConfig(binary string) (path string, content []byte)
+	// SkillDir 返回该代理读取 skill 的仓库相对目录（ADR-027）。
+	SkillDir() string
 }
 
 var (
@@ -27,7 +30,7 @@ var (
 	adapters = map[string]Adapter{}
 )
 
-// Register 注册适配器；名称重复时 panic（IF-019）。
+// Register 注册适配器，并以 HookConfig 的路径与 SkillDir 登记代理文件（IF-052）；名称重复时 panic（IF-019）。
 func Register(a Adapter) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -35,6 +38,8 @@ func Register(a Adapter) {
 		panic("adapter: 适配器重复注册 " + a.Name())
 	}
 	adapters[a.Name()] = a
+	hook, _ := a.HookConfig("harness")
+	workspace.RegisterAgent(workspace.AgentFiles{Name: a.Name(), HookConfig: hook, SkillDir: a.SkillDir()})
 }
 
 // Get 按名称返回适配器（IF-019）。

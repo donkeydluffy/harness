@@ -1357,7 +1357,7 @@ tokenfmt 的 TokenFormat 接口、Register、All、Build，css 格式生成 `des
 NFR-010 的示例扩展：tailwind 子包生成 `design/tailwind.theme.js`，按类型与顶层组名映射主题键；提交只改 tailwind 子包与注册表文件。
 
 ### T-139 ui 检查规则
-- Status: Todo
+- Status: Done
 - Covers: AC-015-1, AC-015-2, AC-015-3
 - Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029
 - Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go

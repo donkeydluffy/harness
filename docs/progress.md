@@ -624,3 +624,7 @@
 ### 2026-12-04 T-141
 - 结论：Done。app.UIBuild 读 design/tokens.json，解析失败时列出出错的 token 路径且不写文件，成功时用 tokenfmt.Build 写入全部输出格式；skeleton 为真且 token 文件不存在时先写入 scaffold 的骨架，已有 token 文件不覆盖。cli 新增 ui build 子命令（token 文件不存在或有错误时退出码 1），init 新增 --ui，在 init 之后以 skeleton 为真调用 UIBuild。在临时项目中运行 init --lang typescript --ui 生成了 token 骨架、tokens.css 与 tailwind.theme.js。app 依赖 design 与 tokenfmt 后，T-139 的 ui 规则不再违反 deps.05。
 - 遗留：ui 规则在 T-139 登记；init --ui 后 harness check ui 通过的集成测试在 T-142。
+
+### 2026-12-04 T-139
+- 结论：Done。新增 ui.01（token 文件合法，按 token 路径定位行号）、ui.02（每种输出格式的生成文件存在且与重新生成的内容一致，报告第一处不同的行）、ui.03（sourcePaths 内 StyleExts 文件的规范外样式值，跳过生成文件，同一行 harness:ignore-ui 引用 Open 技术债时豁免，引用已关闭或不存在的技术债照常报告）、ui.04（对比度组合不满足 AA 时报告组合与实际对比度）；design/tokens.json 不存在时都不报告。每条规则有合规、无 token 文件与违规样本。恢复暂存的规则代码时 stash 带上了旧的 harness.lock 并产生冲突，由人用 HEAD 版本恢复。
+- 遗留：门禁加载项目出错（gate.error）时 Stop 一直阻止、不会在 3 次后放行，读文件也被拦截，需另行登记处理；用 git stash 暂存部分路径时不要带上已暂存的保护文件。

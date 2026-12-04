@@ -580,3 +580,7 @@
 ### 2026-12-04 T-130
 - 结论：Done。新增 review skill 模板：frontmatter 的 `context: fork` 让 Claude Code 在子代理中运行，正文要求在新会话或子代理中只读审查 InProgress 任务的改动，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话；implement skill 在标为 Done 前建议运行评审，不运行也可以标为 Done。静态测试覆盖 AC-029-1/N1、E1 与 AC-029-2/B1，集成测试覆盖 AC-029-2/N1（没有评审时把任务标为 Done，门禁放行）。本仓库的 `.claude/skills` 由人按模板同步。标为 Done 前用新的 review skill 在 fork 子代理中评审了本任务的改动，它指出缺少 AC-029-2/N1 的测试，已补上。
 - 遗留：无。
+
+### 2026-12-04 T-131
+- 结论：Done。新增 Cursor 适配器，作为 EXT-02 的一次扩展只改 `internal/adapter/cursor`、`internal/scaffold/templates/agents/cursor` 与注册表（导入与注册各一行）。sessionStart、preToolUse（Write、Delete）、beforeReadFile、beforeShellExecution、afterShellExecution、afterFileEdit、stop 分别对应 session_start、write、read、command、post_write、post_write（Verify）、stop；项目根取 cwd 或 workspace_roots，会话取 conversation_id。Write 的输入字段官方未写明，按 file_path、path 尝试，取不到时发 Verify 的 write，afterFileEdit 按实际改动恢复范围外的文件。能阻断的事件总是输出 permission（failClosed 下没有输出也阻断），stop 拒绝时输出 followup_message。用编译出的二进制在临时项目验证：init 同时启用三个代理时生成三份 hook 配置、一份 `.agents/skills` 与三份代理说明，写 harness.lock 被拒绝，Verify 写入后新建的范围外文件被删除，stop 有失败检查时输出 followup_message。
+- 遗留：afterFileEdit、afterShellExecution 的恢复说明写在 agent_message 中，但 Cursor 不读取这两个事件的输出，代理看不到，设计中“写入标准错误”的说法与实现不同，已在代理说明中写明；Write 的真实输入字段需用 Cursor 的实际 payload 确认；AC-044、AC-N007-1 的集成测试在 T-132 补齐。

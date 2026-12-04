@@ -1280,7 +1280,7 @@ init 为每个启用的代理写 hook 配置、skill 目录（同一目录只写
 新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。
 
 ### T-131 Cursor 适配器（EXT-02 扩展）
-- Status: Todo
+- Status: Done
 - Covers: AC-N007-1, AC-044-1, AC-044-2
 - Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-027
 - Extends: EXT-02

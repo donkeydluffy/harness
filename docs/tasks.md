@@ -1320,7 +1320,7 @@ PRD 的 Current-Release 改为 5，全量检查通过后由人打 tag 发布 v0.
 删除 Request.Verify 及 app.Gate 中 Verify 的 write、post_write 分支与对应集成测试；恢复清单的说明只剩命令执行后比对一种。
 
 ### T-135 设计 token 解析
-- Status: Todo
+- Status: Done
 - Covers: AC-015-1
 - Design: MOD-21, IF-053, ADR-029
 - Scope: internal/design/**

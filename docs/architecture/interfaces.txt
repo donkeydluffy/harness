@@ -147,3 +147,6 @@ func Fetch(ctx context.Context, url string) (body []byte, found bool, err error)
 
 IF-052
 type AgentFiles struct { Name string; HookConfig string; SkillDir string }
+
+IF-053
+const TokenFile = "design/tokens.json"

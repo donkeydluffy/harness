@@ -600,3 +600,7 @@
 ### 2026-12-04 T-134
 - 结论：Done。按 ADR-028 删除 Request.Verify、app.Gate 中 Verify 的写入与写后比对分支及对应集成测试；app.Gate 只在命令放行时记录命令前快照，带命令的 post_write 做命令执行后比对，恢复清单的说明回到“命令改动了不允许写入的文件”。全量检查通过。
 - 遗留：v0.5.1 由人打 tag 发布；已用 `--agent cursor` 初始化的项目须由人删除 Cursor 的 hook 配置与说明（ADR-028）。
+
+### 2026-12-04 T-135
+- 结论：Done。新增 design 包解析 DTCG token 文件：组的 $type 继承，支持 color、dimension、fontFamily、fontWeight、number、shadow；颜色接受十六进制与 srgb 颜色对象并统一为小写 6 位或 8 位十六进制，尺寸接受字符串与 value/unit 对象；别名按引用链解析，检测不存在、成环与类型不一致；阴影的各字段可以是别名；读取根 $extensions.harness.contrast 的对比度组合。有错误时按路径返回全部 TokenError。
+- 遗留：无。

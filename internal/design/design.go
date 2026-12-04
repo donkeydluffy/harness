@@ -1,0 +1,303 @@
+// Package design 是 UI 设计规范的领域模型：解析 W3C DTCG 格式的设计 token 文件，
+// 计算对比度组合的对比度，扫描规范外样式值（FR-015，ADR-029）。只处理传入的字节，不读文件系统。
+package design
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// TokenFile 是设计 token 文件的仓库相对路径；文件不存在时 ui 检查不运行（AC-015-1/B1）。
+// harness:IF-053
+const TokenFile = "design/tokens.json"
+
+// DesignToken 是解析别名后的一个设计 token。
+type DesignToken struct {
+	Path  string // 组名与 token 名以 . 连接，如 color.primary
+	Type  string // color、dimension、fontFamily、fontWeight、number、shadow（含从组继承的 $type）
+	Value string // 解析别名后的 CSS 值，如 #0a84ff、16px、0 1px 2px #00000033
+}
+
+// ContrastPair 是 $extensions.harness.contrast 中声明的一组前景与背景（TERM-031）。
+type ContrastPair struct {
+	Foreground, Background string // token 路径
+	Large                  bool   // 大字号按 3:1 判定，否则按 4.5:1
+}
+
+// Tokens 是解析后的 token 文件。
+type Tokens struct {
+	List  []DesignToken // 按 Path 排序
+	Pairs []ContrastPair
+}
+
+// Get 按路径查找 token。
+func (t *Tokens) Get(path string) (DesignToken, bool) {
+	i := sort.Search(len(t.List), func(i int) bool { return t.List[i].Path >= path })
+	if i < len(t.List) && t.List[i].Path == path {
+		return t.List[i], true
+	}
+	return DesignToken{}, false
+}
+
+// TokenError 指出 token 文件中的一处错误：缺少 $value、$type 不受支持、别名引用不存在的 token、
+// 别名成环、颜色或尺寸值无法解析、对比度组合引用不存在的 token 或非颜色 token。
+type TokenError struct{ Path, Msg string }
+
+func (e TokenError) Error() string { return e.Path + "：" + e.Msg }
+
+var supported = map[string]bool{"color": true, "dimension": true, "fontFamily": true, "fontWeight": true, "number": true, "shadow": true}
+
+type rawToken struct {
+	typ string
+	val any
+}
+
+type parser struct {
+	raw   map[string]rawToken
+	done  map[string]string
+	stack map[string]bool
+	errs  []TokenError
+}
+
+func (p *parser) fail(path, format string, a ...any) {
+	p.errs = append(p.errs, TokenError{Path: path, Msg: fmt.Sprintf(format, a...)})
+}
+
+// Parse 解析 token 文件。有错误时返回全部错误，Tokens 为 nil。
+func Parse(data []byte) (*Tokens, []TokenError) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	var root map[string]any
+	if err := dec.Decode(&root); err != nil {
+		return nil, []TokenError{{Path: TokenFile, Msg: "不是合法的 JSON 对象：" + err.Error()}}
+	}
+	p := &parser{raw: map[string]rawToken{}, done: map[string]string{}, stack: map[string]bool{}}
+	p.walk(root, "", "")
+	t := &Tokens{}
+	paths := make([]string, 0, len(p.raw))
+	for path := range p.raw {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		if v, ok := p.resolve(path); ok {
+			t.List = append(t.List, DesignToken{Path: path, Type: p.raw[path].typ, Value: v})
+		}
+	}
+	t.Pairs = p.pairs(root)
+	if len(p.errs) > 0 {
+		sort.SliceStable(p.errs, func(i, j int) bool { return p.errs[i].Path < p.errs[j].Path })
+		return nil, p.errs
+	}
+	return t, nil
+}
+
+// walk 遍历组：含 $value 的对象是 token，其余非 $ 键是下层组或 token，组的 $type 由下层继承。
+func (p *parser) walk(node map[string]any, path, inherited string) {
+	if typ, ok := node["$type"].(string); ok {
+		inherited = typ
+	}
+	if v, ok := node["$value"]; ok {
+		switch {
+		case inherited == "":
+			p.fail(path, "缺少 $type，所在组也没有 $type")
+		case !supported[inherited]:
+			p.fail(path, "$type %q 不受支持（支持 color、dimension、fontFamily、fontWeight、number、shadow）", inherited)
+		default:
+			p.raw[path] = rawToken{typ: inherited, val: v}
+		}
+		return
+	}
+	keys := make([]string, 0, len(node))
+	for k := range node {
+		if !strings.HasPrefix(k, "$") {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		child := k
+		if path != "" {
+			child = path + "." + k
+		}
+		m, ok := node[k].(map[string]any)
+		if !ok {
+			p.fail(child, "缺少 $value：既不是组也不是 token")
+			continue
+		}
+		if len(m) == 0 || !hasChild(m) {
+			p.fail(child, "缺少 $value")
+			continue
+		}
+		p.walk(m, child, inherited)
+	}
+}
+
+func hasChild(m map[string]any) bool {
+	for k := range m {
+		if k == "$value" || !strings.HasPrefix(k, "$") {
+			return true
+		}
+	}
+	return false
+}
+
+var aliasRe = regexp.MustCompile(`^\{([^{}]+)\}$`)
+
+// alias 返回别名引用的 token 路径。
+func alias(v any) (string, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return "", false
+	}
+	m := aliasRe.FindStringSubmatch(s)
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+// resolve 返回 token 解析别名后的 CSS 值；出错时已记录错误。
+func (p *parser) resolve(path string) (string, bool) {
+	if v, ok := p.done[path]; ok {
+		return v, true
+	}
+	if p.stack[path] {
+		p.fail(path, "别名成环")
+		return "", false
+	}
+	p.stack[path] = true
+	defer delete(p.stack, path)
+	r := p.raw[path]
+	v, ok := p.value(path, r.typ, r.val)
+	if ok {
+		p.done[path] = v
+	}
+	return v, ok
+}
+
+// value 按类型把原始值（可以是别名）转换为 CSS 值。
+func (p *parser) value(path, typ string, v any) (string, bool) {
+	if target, ok := alias(v); ok {
+		r, exists := p.raw[target]
+		if !exists {
+			p.fail(path, "别名 {%s} 引用的 token 不存在", target)
+			return "", false
+		}
+		if r.typ != typ {
+			p.fail(path, "别名 {%s} 的类型为 %s，与 %s 不一致", target, r.typ, typ)
+			return "", false
+		}
+		return p.resolve(target)
+	}
+	var s string
+	var err error
+	switch typ {
+	case "color":
+		s, err = color(v)
+	case "dimension":
+		s, err = dimension(v)
+	case "fontFamily":
+		s, err = fontFamily(v)
+	case "fontWeight", "number":
+		s, err = number(v, typ == "fontWeight")
+	case "shadow":
+		return p.shadow(path, v)
+	}
+	if err != nil {
+		p.fail(path, "%s", err.Error())
+		return "", false
+	}
+	return s, true
+}
+
+// shadow 接受阴影对象或对象数组，各字段可以是别名，输出 CSS box-shadow 写法。
+func (p *parser) shadow(path string, v any) (string, bool) {
+	list, ok := v.([]any)
+	if !ok {
+		list = []any{v}
+	}
+	var parts []string
+	for _, x := range list {
+		m, ok := x.(map[string]any)
+		if !ok {
+			p.fail(path, "阴影须为对象或对象数组")
+			return "", false
+		}
+		var fields []string
+		if b, _ := m["inset"].(bool); b {
+			fields = append(fields, "inset")
+		}
+		for _, k := range []string{"offsetX", "offsetY", "blur", "spread"} {
+			raw, exists := m[k]
+			if !exists {
+				if k == "spread" {
+					continue
+				}
+				p.fail(path, "阴影缺少 %s", k)
+				return "", false
+			}
+			s, ok := p.value(path, "dimension", raw)
+			if !ok {
+				return "", false
+			}
+			fields = append(fields, s)
+		}
+		c, ok := p.value(path, "color", m["color"])
+		if !ok {
+			return "", false
+		}
+		parts = append(parts, strings.Join(append(fields, c), " "))
+	}
+	return strings.Join(parts, ", "), true
+}
+
+// pairs 读取根 $extensions.harness.contrast，引用须为已存在的颜色 token。
+func (p *parser) pairs(root map[string]any) []ContrastPair {
+	ext, _ := root["$extensions"].(map[string]any)
+	h, _ := ext["harness"].(map[string]any)
+	raw, exists := h["contrast"]
+	if !exists {
+		return nil
+	}
+	list, ok := raw.([]any)
+	if !ok {
+		p.fail("$extensions.harness.contrast", "须为数组")
+		return nil
+	}
+	var out []ContrastPair
+	for i, x := range list {
+		where := fmt.Sprintf("$extensions.harness.contrast[%d]", i)
+		m, _ := x.(map[string]any)
+		var cp ContrastPair
+		ok := true
+		for _, f := range []struct {
+			key string
+			dst *string
+		}{{"foreground", &cp.Foreground}, {"background", &cp.Background}} {
+			target, isAlias := alias(m[f.key])
+			r, exists := p.raw[target]
+			switch {
+			case !isAlias:
+				p.fail(where, "%s 须写作 {token 路径}", f.key)
+				ok = false
+			case !exists:
+				p.fail(where, "%s 引用的 token {%s} 不存在", f.key, target)
+				ok = false
+			case r.typ != "color":
+				p.fail(where, "%s 引用的 token {%s} 不是颜色", f.key, target)
+				ok = false
+			}
+			*f.dst = target
+		}
+		cp.Large, _ = m["large"].(bool)
+		if ok {
+			out = append(out, cp)
+		}
+	}
+	return out
+}

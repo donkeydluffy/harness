@@ -552,3 +552,7 @@
 ### 2026-12-03 T-123
 - 结论：Done。Lock 改用 lockRules：产物文档规则中去掉 pkg.*，白名单有未审计的包时 lock 照常更新，check 仍报告 pkg.03。补 AC-004-3/B2 集成测试，换回 docRules 时该测试因 pkg.03 失败。approve 仍对白名单正文运行 pkg 规则，批准白名单前须先审计。
 - 遗留：无。
+
+### 2026-12-04 T-124
+- 结论：Done。workspace 新增代理文件登记表（IF-052）：AgentFiles 记录适配器名称、hook 配置路径与 skill 目录，RegisterAgent 名称重复时 panic，Agents 返回按名称排序的副本；单元测试覆盖排序、副本隔离与重复登记。CHG-053 登记新接口。
+- 遗留：受检 Markdown 改取登记表的 skill 目录与适配器登记一起在 T-125 完成；T-125 修改 IF-019 签名，须另登记 Breaking 的 CHG 并由人 lock。

@@ -1213,22 +1213,23 @@ approval 把 docs/dependencies.md 列为按单位批准的文件，正文单位�
 Lock 从产物文档规则中去掉 pkg.*；补 AC-004-3/B2 集成测试：白名单有未审计的包时 lock 成功，check 仍报告 pkg.03。
 
 ### T-124 代理文件登记表
-- Status: Todo
+- Status: Done
 - Covers: AC-044-3, AC-044-4
 - Design: MOD-09, IF-052, ADR-027
 - Scope: internal/workspace/**
 - Depends: T-123
 
-workspace 增加 AgentFiles、RegisterAgent、Agents（IF-052），按名称去重并保持注册顺序；受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`。
+workspace 增加 AgentFiles、RegisterAgent、Agents（IF-052）：名称重复时 panic，Agents 按名称排序。
 
 ### T-125 适配器登记代理文件
 - Status: Todo
 - Covers: AC-044-4
-- Design: MOD-12, IF-019, IF-052, ADR-027
-- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**
+- Design: MOD-12, IF-019, MOD-09, IF-052, FLOW-02, ADR-027
+- Flow: FLOW-02
+- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**, internal/workspace/docrefs.go, internal/workspace/agents_test.go
 - Depends: T-124
 
-IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。
+IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`；与登记一起提交，否则单独改受检 Markdown 会让 claudecode 的 skill 暂时不受检查。
 
 ### T-126 门禁保护全部代理的 hook 配置，拿不到路径时写入后比对
 - Status: Todo

@@ -817,6 +817,7 @@
     "CHG-050": "sha256:bd73ae32a812df780fc58c84da1b2b56ea6c36e9074573015e1dfe168215ddf4",
     "CHG-051": "sha256:4834191f7955a636f809a0bdc71951d416159583d5fd241cb6cea140660f4f1d",
     "CHG-052": "sha256:72ec08b76299ad0d685df72bf68f385cd93bad670791b4f4315ccbd57f978884",
+    "CHG-053": "sha256:1e8796999340819d78032d870accadeb76f49ed27dd0da126f7e865f48d68efa",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -985,7 +986,8 @@
     "snapshot:IF-048": "sha256:621342b22b0e40f2f89617e3fcbf805336f19e210e76dcb712e851e2c57f6efd",
     "snapshot:IF-049": "sha256:4e313341c0d32ddf36f240e070e3ca4454f7b002b13d4f195087a243df464d27",
     "snapshot:IF-050": "sha256:55e2d343d991cdbcd1a0fdc5d23be07e9b14224d6e7cd65ab71b99ce3c507d42",
-    "snapshot:IF-051": "sha256:7902cedfc29792b3dd551290ae98aac75edc615dda2a0280572e3438d4152f6a"
+    "snapshot:IF-051": "sha256:7902cedfc29792b3dd551290ae98aac75edc615dda2a0280572e3438d4152f6a",
+    "snapshot:IF-052": "sha256:cc59ad35c35e8416628c15d183af11249e3f725f60a6ddc5ff25f613ff70fcf5"
   },
   "units": {
     "ADR-001": {
@@ -4486,10 +4488,10 @@
       }
     },
     "T-124": {
-      "at": "2026-12-04T02:12:50Z",
+      "at": "2026-12-04T02:21:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:89ad35711069dc275f40483fade6649429e1cae9695b3e3346e1caaa50b658aa",
-      "text": "### T-124 代理文件登记表\n- Covers: AC-044-3, AC-044-4\n- Design: MOD-09, IF-052, ADR-027\n- Scope: internal/workspace/**\n- Depends: T-123\n\nworkspace 增加 AgentFiles、RegisterAgent、Agents（IF-052），按名称去重并保持注册顺序；受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`。",
+      "hash": "sha256:e43736cb82b6851c046900676e8fd1b94f8968b8b239517a339339a409350532",
+      "text": "### T-124 代理文件登记表\n- Covers: AC-044-3, AC-044-4\n- Design: MOD-09, IF-052, ADR-027\n- Scope: internal/workspace/**\n- Depends: T-123\n\nworkspace 增加 AgentFiles、RegisterAgent、Agents（IF-052）：名称重复时 panic，Agents 按名称排序。",
       "upstream": {
         "ADR-027": "sha256:8a8cb91971b17b8f039c036f72dafcada22f03bd76313ecda1f4fc23c6056b20",
         "FR-044": "sha256:bea0b63d5a1a637ec789841edeacca089d8e10a3acf49c3c8ac01a7a8b42f9f4",
@@ -4498,15 +4500,17 @@
       }
     },
     "T-125": {
-      "at": "2026-12-04T02:12:50Z",
+      "at": "2026-12-04T02:21:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:6852f16a39443af3ac5ead41a27424e68699f780d8ce5b34b9187fba9e36e691",
-      "text": "### T-125 适配器登记代理文件\n- Covers: AC-044-4\n- Design: MOD-12, IF-019, IF-052, ADR-027\n- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**\n- Depends: T-124\n\nIF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。",
+      "hash": "sha256:2dcda88eb4e8041f7b5a74430d25eb2135097c972f103db96637dcf5be81fa71",
+      "text": "### T-125 适配器登记代理文件\n- Covers: AC-044-4\n- Design: MOD-12, IF-019, MOD-09, IF-052, FLOW-02, ADR-027\n- Flow: FLOW-02\n- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**, internal/workspace/docrefs.go, internal/workspace/agents_test.go\n- Depends: T-124\n\nIF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`；与登记一起提交，否则单独改受检 Markdown 会让 claudecode 的 skill 暂时不受检查。",
       "upstream": {
         "ADR-027": "sha256:8a8cb91971b17b8f039c036f72dafcada22f03bd76313ecda1f4fc23c6056b20",
+        "FLOW-02": "sha256:2166a1fe812ab36872c57e056609e5a3d2530a875b780df286b005d7121ac2f4",
         "FR-044": "sha256:bea0b63d5a1a637ec789841edeacca089d8e10a3acf49c3c8ac01a7a8b42f9f4",
         "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f",
         "IF-052": "sha256:2b95ca85e2033ea20de795345f89fea94e4cb35041634042181bb1fcf7b1ea09",
+        "MOD-09": "sha256:42dcb191ef5c000d665bc3a38a8da802d76dd3fac8bcdb00320911e707bb9a74",
         "MOD-12": "sha256:b7b22308a03933cb6233aeb3288475e78dce663a1120068a1f87137208be0a44"
       }
     },

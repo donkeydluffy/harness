@@ -620,3 +620,7 @@
 ### 2026-12-04 T-140
 - 结论：Done。scaffold.TokenSkeleton 返回内嵌的 token 骨架模板 templates/ui/tokens.json：示例颜色、字号、间距、圆角、阴影与三组正文对比度组合；单元测试确认骨架可解析、对比度满足 AA、示例 token 齐全。ui 规则要比 app 晚登记才不违反 deps.05，ui skill 的 check 须选中 ui 规则，因此 skill 移到 T-142，T-139 排在 T-141 之后（tasks.md 已重新批准）。
 - 遗留：ui skill 与 init 生成文件列表在 T-142；扇出上限已调为 11（ADR-029）。
+
+### 2026-12-04 T-141
+- 结论：Done。app.UIBuild 读 design/tokens.json，解析失败时列出出错的 token 路径且不写文件，成功时用 tokenfmt.Build 写入全部输出格式；skeleton 为真且 token 文件不存在时先写入 scaffold 的骨架，已有 token 文件不覆盖。cli 新增 ui build 子命令（token 文件不存在或有错误时退出码 1），init 新增 --ui，在 init 之后以 skeleton 为真调用 UIBuild。在临时项目中运行 init --lang typescript --ui 生成了 token 骨架、tokens.css 与 tailwind.theme.js。app 依赖 design 与 tokenfmt 后，T-139 的 ui 规则不再违反 deps.05。
+- 遗留：ui 规则在 T-139 登记；init --ui 后 harness check ui 通过的集成测试在 T-142。

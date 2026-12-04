@@ -160,5 +160,8 @@ var StyleExts = []string { ".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".
 IF-056
 type TokenFormat interface { Name() string; Output() string; Generate(t *design.Tokens) ([]byte, error) }
 
+IF-057
+func UIBuild(root string, skeleton bool) ([]string, error)
+
 IF-058
 func TokenSkeleton() []byte

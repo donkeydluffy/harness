@@ -40,18 +40,19 @@ const usage = `用法：harness <命令> [参数]
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
   approve <产物或单位>             由人在终端批准（prd、产物路径或单位编号），写入批准记录
   trace [--format md|json]         输出需求 × 设计元素覆盖矩阵
-  init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>]
-                                   生成项目骨架；已存在且内容不同的文件跳过不覆盖
+  init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
+                                   生成项目骨架；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
   gate <代理> <事件>               代理 hook 入口：从标准输入读取 hook 输入，输出门禁判定
   stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
   stats --modules [--format md|json]
                                    按模块输出覆盖率与阈值、依赖违规、无效测试、Open 技术债、未通过的验收用例与近 30 天拦截次数
   audit deps                       联网查询包仓库，审计依赖白名单中的包（存在、首次发布早于冷却期），结果写入 harness.lock
+  ui build                         由 design/tokens.json 生成 CSS 变量 design/tokens.css 与 Tailwind 主题 design/tailwind.theme.js
   version                          输出 harness 版本（也可写作 --version）
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "stats", "audit", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -92,6 +93,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return statsCmd(root, args[1:], stdout, stderr)
 	case "audit":
 		return auditCmd(root, args[1:], stdout, stderr)
+	case "ui":
+		return uiCmd(root, args[1:], stdout, stderr)
 	case "version", "--version":
 		if len(args) > 1 {
 			fmt.Fprintf(stderr, "harness: version 不接受参数\n\n%s", usage)

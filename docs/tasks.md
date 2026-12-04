@@ -1375,7 +1375,7 @@ ui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（so
 TokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与正文对比度组合），单元测试确认骨架可解析且对比度组合满足 AA。ui skill 的 `check: harness check ui` 要在 ui 规则登记后才能选中规则，移到 T-142。
 
 ### T-141 harness ui build 与 init --ui
-- Status: Todo
+- Status: Done
 - Covers: AC-015-1, AC-015-4
 - Design: MOD-02, IF-057, MOD-01, FLOW-16, ADR-029
 - Flow: FLOW-16

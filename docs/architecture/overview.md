@@ -199,7 +199,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/lang/lang.go
 - Depends:
 - Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046
-- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026
+- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059
 - Core: false
 - Coverage: 85
 
@@ -223,7 +223,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/toolrun/toolrun.go
 - Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06
 - Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048
-- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027
+- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059
 - Core: false
 - Coverage: 75
 

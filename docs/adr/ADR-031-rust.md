@@ -1,0 +1,25 @@
+# ADR-031 Rust 语言支持
+
+- Status: Proposed
+- Relates: FR-059, FR-014, FR-021, NFR-006, EXT-01, MOD-14, MOD-16, IF-030, IF-040
+
+## 背景
+
+Release 7 经 EXT-01 新增 Rust（FR-059）。stable 版 cargo test 不能输出 JSON 测试报告；Rust 函数名带大写会触发 non_snake_case 警告，而 clippy 以 `-D warnings` 运行；GitHub 的 ubuntu runner 预装 Rust 工具链但没有 nextest；覆盖率采集此前只有 Go 实现（第 31 轮澄清）。
+
+## 决策
+
+- Rust 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 Rust 语言包目录、Rust 模板目录与语言注册表（EXT-01）。注释与字符串用 Rust 包自带的扫描器，不扩展 textscan：嵌套块注释、raw string 与生命周期是 Rust 独有的规则。
+- 测试报告用 cargo-nextest 的 JUnit 输出，复用现有的 JUnit 解析；nextest 配置把报告写到 .harness/reports 下，本地与 CI 运行同一条命令。
+- 测试名沿用大写的用例编号（AC_001_1_N1），引用用例的测试函数加 `#[allow(non_snake_case)]`，约定写进 Rust 约定文档。
+- CI 的 Rust 工具链用环境预装的版本；Pack 的测试命令先安装 cargo-nextest 的预编译包。GitLab 需使用带 Rust 的镜像，写进约定文档。
+- 覆盖率用 cargo-llvm-cov 配合 nextest，读 llvm-cov 的 JSON 导出。
+- cargo fmt 只输出绝对路径，IF-030 Lint 把项目根下的绝对路径转为仓库相对路径。这是对所有语言通用的修正，不属于 Rust 扩展，单独提交。
+- 变异测试直接调用 cargo-mutants 可执行文件（`cargo-mutants mutants`），工具是否安装按命令的第一个词判断，用 cargo 子命令的写法会把未安装误判为已安装。
+- Rust 不实现 Inspector：测试有效性检查（test.04、test.05）暂不覆盖 Rust 的断言。
+
+## 后果
+
+- 项目自定义 cargo 的 target 目录时，nextest 配置中报告的相对路径要由项目改写。
+- use 解析只认 crate::、self::、super::、mod 与 Cargo.toml 中的 path 依赖；宏生成的模块、`#[path]` 属性、`pub use` 的重新导出按第三方处理，不报告依赖违规。
+- 被否决：用例编号识别改为不区分大小写。要修改规则模块（EXT-01 的封闭模块），影响所有语言。被否决：CI 模板为 Rust 增加工具链安装步骤。要修改 scaffold 的 CI 生成代码，超出扩展点范围，而 runner 已预装工具链。被否决：用 `cargo test -- -Z unstable-options --format json`。只能在 nightly 上使用。

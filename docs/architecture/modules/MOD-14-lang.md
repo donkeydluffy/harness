@@ -10,7 +10,7 @@
 
 ### IF-003 Language
 - Module: MOD-14
-- Covers: FR-020, FR-031
+- Covers: FR-020, FR-031, FR-059
 
 ```go
 // IF-003
@@ -39,7 +39,7 @@ func All() []Language
 
 ### IF-034 Pack
 - Module: MOD-14
-- Covers: FR-014
+- Covers: FR-014, FR-059
 
 ```go
 // IF-034
@@ -63,7 +63,7 @@ func PackFor(name string) (Pack, bool)
 
 ### IF-046 Manifester
 - Module: MOD-14
-- Covers: FR-026
+- Covers: FR-026, FR-059
 
 ```go
 // IF-046
@@ -97,10 +97,11 @@ func ManifesterForEcosystem(ecosystem string) (Manifester, bool)
 | Python | pyproject.toml、requirements*.txt | pypi | PyPI JSON API（最早发布文件的上传时间） |
 | Java/Kotlin | pom.xml、build.gradle、build.gradle.kts | maven | Maven Central 搜索接口（最早版本的时间） |
 | C/C++ | vcpkg.json、conanfile.txt、conanfile.py | vcpkg、conan | vcpkg 与 conan-center 仓库中是否存在该包，不取发布时间 |
+| Rust（Release 7） | Cargo.toml（dependencies、dev-dependencies、build-dependencies、workspace.dependencies） | crates | crates.io API（crate 的 `created_at`） |
 
 ### IF-035 Analyzer
 - Module: MOD-14
-- Covers: FR-008, FR-009, FR-018, FR-050
+- Covers: FR-008, FR-009, FR-018, FR-050, FR-059
 
 ```go
 // IF-035
@@ -130,11 +131,11 @@ func AnalyzerFor(path string) (Analyzer, bool)
 
 ### IF-040 Coverer
 - Module: MOD-14
-- Covers: FR-021
+- Covers: FR-021, FR-059
 
 ```go
 // IF-040
-// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Release 3 只有 Go 实现。
+// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go 与 Rust（Release 7，ADR-031）实现。
 type Coverer interface {
 	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；
 	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
@@ -197,4 +198,13 @@ func InspectorFor(path string) (Inspector, bool)
 
   Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。
   Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。
-- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空。项目配置 `tools.<语言>.mutation` 可覆盖。
+- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空；Rust `cargo-mutants mutants` 加每个文件的 `-f`（Release 7）。项目配置 `tools.<语言>.mutation` 可覆盖。
+- Release 7：Rust 按 EXT-01 新增（FR-059，ADR-031），语言包在 Rust 语言包目录（internal/lang 下的 rust 子目录），模板在 init 模板的 langs 下的 rust 子目录，语言注册表登记一行；实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector（test.04、test.05 对 Rust 测试不检查断言）。
+  - 注释与字符串：自带扫描器，不改 textscan。识别 `//`（含 `///`、`//!`）与可嵌套的 `/* */`；跳过普通字符串、字节字符串与 raw string（`r#"…"#`，`#` 个数配对）；单引号后紧跟标识符且其后不是 `'` 时为生命周期或标签，不是字符字面量。
+  - TestKind：tests 目录下的 .rs 为集成测试；其余含 `#[cfg(test)]` 的文件为单元测试。TestNames：`#[test]` 或路径以 `::test` 结尾的属性（如 `#[tokio::test]`）后的 fn 名。
+  - Pack：SourcePaths 为 `src/**`、`tests/**`、`crates/**`；Format `cargo fmt --check --message-format short`（files，输出绝对路径，由 IF-030 转为仓库相对路径）；Lint `cargo clippy --message-format=short -- -D warnings`（lines）；Test 先下载 cargo-nextest 的预编译包到 cargo 的 bin 目录，再运行 `cargo nextest run --profile ci`；Mutation `cargo-mutants mutants` 加每个改动文件的 `-f <文件>`（直接调用 cargo-mutants，未安装时能被识别）。
+  - 测试报告：init 生成的 nextest 配置中 `[profile.ci.junit]` 的 path 指向 .harness/reports/rust.xml（nextest 的 path 相对于 target/nextest/ci，写作上溯三级的相对路径），本地与 CI 运行同一条命令即得到报告；自定义 target 目录时由项目改写该路径。
+  - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。
+  - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = "1"`、`x = { version = "1" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。
+  - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
+

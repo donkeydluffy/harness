@@ -1405,3 +1405,71 @@ ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check
 - Depends:
 
 gate.Unloaded：read 用默认配置判定敏感路径；stop 与正常结束检查共用会话状态文件计数，上限取默认值，达到后放行并把加载错误写入进度文件"未完成"段；其余请求返回 gate.error。app.Gate 在快照加载失败时改调 Unloaded。按 AC-012-4/E2、AC-025-1/B2 写集成测试（用含冲突标记的锁文件制造加载失败），DEBT-026 改为 Resolved。
+
+### T-144 lint 报告中的绝对路径转为仓库相对路径
+- Status: Todo
+- Covers: AC-059-2
+- Design: MOD-16, IF-030, ADR-031
+- Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go
+- Depends:
+
+files 与 lines 两种输出中，位于项目根下的绝对路径转为仓库相对路径（cargo fmt 只输出绝对路径）；项目根外的绝对路径保持原样。单元测试覆盖两种输出格式。
+
+### T-145 Rust 语言识别与语言配置包
+- Status: Todo
+- Covers: AC-059-2, AC-059-3, AC-059-4, AC-059-8
+- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-031
+- Extends: EXT-01
+- Scope: internal/lang/rust/rust.go, internal/lang/rust/scan.go, internal/lang/rust/rust_test.go, internal/lang/rust/scan_test.go, internal/lang/registry.go
+- Depends: T-144
+
+Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令；语言注册表登记一行。
+
+### T-146 Rust 的 init 模板
+- Status: Todo
+- Covers: AC-059-1, AC-059-4
+- Design: MOD-13, EXT-01, ADR-031
+- Extends: EXT-01
+- Scope: internal/scaffold/templates/langs/rust/**
+- Depends: T-145
+
+rustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。
+
+### T-147 Rust 的 import 与接口提取
+- Status: Todo
+- Covers: AC-059-5
+- Design: MOD-14, IF-035, EXT-01, ADR-031
+- Extends: EXT-01
+- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go
+- Depends: T-145
+
+Imports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod 与 Cargo.toml 的 path 依赖解析为仓库路径；ModuleDecl 取 [package] name；Anchors 取锚点后的 pub fn、trait、struct、enum、type 签名与 fn 体的入口行。
+
+### T-148 Rust 的依赖清单与 crates.io 查询
+- Status: Todo
+- Covers: AC-059-6
+- Design: MOD-14, IF-046, EXT-01, ADR-031
+- Extends: EXT-01
+- Scope: internal/lang/rust/manifest.go, internal/lang/rust/manifest_test.go
+- Depends: T-145
+
+按行解析 Cargo.toml 的四个依赖段与 `[dependencies.x]` 子表，跳过 path、git 与 `workspace = true` 的依赖；Lookup 查询 crates.io，404 为不存在，首次发布时间取 created_at。单元测试用替换的 Fetch。
+
+### T-149 Rust 的覆盖率采集
+- Status: Todo
+- Covers: AC-059-7
+- Design: MOD-14, IF-040, EXT-01, ADR-031, ADR-013
+- Extends: EXT-01
+- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go
+- Depends: T-147
+
+Coverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式；从 llvm-cov JSON 的 segments 取 statements 与 executed 行，转为仓库相对路径；测试名与结果读同一次运行的 JUnit 报告。单元测试用样本 JSON 与 JUnit 验证解析。
+
+### T-150 Release 7 集成测试与收尾：Current-Release 改为 7
+- Status: Todo
+- Covers: FR-059
+- Design: MOD-02, MOD-14, MOD-16, ADR-031
+- Scope: internal/app/rust_integration_test.go
+- Depends: T-146, T-148, T-149
+
+按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。

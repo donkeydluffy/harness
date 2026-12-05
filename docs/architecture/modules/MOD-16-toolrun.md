@@ -10,7 +10,7 @@
 
 ### IF-030 Lint
 - Module: MOD-16
-- Covers: FR-014
+- Covers: FR-014, FR-059
 
 ```go
 // IF-030
@@ -18,7 +18,7 @@
 type MissingTool struct{ Language, Command, Hint string }
 
 // Lint 对项目声明且存在源文件的每种语言，运行格式化检查与静态检查（项目配置的 tools 优先，否则用语言配置包的默认值），
-// 把问题与源码哈希写入 .harness/reports/lint.json（AC-014-3、AC-014-4）。
+// 把问题与源码哈希写入 .harness/reports/lint.json（AC-014-3、AC-014-4）。工具输出项目根下的绝对路径时转为仓库相对路径（AC-059-2）。
 func Lint(s *workspace.Snapshot) (*testreport.LintReport, error)
 ```
 

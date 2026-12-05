@@ -461,10 +461,11 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | Java | `google-java-format --dry-run --set-exit-if-changed` | `pmd check` |
 | Kotlin | `ktlint` | `ktlint` |
 | C/C++ | `clang-format --dry-run -Werror` | `clang-tidy` |
+| Rust（Release 7） | `cargo fmt --check` | `cargo clippy` |
 
-- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。
+- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++，Release 7 起支持 Rust（FR-059）。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。
   - AC-014-1/N1: `harness init --lang go,python` 生成的项目配置包含两种语言的格式化与静态检查命令
-  - AC-014-1/E1: `harness init --lang rust`，退出码非 0 并列出支持的语言
+  - AC-014-1/E1: `harness init --lang cobol`，退出码非 0 并列出支持的语言
 - AC-014-2: 语言工具缺失时给出安装提示并失败，不静默跳过。
   - AC-014-2/N1: 工具齐全且代码合规，`harness check lint` 通过
   - AC-014-2/E1: Python 项目未安装 ruff，`harness check lint` 失败并给出 ruff 的安装命令
@@ -606,7 +607,7 @@ harness 自身的开发受 harness 管理。
   - AC-021-1/N1: IF-002 有通过的单元测试 `TestSave_IF_002`，通过
   - AC-021-1/E1: IF-002 没有测试名含 IF-002 的单元测试，失败并列出 IF-002
   - AC-021-1/E2: `TestSave_IF_002` 在报告中为 failed，失败
-- AC-021-2: `harness check unit` 对每个接口单独运行其单元测试并采集覆盖率，结果写入 `.harness/reports/unit.json`；`harness:IF-n` 锚点所在函数的入口行未被执行时，判定该测试没有真正调用接口。全量检查只读取该报告，报告缺失或与当前源码不一致时失败。Release 2 的覆盖率采集只支持 Go，其他语言的项目跳过本条与 AC-021-3，并在检查输出中说明。
+- AC-021-2: `harness check unit` 对每个接口单独运行其单元测试并采集覆盖率，结果写入 `.harness/reports/unit.json`；`harness:IF-n` 锚点所在函数的入口行未被执行时，判定该测试没有真正调用接口。全量检查只读取该报告，报告缺失或与当前源码不一致时失败。Release 2 的覆盖率采集只支持 Go，Release 7 起支持 Rust（AC-059-7）；其他语言的项目跳过本条与 AC-021-3，并在检查输出中说明。
   - AC-021-2/N1: `TestSave_IF_002` 调用了 IF-002 的实现，报告记录入口行已执行，通过
   - AC-021-2/E1: `TestSave_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002
   - AC-021-2/E2: 没有 unit 报告，全量检查失败并提示运行 `harness check unit`
@@ -1383,6 +1384,49 @@ harness 自身的开发受 harness 管理。
   - AC-058-1/B1: git 仓库的子目录含 `harness.json`，项目根为该子目录
   - AC-058-1/B2: git 仓库中没有 `harness.json`，项目根为 git 仓库根
 
+### FR-059 Rust 语言支持
+- Status: Active
+- Release: 7
+- Priority: P1
+
+经扩展点 EXT-01 新增 Rust：语言识别、语言配置包、import 与接口提取、依赖清单、覆盖率采集，`harness init --lang rust` 可用。只新增 Rust 语言包目录、Rust 模板目录并在语言注册表中登记一行（NFR-006）。
+
+- AC-059-1: `harness init --lang rust` 生成的项目配置含 Rust 的源码路径与各工具命令，缺失时生成 rustfmt.toml、nextest 配置（.config 目录下的 nextest.toml，ci 配置输出 JUnit 报告）与 Rust 约定文档；已有的文件不覆盖。生成的 CI 测试步骤先安装 cargo-nextest 的预编译包，再运行 `cargo nextest run --profile ci`，JUnit 报告复制到 testReports 路径下；Rust 工具链使用 CI 环境预装的版本。
+  - AC-059-1/N1: 空目录中 `harness init --lang rust` 生成 rustfmt.toml、nextest 配置与 Rust 约定文档，项目配置的 languages 含 rust
+  - AC-059-1/N2: 生成的 GitHub Actions 配置中，测试步骤先安装 cargo-nextest 再运行 `cargo nextest run --profile ci`
+  - AC-059-1/B1: 已有 rustfmt.toml 时 init 不改动它，内容逐字节不变
+- AC-059-2: `harness check lint` 对 Rust 运行 `cargo fmt --check`（列出未格式化的文件）与 `cargo clippy --message-format=short -- -D warnings`（文件:行:列: 消息），问题写入 lint 报告；cargo 未安装时给出 rustup 的安装提示并失败。
+  - AC-059-2/N1: 一个未格式化的 .rs 文件，lint 报告列出该文件与工具 cargo fmt
+  - AC-059-2/N2: clippy 报告的警告带文件与行号写入 lint 报告
+  - AC-059-2/E1: 未安装 cargo，`harness check lint` 失败并给出 rustup 的安装命令
+- AC-059-3: Rust 源文件（.rs）的注释识别 `//`、`///`、`//!` 与可嵌套的块注释；字符串字面量（含 raw string，如 r#"…"#）中的内容不算注释；生命周期（如 'a）不被当成字符字面量的开头。
+  - AC-059-3/N1: `///` 文档注释与嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行
+  - AC-059-3/B1: 字符串 "// TODO" 与 raw string r#"/* TODO"# 中的内容不算注释，不报告
+  - AC-059-3/B2: 同一行先出现生命周期 'a，后出现 `// TODO` 注释，注释仍被识别并报告
+- AC-059-4: tests 目录下的 .rs 文件为集成测试，src 目录下含 `#[cfg(test)]` 的文件为单元测试；带 `#[test]` 或 `#[tokio::test]` 等测试属性的函数名为测试名。引用用例的测试函数加 `#[allow(non_snake_case)]`，nextest JUnit 报告中 mod::path::函数名 形式的测试名按函数名中的用例编号追溯。
+  - AC-059-4/N1: tests 目录下的 `fn init_AC_001_1_N1` 带 `#[test]`，报告中测试名为 init::init_AC_001_1_N1 且通过，AC-001-1/N1 视为已覆盖
+  - AC-059-4/N2: src 目录下含 `#[cfg(test)]` 模块的文件识别为单元测试，其中 `#[tokio::test]` 的函数名被识别为测试名
+  - AC-059-4/B1: tests 目录下的辅助模块文件不含测试属性，不产生测试名
+- AC-059-5: Rust 的 import 提取识别 `use` 与 `mod` 声明：crate::、self::、super:: 与 `mod x;` 解析为同一 crate 内的源文件或目录；Cargo.toml 中以 path 引入的 workspace 内其他 crate 解析为该 crate 的源码目录；标准库与第三方 crate 不解析。Cargo.toml 的 [package] name 为模块声明；harness:IF-n 锚点后的 pub fn、pub trait、pub struct、pub enum 声明到 `{` 或 `;` 为止作为接口签名。
+  - AC-059-5/N1: src/api.rs 中 `use crate::store::Db;` 解析为 src/store.rs，api 所在模块依赖 store 所在模块
+  - AC-059-5/N2: workspace 中 api crate 的 Cargo.toml 以 path 依赖 core crate，`use core_lib::X;` 解析为 core crate 的源码目录
+  - AC-059-5/E1: 依赖方向违反架构声明（未在 Depends 中声明的模块），deps.01 报告该 use 所在行
+  - AC-059-5/B1: `use std::fmt;` 与 `use serde::Serialize;` 不解析为仓库路径，不产生模块依赖
+  - AC-059-5/N3: 锚点后的 `pub fn save(&self, item: Item) -> Result<(), Error> {` 记录签名 `pub fn save(&self, item: Item) -> Result<(), Error>`，签名变化时接口快照报告变更
+- AC-059-6: Cargo.toml 的 dependencies、dev-dependencies、build-dependencies 与 workspace.dependencies 中新增的 crates.io 依赖按 AC-026-1 检查白名单；`harness audit deps` 查询 crates.io（请求带 User-Agent），首次发布时间取 crate 的 created_at。path、git 依赖与 `workspace = true` 的引用不检查。
+  - AC-059-6/N1: Cargo.toml 新增 serde，白名单中有该包并引用 ADR，通过
+  - AC-059-6/E1: Cargo.toml 新增 anyhow，白名单中没有，失败并给出 Cargo.toml 中该依赖的行号
+  - AC-059-6/E2: crate 在 crates.io 不存在，`harness audit deps` 失败并列出该包
+  - AC-059-6/B1: 新增 `core_lib = { path = "../core" }` 与 `tokio = { workspace = true }`，不检查，通过
+- AC-059-7: `harness check unit` 对 Rust 用 cargo-llvm-cov 配合 nextest 按接口运行单元测试并采集行覆盖率，判定锚点函数的入口行是否执行、计算模块行覆盖率（AC-021-2、AC-021-3）。cargo-llvm-cov 未安装时失败并给出安装命令。
+  - AC-059-7/N1: `save_IF_002` 测试调用了锚点函数，unit 报告记录入口行已执行
+  - AC-059-7/E1: `save_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002
+  - AC-059-7/E2: 未安装 cargo-llvm-cov，`harness check unit` 失败并给出安装命令
+  - AC-059-7/B1: Rust 与 Go 混合的项目，两种语言的覆盖率都计入各自模块
+- AC-059-8: `harness check mutation` 对 Rust 改动的源文件运行 cargo-mutants；未安装时按 AC-023-2 输出说明与安装命令并跳过。
+  - AC-059-8/N1: 改动一个 .rs 文件，mutation 只对该文件运行 cargo-mutants
+  - AC-059-8/E1: 未安装 cargo-mutants，输出说明与安装命令并跳过，退出码 0
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1709,6 +1753,13 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: 项目无法加载（如 harness.lock 冲突）时，会话结束怎么处理？ A: 同样计入连续阻止次数，上限取默认 3 次，达到后放行并把加载错误写入进度文件（AC-012-4/E2，DEBT-026）。
 - Q: 此时代理的读取怎么处理？ A: 只按默认敏感路径拒绝，其余放行；harness.json 中自定义的敏感路径此时不生效（AC-025-1/B2）。
 
+### 2026-12-05 第 31 轮
+- Q: Rust 要不要实现覆盖率采集？目前只有 Go 实现。 A: 实现，用 cargo-llvm-cov 配合 nextest（AC-059-7）。
+- Q: 用例编号按大写 AC_001_1_N1 识别，Rust 函数名带大写会触发 non_snake_case 警告，clippy 以 -D warnings 运行时失败，怎么处理？ A: 约定引用用例的测试函数加 `#[allow(non_snake_case)]`，不改用例编号的识别（AC-059-4）。
+- Q: CI 中的 Rust 工具链怎么安装？ A: 只改语言包：测试命令先安装 cargo-nextest 的预编译包，工具链用 CI 环境预装的版本；stable 版 cargo test 不能输出 JSON，测试报告用 nextest 的 JUnit 输出（AC-059-1）。
+- Q: Cargo workspace 有多个 crate 时 use 解析到什么程度？ A: 包括 Cargo.toml 中以 path 引入的 workspace 内其他 crate（AC-059-5）。
+- Q: 未来哪些东西会变化？ A: 手机与手表端若走原生开发，可能还要支持 Swift（Kotlin 已支持），经已有的 EXT-01 新增，不另立扩展场景。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -1844,3 +1895,7 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-059 | 2026-12-05 | 新增 | AC-025-1/B2 | 项目无法加载时读取只按默认敏感路径拦截（DEBT-026） |
 | CHG-059 | 2026-12-05 | 修改 | FR-012 | AC-012-4 新增用例 E2 |
 | CHG-059 | 2026-12-05 | 修改 | FR-025 | AC-025-1 新增用例 B2 |
+| CHG-060 | 2026-12-05 | 新增 | FR-059 | Rust 语言支持（Release 7） |
+| CHG-060 | 2026-12-05 | 修改 | FR-014 | 默认工具表加入 Rust；AC-014-1 写明 Release 7 起支持 Rust |
+| CHG-060 | 2026-12-05 | 修改 | AC-014-1/E1 | 不支持的语言示例从 rust 改为 cobol |
+| CHG-060 | 2026-12-05 | 修改 | FR-021 | AC-021-2 写明 Release 7 起覆盖率采集支持 Rust |

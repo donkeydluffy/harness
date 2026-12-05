@@ -1407,7 +1407,7 @@ ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check
 gate.Unloaded：read 用默认配置判定敏感路径；stop 与正常结束检查共用会话状态文件计数，上限取默认值，达到后放行并把加载错误写入进度文件"未完成"段；其余请求返回 gate.error。app.Gate 在快照加载失败时改调 Unloaded。按 AC-012-4/E2、AC-025-1/B2 写集成测试（用含冲突标记的锁文件制造加载失败），DEBT-026 改为 Resolved。
 
 ### T-144 lint 报告中的绝对路径转为仓库相对路径
-- Status: Todo
+- Status: Done
 - Covers: AC-059-2
 - Design: MOD-16, IF-030, ADR-031
 - Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go

@@ -46,7 +46,7 @@ func Lint(s *workspace.Snapshot) (*testreport.LintReport, error) {
 				return nil, &MissingTool{Language: name, Command: firstWord(t.Cmd), Hint: t.Install}
 			}
 			out, code := run(s.Root, t.Cmd)
-			rep.Issues = append(rep.Issues, parse(t, out, code)...)
+			rep.Issues = append(rep.Issues, parse(s.Root, t, out, code)...)
 		}
 	}
 	return rep, rep.Write(filepath.Join(s.Root, testreport.LintFile))
@@ -127,7 +127,9 @@ var lineRe = regexp.MustCompile(`^(?:vet: )?(\S+?):(\d+)(?::\d+)?:\s*(.*)$`)
 
 // parse 按工具的输出格式解析问题；退出码非 0 而没有解析出问题时，记一条不带文件的问题，消息为输出的最后 20 行。
 // .harness/ 下的文件（门禁快照等运行时副本）丢弃，不进入报告（AC-014-4）。
-func parse(t lang.Tool, out string, code int) []testreport.LintIssue {
+// parse 解析工具输出；项目根 root 下的绝对路径转为仓库相对路径（cargo fmt 只输出绝对路径，AC-059-2）。
+func parse(root string, t lang.Tool, out string, code int) []testreport.LintIssue {
+	clean := func(p string) string { return relPath(root, p) }
 	name := toolName(t.Cmd)
 	var issues []testreport.LintIssue
 	dropped := 0
@@ -163,7 +165,24 @@ func parse(t lang.Tool, out string, code int) []testreport.LintIssue {
 	return issues
 }
 
-func clean(p string) string { return filepath.ToSlash(filepath.Clean(strings.TrimPrefix(p, "./"))) }
+// relPath 规范化工具输出的路径：去掉开头的 ./；位于 root 下的绝对路径（含 root 经符号链接解析后的形式）转为相对路径，
+// root 外的绝对路径保持原样。
+func relPath(root, p string) string {
+	p = filepath.Clean(strings.TrimPrefix(p, "./"))
+	if filepath.IsAbs(p) && root != "" {
+		roots := []string{root}
+		if real, err := filepath.EvalSymlinks(root); err == nil && real != root {
+			roots = append(roots, real)
+		}
+		for _, r := range roots {
+			if rel, err := filepath.Rel(r, p); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				p = rel
+				break
+			}
+		}
+	}
+	return filepath.ToSlash(p)
+}
 
 func lastLines(out string, n int) []string {
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")

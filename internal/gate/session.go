@@ -82,17 +82,8 @@ func sessionFile(root, id string) string {
 // stop 在会话结束前运行全量检查（AC-012-4）。未通过时阻止结束；同一会话连续阻止 stopMaxBlocks 次后放行，
 // 未通过项写入进度文件的"未完成"段，下次会话开始时优先注入。检查通过时计数清零、清除"未完成"段。
 func stop(s *workspace.Snapshot, req Request) Decision {
-	file := sessionFile(s.Root, req.SessionID)
-	var st sessionState
-	if b, err := os.ReadFile(file); err == nil {
-		json.Unmarshal(b, &st)
-	}
+	st, save := loadSession(s.Root, req.SessionID)
 	rep := engine.Run(s, engine.FullCheck())
-	save := func() error {
-		os.MkdirAll(filepath.Dir(file), 0o755)
-		b, _ := json.Marshal(st)
-		return os.WriteFile(file, b, 0o644)
-	}
 	if len(rep.Violations) == 0 && len(rep.Errors) == 0 {
 		st.Blocks = 0
 		if err := save(); err != nil {
@@ -108,14 +99,35 @@ func stop(s *workspace.Snapshot, req Request) Decision {
 		list += "\n" + e.Error()
 	}
 	list = strings.TrimLeft(list, "\n")
-	if st.Blocks >= s.Config.StopMaxBlocks {
+	return block(s.Root, req.SessionID, s.Config.StopMaxBlocks, st, save,
+		fmt.Sprintf("全量检查有 %d 条未通过", len(rep.Violations)+len(rep.Errors)), list)
+}
+
+// loadSession 读取会话的连续阻止次数，save 把它写回 .harness/session/<会话>.json。
+func loadSession(root, sessionID string) (*sessionState, func() error) {
+	file := sessionFile(root, sessionID)
+	st := &sessionState{}
+	if b, err := os.ReadFile(file); err == nil {
+		json.Unmarshal(b, st)
+	}
+	return st, func() error {
+		os.MkdirAll(filepath.Dir(file), 0o755)
+		b, _ := json.Marshal(st)
+		return os.WriteFile(file, b, 0o644)
+	}
+}
+
+// block 阻止会话结束并累加连续阻止次数；已连续阻止 max 次时放行，计数清零，list 写入进度文件的"未完成"段。
+// what 概括阻止原因，list 为未通过项。
+func block(root, sessionID string, max int, st *sessionState, save func() error, what, list string) Decision {
+	if st.Blocks >= max {
 		st.Blocks = 0
 		if err := save(); err != nil {
 			return deny("gate.error", "无法写入会话状态：%v", err)
 		}
 		text := fmt.Sprintf("%s 会话 %s 结束时未通过的检查（已连续阻止 %d 次后放行；相关任务不能标为 Done）：\n\n%s\n",
-			time.Now().Format("2006-01-02"), req.SessionID, s.Config.StopMaxBlocks, list)
-		if err := writeUnfinished(s.Root, text); err != nil {
+			time.Now().Format("2006-01-02"), sessionID, max, list)
+		if err := writeUnfinished(root, text); err != nil {
 			return deny("gate.error", "无法更新 %s：%v", progressFile, err)
 		}
 		return Decision{Allow: true, Feedback: "未通过项已写入 " + progressFile + " 的\"未完成\"段"}
@@ -124,8 +136,7 @@ func stop(s *workspace.Snapshot, req Request) Decision {
 	if err := save(); err != nil {
 		return deny("gate.error", "无法写入会话状态：%v", err)
 	}
-	return deny("gate.stop", "全量检查有 %d 条未通过（第 %d 次阻止，连续 %d 次后放行）：\n%s",
-		len(rep.Violations)+len(rep.Errors), st.Blocks, s.Config.StopMaxBlocks, list)
+	return deny("gate.stop", "%s（第 %d 次阻止，连续 %d 次后放行）：\n%s", what, st.Blocks, max, list)
 }
 
 const (

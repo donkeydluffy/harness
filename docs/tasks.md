@@ -1397,7 +1397,7 @@ app.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时�
 ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token（AC-015-4/N2），init 生成文件列表的测试加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。
 
 ### T-143 项目无法加载时的门禁判定（DEBT-026）
-- Status: Todo
+- Status: Done
 - Covers: AC-012-4, AC-025-1
 - Design: MOD-11, IF-059, MOD-02, IF-025, FLOW-02, FLOW-05, ADR-030
 - Flow: FLOW-05

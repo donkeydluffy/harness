@@ -165,3 +165,6 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 IF-058
 func TokenSkeleton() []byte
+
+IF-059
+func Unloaded(root string, req Request, loadErr error) Decision

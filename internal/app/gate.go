@@ -10,7 +10,7 @@ import (
 
 // Gate 加载轻量快照并调用门禁判定（IF-025）；cli 负责用 adapter 解码代理输入、编码判定结果。
 // Bash 命令放行前记录命令前快照，命令执行后比对并恢复不被允许的改动（FLOW-03）。
-// 任何内部错误都判定为拒绝（失败即阻断）。
+// 快照无法加载时改调 gate.Unloaded（IF-059）；其余内部错误都判定为拒绝（失败即阻断）。
 //
 // harness:IF-025
 func Gate(root string, req gate.Request) gate.Decision {
@@ -19,7 +19,7 @@ func Gate(root string, req gate.Request) gate.Decision {
 	full := req.Kind == gate.Stop || req.Kind == gate.SessionStart
 	s, err := workspace.Load(root, workspace.LoadOptions{WithSources: full, WithTests: full})
 	if err != nil {
-		return gate.Decision{Rule: "gate.error", Reason: "无法加载项目：" + err.Error()}
+		return gate.Unloaded(root, req, err) // 读取与会话结束按默认配置判定，其余拒绝（ADR-030）
 	}
 	switch {
 	case req.Kind == gate.Command:

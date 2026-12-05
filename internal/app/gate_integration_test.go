@@ -3,6 +3,7 @@ package app_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -428,4 +429,40 @@ func TestGate_AC_058_1_B2(t *testing.T) {
 	if !snapAt(dir, ".") || snapAt(dir, "internal/api") {
 		t.Fatal("没有 harness.json 时，项目根应为 git 仓库根")
 	}
+}
+
+// ---- 项目无法加载（ADR-030） ----
+
+// breakLock 让锁文件含合并冲突标记，项目无法加载。
+func breakLock(t *testing.T, dir string) {
+	t.Helper()
+	writeFile(t, dir, "harness.lock", "<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> stash\n")
+}
+
+func TestGate_AC_012_4_E2(t *testing.T) {
+	dir := sessionDir(t, map[string]string{"docs/progress.md": "# 进度\n\n### 2026-12-05 T-001\n- 结论：进行中。\n- 遗留：无。\n"})
+	breakLock(t, dir)
+	for i := 1; i <= 3; i++ {
+		wantDeny(t, stopHook(t, dir), "项目无法加载", fmt.Sprintf("第 %d 次阻止", i), "harness.lock")
+	}
+	h := stopHook(t, dir)
+	wantAllow(t, h)
+	b, _ := os.ReadFile(filepath.Join(dir, "docs/progress.md"))
+	if !strings.Contains(string(b), "## 未完成") || !strings.Contains(string(b), "无法加载项目") || !strings.Contains(string(b), "### 2026-12-05 T-001") {
+		t.Fatalf("进度文件：\n%s", b)
+	}
+	// 写入与命令仍然拒绝。
+	wantDeny(t, hook(t, dir, "PreToolUse", writeTool(dir, "docs/PRD.md", "x")), "gate.error", "无法加载项目")
+	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("ls")), "gate.error")
+}
+
+func TestGate_AC_025_1_B2(t *testing.T) {
+	dir := secDir(t)
+	writeFile(t, dir, "harness.json", `{"sensitivePaths": [".env*", "*.pem", "*.key", "id_rsa*", "secret/*"]}`+"\n")
+	wantDeny(t, hook(t, dir, "PreToolUse", readTool(dir, "secret/a.txt")), "gate.sensitive")
+	breakLock(t, dir)
+	wantAllow(t, hook(t, dir, "PreToolUse", readTool(dir, "harness.lock")))
+	wantDeny(t, hook(t, dir, "PreToolUse", readTool(dir, ".env")), "gate.sensitive", ".env")
+	// harness.json 中配置的敏感路径此时不生效。
+	wantAllow(t, hook(t, dir, "PreToolUse", readTool(dir, "secret/a.txt")))
 }

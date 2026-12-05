@@ -632,3 +632,7 @@
 ### 2026-12-04 T-142
 - 结论：Done。ui skill 模板随其他 skill 分发（frontmatter check: harness check ui，正文要求样式引用 token，未落地的路径与子命令写成纯文本以通过 doc.02、doc.03），init 生成文件列表加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试，另加 TestExample_EXT_05 演示 tailwind 输出格式经 All() 被 ui build 与 ui.02 覆盖。PRD 的 Current-Release 改为 6；生效后 doc.02 报告 AC-015-4 行内代码中的 docs/ui.md 不存在，改为纯文本并登记 CHG-058，由人重新锁定与批准。
 - 遗留：v0.6.0 由人打 tag 发布；门禁加载项目出错时 Stop 不放行、读文件也被拦截，需另行登记技术债。
+
+### 2026-12-05 T-143
+- 结论：Done。新增 gate.Unloaded（IF-059）：项目无法加载时读取按默认敏感路径判定，harness.json 中的敏感路径不生效；会话结束与正常结束检查共用会话状态文件计数，默认 3 次后放行并把加载错误写入"未完成"段；写入、命令等其余请求仍以 gate.error 拒绝。stop 的计数与放行抽成 loadSession、block 两个函数供两处共用。app.Gate 在快照加载失败时改调 Unloaded。集成测试用含冲突标记的锁文件制造加载失败（AC-012-4/E2、AC-025-1/B2）。DEBT-026 已解决。
+- 遗留：无。

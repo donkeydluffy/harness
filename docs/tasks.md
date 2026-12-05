@@ -687,6 +687,7 @@ T-063 改写 architect 模板的 description 时留下"依据已批准的需求 
 - Design: IF-018, FLOW-03
 - Flow: FLOW-03
 - Scope: internal/gate/**, internal/app/gate.go, internal/app/gate_integration_test.go
+- Depends:
 - Depends: T-069
 
 IF-018 After 恢复或删除文件前把当前内容另存到 `.harness/session/restored/<时间>/<路径>`，Change 增加 Saved；恢复报告列出另存位置，受保护文件被恢复时提示由人在终端复制回去（DEBT-021）。
@@ -1237,6 +1238,7 @@ IF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register �
 - Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-027
 - Flow: FLOW-02
 - Scope: internal/gate/**, internal/app/gate.go, internal/app/gate_integration_test.go
+- Depends:
 - Depends: T-125
 
 gate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.claude/settings.json`；Request 增加 Verify：Verify 的 write 放行并记录写前快照，Verify 的 post_write 按实际改动恢复范围外的文件，与命令执行后比对共用一套实现。
@@ -1393,3 +1395,13 @@ app.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时�
 - Depends: T-139, T-141
 
 ui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token（AC-015-4/N2），init 生成文件列表的测试加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。
+
+### T-143 项目无法加载时的门禁判定（DEBT-026）
+- Status: Todo
+- Covers: AC-012-4, AC-025-1
+- Design: MOD-11, IF-059, MOD-02, IF-025, FLOW-02, FLOW-05, ADR-030
+- Flow: FLOW-05
+- Scope: internal/gate/**, internal/app/gate.go, internal/app/gate_integration_test.go
+- Depends:
+
+gate.Unloaded：read 用默认配置判定敏感路径；stop 与正常结束检查共用会话状态文件计数，上限取默认值，达到后放行并把加载错误写入进度文件"未完成"段；其余请求返回 gate.error。app.Gate 在快照加载失败时改调 Unloaded。按 AC-012-4/E2、AC-025-1/B2 写集成测试（用含冲突标记的锁文件制造加载失败），DEBT-026 改为 Resolved。

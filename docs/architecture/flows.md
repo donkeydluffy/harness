@@ -16,9 +16,9 @@ Release 4：外部命令规则由 custom 经 IF-050 取项目模型 JSON 后运�
 
 ### FLOW-02 写操作门禁
 - Covers: FR-012, FR-025, FR-037, FR-047, FR-048, FR-058, FR-028, FR-044
-- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044
+- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-028, MOD-01 -> IF-019, MOD-01 -> IF-044, MOD-02 -> IF-059
 
-claudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。Release 5：codex 适配器按自己的事件解码为同样的请求（ADR-027）。
+claudecode 适配器解码 PreToolUse 输入为门禁请求，项目根取最近的含 harness.json 的目录（AC-058-1）；app 用轻量快照（不读测试报告和源码）调用 gate.Decide；产物写入不再按阶段判定；源码写入时 gate 查询 InProgress 任务的批准链（IF-028 Chain）；适配器把判定编码为 deny 输出。Release 5：codex 适配器按自己的事件解码为同样的请求（ADR-027）。项目无法加载时 app 改调 IF-059：读取只按默认敏感路径拒绝，写入与命令拒绝（AC-025-1/B2，ADR-030）。
 
 ### FLOW-03 命令执行后比对
 - Covers: FR-012, FR-056, FR-044
@@ -34,7 +34,9 @@ PostToolUse 写入产物文件后，gate 按文件类型选择规则前缀（如
 
 ### FLOW-05 会话结束检查
 - Covers: FR-012, FR-024, FR-057
-- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-012, MOD-01 -> IF-019
+- Steps: MOD-01 -> IF-019, MOD-01 -> IF-025, MOD-02 -> IF-009, MOD-02 -> IF-017, MOD-11 -> IF-012, MOD-01 -> IF-019, MOD-02 -> IF-059
+
+项目无法加载时 app 改调 IF-059，结束同样计入连续阻止次数，达到默认上限后放行（AC-012-4/E2）。
 
 ### FLOW-06 会话开始注入
 - Covers: FR-024, FR-048

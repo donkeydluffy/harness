@@ -51,6 +51,17 @@ func After(root, sessionID string, allowed func(path string) bool) ([]Change, er
 func Running(root string) (since time.Time, ok bool)
 ```
 
+### IF-059 Unloaded
+- Module: MOD-11
+- Covers: FR-012, FR-025
+
+```go
+// IF-059
+// Unloaded 在项目无法加载（如锁文件无法解析）时判定（ADR-030）：read 只按默认敏感路径拒绝；
+// stop 计入连续阻止次数，达到默认上限 3 次后放行并把加载错误写入进度文件"未完成"段；其余请求拒绝（gate.error）。
+func Unloaded(root string, req Request, loadErr error) Decision
+```
+
 ## 判定顺序
 
 1. `gate.protect`：写入锁文件、`harness.json`、hook 配置，或产物状态行改为 Approved，或执行 `harness approve` → 拒绝。
@@ -70,4 +81,4 @@ func Running(root string) (since time.Time, ok bool)
 
 `session_start` 注入 IF-028 Summarize 的批准状态摘要与建议的 skill（AC-048-3），取代当前阶段。
 
-`stop` 请求运行全量检查；同一会话连续拒绝次数存于 `.harness/session/<会话>.json`，达到 `stopMaxBlocks` 后放行，并把未通过项写入 `docs/progress.md` 的"未完成"段。
+`stop` 请求运行全量检查；同一会话连续拒绝次数存于 `.harness/session/<会话>.json`，达到 `stopMaxBlocks` 后放行，并把未通过项写入 `docs/progress.md` 的"未完成"段。项目无法加载时由 IF-059 判定：读不到配置，上限取默认值，计数与正常结束检查共用同一个会话状态文件（AC-012-4/E2）。

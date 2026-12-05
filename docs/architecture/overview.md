@@ -161,7 +161,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/gate/**
 - Public: internal/gate/gate.go
 - Depends: MOD-03, MOD-04, MOD-09, MOD-15
-- Interfaces: IF-017, IF-018
+- Interfaces: IF-017, IF-018, IF-059
 - Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044
 - Core: true
 - Coverage: 90

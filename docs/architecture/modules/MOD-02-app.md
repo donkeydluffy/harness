@@ -64,11 +64,12 @@ func Approve(root, target string, t Terminal) error
 
 ### IF-025 Gate
 - Module: MOD-02
-- Covers: FR-012, FR-024
+- Covers: FR-012, FR-024, FR-025
 
 ```go
 // IF-025
 // Gate 加载快照并调用门禁判定；cli 负责用 adapter 解码代理输入、编码判定结果。
+// 快照无法加载时改调 gate.Unloaded（IF-059）。
 func Gate(root string, req gate.Request) gate.Decision
 ```
 

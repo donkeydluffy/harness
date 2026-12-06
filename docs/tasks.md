@@ -1426,7 +1426,7 @@ files 与 lines 两种输出中，位于项目根下的绝对路径转为仓库�
 Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令。语言注册表在 T-150 登记：登记后 rust 即为 init 支持的语言，须等模板就绪，并同步调整以 rust 为"不支持的语言"示例的已有测试。
 
 ### T-146 Rust 的 init 模板
-- Status: Todo
+- Status: Done
 - Covers: AC-059-1, AC-059-4
 - Design: MOD-13, EXT-01, ADR-031
 - Extends: EXT-01

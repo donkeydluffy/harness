@@ -644,3 +644,7 @@
 ### 2026-12-06 T-145
 - 结论：Done。Rust 语言包：自带扫描器识别 `//`、`///`、`//!` 与可嵌套块注释，跳过普通字符串、字节字符串、raw string（# 个数配对）与字符字面量，生命周期和标签不当作字符字面量；TestKind 按 AC-059-4（CHG-061）判定，含内联测试模块的源文件仍为源文件；TestNames 识别 `#[test]` 与 `#[tokio::test]` 等属性后的函数名，注释和字符串中的不计入；Pack 给出 cargo fmt、clippy、nextest（CI 中先下载预编译包）与 cargo-mutants 命令。注册表登记一行改到 T-150：登记后 rust 即为 init 支持的语言，需要模板就绪并同步调整以 rust 为"不支持的语言"示例的已有测试（T-145、T-150 已重新批准）。
 - 遗留：AC-059-2、AC-059-3、AC-059-4、AC-059-8 的集成测试在 T-150 中编写。
+
+### 2026-12-06 T-146
+- 结论：Done。Rust 的 init 模板：rustfmt.toml；.config/nextest.toml 的 ci 配置关闭 fail-fast，JUnit 报告写到 .harness/reports/rust.xml（相对 target/nextest/ci 上溯三级）；Rust 约定文档写明测试识别、`#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制与注释要求。ADR-031 原定的"GitLab 需使用带 Rust 的镜像"在 cfg.02 下做不到（生成的 .gitlab-ci.yml 镜像固定且受校验），登记 DEBT-027，约定文档如实写明 GitLab 暂不可用。
+- 遗留：语言注册表在 T-150 登记后 `harness init --lang rust` 才能生成这些文件，AC-059-1 的集成测试在 T-150 中编写；DEBT-027。

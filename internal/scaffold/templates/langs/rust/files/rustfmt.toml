@@ -1,0 +1,2 @@
+# harness init 生成的 rustfmt 配置，归项目所有，可以随意修改（不受 cfg.02 校验）。
+max_width = 100

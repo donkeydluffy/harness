@@ -1,0 +1,9 @@
+# harness init 生成的 cargo-nextest 配置，归项目所有，可以修改（不受 cfg.02 校验）。
+# `cargo nextest run --profile ci` 把 JUnit 报告写到 .harness/reports/rust.xml，harness 从这里读取测试结果。
+
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+# 相对于 target/nextest/ci；自定义 target 目录时相应改写。
+path = "../../../.harness/reports/rust.xml"

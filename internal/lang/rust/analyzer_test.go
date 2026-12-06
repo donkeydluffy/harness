@@ -1,6 +1,8 @@
 package rust
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -54,6 +56,70 @@ func TestModuleDecl_IF_035(t *testing.T) {
 	}
 	if _, _, ok := (Lang{}).ModuleDecl("Cargo.toml", []byte("[workspace]\nmembers = []\n")); ok {
 		t.Error("只有 [workspace] 的 Cargo.toml 没有模块声明")
+	}
+}
+
+func writeTree(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for p, c := range files {
+		full := filepath.Join(root, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+func TestResolve_IF_035(t *testing.T) {
+	root := writeTree(t, map[string]string{
+		"Cargo.toml":                   "[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.dependencies]\nshared = { path = \"crates/shared\" }\nserde = \"1\"\n",
+		"crates/api/Cargo.toml":        "[package]\nname = \"api\"\n\n[dependencies]\ncore-lib = { path = \"../core\", version = \"0.1\" }\nshared = { workspace = true }\nserde = { workspace = true }\n\n[dev-dependencies.fixtures]\npath = \"../fixtures\"\n",
+		"crates/api/src/lib.rs":        "",
+		"crates/api/src/api.rs":        "",
+		"crates/api/src/store.rs":      "",
+		"crates/api/src/store/db.rs":   "",
+		"crates/api/src/model/mod.rs":  "",
+		"crates/api/src/model/item.rs": "",
+		"crates/core/src/lib.rs":       "",
+		"crates/core/src/x.rs":         "",
+		"crates/shared/src/lib.rs":     "",
+		"crates/fixtures/src/lib.rs":   "",
+	})
+	cases := []struct {
+		from, imp, want string
+	}{
+		{"crates/api/src/api.rs", "crate::store::Db", "crates/api/src/store.rs"},
+		{"crates/api/src/api.rs", "crate::store::db::Conn", "crates/api/src/store/db.rs"},
+		{"crates/api/src/api.rs", "crate::model::item::Item", "crates/api/src/model/item.rs"},
+		{"crates/api/src/api.rs", "crate::model", "crates/api/src/model/mod.rs"},
+		{"crates/api/src/api.rs", "crate::Config", "crates/api/src"},
+		{"crates/api/src/store.rs", "self::db::Conn", "crates/api/src/store/db.rs"},
+		{"crates/api/src/store/db.rs", "super::super::api::Handler", "crates/api/src/api.rs"},
+		{"crates/api/src/model/item.rs", "super::Kind", "crates/api/src/model"},
+		{"crates/api/src/lib.rs", "mod:store", "crates/api/src/store.rs"},
+		{"crates/api/src/lib.rs", "mod:model", "crates/api/src/model/mod.rs"},
+		{"crates/api/src/store.rs", "mod:db", "crates/api/src/store/db.rs"},
+		{"crates/api/src/api.rs", "core_lib::X", "crates/core/src"},
+		{"crates/api/src/api.rs", "core_lib::x::Y", "crates/core/src/x.rs"},
+		{"crates/api/src/api.rs", "shared::S", "crates/shared/src"},
+		{"crates/api/src/api.rs", "fixtures::F", "crates/fixtures/src"},
+	}
+	for _, c := range cases {
+		if got, ok := (Lang{}).Resolve(root, c.from, c.imp); !ok || got != c.want {
+			t.Errorf("Resolve(%s, %s) = %q %v, want %q", c.from, c.imp, got, ok, c.want)
+		}
+	}
+	for _, imp := range []string{"std::fmt", "serde::Serialize", "core::mem", "super::X", "mod:missing"} {
+		if got, ok := (Lang{}).Resolve(root, "crates/api/src/lib.rs", imp); ok {
+			t.Errorf("Resolve(%s) = %q，标准库、第三方 crate 与不存在的模块不应解析", imp, got)
+		}
+	}
+	if _, ok := (Lang{}).Resolve(t.TempDir(), "src/lib.rs", "crate::a"); ok {
+		t.Error("没有 Cargo.toml 时不应解析")
 	}
 }
 

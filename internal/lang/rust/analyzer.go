@@ -1,7 +1,9 @@
 package rust
 
 import (
+	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -114,9 +116,12 @@ func usePath(s string) string {
 }
 
 var (
-	sectionRe = regexp.MustCompile(`^\s*\[([^\]]+)\]`)
-	keyRe     = regexp.MustCompile(`^\s*([\w-]+)\s*=\s*(.*)$`)
-	strValRe  = regexp.MustCompile(`^"([^"]*)"`)
+	sectionRe   = regexp.MustCompile(`^\s*\[([^\]]+)\]`)
+	keyRe       = regexp.MustCompile(`^\s*([\w-]+)\s*=\s*(.*)$`)
+	strValRe    = regexp.MustCompile(`^"([^"]*)"`)
+	inlineRe    = regexp.MustCompile(`\b(path|package)\s*=\s*"([^"]*)"`)
+	wsTrueRe    = regexp.MustCompile(`\bworkspace\s*=\s*true\b`)
+	workspaceRe = regexp.MustCompile(`(?m)^\s*\[workspace\]`)
 )
 
 // ModuleDecl 返回 Cargo.toml 中 [package] 的 name 及其行号。
@@ -139,8 +144,173 @@ func (Lang) ModuleDecl(p string, src []byte) (string, int, bool) {
 	return "", 0, false
 }
 
-// Resolve 把 use 路径或 mod:x 解析为仓库相对路径；按 crate、模块与 path 依赖解析的部分在下一次提交加入。
-func (Lang) Resolve(root, from, importPath string) (string, bool) { return "", false }
+// pathDep 是 Cargo.toml 中一个依赖的 path 或 workspace = true 引用；name 为代码中的 crate 名（- 换成 _）。
+type pathDep struct {
+	path      string
+	workspace bool
+}
+
+// pathDeps 返回 Cargo.toml 中 sections 段（含 [段.名称] 子表）里带 path 或 workspace = true 的依赖。
+func pathDeps(src string, sections ...string) map[string]pathDep {
+	out := map[string]pathDep{}
+	section, sub := "", ""
+	in := func(s string) bool {
+		for _, x := range sections {
+			if s == x || strings.HasSuffix(s, "."+x) && strings.HasPrefix(s, "target.") {
+				return true
+			}
+		}
+		return false
+	}
+	for _, l := range strings.Split(src, "\n") {
+		if m := sectionRe.FindStringSubmatch(l); m != nil {
+			section, sub = strings.TrimSpace(m[1]), ""
+			if i := strings.LastIndexByte(section, '.'); i > 0 && in(section[:i]) {
+				section, sub = section[:i], section[i+1:]
+			}
+			continue
+		}
+		m := keyRe.FindStringSubmatch(l)
+		if m == nil || !in(section) {
+			continue
+		}
+		name, val := m[1], m[2]
+		if sub != "" { // [dependencies.name] 子表中的 path = "…"、workspace = true
+			name, val = sub, m[1]+" = "+m[2]
+		}
+		d := out[crateName(name)]
+		for _, kv := range inlineRe.FindAllStringSubmatch(val, -1) {
+			if kv[1] == "path" {
+				d.path = kv[2]
+			}
+		}
+		d.workspace = d.workspace || wsTrueRe.MatchString(val)
+		if d.path != "" || d.workspace {
+			out[crateName(name)] = d
+		}
+	}
+	return out
+}
+
+func crateName(s string) string { return strings.ReplaceAll(s, "-", "_") }
+
+// Resolve 把 use 路径或 mod:x 解析为仓库相对路径（ADR-031）：crate::、self::、super:: 与 mod 在同一 crate 的 src 下查找，
+// 首段为 Cargo.toml 中 path 依赖（含 workspace = true 引用 workspace.dependencies 中的 path 依赖）的 crate 名时
+// 在该 crate 的 src 下查找；取最长匹配的 .rs 文件或 mod.rs，没有匹配时为查找根目录。标准库与第三方 crate 不解析。
+func (Lang) Resolve(root, from, importPath string) (string, bool) {
+	exists := func(rel string, dir bool) bool { return exists(root, rel, dir) }
+	crate := path.Dir(from)
+	for !exists(path.Join(crate, "Cargo.toml"), false) {
+		if crate == "." || crate == "/" {
+			return "", false
+		}
+		crate = path.Dir(crate)
+	}
+	src := path.Join(crate, "src")
+	if name, ok := strings.CutPrefix(importPath, "mod:"); ok {
+		for _, p := range []string{path.Join(modDir(from), name+".rs"), path.Join(modDir(from), name, "mod.rs")} {
+			if exists(p, false) {
+				return p, true
+			}
+		}
+		return "", false
+	}
+	segs := strings.Split(importPath, "::")
+	var base string
+	switch segs[0] {
+	case "crate":
+		base, segs = src, segs[1:]
+	case "self", "super":
+		base = modDir(from)
+		for len(segs) > 0 && (segs[0] == "self" || segs[0] == "super") {
+			if segs[0] == "super" {
+				if base == src {
+					return "", false
+				}
+				base = path.Dir(base)
+			}
+			segs = segs[1:]
+		}
+	default:
+		dir, ok := depDir(root, crate, segs[0])
+		if !ok {
+			return "", false
+		}
+		base, segs = path.Join(dir, "src"), segs[1:]
+	}
+	for k := len(segs); k > 0; k-- {
+		p := path.Join(append([]string{base}, segs[:k]...)...)
+		if exists(p+".rs", false) {
+			return p + ".rs", true
+		}
+		if exists(path.Join(p, "mod.rs"), false) {
+			return path.Join(p, "mod.rs"), true
+		}
+	}
+	if !exists(base, true) {
+		return "", false
+	}
+	return base, true
+}
+
+// exists 判断仓库相对路径是否存在且类型一致；文件名按大小写精确比较（macOS 默认文件系统不区分大小写，
+// 否则 store::Db 会匹配到 store/db.rs）。
+func exists(root, rel string, dir bool) bool {
+	full := filepath.Join(root, filepath.FromSlash(rel))
+	fi, err := os.Stat(full)
+	if err != nil || fi.IsDir() != dir {
+		return false
+	}
+	if rel == "." || rel == "" {
+		return true
+	}
+	entries, err := os.ReadDir(filepath.Dir(full))
+	if err != nil {
+		return false
+	}
+	for _, e := range entries {
+		if e.Name() == filepath.Base(full) {
+			return true
+		}
+	}
+	return false
+}
+
+// modDir 返回文件对应模块的子模块目录：lib.rs、main.rs、mod.rs 为所在目录，其余为去掉 .rs 的同名目录。
+func modDir(from string) string {
+	switch path.Base(from) {
+	case "lib.rs", "main.rs", "mod.rs":
+		return path.Dir(from)
+	}
+	return strings.TrimSuffix(from, ".rs")
+}
+
+// depDir 返回 crate 的 Cargo.toml 中名为 name 的 path 依赖所在目录；workspace = true 时到上层 workspace 根的
+// [workspace.dependencies] 中查找。
+func depDir(root, crate, name string) (string, bool) {
+	read := func(dir string) string {
+		b, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), "Cargo.toml"))
+		return string(b)
+	}
+	d, ok := pathDeps(read(crate), "dependencies", "dev-dependencies", "build-dependencies")[name]
+	if !ok {
+		return "", false
+	}
+	if d.path != "" {
+		return path.Join(crate, d.path), true
+	}
+	for ws := crate; ; ws = path.Dir(ws) {
+		if txt := read(ws); workspaceRe.MatchString(txt) {
+			if w, ok := pathDeps(txt, "workspace.dependencies")[name]; ok && w.path != "" {
+				return path.Join(ws, w.path), true
+			}
+			return "", false
+		}
+		if ws == "." {
+			return "", false
+		}
+	}
+}
 
 var (
 	anchorRe = regexp.MustCompile(`^//[/!]?\s*harness:(IF-\d+)\s*$`)

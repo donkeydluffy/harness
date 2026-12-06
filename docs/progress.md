@@ -648,3 +648,7 @@
 ### 2026-12-06 T-146
 - 结论：Done。Rust 的 init 模板：rustfmt.toml；.config/nextest.toml 的 ci 配置关闭 fail-fast，JUnit 报告写到 .harness/reports/rust.xml（相对 target/nextest/ci 上溯三级）；Rust 约定文档写明测试识别、`#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制与注释要求。ADR-031 原定的"GitLab 需使用带 Rust 的镜像"在 cfg.02 下做不到（生成的 .gitlab-ci.yml 镜像固定且受校验），登记 DEBT-027，约定文档如实写明 GitLab 暂不可用。
 - 遗留：语言注册表在 T-150 登记后 `harness init --lang rust` 才能生成这些文件，AC-059-1 的集成测试在 T-150 中编写；DEBT-027。
+
+### 2026-12-06 T-147
+- 结论：Done。Rust Analyzer：Imports 在去掉注释与字面量的源码上提取 use（展开第一级 `{}` 分组，去掉 as、`::*`、`::self`）与 `mod x;`（记为 mod:x），内联 `mod x { … }` 不产生 import；Resolve 从 from 向上找 Cargo.toml 定 crate，crate::、self::、super:: 与 mod:x 在 src 下取最长匹配的 .rs 或 mod.rs，首段为 path 依赖（含 workspace = true 引用 workspace.dependencies 中的 path 依赖）时到该 crate 的 src 下查找，没有更长匹配时返回查找根目录；文件名按大小写精确比较（macOS 文件系统不区分大小写，store::Db 曾误配 store/db.rs）；ModuleDecl 取 [package] name；Anchors 跳过注释与属性，取 pub 的 fn、trait、struct、enum、type 签名到括号外的 `{` 或 `;`，fn 入口行为 `{` 后第一个字符所在行。与设计的差异：use 路径保留完整路径（设计写的是截到最后一个 `::` 之前），由 Resolve 取最长匹配，`use crate::store;` 这样直接引入模块的写法才能解析到 src/store.rs。
+- 遗留：deps.01 只按目录匹配目标归属，Resolve 返回文件时跳过该 import，登记 T-151 修复（待批准）；AC-059-5 的集成测试在 T-150 中编写。

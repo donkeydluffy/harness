@@ -1436,7 +1436,7 @@ Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块�
 rustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。
 
 ### T-147 Rust 的 import 与接口提取
-- Status: InProgress
+- Status: Done
 - Covers: AC-059-5
 - Design: MOD-14, IF-035, EXT-01, ADR-031
 - Extends: EXT-01
@@ -1465,12 +1465,21 @@ Imports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod �
 
 Coverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式；从 llvm-cov JSON 的 segments 取 statements 与 executed 行，转为仓库相对路径；测试名与结果读同一次运行的 JUnit 报告。单元测试用样本 JSON 与 JUnit 验证解析。
 
+### T-151 deps.01 识别解析为文件的 import 目标
+- Status: Todo
+- Covers: AC-059-5
+- Design: MOD-05, IF-035
+- Scope: internal/rules/builtin/deps_01.go, internal/rules/builtin/deps_01_test.go
+- Depends: T-147
+
+IF-035 的 Resolve 可以返回目录或文件，deps.01 的目标归属只按"目录下有源文件"匹配，解析为文件时找不到所属模块、跳过该 import。Rust 的 use 解析到具体的 .rs 文件（src/api.rs 与 src/store.rs 同在 src 目录、分属不同模块是常见布局），不修改时 AC-059-5/N1、E1 不成立。目标是源文件时按该文件归属模块，是目录时保持原逻辑；test.05 共用同一函数。
+
 ### T-150 Release 7 集成测试与收尾：Current-Release 改为 7
 - Status: Todo
 - Covers: FR-059
 - Design: MOD-02, MOD-14, MOD-16, ADR-031
 - Flow: FLOW-07
 - Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go
-- Depends: T-146, T-148, T-149
+- Depends: T-146, T-148, T-149, T-151
 
 在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。

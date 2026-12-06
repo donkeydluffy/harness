@@ -1436,7 +1436,7 @@ Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块�
 rustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。
 
 ### T-147 Rust 的 import 与接口提取
-- Status: Todo
+- Status: InProgress
 - Covers: AC-059-5
 - Design: MOD-14, IF-035, EXT-01, ADR-031
 - Extends: EXT-01

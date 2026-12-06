@@ -91,8 +91,14 @@ func owner(mods []*model.Entity, p string) *model.Entity {
 	return best
 }
 
-// dirOwner 返回目录中非测试源文件所属的模块；目录中没有源文件时返回 nil。
+// dirOwner 返回 import 目标所属的模块（IF-035 的 Resolve 返回目录或文件）：目标是非测试源文件时取该文件的模块，
+// 是目录时取目录中非测试源文件的模块；都找不到时返回 nil。
 func dirOwner(s *workspace.Snapshot, mods []*model.Entity, dir string) *model.Entity {
+	for _, f := range s.Sources {
+		if f.Kind == lang.NotTest && f.Path == path.Clean(dir) {
+			return owner(mods, f.Path)
+		}
+	}
 	for _, f := range s.Sources {
 		if f.Kind == lang.NotTest && path.Dir(f.Path) == path.Clean(dir) {
 			if m := owner(mods, f.Path); m != nil {

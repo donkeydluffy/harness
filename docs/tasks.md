@@ -1466,7 +1466,7 @@ Imports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod �
 Coverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式；从 llvm-cov JSON 的 segments 取 statements 与 executed 行，转为仓库相对路径；测试名与结果读同一次运行的 JUnit 报告。单元测试用样本 JSON 与 JUnit 验证解析。
 
 ### T-151 deps.01 识别解析为文件的 import 目标
-- Status: Todo
+- Status: Done
 - Covers: AC-059-5
 - Design: MOD-05, IF-035
 - Scope: internal/rules/builtin/deps_01.go, internal/rules/builtin/deps_01_test.go

@@ -656,3 +656,7 @@
 ### 2026-12-06 T-148
 - 结论：Done。Rust Manifester：按行扫描 Cargo.toml 的 dependencies、dev-dependencies、build-dependencies、workspace.dependencies 段（含 target 下的同名段与 `[dependencies.x]` 子表），去掉字符串外的 # 注释；带 path、git 或 `workspace = true` 的依赖不返回，package 改名时取 crates.io 上的包名，行号为依赖所在行（子表为表头行）。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 crate.created_at，User-Agent 由 IF-051 的 fetch 设置。
 - 遗留：`serde.workspace = true` 这类点分键写法不识别（不报告为依赖，也不会误报）；AC-059-6 的集成测试在 T-150 中编写。
+
+### 2026-12-06 T-149
+- 结论：Done。Rust Coverer：运行 `cargo llvm-cov nextest --profile ci --json --ignore-run-fail`，按接口运行时加 `-E test(/pattern/)`；--ignore-run-fail 让测试失败时也生成覆盖率报告，是否通过与测试名取同一次运行的 JUnit 报告（有失败或没有测试时 passed 为 false）。JUnit 路径按 .config/nextest.toml 中 [profile.ci.junit] 的 path 相对 cargo-llvm-cov 的目标目录（CARGO_LLVM_COV_TARGET_DIR，默认 target/llvm-cov-target）下的 nextest/ci 计算，运行前删除旧报告；用 init 模板的配置时落在 target 目录下，不覆盖 .harness/reports/rust.xml。行覆盖率按 LLVM 的行规则从 segments 计算（延续区段与本行区域入口区段取最大计数，gap 与跳过区域不计），项目根外的文件忽略。未安装 cargo-llvm-cov 时返回带安装命令的错误。单元测试用样本 JSON、JUnit 与 PATH 上的替身脚本。
+- 遗留：本机未装 cargo-llvm-cov 与 cargo-nextest，命令参数按官方文档编写，未对真实项目运行；AC-059-7 的集成测试在 T-150 中编写。

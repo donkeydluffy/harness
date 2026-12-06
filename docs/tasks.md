@@ -1456,7 +1456,7 @@ Imports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod �
 按行解析 Cargo.toml 的四个依赖段与 `[dependencies.x]` 子表，跳过 path、git 与 `workspace = true` 的依赖；Lookup 查询 crates.io，404 为不存在，首次发布时间取 created_at。单元测试用替换的 Fetch。
 
 ### T-149 Rust 的覆盖率采集
-- Status: Todo
+- Status: Done
 - Covers: AC-059-7
 - Design: MOD-14, IF-040, EXT-01, ADR-031, ADR-013
 - Extends: EXT-01

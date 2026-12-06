@@ -1446,7 +1446,7 @@ rustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports
 Imports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod 与 Cargo.toml 的 path 依赖解析为仓库路径；ModuleDecl 取 [package] name；Anchors 取锚点后的 pub fn、trait、struct、enum、type 签名与 fn 体的入口行。
 
 ### T-148 Rust 的依赖清单与 crates.io 查询
-- Status: Todo
+- Status: Done
 - Covers: AC-059-6
 - Design: MOD-14, IF-046, EXT-01, ADR-031
 - Extends: EXT-01

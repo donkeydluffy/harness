@@ -652,3 +652,7 @@
 ### 2026-12-06 T-147
 - 结论：Done。Rust Analyzer：Imports 在去掉注释与字面量的源码上提取 use（展开第一级 `{}` 分组，去掉 as、`::*`、`::self`）与 `mod x;`（记为 mod:x），内联 `mod x { … }` 不产生 import；Resolve 从 from 向上找 Cargo.toml 定 crate，crate::、self::、super:: 与 mod:x 在 src 下取最长匹配的 .rs 或 mod.rs，首段为 path 依赖（含 workspace = true 引用 workspace.dependencies 中的 path 依赖）时到该 crate 的 src 下查找，没有更长匹配时返回查找根目录；文件名按大小写精确比较（macOS 文件系统不区分大小写，store::Db 曾误配 store/db.rs）；ModuleDecl 取 [package] name；Anchors 跳过注释与属性，取 pub 的 fn、trait、struct、enum、type 签名到括号外的 `{` 或 `;`，fn 入口行为 `{` 后第一个字符所在行。与设计的差异：use 路径保留完整路径（设计写的是截到最后一个 `::` 之前），由 Resolve 取最长匹配，`use crate::store;` 这样直接引入模块的写法才能解析到 src/store.rs。
 - 遗留：deps.01 只按目录匹配目标归属，Resolve 返回文件时跳过该 import，登记 T-151 修复（待批准）；AC-059-5 的集成测试在 T-150 中编写。
+
+### 2026-12-06 T-148
+- 结论：Done。Rust Manifester：按行扫描 Cargo.toml 的 dependencies、dev-dependencies、build-dependencies、workspace.dependencies 段（含 target 下的同名段与 `[dependencies.x]` 子表），去掉字符串外的 # 注释；带 path、git 或 `workspace = true` 的依赖不返回，package 改名时取 crates.io 上的包名，行号为依赖所在行（子表为表头行）。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 crate.created_at，User-Agent 由 IF-051 的 fetch 设置。
+- 遗留：`serde.workspace = true` 这类点分键写法不识别（不报告为依赖，也不会误报）；AC-059-6 的集成测试在 T-150 中编写。

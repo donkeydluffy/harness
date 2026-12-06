@@ -1403,10 +1403,11 @@ harness 自身的开发受 harness 管理。
   - AC-059-3/N1: `///` 文档注释与嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行
   - AC-059-3/B1: 字符串 "// TODO" 与 raw string r#"/* TODO"# 中的内容不算注释，不报告
   - AC-059-3/B2: 同一行先出现生命周期 'a，后出现 `// TODO` 注释，注释仍被识别并报告
-- AC-059-4: tests 目录下的 .rs 文件为集成测试，src 目录下含 `#[cfg(test)]` 的文件为单元测试；带 `#[test]` 或 `#[tokio::test]` 等测试属性的函数名为测试名。引用用例的测试函数加 `#[allow(non_snake_case)]`，nextest JUnit 报告中 mod::path::函数名 形式的测试名按函数名中的用例编号追溯。
+- AC-059-4: tests 目录下的 .rs 文件为集成测试；src 目录下首个条目为 `#![cfg(test)]`（整个文件只在测试时编译）、或文件名为 tests.rs、以 _test.rs 或 _tests.rs 结尾的文件为单元测试。源文件中内联的 `#[cfg(test)] mod tests { … }` 不改变文件的分类：文件仍按源文件参与依赖、锚点与变异测试检查，其中的测试从测试报告追溯。带 `#[test]` 或 `#[tokio::test]` 等测试属性的函数名为测试名。引用用例的测试函数加 `#[allow(non_snake_case)]`，nextest JUnit 报告中 mod::path::函数名 形式的测试名按函数名中的用例编号追溯。
   - AC-059-4/N1: tests 目录下的 `fn init_AC_001_1_N1` 带 `#[test]`，报告中测试名为 init::init_AC_001_1_N1 且通过，AC-001-1/N1 视为已覆盖
-  - AC-059-4/N2: src 目录下含 `#[cfg(test)]` 模块的文件识别为单元测试，其中 `#[tokio::test]` 的函数名被识别为测试名
+  - AC-059-4/N2: src 目录下的 store/tests.rs 识别为单元测试，其中 `#[tokio::test]` 的函数名被识别为测试名
   - AC-059-4/B1: tests 目录下的辅助模块文件不含测试属性，不产生测试名
+  - AC-059-4/B2: src 目录下的 store.rs 含锚点与内联的 `#[cfg(test)] mod tests`，按源文件处理，锚点被提取，`use` 参与依赖检查
 - AC-059-5: Rust 的 import 提取识别 `use` 与 `mod` 声明：crate::、self::、super:: 与 `mod x;` 解析为同一 crate 内的源文件或目录；Cargo.toml 中以 path 引入的 workspace 内其他 crate 解析为该 crate 的源码目录；标准库与第三方 crate 不解析。Cargo.toml 的 [package] name 为模块声明；harness:IF-n 锚点后的 pub fn、pub trait、pub struct、pub enum 声明到 `{` 或 `;` 为止作为接口签名。
   - AC-059-5/N1: src/api.rs 中 `use crate::store::Db;` 解析为 src/store.rs，api 所在模块依赖 store 所在模块
   - AC-059-5/N2: workspace 中 api crate 的 Cargo.toml 以 path 依赖 core crate，`use core_lib::X;` 解析为 core crate 的源码目录
@@ -1899,3 +1900,6 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-060 | 2026-12-05 | 修改 | FR-014 | 默认工具表加入 Rust；AC-014-1 写明 Release 7 起支持 Rust |
 | CHG-060 | 2026-12-05 | 修改 | AC-014-1/E1 | 不支持的语言示例从 rust 改为 cobol |
 | CHG-060 | 2026-12-05 | 修改 | FR-021 | AC-021-2 写明 Release 7 起覆盖率采集支持 Rust |
+| CHG-061 | 2026-12-05 | 修改 | AC-059-4 | 含内联测试模块的源文件仍按源文件处理，单元测试文件改为按 `#![cfg(test)]` 与文件名识别；N2 随之修改 |
+| CHG-061 | 2026-12-05 | 新增 | AC-059-4/B2 | 含内联测试模块的源文件参与锚点与依赖检查 |
+| CHG-061 | 2026-12-05 | 修改 | FR-059 | AC-059-4 的单元测试识别改为不把含内联测试的源文件当作测试文件 |

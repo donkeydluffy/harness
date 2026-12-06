@@ -743,8 +743,9 @@
     "AC-059-3/B2": "sha256:b2bcc47ed15b102e6e9545b198e067f269a62b324a03f48111df056455806551",
     "AC-059-3/N1": "sha256:99e766f6a510d1efd357ec31bb6d57aa673b88a64d5cb45e1c08a52bd631fe0a",
     "AC-059-4/B1": "sha256:e14f22eebcca8e00d646c069214e7a9002cf147c1c9b3ac4d639fb71cad62466",
+    "AC-059-4/B2": "sha256:4b49051b89ea7e15a8020aa60e5c42b8dcea6737c1aab79a555a0fadbad3a9a9",
     "AC-059-4/N1": "sha256:23ad87fa588a5d169c74135d5a6ffc773a09ae0224fc43aa7a154cce27dc9e3c",
-    "AC-059-4/N2": "sha256:6cd229c56ce39f2e63573e2fec5171b4dbdc26921097ba995466137ab49b38a0",
+    "AC-059-4/N2": "sha256:94924a3fac6e0f25dc4c32d597280b6fbd0bff0c6600dcc12dcf70ca38facaf2",
     "AC-059-5/B1": "sha256:7d4ed4c00372f274a2f8392c4c3312f8c8e387a0e823cbe392a847f4458fcfb3",
     "AC-059-5/E1": "sha256:9cf1cda3521c6417d2a654c69d5304eee4b082b3410399524a3e611dd05900a7",
     "AC-059-5/N1": "sha256:807fa0124537d728eaa16adca65e9d3a8bcae423a95d718ac8091e6700c96e92",
@@ -819,6 +820,7 @@
     "ADR-028": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
     "ADR-029": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
     "ADR-030": "sha256:eca92b784224458fce9771e2ed13de681035065211862932275272325b297d1e",
+    "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
     "CHG-003": "sha256:0ce85cdae4b10648ac115017008f04197561a5e1b9fcf4de1b4164dd08bf4f80",
@@ -879,6 +881,7 @@
     "CHG-058": "sha256:b2ab7ce09776fc930c89e4abe52b9db4b88cbf4d386337d012cc3165026dc40e",
     "CHG-059": "sha256:64ea167049083599cb01a599b3474d5684001d6b1f9c4f86237ee0fdf06e7cbc",
     "CHG-060": "sha256:6b3fca8d3d6f09d8f311fb98bfafffa3a1fcfffad004c684adb748c6809e6624",
+    "CHG-061": "sha256:e7bf31d66137544ca5578152d58579db522d9de631c8f6115640daf5e42efbaa",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -937,10 +940,10 @@
     "FR-056": "sha256:b0321fd1eed71062db1238d6d09a1fb3e8c24c657661cde3cb205b668299e7a2",
     "FR-057": "sha256:9229aeaa43629fc44ba67774bdd03dd517c49b6bae8b7fe33098a6031a9e1425",
     "FR-058": "sha256:437e7bfa46b4637f8a781aceb1839b2e52481668f747e2856d57cc3cf9232c6e",
-    "FR-059": "sha256:e4ebd24679281a408585eb9857d18533621e1f688c52c2246ee964c2f75679a0",
+    "FR-059": "sha256:f86c0c0d03ce3bade317297fc5421286485b7ba4c89b138f5f5daa1feb86f717",
     "IF-001": "sha256:1a31becf33af95adb0f365cd64f6e9e3e96e2945538f6eac0b0225cc78728e61",
     "IF-002": "sha256:23e288a6a3d1519e6f1c0b9aeb5b642b00ad89f6e49ff4032e4e98c1ccae13d9",
-    "IF-003": "sha256:f99582967b3d08b88506ed685146b849adbdc7bc90e74dc478592b86022ece6d",
+    "IF-003": "sha256:389ee37b6b92d20c028a3fc72420eb346ca649067a7a6ed0ef0565feb3c2c3ee",
     "IF-004": "sha256:feab23fd636fd19dd3d28c0d054a657fea8a6c0c88292a4ad2769fdd87c3fba8",
     "IF-005": "sha256:f4dd1c6b9ed2ccff2edfda4823a5adbf48e70cf616512755696d616751975158",
     "IF-006": "sha256:128a4261de01d721db16c4a4c6acf7225a2c583ddd0fd6c3f85be4a4cdb1110d",
@@ -967,23 +970,23 @@
     "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
     "IF-028": "sha256:428ef7a9301799478b870755a067a0ca13644a92e432a1bdbe3b540f54e6a972",
     "IF-029": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380",
-    "IF-030": "sha256:692b0b050c908f87c589aeff96e7f649ea0ccf6522ef43e3f4a2da0be111ec54",
+    "IF-030": "sha256:3cfbfb8bf2e2f0141a20cce8097965ab4086592e00e8208d4de4b4544e663ce0",
     "IF-031": "sha256:4eb038dd4c4633aca5ee7e7b3cc88d134b391536529f93b5f5ec7d73477ce88b",
     "IF-032": "sha256:34c1463b37e2b3c8cbbf19504ddbd83b617dd9fd4d0158369ab2dbb8ba7d303d",
     "IF-033": "sha256:4f425b50a6298547159066366ee16293fa9d50f98151cd60d01adee9de155d4f",
-    "IF-034": "sha256:c52961e61f9fa095668942a6fc6bbf8802b5e58faedd999a1188b34b3d685047",
-    "IF-035": "sha256:e78e60f30f70c60539b810e7a8a402828819e789c7de57c30ef752dd8c942d4b",
+    "IF-034": "sha256:f1f0f201b7327412693359e4d9e1dca06831d7f0ba1073ea82f7919a3728984a",
+    "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
     "IF-036": "sha256:bd176738bcc56c8b78c73b273eea6f8e36228ca62aad6b3c4111045d8ed7afc3",
     "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73",
     "IF-038": "sha256:3f9b638dc0474ffb379baafeb83acb34227000fb05ae015fdfbb2d7532dd046c",
     "IF-039": "sha256:947bd93af7b4bb81619a7771d58da1f3ec9a188243731e387b212ab808b66f06",
-    "IF-040": "sha256:0e5f87b15bf8e1749b9c8f8e514d030db8e10212c11350e455cfefefee5d3df4",
+    "IF-040": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
     "IF-041": "sha256:171ac104dbcc08971e889df36417cd6b5f671327379c023c496a9786a1eed0cb",
     "IF-042": "sha256:6e10729fd2ead477b3e1d4435d2a9e79344afa807ca94570f53cef23dcc128c4",
     "IF-043": "sha256:8f492438703b434246fa4bce839c5c53913a5881bacb38d28cec15c39e0ce018",
     "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
     "IF-045": "sha256:53e4505b726daaea12ac641bd566ac12f931f0c192451fa3fe598f80a1e7c0b5",
-    "IF-046": "sha256:8a76b23a8dcf0339b6cdd1ed5f9cc18316ea7d039b9a33a55ef4ffacd8ae354f",
+    "IF-046": "sha256:e65d71e629ca3816f363139c08923d5280f82717d75c66cda5bbb6d5490547ef",
     "IF-047": "sha256:eaf6c039c9f37366f984f49ec54301522087c466fedb7b1a62b5b5960d7a278d",
     "IF-048": "sha256:d1cc0626979a0a10c17733242f173c9f6c5b43a925a10aef2d19c08fb84f2109",
     "IF-049": "sha256:4ac5ab41645ab8fa7130e41245d8885f27e068c4325339d5c6a5ed03d61bab4d",
@@ -1486,7 +1489,7 @@
       }
     },
     "ADR-031": {
-      "at": "2026-12-05T13:31:32Z",
+      "at": "2026-12-06T02:08:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
       "text": "# ADR-031 Rust 语言支持\n\n- Status: Proposed\n- Relates: FR-059, FR-014, FR-021, NFR-006, EXT-01, MOD-14, MOD-16, IF-030, IF-040\n\n## 背景\n\nRelease 7 经 EXT-01 新增 Rust（FR-059）。stable 版 cargo test 不能输出 JSON 测试报告；Rust 函数名带大写会触发 non_snake_case 警告，而 clippy 以 `-D warnings` 运行；GitHub 的 ubuntu runner 预装 Rust 工具链但没有 nextest；覆盖率采集此前只有 Go 实现（第 31 轮澄清）。\n\n## 决策\n\n- Rust 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 Rust 语言包目录、Rust 模板目录与语言注册表（EXT-01）。注释与字符串用 Rust 包自带的扫描器，不扩展 textscan：嵌套块注释、raw string 与生命周期是 Rust 独有的规则。\n- 测试报告用 cargo-nextest 的 JUnit 输出，复用现有的 JUnit 解析；nextest 配置把报告写到 .harness/reports 下，本地与 CI 运行同一条命令。\n- 测试名沿用大写的用例编号（AC_001_1_N1），引用用例的测试函数加 `#[allow(non_snake_case)]`，约定写进 Rust 约定文档。\n- CI 的 Rust 工具链用环境预装的版本；Pack 的测试命令先安装 cargo-nextest 的预编译包。GitLab 需使用带 Rust 的镜像，写进约定文档。\n- 覆盖率用 cargo-llvm-cov 配合 nextest，读 llvm-cov 的 JSON 导出。\n- cargo fmt 只输出绝对路径，IF-030 Lint 把项目根下的绝对路径转为仓库相对路径。这是对所有语言通用的修正，不属于 Rust 扩展，单独提交。\n- 变异测试直接调用 cargo-mutants 可执行文件（`cargo-mutants mutants`），工具是否安装按命令的第一个词判断，用 cargo 子命令的写法会把未安装误判为已安装。\n- Rust 不实现 Inspector：测试有效性检查（test.04、test.05）暂不覆盖 Rust 的断言。\n\n## 后果\n\n- 项目自定义 cargo 的 target 目录时，nextest 配置中报告的相对路径要由项目改写。\n- use 解析只认 crate::、self::、super::、mod 与 Cargo.toml 中的 path 依赖；宏生成的模块、`#[path]` 属性、`pub use` 的重新导出按第三方处理，不报告依赖违规。\n- 被否决：用例编号识别改为不区分大小写。要修改规则模块（EXT-01 的封闭模块），影响所有语言。被否决：CI 模板为 Rust 增加工具链安装步骤。要修改 scaffold 的 CI 生成代码，超出扩展点范围，而 runner 已预装工具链。被否决：用 `cargo test -- -Z unstable-options --format json`。只能在 nightly 上使用。",
@@ -1494,7 +1497,7 @@
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-014": "sha256:effff757076c4e405d15436549a8586bd39ec362f2add4cd7a820792618e6ccb",
         "FR-021": "sha256:7562571722555845630a585d9f4c6d9e96f2c91a2611864e8723c51bae8e37ce",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-030": "sha256:3cfbfb8bf2e2f0141a20cce8097965ab4086592e00e8208d4de4b4544e663ce0",
         "IF-040": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664",
@@ -2149,10 +2152,10 @@
       "upstream": {}
     },
     "FR-059": {
-      "at": "2026-12-05T13:12:33Z",
+      "at": "2026-12-06T02:08:12Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
-      "text": "### FR-059 Rust 语言支持\n- Release: 7\n- Priority: P1\n\n经扩展点 EXT-01 新增 Rust：语言识别、语言配置包、import 与接口提取、依赖清单、覆盖率采集，`harness init --lang rust` 可用。只新增 Rust 语言包目录、Rust 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-059-1: `harness init --lang rust` 生成的项目配置含 Rust 的源码路径与各工具命令，缺失时生成 rustfmt.toml、nextest 配置（.config 目录下的 nextest.toml，ci 配置输出 JUnit 报告）与 Rust 约定文档；已有的文件不覆盖。生成的 CI 测试步骤先安装 cargo-nextest 的预编译包，再运行 `cargo nextest run --profile ci`，JUnit 报告复制到 testReports 路径下；Rust 工具链使用 CI 环境预装的版本。\n  - AC-059-1/N1: 空目录中 `harness init --lang rust` 生成 rustfmt.toml、nextest 配置与 Rust 约定文档，项目配置的 languages 含 rust\n  - AC-059-1/N2: 生成的 GitHub Actions 配置中，测试步骤先安装 cargo-nextest 再运行 `cargo nextest run --profile ci`\n  - AC-059-1/B1: 已有 rustfmt.toml 时 init 不改动它，内容逐字节不变\n- AC-059-2: `harness check lint` 对 Rust 运行 `cargo fmt --check`（列出未格式化的文件）与 `cargo clippy --message-format=short -- -D warnings`（文件:行:列: 消息），问题写入 lint 报告；cargo 未安装时给出 rustup 的安装提示并失败。\n  - AC-059-2/N1: 一个未格式化的 .rs 文件，lint 报告列出该文件与工具 cargo fmt\n  - AC-059-2/N2: clippy 报告的警告带文件与行号写入 lint 报告\n  - AC-059-2/E1: 未安装 cargo，`harness check lint` 失败并给出 rustup 的安装命令\n- AC-059-3: Rust 源文件（.rs）的注释识别 `//`、`///`、`//!` 与可嵌套的块注释；字符串字面量（含 raw string，如 r#\"…\"#）中的内容不算注释；生命周期（如 'a）不被当成字符字面量的开头。\n  - AC-059-3/N1: `///` 文档注释与嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-059-3/B1: 字符串 \"// TODO\" 与 raw string r#\"/* TODO\"# 中的内容不算注释，不报告\n  - AC-059-3/B2: 同一行先出现生命周期 'a，后出现 `// TODO` 注释，注释仍被识别并报告\n- AC-059-4: tests 目录下的 .rs 文件为集成测试，src 目录下含 `#[cfg(test)]` 的文件为单元测试；带 `#[test]` 或 `#[tokio::test]` 等测试属性的函数名为测试名。引用用例的测试函数加 `#[allow(non_snake_case)]`，nextest JUnit 报告中 mod::path::函数名 形式的测试名按函数名中的用例编号追溯。\n  - AC-059-4/N1: tests 目录下的 `fn init_AC_001_1_N1` 带 `#[test]`，报告中测试名为 init::init_AC_001_1_N1 且通过，AC-001-1/N1 视为已覆盖\n  - AC-059-4/N2: src 目录下含 `#[cfg(test)]` 模块的文件识别为单元测试，其中 `#[tokio::test]` 的函数名被识别为测试名\n  - AC-059-4/B1: tests 目录下的辅助模块文件不含测试属性，不产生测试名\n- AC-059-5: Rust 的 import 提取识别 `use` 与 `mod` 声明：crate::、self::、super:: 与 `mod x;` 解析为同一 crate 内的源文件或目录；Cargo.toml 中以 path 引入的 workspace 内其他 crate 解析为该 crate 的源码目录；标准库与第三方 crate 不解析。Cargo.toml 的 [package] name 为模块声明；harness:IF-n 锚点后的 pub fn、pub trait、pub struct、pub enum 声明到 `{` 或 `;` 为止作为接口签名。\n  - AC-059-5/N1: src/api.rs 中 `use crate::store::Db;` 解析为 src/store.rs，api 所在模块依赖 store 所在模块\n  - AC-059-5/N2: workspace 中 api crate 的 Cargo.toml 以 path 依赖 core crate，`use core_lib::X;` 解析为 core crate 的源码目录\n  - AC-059-5/E1: 依赖方向违反架构声明（未在 Depends 中声明的模块），deps.01 报告该 use 所在行\n  - AC-059-5/B1: `use std::fmt;` 与 `use serde::Serialize;` 不解析为仓库路径，不产生模块依赖\n  - AC-059-5/N3: 锚点后的 `pub fn save(&self, item: Item) -> Result<(), Error> {` 记录签名 `pub fn save(&self, item: Item) -> Result<(), Error>`，签名变化时接口快照报告变更\n- AC-059-6: Cargo.toml 的 dependencies、dev-dependencies、build-dependencies 与 workspace.dependencies 中新增的 crates.io 依赖按 AC-026-1 检查白名单；`harness audit deps` 查询 crates.io（请求带 User-Agent），首次发布时间取 crate 的 created_at。path、git 依赖与 `workspace = true` 的引用不检查。\n  - AC-059-6/N1: Cargo.toml 新增 serde，白名单中有该包并引用 ADR，通过\n  - AC-059-6/E1: Cargo.toml 新增 anyhow，白名单中没有，失败并给出 Cargo.toml 中该依赖的行号\n  - AC-059-6/E2: crate 在 crates.io 不存在，`harness audit deps` 失败并列出该包\n  - AC-059-6/B1: 新增 `core_lib = { path = \"../core\" }` 与 `tokio = { workspace = true }`，不检查，通过\n- AC-059-7: `harness check unit` 对 Rust 用 cargo-llvm-cov 配合 nextest 按接口运行单元测试并采集行覆盖率，判定锚点函数的入口行是否执行、计算模块行覆盖率（AC-021-2、AC-021-3）。cargo-llvm-cov 未安装时失败并给出安装命令。\n  - AC-059-7/N1: `save_IF_002` 测试调用了锚点函数，unit 报告记录入口行已执行\n  - AC-059-7/E1: `save_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002\n  - AC-059-7/E2: 未安装 cargo-llvm-cov，`harness check unit` 失败并给出安装命令\n  - AC-059-7/B1: Rust 与 Go 混合的项目，两种语言的覆盖率都计入各自模块\n- AC-059-8: `harness check mutation` 对 Rust 改动的源文件运行 cargo-mutants；未安装时按 AC-023-2 输出说明与安装命令并跳过。\n  - AC-059-8/N1: 改动一个 .rs 文件，mutation 只对该文件运行 cargo-mutants\n  - AC-059-8/E1: 未安装 cargo-mutants，输出说明与安装命令并跳过，退出码 0",
+      "hash": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
+      "text": "### FR-059 Rust 语言支持\n- Release: 7\n- Priority: P1\n\n经扩展点 EXT-01 新增 Rust：语言识别、语言配置包、import 与接口提取、依赖清单、覆盖率采集，`harness init --lang rust` 可用。只新增 Rust 语言包目录、Rust 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-059-1: `harness init --lang rust` 生成的项目配置含 Rust 的源码路径与各工具命令，缺失时生成 rustfmt.toml、nextest 配置（.config 目录下的 nextest.toml，ci 配置输出 JUnit 报告）与 Rust 约定文档；已有的文件不覆盖。生成的 CI 测试步骤先安装 cargo-nextest 的预编译包，再运行 `cargo nextest run --profile ci`，JUnit 报告复制到 testReports 路径下；Rust 工具链使用 CI 环境预装的版本。\n  - AC-059-1/N1: 空目录中 `harness init --lang rust` 生成 rustfmt.toml、nextest 配置与 Rust 约定文档，项目配置的 languages 含 rust\n  - AC-059-1/N2: 生成的 GitHub Actions 配置中，测试步骤先安装 cargo-nextest 再运行 `cargo nextest run --profile ci`\n  - AC-059-1/B1: 已有 rustfmt.toml 时 init 不改动它，内容逐字节不变\n- AC-059-2: `harness check lint` 对 Rust 运行 `cargo fmt --check`（列出未格式化的文件）与 `cargo clippy --message-format=short -- -D warnings`（文件:行:列: 消息），问题写入 lint 报告；cargo 未安装时给出 rustup 的安装提示并失败。\n  - AC-059-2/N1: 一个未格式化的 .rs 文件，lint 报告列出该文件与工具 cargo fmt\n  - AC-059-2/N2: clippy 报告的警告带文件与行号写入 lint 报告\n  - AC-059-2/E1: 未安装 cargo，`harness check lint` 失败并给出 rustup 的安装命令\n- AC-059-3: Rust 源文件（.rs）的注释识别 `//`、`///`、`//!` 与可嵌套的块注释；字符串字面量（含 raw string，如 r#\"…\"#）中的内容不算注释；生命周期（如 'a）不被当成字符字面量的开头。\n  - AC-059-3/N1: `///` 文档注释与嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-059-3/B1: 字符串 \"// TODO\" 与 raw string r#\"/* TODO\"# 中的内容不算注释，不报告\n  - AC-059-3/B2: 同一行先出现生命周期 'a，后出现 `// TODO` 注释，注释仍被识别并报告\n- AC-059-4: tests 目录下的 .rs 文件为集成测试；src 目录下首个条目为 `#![cfg(test)]`（整个文件只在测试时编译）、或文件名为 tests.rs、以 _test.rs 或 _tests.rs 结尾的文件为单元测试。源文件中内联的 `#[cfg(test)] mod tests { … }` 不改变文件的分类：文件仍按源文件参与依赖、锚点与变异测试检查，其中的测试从测试报告追溯。带 `#[test]` 或 `#[tokio::test]` 等测试属性的函数名为测试名。引用用例的测试函数加 `#[allow(non_snake_case)]`，nextest JUnit 报告中 mod::path::函数名 形式的测试名按函数名中的用例编号追溯。\n  - AC-059-4/N1: tests 目录下的 `fn init_AC_001_1_N1` 带 `#[test]`，报告中测试名为 init::init_AC_001_1_N1 且通过，AC-001-1/N1 视为已覆盖\n  - AC-059-4/N2: src 目录下的 store/tests.rs 识别为单元测试，其中 `#[tokio::test]` 的函数名被识别为测试名\n  - AC-059-4/B1: tests 目录下的辅助模块文件不含测试属性，不产生测试名\n  - AC-059-4/B2: src 目录下的 store.rs 含锚点与内联的 `#[cfg(test)] mod tests`，按源文件处理，锚点被提取，`use` 参与依赖检查\n- AC-059-5: Rust 的 import 提取识别 `use` 与 `mod` 声明：crate::、self::、super:: 与 `mod x;` 解析为同一 crate 内的源文件或目录；Cargo.toml 中以 path 引入的 workspace 内其他 crate 解析为该 crate 的源码目录；标准库与第三方 crate 不解析。Cargo.toml 的 [package] name 为模块声明；harness:IF-n 锚点后的 pub fn、pub trait、pub struct、pub enum 声明到 `{` 或 `;` 为止作为接口签名。\n  - AC-059-5/N1: src/api.rs 中 `use crate::store::Db;` 解析为 src/store.rs，api 所在模块依赖 store 所在模块\n  - AC-059-5/N2: workspace 中 api crate 的 Cargo.toml 以 path 依赖 core crate，`use core_lib::X;` 解析为 core crate 的源码目录\n  - AC-059-5/E1: 依赖方向违反架构声明（未在 Depends 中声明的模块），deps.01 报告该 use 所在行\n  - AC-059-5/B1: `use std::fmt;` 与 `use serde::Serialize;` 不解析为仓库路径，不产生模块依赖\n  - AC-059-5/N3: 锚点后的 `pub fn save(&self, item: Item) -> Result<(), Error> {` 记录签名 `pub fn save(&self, item: Item) -> Result<(), Error>`，签名变化时接口快照报告变更\n- AC-059-6: Cargo.toml 的 dependencies、dev-dependencies、build-dependencies 与 workspace.dependencies 中新增的 crates.io 依赖按 AC-026-1 检查白名单；`harness audit deps` 查询 crates.io（请求带 User-Agent），首次发布时间取 crate 的 created_at。path、git 依赖与 `workspace = true` 的引用不检查。\n  - AC-059-6/N1: Cargo.toml 新增 serde，白名单中有该包并引用 ADR，通过\n  - AC-059-6/E1: Cargo.toml 新增 anyhow，白名单中没有，失败并给出 Cargo.toml 中该依赖的行号\n  - AC-059-6/E2: crate 在 crates.io 不存在，`harness audit deps` 失败并列出该包\n  - AC-059-6/B1: 新增 `core_lib = { path = \"../core\" }` 与 `tokio = { workspace = true }`，不检查，通过\n- AC-059-7: `harness check unit` 对 Rust 用 cargo-llvm-cov 配合 nextest 按接口运行单元测试并采集行覆盖率，判定锚点函数的入口行是否执行、计算模块行覆盖率（AC-021-2、AC-021-3）。cargo-llvm-cov 未安装时失败并给出安装命令。\n  - AC-059-7/N1: `save_IF_002` 测试调用了锚点函数，unit 报告记录入口行已执行\n  - AC-059-7/E1: `save_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002\n  - AC-059-7/E2: 未安装 cargo-llvm-cov，`harness check unit` 失败并给出安装命令\n  - AC-059-7/B1: Rust 与 Go 混合的项目，两种语言的覆盖率都计入各自模块\n- AC-059-8: `harness check mutation` 对 Rust 改动的源文件运行 cargo-mutants；未安装时按 AC-023-2 输出说明与安装命令并跳过。\n  - AC-059-8/N1: 改动一个 .rs 文件，mutation 只对该文件运行 cargo-mutants\n  - AC-059-8/E1: 未安装 cargo-mutants，输出说明与安装命令并跳过，退出码 0",
       "upstream": {}
     },
     "IF-001": {
@@ -2181,14 +2184,14 @@
       }
     },
     "IF-003": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:389ee37b6b92d20c028a3fc72420eb346ca649067a7a6ed0ef0565feb3c2c3ee",
       "text": "### IF-003 Language\n- Module: MOD-14\n- Covers: FR-020, FR-031, FR-059\n\n```go\n// IF-003\ntype Language interface {\n\tName() string\n\tExtensions() []string\n\t// Comments 返回源码中的注释及行号，字符串字面量中的内容不计入。\n\tComments(src []byte) []Comment\n\t// TestKind 判定测试文件是单元测试还是集成测试；非测试文件返回 NotTest。\n\tTestKind(path string, src []byte) TestKind\n\t// TestNames 返回测试文件中声明的测试名，用于\"静态声明但报告中缺失\"的检查。\n\tTestNames(src []byte) []string\n}\n```",
       "upstream": {
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
         "FR-031": "sha256:0fea8b855ebac3ad88c3e2331ec3818c23fa03450e7d35d0b58e8951849abe74",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-004": {
@@ -2477,13 +2480,13 @@
       }
     },
     "IF-030": {
-      "at": "2026-12-05T13:31:20Z",
+      "at": "2026-12-06T02:08:15Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3cfbfb8bf2e2f0141a20cce8097965ab4086592e00e8208d4de4b4544e663ce0",
       "text": "### IF-030 Lint\n- Module: MOD-16\n- Covers: FR-014, FR-059\n\n```go\n// IF-030\n// MissingTool 是工具未安装时的错误；Hint 为安装命令，项目覆盖的命令没有内置提示时给出命令名（AC-014-2）。\ntype MissingTool struct{ Language, Command, Hint string }\n\n// Lint 对项目声明且存在源文件的每种语言，运行格式化检查与静态检查（项目配置的 tools 优先，否则用语言配置包的默认值），\n// 把问题与源码哈希写入 .harness/reports/lint.json（AC-014-3、AC-014-4）。工具输出项目根下的绝对路径时转为仓库相对路径（AC-059-2）。\nfunc Lint(s *workspace.Snapshot) (*testreport.LintReport, error)\n```",
       "upstream": {
         "FR-014": "sha256:effff757076c4e405d15436549a8586bd39ec362f2add4cd7a820792618e6ccb",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-031": {
@@ -2517,17 +2520,17 @@
       }
     },
     "IF-034": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f1f0f201b7327412693359e4d9e1dca06831d7f0ba1073ea82f7919a3728984a",
       "text": "### IF-034 Pack\n- Module: MOD-14\n- Covers: FR-014, FR-059\n\n```go\n// IF-034\ntype Tool struct {\n\tCmd     string // 在项目根以 sh -c 运行\n\tOutput  string // files：每行一个文件名；lines：文件:行[:列]: 消息\n\tInstall string // 安装命令提示\n}\ntype Pack struct {\n\tSourcePaths  []string\n\tTest         string // CI 中的测试命令\n\tFormat, Lint Tool\n\tMutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）\n}\n// Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。\ntype Packer interface{ Pack() Pack }\nfunc PackFor(name string) (Pack, bool)\n```\n\n默认工具见 PRD FR-014 的表格。",
       "upstream": {
         "FR-014": "sha256:effff757076c4e405d15436549a8586bd39ec362f2add4cd7a820792618e6ccb",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-035": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
       "text": "### IF-035 Analyzer\n- Module: MOD-14\n- Covers: FR-008, FR-009, FR-018, FR-050, FR-059\n\n```go\n// IF-035\ntype Import struct{ Path string; Line int }\ntype Decl struct {\n\tID        string // 锚点上的接口编号\n\tFile      string\n\tLine      int    // 锚点行\n\tEntryLine int    // 函数或方法体的第一行；类型声明与契约为 0\n\tSignature string // 去掉注释与函数体、空白规范化后的声明\n}\n// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019）。\ntype Analyzer interface {\n\tImports(src []byte) []Import\n\t// ModuleDecl 返回模块声明文件（如 go.mod）中的模块路径及其行号；不是该文件时 ok 为 false。\n\tModuleDecl(path string, src []byte) (mod string, line int, ok bool)\n\t// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。\n\tAnchors(path string, src []byte) []Decl\n\t// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。\n\t// 相对 import（如 ./a、../b）按 from 所在目录解析。\n\tResolve(root, from, importPath string) (target string, ok bool)\n}\nfunc AnalyzerFor(path string) (Analyzer, bool)\n```\n\n覆盖率采集在 IF-040 Coverer 中，语言可以只实现 Analyzer（静态提取）而不实现 Coverer。",
@@ -2536,7 +2539,7 @@
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-036": {
@@ -2580,13 +2583,13 @@
       }
     },
     "IF-040": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
       "text": "### IF-040 Coverer\n- Module: MOD-14\n- Covers: FR-021, FR-059\n\n```go\n// IF-040\n// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go 与 Rust（Release 7，ADR-031）实现。\ntype Coverer interface {\n\t// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；\n\t// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。\n\tCoverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)\n}\nfunc CovererFor(path string) (Coverer, bool)\n```",
       "upstream": {
         "FR-021": "sha256:7562571722555845630a585d9f4c6d9e96f2c91a2611864e8723c51bae8e37ce",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-041": {
@@ -2636,13 +2639,13 @@
       }
     },
     "IF-046": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e65d71e629ca3816f363139c08923d5280f82717d75c66cda5bbb6d5490547ef",
       "text": "### IF-046 Manifester\n- Module: MOD-14\n- Covers: FR-026, FR-059\n\n```go\n// IF-046\ntype Dependency struct {\n\tEcosystem, Name, Version string\n\tLine                     int\n\tIndirect                 bool // 如 go.mod 中标注 // indirect 的依赖，不检查（AC-026-1/B1）\n}\ntype PackageInfo struct {\n\tExists         bool\n\tFirstPublished time.Time // 零值：包仓库不提供发布时间（vcpkg、conan），冷却期不适用\n}\n// Fetch 取 url 的响应体；资源不存在（404、410）时 found 为 false，网络错误与其他状态返回错误。\n// 语言包只经它访问包仓库，不引入网络包（NFR-001）；实现在 MOD-20（IF-051），测试中替换为本地数据。\ntype Fetch func(ctx context.Context, url string) (body []byte, found bool, err error)\n// Manifester 是语言的可选接口：识别依赖清单文件、解析直接依赖、查询包仓库（ADR-025）。\ntype Manifester interface {\n\tManifests() []string  // 清单文件名模式，如 go.mod、package.json、requirements*.txt\n\tEcosystems() []string // 负责的生态，如 go、npm\n\tDependencies(path string, src []byte) []Dependency\n\tLookup(ctx context.Context, fetch Fetch, ecosystem, name string) (PackageInfo, error)\n}\nfunc ManifesterFor(path string) (Manifester, bool)\nfunc ManifesterForEcosystem(ecosystem string) (Manifester, bool)\n```\n\n| 语言 | 清单文件 | 生态 | 包仓库 |\n|---|---|---|---|\n| Go | go.mod | go | Go module proxy（`proxy.golang.org`，取最早版本的时间） |\n| TypeScript/JavaScript | package.json（dependencies、devDependencies） | npm | npm registry（`time.created`） |\n| Python | pyproject.toml、requirements*.txt | pypi | PyPI JSON API（最早发布文件的上传时间） |\n| Java/Kotlin | pom.xml、build.gradle、build.gradle.kts | maven | Maven Central 搜索接口（最早版本的时间） |\n| C/C++ | vcpkg.json、conanfile.txt、conanfile.py | vcpkg、conan | vcpkg 与 conan-center 仓库中是否存在该包，不取发布时间 |\n| Rust（Release 7） | Cargo.toml（dependencies、dev-dependencies、build-dependencies、workspace.dependencies） | crates | crates.io API（crate 的 `created_at`） |",
       "upstream": {
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "IF-047": {
@@ -2997,7 +3000,7 @@
       }
     },
     "MOD-14": {
-      "at": "2026-12-05T13:31:14Z",
+      "at": "2026-12-06T02:08:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664",
       "text": "### MOD-14 lang\n- Paths: internal/lang/**\n- Public: internal/lang/lang.go\n- Depends:\n- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046\n- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059\n- Core: false\n- Coverage: 85\n\n语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；Go 另有源码分析（import、接口锚点与签名、覆盖率）。",
@@ -3013,7 +3016,7 @@
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "FR-031": "sha256:0fea8b855ebac3ad88c3e2331ec3818c23fa03450e7d35d0b58e8951849abe74",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
@@ -3028,7 +3031,7 @@
       }
     },
     "MOD-16": {
-      "at": "2026-12-05T13:31:14Z",
+      "at": "2026-12-06T02:08:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2a3a52f609882243d5502d14d4edbdb62a7db441511ecc05240f530337a437e6",
       "text": "### MOD-16 toolrun\n- Paths: internal/toolrun/**\n- Public: internal/toolrun/toolrun.go\n- Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06\n- Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048\n- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059\n- Core: false\n- Coverage: 75\n\n运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试、变异测试、性能测量）并写报告，审计依赖白名单并写入锁文件；全量检查只读报告与锁文件（ADR-011、ADR-025、ADR-026）。",
@@ -3038,7 +3041,7 @@
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-026": "sha256:f243ca4fe54a377f490bfdfbac9d526fc507e4b65da0a7069be60f6aa2b0194b",
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb"
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430"
       }
     },
     "MOD-17": {
@@ -5051,71 +5054,71 @@
       }
     },
     "T-144": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:cf1598c6a5785fd4049d6876f7de64f66072605abe0a0a8dd04cdf14171638c9",
       "text": "### T-144 lint 报告中的绝对路径转为仓库相对路径\n- Covers: AC-059-2\n- Design: MOD-16, IF-030, ADR-031\n- Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go\n- Depends:\n\nfiles 与 lines 两种输出中，位于项目根下的绝对路径转为仓库相对路径（cargo fmt 只输出绝对路径）；项目根外的绝对路径保持原样。单元测试覆盖两种输出格式。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-030": "sha256:3cfbfb8bf2e2f0141a20cce8097965ab4086592e00e8208d4de4b4544e663ce0",
         "MOD-16": "sha256:2a3a52f609882243d5502d14d4edbdb62a7db441511ecc05240f530337a437e6"
       }
     },
     "T-145": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:737e0d1c22dd7b126b497e0b1884e5823a920f714feaa82f90894beb86282ec3",
       "text": "### T-145 Rust 语言识别与语言配置包\n- Covers: AC-059-2, AC-059-3, AC-059-4, AC-059-8\n- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/rust.go, internal/lang/rust/scan.go, internal/lang/rust/rust_test.go, internal/lang/rust/scan_test.go, internal/lang/registry.go\n- Depends: T-144\n\nRust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令；语言注册表登记一行。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-003": "sha256:389ee37b6b92d20c028a3fc72420eb346ca649067a7a6ed0ef0565feb3c2c3ee",
         "IF-034": "sha256:f1f0f201b7327412693359e4d9e1dca06831d7f0ba1073ea82f7919a3728984a",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
       }
     },
     "T-146": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9cf732f892f1ab1d69379f448acf7bcec001fbecce2de21a3b88acae7becc6dd",
       "text": "### T-146 Rust 的 init 模板\n- Covers: AC-059-1, AC-059-4\n- Design: MOD-13, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/rust/**\n- Depends: T-145\n\nrustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "MOD-13": "sha256:a6eff4f4ff6d3c1b624cc8ff086c8f167bd289d443c9f000512af244cb871233"
       }
     },
     "T-147": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:54167f759fb2a6dbd01f00bc93c82ea490bfe7b71fda239ac8895c70d32da4ac",
       "text": "### T-147 Rust 的 import 与接口提取\n- Covers: AC-059-5\n- Design: MOD-14, IF-035, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go\n- Depends: T-145\n\nImports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod 与 Cargo.toml 的 path 依赖解析为仓库路径；ModuleDecl 取 [package] name；Anchors 取锚点后的 pub fn、trait、struct、enum、type 签名与 fn 体的入口行。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
       }
     },
     "T-148": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f317cec7566ee040ddce2d7d4f38e67e2d9c328626e6b5b50f107d96ebcc508d",
       "text": "### T-148 Rust 的依赖清单与 crates.io 查询\n- Covers: AC-059-6\n- Design: MOD-14, IF-046, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/manifest.go, internal/lang/rust/manifest_test.go\n- Depends: T-145\n\n按行解析 Cargo.toml 的四个依赖段与 `[dependencies.x]` 子表，跳过 path、git 与 `workspace = true` 的依赖；Lookup 查询 crates.io，404 为不存在，首次发布时间取 created_at。单元测试用替换的 Fetch。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-046": "sha256:e65d71e629ca3816f363139c08923d5280f82717d75c66cda5bbb6d5490547ef",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
       }
     },
     "T-149": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:594f54755ab5bd949327b18bf0ca664b9acb07ab1448c1ac1a465874ddb69ec8",
       "text": "### T-149 Rust 的覆盖率采集\n- Covers: AC-059-7\n- Design: MOD-14, IF-040, EXT-01, ADR-031, ADR-013\n- Extends: EXT-01\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go\n- Depends: T-147\n\nCoverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式；从 llvm-cov JSON 的 segments 取 statements 与 executed 行，转为仓库相对路径；测试名与结果读同一次运行的 JUnit 报告。单元测试用样本 JSON 与 JUnit 验证解析。",
@@ -5123,19 +5126,19 @@
         "ADR-013": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-040": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
       }
     },
     "T-150": {
-      "at": "2026-12-05T14:07:37Z",
+      "at": "2026-12-06T02:08:19Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:45f855022e96b3bb0caae834455bc6a1296cb429c359feef76d838742731e3d7",
       "text": "### T-150 Release 7 集成测试与收尾：Current-Release 改为 7\n- Covers: FR-059\n- Design: MOD-02, MOD-14, MOD-16, ADR-031\n- Scope: internal/app/rust_integration_test.go\n- Depends: T-146, T-148, T-149\n\n按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
-        "FR-059": "sha256:745f4be98d792d11d8fc4e79e665b721527ff17e9070309d4d03a326aaff65fb",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "MOD-02": "sha256:1bce3c7c676b97cdf52f84b0909c0428a37006acd301a2bbc5d7d1492c273518",
         "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664",
         "MOD-16": "sha256:2a3a52f609882243d5502d14d4edbdb62a7db441511ecc05240f530337a437e6"
@@ -5485,10 +5488,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-14-lang.md#正文": {
-      "at": "2026-12-05T13:31:19Z",
+      "at": "2026-12-06T02:08:14Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:6592d11ced361bb0df90b1e48e2106a01dc2b65493b9a9d5b20f1fd8db6e2774",
-      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空；Rust `cargo-mutants mutants` 加每个文件的 `-f`（Release 7）。项目配置 `tools.<语言>.mutation` 可覆盖。\n- Release 7：Rust 按 EXT-01 新增（FR-059，ADR-031），语言包在 Rust 语言包目录（internal/lang 下的 rust 子目录），模板在 init 模板的 langs 下的 rust 子目录，语言注册表登记一行；实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector（test.04、test.05 对 Rust 测试不检查断言）。\n  - 注释与字符串：自带扫描器，不改 textscan。识别 `//`（含 `///`、`//!`）与可嵌套的 `/* */`；跳过普通字符串、字节字符串与 raw string（`r#\"…\"#`，`#` 个数配对）；单引号后紧跟标识符且其后不是 `'` 时为生命周期或标签，不是字符字面量。\n  - TestKind：tests 目录下的 .rs 为集成测试；其余含 `#[cfg(test)]` 的文件为单元测试。TestNames：`#[test]` 或路径以 `::test` 结尾的属性（如 `#[tokio::test]`）后的 fn 名。\n  - Pack：SourcePaths 为 `src/**`、`tests/**`、`crates/**`；Format `cargo fmt --check --message-format short`（files，输出绝对路径，由 IF-030 转为仓库相对路径）；Lint `cargo clippy --message-format=short -- -D warnings`（lines）；Test 先下载 cargo-nextest 的预编译包到 cargo 的 bin 目录，再运行 `cargo nextest run --profile ci`；Mutation `cargo-mutants mutants` 加每个改动文件的 `-f <文件>`（直接调用 cargo-mutants，未安装时能被识别）。\n  - 测试报告：init 生成的 nextest 配置中 `[profile.ci.junit]` 的 path 指向 .harness/reports/rust.xml（nextest 的 path 相对于 target/nextest/ci，写作上溯三级的相对路径），本地与 CI 运行同一条命令即得到报告；自定义 target 目录时由项目改写该路径。\n  - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。\n  - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = \"1\"`、`x = { version = \"1\" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。\n  - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。",
+      "hash": "sha256:98d769ba1f4268f4d8b8d69410a09d22e7d77e4240e14c30ded6322e6eef3ff6",
+      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空；Rust `cargo-mutants mutants` 加每个文件的 `-f`（Release 7）。项目配置 `tools.<语言>.mutation` 可覆盖。\n- Release 7：Rust 按 EXT-01 新增（FR-059，ADR-031），语言包在 Rust 语言包目录（internal/lang 下的 rust 子目录），模板在 init 模板的 langs 下的 rust 子目录，语言注册表登记一行；实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector（test.04、test.05 对 Rust 测试不检查断言）。\n  - 注释与字符串：自带扫描器，不改 textscan。识别 `//`（含 `///`、`//!`）与可嵌套的 `/* */`；跳过普通字符串、字节字符串与 raw string（`r#\"…\"#`，`#` 个数配对）；单引号后紧跟标识符且其后不是 `'` 时为生命周期或标签，不是字符字面量。\n  - TestKind：tests 目录下的 .rs 为集成测试；首个条目为 `#![cfg(test)]`、或文件名为 tests.rs、以 _test.rs 或 _tests.rs 结尾的为单元测试；含内联 `#[cfg(test)] mod tests` 的源文件仍为源文件（harness 的规则会跳过测试文件的 import 与锚点）。TestNames：`#[test]` 或路径以 `::test` 结尾的属性（如 `#[tokio::test]`）后的 fn 名。\n  - Pack：SourcePaths 为 `src/**`、`tests/**`、`crates/**`；Format `cargo fmt --check --message-format short`（files，输出绝对路径，由 IF-030 转为仓库相对路径）；Lint `cargo clippy --message-format=short -- -D warnings`（lines）；Test 先下载 cargo-nextest 的预编译包到 cargo 的 bin 目录，再运行 `cargo nextest run --profile ci`；Mutation `cargo-mutants mutants` 加每个改动文件的 `-f <文件>`（直接调用 cargo-mutants，未安装时能被识别）。\n  - 测试报告：init 生成的 nextest 配置中 `[profile.ci.junit]` 的 path 指向 .harness/reports/rust.xml（nextest 的 path 相对于 target/nextest/ci，写作上溯三级的相对路径），本地与 CI 运行同一条命令即得到报告；自定义 target 目录时由项目改写该路径。\n  - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。\n  - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = \"1\"`、`x = { version = \"1\" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。\n  - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-15-approval.md#正文": {

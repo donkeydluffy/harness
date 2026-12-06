@@ -387,10 +387,20 @@ func lineOf(src []byte, name string) int {
 	return strings.Count(string(src[:i]), "\n") + 1
 }
 
-// reportKind 判断报告中的测试属于哪类测试文件：按顶层测试名匹配静态声明，
+// moduleBase 去掉测试名中 `::` 分隔的模块路径（nextest 报告中为 mod::path::函数名），只留函数名；
+// 不含 `::` 的测试名原样返回。
+func moduleBase(name string) string {
+	if i := strings.LastIndex(name, "::"); i >= 0 {
+		return name[i+2:]
+	}
+	return name
+}
+
+// reportKind 判断报告中的测试属于哪类测试文件：按顶层测试名（去掉 `::` 模块路径）匹配静态声明，
 // 同名声明有多个时用报告中的包路径（Suite）与文件目录比对。找不到时为 NotTest。
 func reportKind(tc testreport.TestCase, tests []staticTest) (staticTest, bool) {
 	top, _, _ := strings.Cut(tc.Name, "/")
+	top = moduleBase(top)
 	var cands []staticTest
 	for _, st := range tests {
 		if st.Name == top && (tc.File == "" || tc.File == st.File) {

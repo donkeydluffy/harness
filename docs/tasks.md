@@ -1474,12 +1474,21 @@ Coverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行�
 
 IF-035 的 Resolve 可以返回目录或文件，deps.01 的目标归属只按"目录下有源文件"匹配，解析为文件时找不到所属模块、跳过该 import。Rust 的 use 解析到具体的 .rs 文件（src/api.rs 与 src/store.rs 同在 src 目录、分属不同模块是常见布局），不修改时 AC-059-5/N1、E1 不成立。目标是源文件时按该文件归属模块，是目录时保持原逻辑；test.05 共用同一函数。
 
+### T-152 测试报告中带模块路径的测试名与源码测试对应
+- Status: Done
+- Covers: AC-059-4
+- Design: MOD-05, IF-003
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/testname_test.go
+- Depends: T-151
+
+nextest 的 JUnit 报告中测试名为 `mod::path::函数名`（如 init::init_AC_001_1_N1），源码中的测试名（IF-003 的 TestNames）是函数名。报告与源码测试的对应（reportKind）只去掉 Go 子测试 `/` 之后的部分，Rust 测试因此找不到对应的源码测试：用例被当作"只被无法识别类型的测试引用"，test.02 同时报告该测试"没有出现在测试报告中"，test.01 也会把同一个测试按报告名再报一次。改为对应时取 `::` 最后一段；其他语言的测试名不含 `::`，不受影响。
+
 ### T-150 Release 7 集成测试与收尾：Current-Release 改为 7
 - Status: Todo
 - Covers: FR-059
 - Design: MOD-02, MOD-14, MOD-16, ADR-031
 - Flow: FLOW-07
 - Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go
-- Depends: T-146, T-148, T-149, T-151
+- Depends: T-146, T-148, T-149, T-151, T-152
 
 在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。

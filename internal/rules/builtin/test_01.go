@@ -31,7 +31,7 @@ func (test01) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	for _, tc := range s.Tests {
 		for _, c := range caseRefs(tc.Name) {
-			if _, ok := s.Project.Cases[c]; !ok && !reported[tc.Name] {
+			if _, ok := s.Project.Cases[c]; !ok && !reported[moduleBase(tc.Name)] {
 				out = append(out, engine.Violation{File: s.Reports[0], Line: 1,
 					Msg: fmt.Sprintf("测试报告中的 %s 引用的用例 %s 不存在", tc.Name, c)})
 			}

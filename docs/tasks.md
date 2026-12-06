@@ -1416,14 +1416,14 @@ gate.Unloaded：read 用默认配置判定敏感路径；stop 与正常结束检
 files 与 lines 两种输出中，位于项目根下的绝对路径转为仓库相对路径（cargo fmt 只输出绝对路径）；项目根外的绝对路径保持原样。单元测试覆盖两种输出格式。
 
 ### T-145 Rust 语言识别与语言配置包
-- Status: Todo
+- Status: Done
 - Covers: AC-059-2, AC-059-3, AC-059-4, AC-059-8
 - Design: MOD-14, IF-003, IF-034, EXT-01, ADR-031
 - Extends: EXT-01
-- Scope: internal/lang/rust/rust.go, internal/lang/rust/scan.go, internal/lang/rust/rust_test.go, internal/lang/rust/scan_test.go, internal/lang/registry.go
+- Scope: internal/lang/rust/rust.go, internal/lang/rust/scan.go, internal/lang/rust/rust_test.go, internal/lang/rust/scan_test.go
 - Depends: T-144
 
-Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令；语言注册表登记一行。
+Rust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令。语言注册表在 T-150 登记：登记后 rust 即为 init 支持的语言，须等模板就绪，并同步调整以 rust 为"不支持的语言"示例的已有测试。
 
 ### T-146 Rust 的 init 模板
 - Status: Todo
@@ -1469,7 +1469,8 @@ Coverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行�
 - Status: Todo
 - Covers: FR-059
 - Design: MOD-02, MOD-14, MOD-16, ADR-031
-- Scope: internal/app/rust_integration_test.go
+- Flow: FLOW-07
+- Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go
 - Depends: T-146, T-148, T-149
 
-按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。
+在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。

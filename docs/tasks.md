@@ -1483,12 +1483,31 @@ IF-035 的 Resolve 可以返回目录或文件，deps.01 的目标归属只按"�
 
 nextest 的 JUnit 报告中测试名为 `mod::path::函数名`（如 init::init_AC_001_1_N1），源码中的测试名（IF-003 的 TestNames）是函数名。报告与源码测试的对应（reportKind）只去掉 Go 子测试 `/` 之后的部分，Rust 测试因此找不到对应的源码测试：用例被当作"只被无法识别类型的测试引用"，test.02 同时报告该测试"没有出现在测试报告中"，test.01 也会把同一个测试按报告名再报一次。改为对应时取 `::` 最后一段；其他语言的测试名不含 `::`，不受影响。
 
+### T-153 Rust 内联模块中的 self、super 与引用 crate 根的 use
+- Status: Done
+- Covers: AC-059-4, AC-059-5
+- Design: MOD-14, IF-035, EXT-01, ADR-031
+- Extends: EXT-01
+- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go
+- Depends: T-147
+
+T-150 的集成测试暴露两处误报。一是源文件内联的 `#[cfg(test)] mod tests { use super::*; }`：Imports 不区分内联模块，`super` 按文件模块的上一级解析成了 crate 根。二是 `use crate::Error;`、`use super::X;` 这类引用 lib.rs 或上级模块文件中定义的项：没有匹配的 .rs 文件时 Resolve 退回目录，deps.01 取目录中任意一个源文件的模块，把 MOD-02 对 crate 根的引用报告成 import 了 MOD-01。改为：Imports 记录每个 use 所在的内联 `mod 名称 { … }` 层数，开头的 super 先抵消内联层数，抵消不完的 self、super 指向本文件；Resolve 没有匹配的文件时返回查找根对应的模块文件（src 为 lib.rs 或 main.rs，其他目录为同名 .rs 或其中的 mod.rs），模块文件不存在时才返回目录。
+
+### T-154 Rust 设计签名与代码签名比较
+- Status: Done
+- Covers: AC-059-5
+- Design: MOD-05, IF-035
+- Scope: internal/rules/builtin/if_03.go
+- Depends: T-147
+
+if.03 只比较 blockLangs 中登记的代码块语言，其中没有 rust：详细设计里 ```rust 的接口签名不与快照比较，Rust 接口签名变化后 if.03 仍通过。blockLangs 加入 rust 与 rs（扩展名 .rs），由 Rust 分析器从设计代码块中提取签名；由 T-150 的 AC-059-5/N3 集成测试覆盖。
+
 ### T-150 Release 7 集成测试与收尾：Current-Release 改为 7
 - Status: Todo
 - Covers: FR-059
 - Design: MOD-02, MOD-14, MOD-16, ADR-031
 - Flow: FLOW-07
 - Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go
-- Depends: T-146, T-148, T-149, T-151, T-152
+- Depends: T-146, T-148, T-149, T-151, T-152, T-153, T-154
 
-在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。
+在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。

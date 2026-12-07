@@ -5132,10 +5132,10 @@
       }
     },
     "T-150": {
-      "at": "2026-12-06T11:57:02Z",
+      "at": "2026-12-07T01:17:42Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:5930ea740b6631d6ef15c053237f7de94a981b407b353ad7988a8199564c95e7",
-      "text": "### T-150 Release 7 集成测试与收尾：Current-Release 改为 7\n- Covers: FR-059\n- Design: MOD-02, MOD-14, MOD-16, ADR-031\n- Flow: FLOW-07\n- Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go\n- Depends: T-146, T-148, T-149, T-151, T-152\n\n在语言注册表登记 Rust；已有测试中\"不支持的语言\"示例从 rust 改为 cobol，支持的语言列表加入 rust。在语言注册表登记 Rust；已有测试中\"不支持的语言\"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。",
+      "hash": "sha256:5c06d93f35d71d0041d624338db62d3f2514256610e61baaf9d6b79829657fcd",
+      "text": "### T-150 Release 7 集成测试与收尾：Current-Release 改为 7\n- Covers: FR-059\n- Design: MOD-02, MOD-14, MOD-16, ADR-031\n- Flow: FLOW-07\n- Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go\n- Depends: T-146, T-148, T-149, T-151, T-152, T-153, T-154\n\n在语言注册表登记 Rust；已有测试中\"不支持的语言\"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。",
       "upstream": {
         "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
@@ -5164,6 +5164,30 @@
       "upstream": {
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-003": "sha256:389ee37b6b92d20c028a3fc72420eb346ca649067a7a6ed0ef0565feb3c2c3ee",
+        "MOD-05": "sha256:a5c21a332f212c9a5bbfe5664c71380d3505d0cf504a9127be573784f10e4b05"
+      }
+    },
+    "T-153": {
+      "at": "2026-12-07T01:17:38Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:14cb6f3262fe89d86c5998807c258b0e1866191f673ce14dcd0efefb881c4c5e",
+      "text": "### T-153 Rust 内联模块中的 self、super 与引用 crate 根的 use\n- Covers: AC-059-4, AC-059-5\n- Design: MOD-14, IF-035, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go\n- Depends: T-147\n\nT-150 的集成测试暴露两处误报。一是源文件内联的 `#[cfg(test)] mod tests { use super::*; }`：Imports 不区分内联模块，`super` 按文件模块的上一级解析成了 crate 根。二是 `use crate::Error;`、`use super::X;` 这类引用 lib.rs 或上级模块文件中定义的项：没有匹配的 .rs 文件时 Resolve 退回目录，deps.01 取目录中任意一个源文件的模块，把 MOD-02 对 crate 根的引用报告成 import 了 MOD-01。改为：Imports 记录每个 use 所在的内联 `mod 名称 { … }` 层数，开头的 super 先抵消内联层数，抵消不完的 self、super 指向本文件；Resolve 没有匹配的文件时返回查找根对应的模块文件（src 为 lib.rs 或 main.rs，其他目录为同名 .rs 或其中的 mod.rs），模块文件不存在时才返回目录。",
+      "upstream": {
+        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
+        "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
+        "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
+      }
+    },
+    "T-154": {
+      "at": "2026-12-07T01:17:40Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:07c51150d29daa4bfa528e39a9f323949bb84fd1a0ca56473e795709c9db1143",
+      "text": "### T-154 Rust 设计签名与代码签名比较\n- Covers: AC-059-5\n- Design: MOD-05, IF-035\n- Scope: internal/rules/builtin/if_03.go\n- Depends: T-147\n\nif.03 只比较 blockLangs 中登记的代码块语言，其中没有 rust：详细设计里 ```rust 的接口签名不与快照比较，Rust 接口签名变化后 if.03 仍通过。blockLangs 加入 rust 与 rs（扩展名 .rs），由 Rust 分析器从设计代码块中提取签名；由 T-150 的 AC-059-5/N3 集成测试覆盖。",
+      "upstream": {
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
+        "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
         "MOD-05": "sha256:a5c21a332f212c9a5bbfe5664c71380d3505d0cf504a9127be573784f10e4b05"
       }
     },

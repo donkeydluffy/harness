@@ -14,19 +14,29 @@ import (
 var (
 	useRe = regexp.MustCompile(`(?:^|[\s;{}])use\s+([^;]+);`)
 	modRe = regexp.MustCompile(`(?m)^[ \t]*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+(\w+)\s*;`)
+	// inlineModRe 匹配内联模块 `mod 名称 {` 的开头（含可见性修饰）。
+	inlineModRe = regexp.MustCompile(`(?:^|[\s;{}])mod\s+\w+\s*\{`)
 )
 
 // Imports 返回 use 路径（`{}` 分组展开第一级，去掉 as 改名、`::*` 与 `::self`）与 `mod x;`（记为 mod:x），按位置排序。
+// 内联模块 `mod 名称 { … }` 中的 self、super 换算为相对文件模块的路径（inlineRelative）。
 func (Lang) Imports(src []byte) []spec.Import {
 	s := code(src)
 	type at struct {
 		off int
 		p   string
 	}
+	inline := inlineMods(s)
 	var items []at
 	for _, m := range useRe.FindAllStringSubmatchIndex(s, -1) {
+		depth := 0
+		for _, r := range inline {
+			if r[0] < m[0] && m[0] < r[1] {
+				depth++
+			}
+		}
 		for _, it := range useTree(s[m[2]:m[3]], m[2]) {
-			items = append(items, at{it.off, it.p})
+			items = append(items, at{it.off, inlineRelative(it.p, depth)})
 		}
 	}
 	for _, m := range modRe.FindAllStringSubmatchIndex(s, -1) {
@@ -44,6 +54,52 @@ func (Lang) Imports(src []byte) []spec.Import {
 		items = append(items[:k], items[k+1:]...)
 	}
 	return out
+}
+
+// inlineMods 返回内联模块 `mod 名称 { … }` 的花括号范围 [开括号偏移, 闭括号偏移]；s 为去掉注释与字面量的源码。
+func inlineMods(s string) [][2]int {
+	var out [][2]int
+	for _, m := range inlineModRe.FindAllStringIndex(s, -1) {
+		open, depth := m[1]-1, 0
+		end := len(s)
+		for j := open; j < len(s); j++ {
+			if s[j] == '{' {
+				depth++
+			} else if s[j] == '}' {
+				if depth--; depth == 0 {
+					end = j
+					break
+				}
+			}
+		}
+		out = append(out, [2]int{open, end})
+	}
+	return out
+}
+
+// inlineRelative 把位于 depth 层内联模块中的 use 路径换算为相对文件模块的路径：开头的 super 先抵消内联层数，
+// 抵消后剩余的 super 照常向上；指向内联模块自身或其中条目的路径（self::…，或 super 少于层数）记为 self，即本文件。
+func inlineRelative(p string, depth int) string {
+	segs := strings.Split(p, "::")
+	if depth == 0 || segs[0] != "self" && segs[0] != "super" {
+		return p
+	}
+	k := 0
+	for k < len(segs) && segs[k] == "super" {
+		k++
+	}
+	if k < depth {
+		return "self"
+	}
+	rest := segs[k:]
+	if k == depth {
+		return strings.Join(append([]string{"self"}, rest...), "::")
+	}
+	ups := make([]string, k-depth)
+	for i := range ups {
+		ups[i] = "super"
+	}
+	return strings.Join(append(ups, rest...), "::")
 }
 
 type useItem struct {
@@ -196,7 +252,8 @@ func crateName(s string) string { return strings.ReplaceAll(s, "-", "_") }
 
 // Resolve 把 use 路径或 mod:x 解析为仓库相对路径（ADR-031）：crate::、self::、super:: 与 mod 在同一 crate 的 src 下查找，
 // 首段为 Cargo.toml 中 path 依赖（含 workspace = true 引用 workspace.dependencies 中的 path 依赖）的 crate 名时
-// 在该 crate 的 src 下查找；取最长匹配的 .rs 文件或 mod.rs，没有匹配时为查找根目录。标准库与第三方 crate 不解析。
+// 在该 crate 的 src 下查找；取最长匹配的 .rs 文件或 mod.rs，没有匹配时为查找根对应的模块文件（crate 根为 lib.rs
+// 或 main.rs，其他为同名 .rs 或 mod.rs），模块文件也不存在时为查找根目录。标准库与第三方 crate 不解析。
 func (Lang) Resolve(root, from, importPath string) (string, bool) {
 	exists := func(rel string, dir bool) bool { return exists(root, rel, dir) }
 	crate := path.Dir(from)
@@ -217,6 +274,7 @@ func (Lang) Resolve(root, from, importPath string) (string, bool) {
 	}
 	segs := strings.Split(importPath, "::")
 	var base string
+	crateRoot := false // base 是否为 crate 的 src 目录
 	switch segs[0] {
 	case "crate":
 		base, segs = src, segs[1:]
@@ -236,8 +294,9 @@ func (Lang) Resolve(root, from, importPath string) (string, bool) {
 		if !ok {
 			return "", false
 		}
-		base, segs = path.Join(dir, "src"), segs[1:]
+		base, segs, crateRoot = path.Join(dir, "src"), segs[1:], true
 	}
+	crateRoot = crateRoot || base == src
 	for k := len(segs); k > 0; k-- {
 		p := path.Join(append([]string{base}, segs[:k]...)...)
 		if exists(p+".rs", false) {
@@ -249,6 +308,16 @@ func (Lang) Resolve(root, from, importPath string) (string, bool) {
 	}
 	if !exists(base, true) {
 		return "", false
+	}
+	// 没有匹配的子模块文件：条目定义在查找根对应的模块文件中（crate 根为 lib.rs 或 main.rs）。
+	files := []string{base + ".rs", path.Join(base, "mod.rs")}
+	if crateRoot {
+		files = []string{path.Join(base, "lib.rs"), path.Join(base, "main.rs")}
+	}
+	for _, f := range files {
+		if exists(f, false) {
+			return f, true
+		}
 	}
 	return base, true
 }

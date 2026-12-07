@@ -46,6 +46,42 @@ fn f() { use crate::local::V; }
 	}
 }
 
+// 内联模块中的 self、super 换算为相对文件模块的路径（T-153）。
+func TestImportsInlineMod_IF_035(t *testing.T) {
+	src := `use super::outer::A;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::store::Db;
+    use super::super::api::Handler;
+    use self::helper::H;
+    const S: &str = "}";
+
+    mod deep {
+        use super::super::X;
+        use super::Y;
+    }
+}
+
+use super::after::B;
+`
+	got := Lang{}.Imports([]byte(src))
+	want := []spec.Import{
+		{Path: "super::outer::A", Line: 1},
+		{Path: "self", Line: 5},
+		{Path: "self::store::Db", Line: 6},
+		{Path: "super::api::Handler", Line: 7},
+		{Path: "self", Line: 8},
+		{Path: "self::X", Line: 12},
+		{Path: "self", Line: 13},
+		{Path: "super::after::B", Line: 17},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Imports:\n got  %v\n want %v", got, want)
+	}
+}
+
 func TestModuleDecl_IF_035(t *testing.T) {
 	src := "[workspace]\nmembers = [\"crates/*\"]\n\n[package]\nversion = \"0.1.0\"\nname = \"my-app\"\n\n[dependencies]\nname = \"x\"\n"
 	if mod, line, ok := (Lang{}).ModuleDecl("crates/app/Cargo.toml", []byte(src)); !ok || mod != "my-app" || line != 6 {
@@ -88,6 +124,11 @@ func TestResolve_IF_035(t *testing.T) {
 		"crates/core/src/x.rs":         "",
 		"crates/shared/src/lib.rs":     "",
 		"crates/fixtures/src/lib.rs":   "",
+		"crates/bin/Cargo.toml":        "[package]\nname = \"bin\"\n",
+		"crates/bin/src/main.rs":       "",
+		"crates/bin/src/a.rs":          "",
+		"crates/nomod/Cargo.toml":      "[package]\nname = \"nomod\"\n",
+		"crates/nomod/src/a.rs":        "",
 	})
 	cases := []struct {
 		from, imp, want string
@@ -96,17 +137,21 @@ func TestResolve_IF_035(t *testing.T) {
 		{"crates/api/src/api.rs", "crate::store::db::Conn", "crates/api/src/store/db.rs"},
 		{"crates/api/src/api.rs", "crate::model::item::Item", "crates/api/src/model/item.rs"},
 		{"crates/api/src/api.rs", "crate::model", "crates/api/src/model/mod.rs"},
-		{"crates/api/src/api.rs", "crate::Config", "crates/api/src"},
+		{"crates/api/src/api.rs", "crate::Config", "crates/api/src/lib.rs"},
+		{"crates/api/src/store.rs", "self", "crates/api/src/store.rs"},
+		{"crates/api/src/store.rs", "super::Config", "crates/api/src/lib.rs"},
+		{"crates/bin/src/a.rs", "crate::Config", "crates/bin/src/main.rs"},
+		{"crates/nomod/src/a.rs", "crate::Config", "crates/nomod/src"},
 		{"crates/api/src/store.rs", "self::db::Conn", "crates/api/src/store/db.rs"},
 		{"crates/api/src/store/db.rs", "super::super::api::Handler", "crates/api/src/api.rs"},
-		{"crates/api/src/model/item.rs", "super::Kind", "crates/api/src/model"},
+		{"crates/api/src/model/item.rs", "super::Kind", "crates/api/src/model/mod.rs"},
 		{"crates/api/src/lib.rs", "mod:store", "crates/api/src/store.rs"},
 		{"crates/api/src/lib.rs", "mod:model", "crates/api/src/model/mod.rs"},
 		{"crates/api/src/store.rs", "mod:db", "crates/api/src/store/db.rs"},
-		{"crates/api/src/api.rs", "core_lib::X", "crates/core/src"},
+		{"crates/api/src/api.rs", "core_lib::X", "crates/core/src/lib.rs"},
 		{"crates/api/src/api.rs", "core_lib::x::Y", "crates/core/src/x.rs"},
-		{"crates/api/src/api.rs", "shared::S", "crates/shared/src"},
-		{"crates/api/src/api.rs", "fixtures::F", "crates/fixtures/src"},
+		{"crates/api/src/api.rs", "shared::S", "crates/shared/src/lib.rs"},
+		{"crates/api/src/api.rs", "fixtures::F", "crates/fixtures/src/lib.rs"},
 	}
 	for _, c := range cases {
 		if got, ok := (Lang{}).Resolve(root, c.from, c.imp); !ok || got != c.want {

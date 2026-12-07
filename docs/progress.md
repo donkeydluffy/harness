@@ -668,3 +668,11 @@
 ### 2026-12-06 T-152
 - 结论：Done。报告与源码测试对应时去掉测试名中 `::` 分隔的模块路径（moduleBase），reportKind 与 test.01 的去重都按函数名比对；Go 测试名不含 `::`，行为不变。单元测试 TestReportKindModulePath，T-150 的 TestCheck_AC_059_4_N1 随之通过。
 - 遗留：无。
+
+### 2026-12-07 T-153
+- 结论：Done。Imports 记录每个 use 所在的内联 `mod 名称 { … }` 层数，开头的 super 先抵消层数，指向内联模块自身的路径记为 self（本文件）；Resolve 没有匹配的子模块文件时返回查找根对应的模块文件（crate 根为 lib.rs 或 main.rs，其他为同名 .rs 或 mod.rs），都不存在时才返回目录。单元测试 TestImportsInlineMod_IF_035 与 TestResolve_IF_035 新增的用例，T-150 的 AC-059-4/B2 随之通过。
+- 遗留：内联模块中的 `mod x;` 仍按文件模块的子模块目录查找，Rust 中这种写法罕见，暂不处理。
+
+### 2026-12-07 T-154
+- 结论：Done。if.03 的 blockLangs 加入 rust 与 rs，详细设计中 ```rust 的接口签名由 Rust 分析器提取后与快照比较。T-150 的 AC-059-5/N3 覆盖：签名一致时通过，代码增加参数后报告设计与代码不一致。
+- 遗留：无。

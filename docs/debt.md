@@ -223,3 +223,9 @@ doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配�
 - Module: MOD-13
 
 `harness init --ci gitlab` 生成的 .gitlab-ci.yml 镜像固定：含 Go 时为 golang:latest，否则为 buildpack-deps:stable，都不带 cargo；该文件受 cfg.02 校验，项目改镜像后检查失败。ADR-031 原定"GitLab 需使用带 Rust 的镜像，写进约定文档"，在 cfg.02 下做不到，Rust 项目的 GitLab CI 测试步骤会因找不到 cargo 失败（T-146 发现）。修复方向：语言配置包声明 CI 镜像或安装步骤（如只有 Rust 时用 rust 镜像、Go 与 Rust 混合时在测试步骤前用 rustup 安装工具链），改动 AC-059-1 并登记 CHG。
+
+### DEBT-028 Rust 内联模块中的 `mod x;` 按文件模块的子模块目录查找
+- Status: Open
+- Module: MOD-14
+
+Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 mod:x，Resolve 在文件模块的子模块目录下查找。例如 src/store.rs 中 `mod tests { mod helper; }`，Rust 编译器查找 src/store/tests/helper.rs，harness 查找的是 src/store/helper.rs。通常找不到文件，不解析，最多漏掉一条同模块内的依赖；只有 src/store/helper.rs 恰好存在、且属于架构中的另一个模块时，才会误报（T-153 发现）。修复方向：inlineMods 同时记录内联模块名，`mod x;` 的路径前加上外层内联模块名，Resolve 按该路径查找。

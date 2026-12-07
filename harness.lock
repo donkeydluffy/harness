@@ -1489,10 +1489,10 @@
       }
     },
     "ADR-031": {
-      "at": "2026-12-06T02:08:17Z",
+      "at": "2026-12-07T02:01:25Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
-      "text": "# ADR-031 Rust 语言支持\n\n- Status: Proposed\n- Relates: FR-059, FR-014, FR-021, NFR-006, EXT-01, MOD-14, MOD-16, IF-030, IF-040\n\n## 背景\n\nRelease 7 经 EXT-01 新增 Rust（FR-059）。stable 版 cargo test 不能输出 JSON 测试报告；Rust 函数名带大写会触发 non_snake_case 警告，而 clippy 以 `-D warnings` 运行；GitHub 的 ubuntu runner 预装 Rust 工具链但没有 nextest；覆盖率采集此前只有 Go 实现（第 31 轮澄清）。\n\n## 决策\n\n- Rust 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 Rust 语言包目录、Rust 模板目录与语言注册表（EXT-01）。注释与字符串用 Rust 包自带的扫描器，不扩展 textscan：嵌套块注释、raw string 与生命周期是 Rust 独有的规则。\n- 测试报告用 cargo-nextest 的 JUnit 输出，复用现有的 JUnit 解析；nextest 配置把报告写到 .harness/reports 下，本地与 CI 运行同一条命令。\n- 测试名沿用大写的用例编号（AC_001_1_N1），引用用例的测试函数加 `#[allow(non_snake_case)]`，约定写进 Rust 约定文档。\n- CI 的 Rust 工具链用环境预装的版本；Pack 的测试命令先安装 cargo-nextest 的预编译包。GitLab 需使用带 Rust 的镜像，写进约定文档。\n- 覆盖率用 cargo-llvm-cov 配合 nextest，读 llvm-cov 的 JSON 导出。\n- cargo fmt 只输出绝对路径，IF-030 Lint 把项目根下的绝对路径转为仓库相对路径。这是对所有语言通用的修正，不属于 Rust 扩展，单独提交。\n- 变异测试直接调用 cargo-mutants 可执行文件（`cargo-mutants mutants`），工具是否安装按命令的第一个词判断，用 cargo 子命令的写法会把未安装误判为已安装。\n- Rust 不实现 Inspector：测试有效性检查（test.04、test.05）暂不覆盖 Rust 的断言。\n\n## 后果\n\n- 项目自定义 cargo 的 target 目录时，nextest 配置中报告的相对路径要由项目改写。\n- use 解析只认 crate::、self::、super::、mod 与 Cargo.toml 中的 path 依赖；宏生成的模块、`#[path]` 属性、`pub use` 的重新导出按第三方处理，不报告依赖违规。\n- 被否决：用例编号识别改为不区分大小写。要修改规则模块（EXT-01 的封闭模块），影响所有语言。被否决：CI 模板为 Rust 增加工具链安装步骤。要修改 scaffold 的 CI 生成代码，超出扩展点范围，而 runner 已预装工具链。被否决：用 `cargo test -- -Z unstable-options --format json`。只能在 nightly 上使用。",
+      "hash": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
+      "text": "# ADR-031 Rust 语言支持\n\n- Status: Proposed\n- Relates: FR-059, FR-014, FR-021, NFR-006, EXT-01, MOD-14, MOD-16, IF-030, IF-040\n\n## 背景\n\nRelease 7 经 EXT-01 新增 Rust（FR-059）。stable 版 cargo test 不能输出 JSON 测试报告；Rust 函数名带大写会触发 non_snake_case 警告，而 clippy 以 `-D warnings` 运行；GitHub 的 ubuntu runner 预装 Rust 工具链但没有 nextest；覆盖率采集此前只有 Go 实现（第 31 轮澄清）。\n\n## 决策\n\n- Rust 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 Rust 语言包目录、Rust 模板目录与语言注册表（EXT-01）。注释与字符串用 Rust 包自带的扫描器，不扩展 textscan：嵌套块注释、raw string 与生命周期是 Rust 独有的规则。\n- 测试报告用 cargo-nextest 的 JUnit 输出，复用现有的 JUnit 解析；nextest 配置把报告写到 .harness/reports 下，本地与 CI 运行同一条命令。\n- 测试名沿用大写的用例编号（AC_001_1_N1），引用用例的测试函数加 `#[allow(non_snake_case)]`，约定写进 Rust 约定文档。\n- CI 的 Rust 工具链用环境预装的版本；Pack 的测试命令先安装 cargo-nextest 的预编译包。GitLab 需使用带 Rust 的镜像，写进约定文档。\n- 覆盖率用 cargo-llvm-cov 配合 nextest，读 llvm-cov 的 JSON 导出。\n- cargo fmt 只输出绝对路径，IF-030 Lint 把项目根下的绝对路径转为仓库相对路径。这是对所有语言通用的修正，不属于 Rust 扩展，单独提交。\n- 变异测试直接调用 cargo-mutants 可执行文件（`cargo-mutants mutants`），工具是否安装按命令的第一个词判断，用 cargo 子命令的写法会把未安装误判为已安装。\n- Rust 不实现 Inspector：测试有效性检查（test.04、test.05）暂不覆盖 Rust 的断言。\n\n## 后果\n\n- nextest 的 store 目录默认为工作区根下的 target/nextest，与 cargo 的 target 目录设置无关；项目在 nextest 配置中改了 `[store] dir` 时，报告的相对路径要相应改写。\n- use 解析只认 crate::、self::、super::、mod 与 Cargo.toml 中的 path 依赖；宏生成的模块、`#[path]` 属性、`pub use` 的重新导出按第三方处理，不报告依赖违规。\n- 被否决：用例编号识别改为不区分大小写。要修改规则模块（EXT-01 的封闭模块），影响所有语言。被否决：CI 模板为 Rust 增加工具链安装步骤。要修改 scaffold 的 CI 生成代码，超出扩展点范围，而 runner 已预装工具链。被否决：用 `cargo test -- -Z unstable-options --format json`。只能在 nightly 上使用。",
       "upstream": {
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-014": "sha256:effff757076c4e405d15436549a8586bd39ec362f2add4cd7a820792618e6ccb",
@@ -5054,24 +5054,24 @@
       }
     },
     "T-144": {
-      "at": "2026-12-06T02:08:19Z",
+      "at": "2026-12-07T02:01:27Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:cf1598c6a5785fd4049d6876f7de64f66072605abe0a0a8dd04cdf14171638c9",
       "text": "### T-144 lint 报告中的绝对路径转为仓库相对路径\n- Covers: AC-059-2\n- Design: MOD-16, IF-030, ADR-031\n- Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go\n- Depends:\n\nfiles 与 lines 两种输出中，位于项目根下的绝对路径转为仓库相对路径（cargo fmt 只输出绝对路径）；项目根外的绝对路径保持原样。单元测试覆盖两种输出格式。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-030": "sha256:3cfbfb8bf2e2f0141a20cce8097965ab4086592e00e8208d4de4b4544e663ce0",
         "MOD-16": "sha256:2a3a52f609882243d5502d14d4edbdb62a7db441511ecc05240f530337a437e6"
       }
     },
     "T-145": {
-      "at": "2026-12-06T02:34:12Z",
+      "at": "2026-12-07T02:01:28Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:919e109c743d7d024211307e4620f08226c0353b1d99278c5081adb3ddc8cb73",
       "text": "### T-145 Rust 语言识别与语言配置包\n- Covers: AC-059-2, AC-059-3, AC-059-4, AC-059-8\n- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/rust.go, internal/lang/rust/scan.go, internal/lang/rust/rust_test.go, internal/lang/rust/scan_test.go\n- Depends: T-144\n\nRust 语言包：扩展名 .rs；自带扫描器识别行注释、可嵌套块注释，跳过字符串、字节字符串与 raw string，生命周期不当作字符字面量；TestKind 按 tests 目录与 `#[cfg(test)]` 判定；TestNames 取测试属性后的函数名；Pack 给出源码路径、cargo fmt、clippy、nextest 测试命令与 cargo-mutants 变异测试命令。语言注册表在 T-150 登记：登记后 rust 即为 init 支持的语言，须等模板就绪，并同步调整以 rust 为\"不支持的语言\"示例的已有测试。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-003": "sha256:389ee37b6b92d20c028a3fc72420eb346ca649067a7a6ed0ef0565feb3c2c3ee",
@@ -5080,24 +5080,24 @@
       }
     },
     "T-146": {
-      "at": "2026-12-06T02:08:19Z",
+      "at": "2026-12-07T02:01:29Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9cf732f892f1ab1d69379f448acf7bcec001fbecce2de21a3b88acae7becc6dd",
       "text": "### T-146 Rust 的 init 模板\n- Covers: AC-059-1, AC-059-4\n- Design: MOD-13, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/rust/**\n- Depends: T-145\n\nrustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "MOD-13": "sha256:a6eff4f4ff6d3c1b624cc8ff086c8f167bd289d443c9f000512af244cb871233"
       }
     },
     "T-147": {
-      "at": "2026-12-06T02:08:19Z",
+      "at": "2026-12-07T02:01:30Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:54167f759fb2a6dbd01f00bc93c82ea490bfe7b71fda239ac8895c70d32da4ac",
       "text": "### T-147 Rust 的 import 与接口提取\n- Covers: AC-059-5\n- Design: MOD-14, IF-035, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go\n- Depends: T-145\n\nImports 提取 use 与 `mod x;`；Resolve 按 crate::、self::、super::、mod 与 Cargo.toml 的 path 依赖解析为仓库路径；ModuleDecl 取 [package] name；Anchors 取锚点后的 pub fn、trait、struct、enum、type 签名与 fn 体的入口行。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
@@ -5105,12 +5105,12 @@
       }
     },
     "T-148": {
-      "at": "2026-12-06T02:08:19Z",
+      "at": "2026-12-07T02:01:31Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f317cec7566ee040ddce2d7d4f38e67e2d9c328626e6b5b50f107d96ebcc508d",
       "text": "### T-148 Rust 的依赖清单与 crates.io 查询\n- Covers: AC-059-6\n- Design: MOD-14, IF-046, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/manifest.go, internal/lang/rust/manifest_test.go\n- Depends: T-145\n\n按行解析 Cargo.toml 的四个依赖段与 `[dependencies.x]` 子表，跳过 path、git 与 `workspace = true` 的依赖；Lookup 查询 crates.io，404 为不存在，首次发布时间取 created_at。单元测试用替换的 Fetch。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-046": "sha256:e65d71e629ca3816f363139c08923d5280f82717d75c66cda5bbb6d5490547ef",
@@ -5118,13 +5118,13 @@
       }
     },
     "T-149": {
-      "at": "2026-12-06T02:08:19Z",
+      "at": "2026-12-07T02:01:32Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:594f54755ab5bd949327b18bf0ca664b9acb07ab1448c1ac1a465874ddb69ec8",
       "text": "### T-149 Rust 的覆盖率采集\n- Covers: AC-059-7\n- Design: MOD-14, IF-040, EXT-01, ADR-031, ADR-013\n- Extends: EXT-01\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go\n- Depends: T-147\n\nCoverage 运行 `cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式；从 llvm-cov JSON 的 segments 取 statements 与 executed 行，转为仓库相对路径；测试名与结果读同一次运行的 JUnit 报告。单元测试用样本 JSON 与 JUnit 验证解析。",
       "upstream": {
         "ADR-013": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-040": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
@@ -5132,12 +5132,12 @@
       }
     },
     "T-150": {
-      "at": "2026-12-07T01:17:42Z",
+      "at": "2026-12-07T02:01:34Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:5c06d93f35d71d0041d624338db62d3f2514256610e61baaf9d6b79829657fcd",
       "text": "### T-150 Release 7 集成测试与收尾：Current-Release 改为 7\n- Covers: FR-059\n- Design: MOD-02, MOD-14, MOD-16, ADR-031\n- Flow: FLOW-07\n- Scope: internal/app/rust_integration_test.go, internal/app/init_integration_test.go, internal/app/initci_integration_test.go, internal/lang/registry.go, internal/lang/lang_test.go\n- Depends: T-146, T-148, T-149, T-151, T-152, T-153, T-154\n\n在语言注册表登记 Rust；已有测试中\"不支持的语言\"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "MOD-02": "sha256:1bce3c7c676b97cdf52f84b0909c0428a37006acd301a2bbc5d7d1492c273518",
@@ -5168,12 +5168,12 @@
       }
     },
     "T-153": {
-      "at": "2026-12-07T01:17:38Z",
+      "at": "2026-12-07T02:01:33Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:14cb6f3262fe89d86c5998807c258b0e1866191f673ce14dcd0efefb881c4c5e",
       "text": "### T-153 Rust 内联模块中的 self、super 与引用 crate 根的 use\n- Covers: AC-059-4, AC-059-5\n- Design: MOD-14, IF-035, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go\n- Depends: T-147\n\nT-150 的集成测试暴露两处误报。一是源文件内联的 `#[cfg(test)] mod tests { use super::*; }`：Imports 不区分内联模块，`super` 按文件模块的上一级解析成了 crate 根。二是 `use crate::Error;`、`use super::X;` 这类引用 lib.rs 或上级模块文件中定义的项：没有匹配的 .rs 文件时 Resolve 退回目录，deps.01 取目录中任意一个源文件的模块，把 MOD-02 对 crate 根的引用报告成 import 了 MOD-01。改为：Imports 记录每个 use 所在的内联 `mod 名称 { … }` 层数，开头的 super 先抵消内联层数，抵消不完的 self、super 指向本文件；Resolve 没有匹配的文件时返回查找根对应的模块文件（src 为 lib.rs 或 main.rs，其他目录为同名 .rs 或其中的 mod.rs），模块文件不存在时才返回目录。",
       "upstream": {
-        "ADR-031": "sha256:95d7d84e72947d7208d544b993afb46498a74bfd3ade72bea2d8ba064a133a3d",
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
@@ -5189,6 +5189,19 @@
         "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
         "IF-035": "sha256:6a9a98c3c362ac1b96a1af1ffd5f8f6a25ed7087de66ca3a7f8bc665f6cae452",
         "MOD-05": "sha256:a5c21a332f212c9a5bbfe5664c71380d3505d0cf504a9127be573784f10e4b05"
+      }
+    },
+    "T-155": {
+      "at": "2026-12-07T02:01:35Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:6fd9164cf1fd9bd4838690a1eaa376ee28c877c7b5834958ea162351c21f3268",
+      "text": "### T-155 Rust 覆盖率读取 nextest store 目录下的 JUnit 报告，cargo-llvm-cov 失败时报错\n- Covers: AC-059-7\n- Design: MOD-14, IF-040, ADR-031\n- Flow: FLOW-07\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go, internal/app/rust_integration_test.go, internal/scaffold/templates/langs/rust/files/.config/nextest.toml\n- Depends: T-150\n\n用真实的 cargo-nextest 0.9.152 与 cargo-llvm-cov 验证时发现两处问题。一是 junitPath 到 cargo-llvm-cov 的 target/llvm-cov-target 下找 JUnit 报告，而 nextest 的 store 目录按工作区根下的 target/nextest 计算，与 CARGO_TARGET_DIR、CARGO_LLVM_COV_TARGET_DIR 都无关，报告实际写到 .harness/reports/rust.xml：unit 报告中 Rust 接口的测试名为空、passed 为 false，unit.02 因没有测试名跳过，AC-059-7/E1 不生效。二是 cargo llvm-cov 本身失败（如 Homebrew 安装的 Rust 没有 llvm-tools-preview）时 Coverage 忽略退出码，写出空的 unit 报告并以 0 退出。改为：JUnit 报告取 store 目录（默认工作区根下的 target/nextest，nextest 配置的 `[store] dir` 可改）下的 ci 目录拼上 `[profile.ci.junit]` 的 path；用了 `--ignore-run-fail` 后测试失败时退出码仍为 0，退出码非 0 时返回错误并附上输出的最后几行。AC-059-7 集成测试的 cargo 替身改为把报告写到 nextest 的实际位置；init 生成的 nextest 配置中\"自定义 target 目录时相应改写\"的注释改为按 `[store] dir` 说明。",
+      "upstream": {
+        "ADR-031": "sha256:37999cced87c585f65d907ed6dd1921eb5901773885c7dedd4e4a1434908e9bf",
+        "FLOW-07": "sha256:e0e762b4ba5b750df01be8139d51b3f10be6a4702f10149c785d0013c325d6db",
+        "FR-059": "sha256:43f81f4bb3cb76228bdc0d3549e35d8d39cac4cf90b52916045e3bde07e23430",
+        "IF-040": "sha256:0276cdaca9c99ed8e6d554ab4bb0a31ad3e5135d519a2ac3611a3b248151526c",
+        "MOD-14": "sha256:0bb49602061b440dff1a9ca3a995f04ab02d3d9d34765bd1c7a4cc10a9711664"
       }
     },
     "TERM": {
@@ -5535,10 +5548,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-14-lang.md#正文": {
-      "at": "2026-12-06T02:08:14Z",
+      "at": "2026-12-07T02:01:13Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:98d769ba1f4268f4d8b8d69410a09d22e7d77e4240e14c30ded6322e6eef3ff6",
-      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空；Rust `cargo-mutants mutants` 加每个文件的 `-f`（Release 7）。项目配置 `tools.<语言>.mutation` 可覆盖。\n- Release 7：Rust 按 EXT-01 新增（FR-059，ADR-031），语言包在 Rust 语言包目录（internal/lang 下的 rust 子目录），模板在 init 模板的 langs 下的 rust 子目录，语言注册表登记一行；实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector（test.04、test.05 对 Rust 测试不检查断言）。\n  - 注释与字符串：自带扫描器，不改 textscan。识别 `//`（含 `///`、`//!`）与可嵌套的 `/* */`；跳过普通字符串、字节字符串与 raw string（`r#\"…\"#`，`#` 个数配对）；单引号后紧跟标识符且其后不是 `'` 时为生命周期或标签，不是字符字面量。\n  - TestKind：tests 目录下的 .rs 为集成测试；首个条目为 `#![cfg(test)]`、或文件名为 tests.rs、以 _test.rs 或 _tests.rs 结尾的为单元测试；含内联 `#[cfg(test)] mod tests` 的源文件仍为源文件（harness 的规则会跳过测试文件的 import 与锚点）。TestNames：`#[test]` 或路径以 `::test` 结尾的属性（如 `#[tokio::test]`）后的 fn 名。\n  - Pack：SourcePaths 为 `src/**`、`tests/**`、`crates/**`；Format `cargo fmt --check --message-format short`（files，输出绝对路径，由 IF-030 转为仓库相对路径）；Lint `cargo clippy --message-format=short -- -D warnings`（lines）；Test 先下载 cargo-nextest 的预编译包到 cargo 的 bin 目录，再运行 `cargo nextest run --profile ci`；Mutation `cargo-mutants mutants` 加每个改动文件的 `-f <文件>`（直接调用 cargo-mutants，未安装时能被识别）。\n  - 测试报告：init 生成的 nextest 配置中 `[profile.ci.junit]` 的 path 指向 .harness/reports/rust.xml（nextest 的 path 相对于 target/nextest/ci，写作上溯三级的相对路径），本地与 CI 运行同一条命令即得到报告；自定义 target 目录时由项目改写该路径。\n  - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。\n  - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = \"1\"`、`x = { version = \"1\" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。\n  - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。",
+      "hash": "sha256:cfa7d87658e8c0a7b7eae0d279ef24e5946e689ff13d16d5db4eb8572da76114",
+      "text": "# MOD-14 lang 详细设计\n\n## 职责\n\n语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。\n\n## 接口\n\n## 内部设计\n\n- `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。\n- Release 1 提供 `internal/lang/golang/`：用 `go/scanner` 提取注释；`*_integration_test.go` 或含 `//go:build integration` 的文件为集成测试。\n- Release 2：五种语言都实现 Packer（原 `internal/scaffold/templates/langs/<语言>/pack.json` 的数据移入各语言包）；只有 Go 实现 Analyzer：`go/parser` 解析 import 与声明，`go test -run <pattern> -coverprofile -coverpkg=./...` 采集覆盖率。\n- Release 3：Analyzer 拆出 Coverer（IF-040），Go 实现 Analyzer、Coverer、Inspector；TypeScript/JavaScript、Python、Java/Kotlin、C/C++ 实现 Analyzer 与 Inspector。非 Go 语言用手写的轻量扫描器（ADR-019），共用 `internal/lang/textscan` 的注释与字符串剥离，按语言规则逐 token 识别：\n\n  | 语言 | import | Resolve | 锚点声明的签名 |\n  |---|---|---|---|\n  | TypeScript/JavaScript | `import ... from \"x\"`、`export ... from \"x\"`、`require(\"x\")`、`import(\"x\")` 中的字面量 | 以 `.` 开头的相对路径按 from 所在目录解析，补全扩展名与 `index`；其余视为第三方 | 锚点后的 function、class、interface、type、enum、`export const` 声明，到函数体或类体的 `{`（不含）为止；type 到 `;` 为止 |\n  | Python | `import a.b`、`from a.b import c`、`from . import c` | 相对 import 按包目录解析；绝对 import 依次在项目根与语言配置包的源码目录下找 `a/b.py` 或 `a/b/` | 锚点后的 def、async def、class 行（含装饰器，到行末 `:` 为止） |\n  | Java/Kotlin | `import a.b.C;`、`import a.b.*` | 包名转为目录，依次在 `src/main/java`、`src/main/kotlin`、项目根下查找 | 锚点后的类、接口、方法声明，到 `{` 为止（含注解） |\n  | C/C++ | `#include \"x.h\"`；`<...>` 视为系统头文件 | 依次在 from 所在目录、项目根下查找 | 锚点后的函数原型、struct、class、typedef，到 `{` 或 `;` 为止 |\n\n  条件 import、宏展开、动态拼接的路径、TypeScript 的 `paths` 别名认不出来，按第三方处理，不报告依赖违规；这些限制写进 init 生成的语言说明。签名规范化：去注释、连续空白合并为一个空格、去掉 `{` 前的空白。\n- 契约文件（FR-018）：protobuf 注册为语言 `protobuf`（扩展名 `.proto`），这次扩展按 EXT-01 进行，作为 NFR-006 的示例语言（只改动 `internal/lang/protobuf/**` 与 `internal/lang/registry.go`）：import 为 `import \"x.proto\"`，锚点为 `// harness:IF-n` 后的 `service`、`rpc`、`message`，签名到 `{` 或 `;` 为止。OpenAPI 注册为语言 `openapi`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`（语言用可选的 `Patterns()` 按文件名匹配，ForPath 先按文件名匹配再按扩展名匹配，其他 YAML/JSON 文件不算源文件）；锚点为 operation 下的 `x-harness-interface: IF-n`，签名为 `<METHOD> <path>` 加该 operation 的缩进块（JSON 为对象文本），去注释与 `x-harness-interface` 行、键按原顺序、空白规范化。不引入 YAML 库（ADR-019）。\n- Inspector 的断言、跳过与 mock 识别（ADR-020）：\n\n  | 语言 | 测试函数 | 断言 | 跳过 | mock |\n  |---|---|---|---|---|\n  | Go | `func TestX(t *testing.T)` | `t.Error*`、`t.Fatal*`、`assert.*`、`require.*` 调用 | `t.Skip*` | import 路径的最后一段以 `mock` 开头或结尾的包 |\n  | TypeScript/JavaScript | `test(`、`it(` | `expect(`、`assert` 调用 | `.skip(`、`xit(`、`xtest(` | `jest.mock(\"x\")`、`vi.mock(\"x\")` 的参数 |\n  | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch(\"a.b.c\")`、`mock.patch.object` 的目标模块 |\n  | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |\n  | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |\n\n  Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。\n  Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。\n- 变异测试工具（IF-034 的 `Mutation`，`Output` 为 `text`）：Go `go-mutesting {files}`；TypeScript/JavaScript `npx stryker run --mutate {files}`；Python `mutmut run --paths-to-mutate {files}`；Java/Kotlin `mvn -q org.pitest:pitest-maven:mutationCoverage`（PIT 不按文件过滤，对整个项目运行）；C/C++ 为空；Rust `cargo-mutants mutants` 加每个文件的 `-f`（Release 7）。项目配置 `tools.<语言>.mutation` 可覆盖。\n- Release 7：Rust 按 EXT-01 新增（FR-059，ADR-031），语言包在 Rust 语言包目录（internal/lang 下的 rust 子目录），模板在 init 模板的 langs 下的 rust 子目录，语言注册表登记一行；实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector（test.04、test.05 对 Rust 测试不检查断言）。\n  - 注释与字符串：自带扫描器，不改 textscan。识别 `//`（含 `///`、`//!`）与可嵌套的 `/* */`；跳过普通字符串、字节字符串与 raw string（`r#\"…\"#`，`#` 个数配对）；单引号后紧跟标识符且其后不是 `'` 时为生命周期或标签，不是字符字面量。\n  - TestKind：tests 目录下的 .rs 为集成测试；首个条目为 `#![cfg(test)]`、或文件名为 tests.rs、以 _test.rs 或 _tests.rs 结尾的为单元测试；含内联 `#[cfg(test)] mod tests` 的源文件仍为源文件（harness 的规则会跳过测试文件的 import 与锚点）。TestNames：`#[test]` 或路径以 `::test` 结尾的属性（如 `#[tokio::test]`）后的 fn 名。\n  - Pack：SourcePaths 为 `src/**`、`tests/**`、`crates/**`；Format `cargo fmt --check --message-format short`（files，输出绝对路径，由 IF-030 转为仓库相对路径）；Lint `cargo clippy --message-format=short -- -D warnings`（lines）；Test 先下载 cargo-nextest 的预编译包到 cargo 的 bin 目录，再运行 `cargo nextest run --profile ci`；Mutation `cargo-mutants mutants` 加每个改动文件的 `-f <文件>`（直接调用 cargo-mutants，未安装时能被识别）。\n  - 测试报告：init 生成的 nextest 配置中 `[profile.ci.junit]` 的 path 指向 .harness/reports/rust.xml（nextest 的 path 相对于 target/nextest/ci，写作上溯三级的相对路径），本地与 CI 运行同一条命令即得到报告。nextest 的 store 目录默认为工作区根下的 target/nextest，与 cargo 的 target 目录设置（CARGO_TARGET_DIR、cargo-llvm-cov 的 llvm-cov-target）无关；项目在 nextest 配置中改了 `[store] dir` 时由项目改写该路径。\n  - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import；内联模块中的 use 路径开头的 super 先抵消内联层数，指向内联模块自身的路径记为 self（本文件）。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。没有匹配的子模块文件时解析为查找根对应的模块文件（crate 根为 lib.rs 或 main.rs，其他为同名 .rs 或 mod.rs），模块文件也不存在时为目录。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。\n  - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = \"1\"`、`x = { version = \"1\" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。\n  - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取，报告位置为 store 目录（默认工作区根下的 target/nextest，nextest 配置的 `[store] dir` 可改）下的 ci 目录拼上 `[profile.ci.junit]` 的 path。用了 `--ignore-run-fail`，测试失败时退出码仍为 0；退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误并附上输出的最后几行。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-15-approval.md#正文": {

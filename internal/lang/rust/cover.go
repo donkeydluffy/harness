@@ -15,8 +15,9 @@ import (
 const LLVMCovInstall = "cargo install --locked cargo-llvm-cov（另需 rustup component add llvm-tools-preview）"
 
 // Coverage 用 cargo-llvm-cov 配合 nextest 运行测试并采集行覆盖率（IF-040，ADR-031）：pattern 非空时加 nextest
-// 过滤表达式 test(/pattern/)；--ignore-run-fail 让测试失败时也生成覆盖率报告，是否通过与测试名取同一次运行的
-// JUnit 报告。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
+// 过滤表达式 test(/pattern/)；--ignore-run-fail 让测试失败时也生成覆盖率报告并以 0 退出，是否通过与测试名取同一次
+// 运行的 JUnit 报告；退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误。
+// cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
 func (Lang) Coverage(root, pattern string) (bool, []string, map[string][]int, map[string][]int, error) {
 	if _, err := exec.LookPath("cargo-llvm-cov"); err != nil {
 		return false, nil, nil, nil, fmt.Errorf("未安装 cargo-llvm-cov，无法采集 Rust 覆盖率；安装：%s", LLVMCovInstall)
@@ -29,44 +30,60 @@ func (Lang) Coverage(root, pattern string) (bool, []string, map[string][]int, ma
 	}
 	cmd := exec.Command("cargo", args...)
 	cmd.Dir = root
-	out, runErr := cmd.Output()
-	if _, ok := runErr.(*exec.ExitError); runErr != nil && !ok {
-		return false, nil, nil, nil, runErr
+	out, err := cmd.Output()
+	if err != nil {
+		msg := ""
+		if ee, ok := err.(*exec.ExitError); ok {
+			msg = "：" + tail(string(ee.Stderr), 5)
+		}
+		return false, nil, nil, nil, fmt.Errorf("cargo %s 失败（%v）%s", strings.Join(args, " "), err, msg)
 	}
 	tests, failed := junitCases(junit)
 	executed, statements := llvmLines(root, out)
-	return runErr == nil && !failed && len(tests) > 0, tests, executed, statements, nil
+	return !failed && len(tests) > 0, tests, executed, statements, nil
+}
+
+// tail 返回 s 去掉首尾空白后的最后 n 行。
+func tail(s string, n int) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, "\n")
 }
 
 // junitPath 返回 cargo llvm-cov nextest 写出的 JUnit 报告：nextest 配置中 [profile.ci.junit] 的 path 相对于
-// cargo-llvm-cov 目标目录（默认 target/llvm-cov-target）下的 nextest/ci。
+// store 目录下的 ci 目录。store 目录默认为工作区根下的 target/nextest，可由 [store] 的 dir 改写（相对于工作区根），
+// 与 CARGO_TARGET_DIR 及 cargo-llvm-cov 的 llvm-cov-target 无关。
 func junitPath(root string) string {
-	target := os.Getenv("CARGO_LLVM_COV_TARGET_DIR")
-	if target == "" {
-		base := os.Getenv("CARGO_TARGET_DIR")
-		if base == "" {
-			base = filepath.Join(root, "target")
-		}
-		target = filepath.Join(base, "llvm-cov-target")
-	} else if !filepath.IsAbs(target) {
-		target = filepath.Join(root, target)
-	}
-	rel := "junit.xml"
+	store, rel := filepath.Join("target", "nextest"), "junit.xml"
 	b, _ := os.ReadFile(filepath.Join(root, ".config", "nextest.toml"))
 	section := ""
 	for _, l := range strings.Split(string(b), "\n") {
 		if m := sectionRe.FindStringSubmatch(l); m != nil {
 			section = strings.TrimSpace(m[1])
-		} else if m := keyRe.FindStringSubmatch(l); m != nil && section == "profile.ci.junit" && m[1] == "path" {
-			if v := strValRe.FindStringSubmatch(m[2]); v != nil {
-				rel = v[1]
-			}
+			continue
+		}
+		m := keyRe.FindStringSubmatch(l)
+		if m == nil {
+			continue
+		}
+		v := strValRe.FindStringSubmatch(m[2])
+		switch {
+		case v == nil:
+		case section == "profile.ci.junit" && m[1] == "path":
+			rel = filepath.FromSlash(v[1])
+		case section == "store" && m[1] == "dir":
+			store = filepath.FromSlash(v[1])
 		}
 	}
 	if filepath.IsAbs(rel) {
 		return rel
 	}
-	return filepath.Join(target, "nextest", "ci", filepath.FromSlash(rel))
+	if !filepath.IsAbs(store) {
+		store = filepath.Join(root, store)
+	}
+	return filepath.Join(store, "ci", rel)
 }
 
 // junitCases 返回 JUnit 报告中的测试名（排序、去重）与是否有失败；报告不存在时为空。

@@ -1511,3 +1511,13 @@ if.03 只比较 blockLangs 中登记的代码块语言，其中没有 rust：详
 - Depends: T-146, T-148, T-149, T-151, T-152, T-153, T-154
 
 在语言注册表登记 Rust；已有测试中"不支持的语言"示例从 rust 改为 cobol，支持的语言列表加入 rust。按 AC-059-1 ~ AC-059-8 的用例写集成测试：cargo、cargo-llvm-cov、cargo-mutants 在测试中用 PATH 上的替身脚本输出样本，本机装有真实工具时不依赖它们；PRD 的 Current-Release 改为 7，全量检查通过后由人打 tag 发布 v0.7.0。
+
+### T-155 Rust 覆盖率读取 nextest store 目录下的 JUnit 报告，cargo-llvm-cov 失败时报错
+- Status: Done
+- Covers: AC-059-7
+- Design: MOD-14, IF-040, ADR-031
+- Flow: FLOW-07
+- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go, internal/app/rust_integration_test.go, internal/scaffold/templates/langs/rust/files/.config/nextest.toml
+- Depends: T-150
+
+用真实的 cargo-nextest 0.9.152 与 cargo-llvm-cov 验证时发现两处问题。一是 junitPath 到 cargo-llvm-cov 的 target/llvm-cov-target 下找 JUnit 报告，而 nextest 的 store 目录按工作区根下的 target/nextest 计算，与 CARGO_TARGET_DIR、CARGO_LLVM_COV_TARGET_DIR 都无关，报告实际写到 .harness/reports/rust.xml：unit 报告中 Rust 接口的测试名为空、passed 为 false，unit.02 因没有测试名跳过，AC-059-7/E1 不生效。二是 cargo llvm-cov 本身失败（如 Homebrew 安装的 Rust 没有 llvm-tools-preview）时 Coverage 忽略退出码，写出空的 unit 报告并以 0 退出。改为：JUnit 报告取 store 目录（默认工作区根下的 target/nextest，nextest 配置的 `[store] dir` 可改）下的 ci 目录拼上 `[profile.ci.junit]` 的 path；用了 `--ignore-run-fail` 后测试失败时退出码仍为 0，退出码非 0 时返回错误并附上输出的最后几行。AC-059-7 集成测试的 cargo 替身改为把报告写到 nextest 的实际位置；init 生成的 nextest 配置中"自定义 target 目录时相应改写"的注释改为按 `[store] dir` 说明。

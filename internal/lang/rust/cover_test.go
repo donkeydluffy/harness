@@ -62,12 +62,13 @@ func TestJUnitCases_IF_040(t *testing.T) {
 	}
 }
 
-// 用 PATH 上的替身 cargo 与 cargo-llvm-cov 验证命令参数、JUnit 路径与结果组装。
+// 用 PATH 上的替身 cargo 与 cargo-llvm-cov 验证命令参数、JUnit 路径与结果组装。JUnit 报告按 nextest 的 store 目录
+// （工作区根下的 target/nextest）定位，设置了 CARGO_TARGET_DIR 与 CARGO_LLVM_COV_TARGET_DIR 时也不变（T-155）。
 func TestCoverage_IF_040(t *testing.T) {
-	root, bin, target := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "cov")
+	root, bin := t.TempDir(), t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".config"), 0o755)
 	os.WriteFile(filepath.Join(root, ".config", "nextest.toml"), []byte("[profile.ci.junit]\npath = \"../../../.harness/reports/rust.xml\"\n"), 0o644)
-	junit := filepath.Join(filepath.Dir(target), ".harness", "reports", "rust.xml")
+	junit := filepath.Join(root, ".harness", "reports", "rust.xml")
 	os.MkdirAll(filepath.Dir(junit), 0o755)
 	os.WriteFile(filepath.Join(root, "llvm.json"), []byte(strings.ReplaceAll(llvmJSON, "ROOT", root)), 0o644)
 	os.WriteFile(filepath.Join(root, "junit.xml"), []byte(junitXML), 0o644)
@@ -75,7 +76,8 @@ func TestCoverage_IF_040(t *testing.T) {
 	os.WriteFile(filepath.Join(bin, "cargo"), []byte(script), 0o755)
 	os.WriteFile(filepath.Join(bin, "cargo-llvm-cov"), []byte("#!/bin/sh\n"), 0o755)
 	t.Setenv("PATH", bin+":/bin:/usr/bin")
-	t.Setenv("CARGO_LLVM_COV_TARGET_DIR", target)
+	t.Setenv("CARGO_TARGET_DIR", filepath.Join(t.TempDir(), "t"))
+	t.Setenv("CARGO_LLVM_COV_TARGET_DIR", filepath.Join(t.TempDir(), "cov"))
 
 	passed, tests, executed, statements, err := Lang{}.Coverage(root, "IF_002([^0-9]|$)")
 	if err != nil || passed || len(tests) != 3 {
@@ -97,8 +99,32 @@ func TestCoverage_IF_040(t *testing.T) {
 		t.Errorf("pattern 为空时不加过滤表达式：%s", args)
 	}
 
+	// cargo-llvm-cov 本身失败（退出码非 0）时返回错误并附上输出的最后几行。
+	os.WriteFile(filepath.Join(bin, "cargo"), []byte("#!/bin/sh\necho 'error: failed to find llvm-tools-preview' >&2\nexit 1\n"), 0o755)
+	if _, _, _, _, err := (Lang{}).Coverage(root, ""); err == nil || !strings.Contains(err.Error(), "failed to find llvm-tools-preview") {
+		t.Errorf("cargo llvm-cov 失败时应返回错误：%v", err)
+	}
+
 	os.Remove(filepath.Join(bin, "cargo-llvm-cov"))
 	if _, _, _, _, err := (Lang{}).Coverage(root, ""); err == nil || !strings.Contains(err.Error(), "cargo install --locked cargo-llvm-cov") {
 		t.Errorf("未安装 cargo-llvm-cov 时应给出安装命令：%v", err)
+	}
+}
+
+// JUnit 报告位置：默认在工作区根下的 target/nextest/ci；[store] dir 改写 store 目录；path 为绝对路径时直接使用。
+func TestJUnitPath_IF_040(t *testing.T) {
+	root := t.TempDir()
+	conf := filepath.Join(root, ".config", "nextest.toml")
+	if got := junitPath(root); got != filepath.Join(root, "target", "nextest", "ci", "junit.xml") {
+		t.Errorf("没有 nextest 配置：%s", got)
+	}
+	os.MkdirAll(filepath.Dir(conf), 0o755)
+	os.WriteFile(conf, []byte("[store]\ndir = \"build/nt\"\n\n[profile.ci.junit]\npath = \"r.xml\"\n"), 0o644)
+	if got := junitPath(root); got != filepath.Join(root, "build", "nt", "ci", "r.xml") {
+		t.Errorf("[store] dir：%s", got)
+	}
+	os.WriteFile(conf, []byte("[profile.ci.junit]\npath = \"/abs/r.xml\"\n"), 0o644)
+	if got := junitPath(root); got != "/abs/r.xml" {
+		t.Errorf("绝对路径：%s", got)
 	}
 }

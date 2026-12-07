@@ -356,7 +356,7 @@ func TestAudit_AC_059_6_E2(t *testing.T) {
 const rustUnitStore = "pub struct Item;\npub struct Error;\n\n// harness:IF-002\npub fn save(item: Item) -> Result<(), Error> {\n    let _ = item;\n    Ok(())\n}\n"
 
 // rustUnitRepo 返回 Go 的 MOD-01（带 IF-001 的测试）与 Rust 的 MOD-02 混合的项目。cargo 替身把 .stub/junit.xml
-// 复制到 cargo-llvm-cov 默认的 JUnit 位置，并输出 save 函数（第 5 ~ 8 行）执行 count 次的 llvm-cov JSON。
+// 复制到 nextest 默认的 JUnit 位置（工作区根下的 target/nextest/ci），并输出 save 函数（第 5 ~ 8 行）执行 count 次的 llvm-cov JSON。
 func rustUnitRepo(t *testing.T, count string) string {
 	t.Helper()
 	return anchorRepo(t, map[string]string{
@@ -372,7 +372,7 @@ func rustUnitRepo(t *testing.T, count string) string {
 
 // rustCovPath 返回含 cargo、cargo-llvm-cov 替身与 go 的 PATH；llvmCov 为 false 时不放 cargo-llvm-cov。
 func rustCovPath(t *testing.T, llvmCov bool) string {
-	stubs := map[string]string{"cargo": `out="${CARGO_LLVM_COV_TARGET_DIR:-${CARGO_TARGET_DIR:-$PWD/target}/llvm-cov-target}/nextest/ci"
+	stubs := map[string]string{"cargo": `out="$PWD/target/nextest/ci"
 mkdir -p "$out" && cp .stub/junit.xml "$out/junit.xml"
 sed "s#ROOT#$PWD#" .stub/llvm.json
 `}

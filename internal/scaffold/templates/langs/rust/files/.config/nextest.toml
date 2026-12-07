@@ -5,5 +5,5 @@
 fail-fast = false
 
 [profile.ci.junit]
-# 相对于 target/nextest/ci；自定义 target 目录时相应改写。
+# 相对于 store 目录下的 ci 目录：store 目录默认为工作区根下的 target/nextest，与 CARGO_TARGET_DIR 无关；改了 [store] dir 时相应改写。
 path = "../../../.harness/reports/rust.xml"

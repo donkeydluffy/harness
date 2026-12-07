@@ -680,3 +680,7 @@
 ### 2026-12-07 T-150
 - 结论：Done。语言注册表登记 Rust；AC-059-1 ~ AC-059-8 的用例都有集成测试，cargo、cargo-llvm-cov、cargo-mutants 用 PATH 上的替身脚本，PATH 只含替身目录与系统目录（覆盖率用例另加 go）。集成测试暴露的误报由 T-152（报告测试名的模块路径）、T-153（内联模块中的 super 与 crate 根引用）、T-154（if.03 比较 Rust 设计签名）修复。PRD 的 Current-Release 改为 7，全量检查通过。
 - 遗留：PRD 改动后批准失效，需人执行 harness approve prd；之后由人打 tag 发布 v0.7.0。GitLab 模板缺少 cargo 见 DEBT-027。
+
+### 2026-12-07 T-155
+- 结论：Done。JUnit 报告改为取 nextest store 目录（默认工作区根下的 target/nextest，[store] dir 可改）下的 ci 目录拼上 [profile.ci.junit] 的 path；cargo llvm-cov 退出码非 0 时返回错误并附上输出的最后几行。用真实的 cargo-nextest 0.9.152、cargo-llvm-cov（Homebrew Rust 1.99.1，LLVM_COV/LLVM_PROFDATA 指向 llvm@23）复测：unit 报告记录 tests::add_IF_001 通过且入口行已执行；测试只调用别的函数时 unit.02 报告没有调用 IF-001；缺少 llvm-tools 时 harness check unit 报错并给出 cargo-llvm-cov 的错误信息。单元测试 TestCoverage_IF_040、TestJUnitPath_IF_040。
+- 遗留：无。

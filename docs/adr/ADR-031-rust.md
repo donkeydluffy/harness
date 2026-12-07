@@ -20,6 +20,6 @@ Release 7 经 EXT-01 新增 Rust（FR-059）。stable 版 cargo test 不能输�
 
 ## 后果
 
-- 项目自定义 cargo 的 target 目录时，nextest 配置中报告的相对路径要由项目改写。
+- nextest 的 store 目录默认为工作区根下的 target/nextest，与 cargo 的 target 目录设置无关；项目在 nextest 配置中改了 `[store] dir` 时，报告的相对路径要相应改写。
 - use 解析只认 crate::、self::、super::、mod 与 Cargo.toml 中的 path 依赖；宏生成的模块、`#[path]` 属性、`pub use` 的重新导出按第三方处理，不报告依赖违规。
 - 被否决：用例编号识别改为不区分大小写。要修改规则模块（EXT-01 的封闭模块），影响所有语言。被否决：CI 模板为 Rust 增加工具链安装步骤。要修改 scaffold 的 CI 生成代码，超出扩展点范围，而 runner 已预装工具链。被否决：用 `cargo test -- -Z unstable-options --format json`。只能在 nightly 上使用。

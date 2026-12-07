@@ -37,7 +37,7 @@ func TestInit_AC_014_1_N1(t *testing.T) {
 
 func TestInit_AC_014_1_E1(t *testing.T) {
 	dir := t.TempDir()
-	r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.0")
+	r := runHarness(t, dir, "init", "--lang", "cobol", "--ci-version", "0.2.0")
 	if r.Code == 0 || !strings.Contains(r.Stderr, "go") || !strings.Contains(r.Stderr, "python") {
 		t.Fatalf("不支持的语言应失败并列出支持的语言：%d %s", r.Code, r.Stderr)
 	}

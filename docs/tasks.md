@@ -1503,7 +1503,7 @@ T-150 的集成测试暴露两处误报。一是源文件内联的 `#[cfg(test)]
 if.03 只比较 blockLangs 中登记的代码块语言，其中没有 rust：详细设计里 ```rust 的接口签名不与快照比较，Rust 接口签名变化后 if.03 仍通过。blockLangs 加入 rust 与 rs（扩展名 .rs），由 Rust 分析器从设计代码块中提取签名；由 T-150 的 AC-059-5/N3 集成测试覆盖。
 
 ### T-150 Release 7 集成测试与收尾：Current-Release 改为 7
-- Status: Todo
+- Status: InProgress
 - Covers: FR-059
 - Design: MOD-02, MOD-14, MOD-16, ADR-031
 - Flow: FLOW-07

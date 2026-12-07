@@ -7,6 +7,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/lang/openapi"
 	"github.com/donkeydluffy/harness/internal/lang/protobuf"
 	"github.com/donkeydluffy/harness/internal/lang/python"
+	"github.com/donkeydluffy/harness/internal/lang/rust"
 	"github.com/donkeydluffy/harness/internal/lang/typescript"
 )
 
@@ -19,4 +20,5 @@ func init() {
 	Register(cpp.Lang{})
 	Register(protobuf.Lang{})
 	Register(openapi.Lang{})
+	Register(rust.Lang{})
 }

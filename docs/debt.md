@@ -219,10 +219,12 @@ doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配�
 已解决（T-143，AC-012-4/E2、AC-025-1/B2）：加载失败时 app 改调 gate.Unloaded（IF-059，ADR-030），读取按默认敏感路径判定，会话结束计入连续阻止次数并在 3 次后放行。
 
 ### DEBT-027 GitLab CI 的镜像不含 Rust 工具链
-- Status: Open
+- Status: Resolved
 - Module: MOD-13
 
 `harness init --ci gitlab` 生成的 .gitlab-ci.yml 镜像固定：含 Go 时为 golang:latest，否则为 buildpack-deps:stable，都不带 cargo；该文件受 cfg.02 校验，项目改镜像后检查失败。ADR-031 原定"GitLab 需使用带 Rust 的镜像，写进约定文档"，在 cfg.02 下做不到，Rust 项目的 GitLab CI 测试步骤会因找不到 cargo 失败（T-146 发现）。修复方向：语言配置包声明 CI 镜像或安装步骤（如只有 Rust 时用 rust 镜像、Go 与 Rust 混合时在测试步骤前用 rustup 安装工具链），改动 AC-059-1 并登记 CHG。
+
+已解决（T-156，CHG-062）：Rust 语言包的测试命令在没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并在当前 shell 生效，再安装 cargo-nextest 与 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本共用一个 shell，后续 lint、unit 步骤可用。镜像与 CI 生成代码不变。
 
 ### DEBT-028 Rust 内联模块中的 `mod x;` 按文件模块的子模块目录查找
 - Status: Open

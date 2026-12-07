@@ -684,3 +684,7 @@
 ### 2026-12-07 T-155
 - 结论：Done。JUnit 报告改为取 nextest store 目录（默认工作区根下的 target/nextest，[store] dir 可改）下的 ci 目录拼上 [profile.ci.junit] 的 path；cargo llvm-cov 退出码非 0 时返回错误并附上输出的最后几行。用真实的 cargo-nextest 0.9.152、cargo-llvm-cov（Homebrew Rust 1.99.1，LLVM_COV/LLVM_PROFDATA 指向 llvm@23）复测：unit 报告记录 tests::add_IF_001 通过且入口行已执行；测试只调用别的函数时 unit.02 报告没有调用 IF-001；缺少 llvm-tools 时 harness check unit 报错并给出 cargo-llvm-cov 的错误信息。单元测试 TestCoverage_IF_040、TestJUnitPath_IF_040。
 - 遗留：无。
+
+### 2026-12-07 T-156
+- 结论：Done。Rust 语言包的 CI 测试命令在没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并 source cargo 的环境文件，已有 rustup 时补装 llvm-tools-preview，再下载 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包，最后运行 `cargo nextest run --profile ci`。单元测试按顺序检查各段；集成测试补 AC-059-1/N3（GitLab 配置）。约定文档改写 CI 一节，DEBT-027 改为 Resolved。在 Docker 中按 GitLab 镜像（buildpack-deps:stable）实跑这条命令，测试、lint、unit 都通过；用 rust:1 镜像模拟已有 rustup 的环境时，unit 通过，lint 因该镜像缺 clippy、rustfmt 组件报 2 条违规，GitHub 的 runner 预装这两个组件。
+- 遗留：无。

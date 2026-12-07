@@ -69,11 +69,20 @@ func (Lang) TestNames(src []byte) []string {
 
 const rustup = "安装 Rust 工具链：curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
 
+// ciTest 是 CI 的测试命令（ADR-031）：没有 cargo 时用 rustup 安装最小工具链并在当前 shell 生效，
+// 已有 rustup 时补装 llvm-tools-preview；再安装 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包。
+const ciTest = `if ! command -v cargo >/dev/null 2>&1; then ` +
+	`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt,llvm-tools-preview && . "$HOME/.cargo/env"; ` +
+	`elif command -v rustup >/dev/null 2>&1; then rustup component add llvm-tools-preview; fi && ` +
+	`curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin" && ` +
+	`curl -LsSf https://github.com/taiki-e/cargo-llvm-cov/releases/latest/download/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin" && ` +
+	`cargo nextest run --profile ci`
+
 // Pack 返回语言配置包（IF-034）。
 func (Lang) Pack() spec.Pack {
 	return spec.Pack{
 		SourcePaths: []string{"src/**", "tests/**", "crates/**"},
-		Test:        `curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin" && cargo nextest run --profile ci`,
+		Test:        ciTest,
 		Format:      spec.Tool{Cmd: "cargo fmt --check --message-format short", Output: "files", Install: rustup + "；rustup component add rustfmt"},
 		Lint:        spec.Tool{Cmd: "cargo clippy --message-format=short -- -D warnings", Output: "lines", Install: rustup + "；rustup component add clippy"},
 		Mutation:    spec.Tool{Cmd: "cargo-mutants mutants $(printf -- '-f %s ' {files})", Output: "text", Install: "cargo install --locked cargo-mutants"},

@@ -61,6 +61,22 @@ func TestInit_AC_059_1_N2(t *testing.T) {
 	}
 }
 
+func TestInit_AC_059_1_N3(t *testing.T) {
+	dir := t.TempDir()
+	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.0", "--ci", "gitlab"); r.Code != 0 {
+		t.Fatalf("init：%d %s", r.Code, r.Stderr)
+	}
+	ci := readFile(t, dir, ".gitlab-ci.yml")
+	last := -1
+	for _, s := range []string{"if ! command -v cargo", "sh.rustup.rs", "llvm-tools-preview", "cargo-llvm-cov-x86_64-unknown-linux-gnu", "cargo nextest run --profile ci", "harness check unit"} {
+		i := strings.Index(ci, s)
+		if i <= last {
+			t.Fatalf("测试步骤应在没有 cargo 时安装含 llvm-tools-preview 的工具链，并在运行测试前安装 cargo-llvm-cov，%q 的位置不对：\n%s", s, ci)
+		}
+		last = i
+	}
+}
+
 func TestInit_AC_059_1_B1(t *testing.T) {
 	dir := t.TempDir()
 	own := "# 项目自己的配置\nmax_width = 80\nhard_tabs = true\n"

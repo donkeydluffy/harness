@@ -1391,10 +1391,11 @@ harness 自身的开发受 harness 管理。
 
 经扩展点 EXT-01 新增 Rust：语言识别、语言配置包、import 与接口提取、依赖清单、覆盖率采集，`harness init --lang rust` 可用。只新增 Rust 语言包目录、Rust 模板目录并在语言注册表中登记一行（NFR-006）。
 
-- AC-059-1: `harness init --lang rust` 生成的项目配置含 Rust 的源码路径与各工具命令，缺失时生成 rustfmt.toml、nextest 配置（.config 目录下的 nextest.toml，ci 配置输出 JUnit 报告）与 Rust 约定文档；已有的文件不覆盖。生成的 CI 测试步骤先安装 cargo-nextest 的预编译包，再运行 `cargo nextest run --profile ci`，JUnit 报告复制到 testReports 路径下；Rust 工具链使用 CI 环境预装的版本。
+- AC-059-1: `harness init --lang rust` 生成的项目配置含 Rust 的源码路径与各工具命令，缺失时生成 rustfmt.toml、nextest 配置（.config 目录下的 nextest.toml，ci 配置输出 JUnit 报告）与 Rust 约定文档；已有的文件不覆盖。生成的 CI 测试步骤准备 Rust 工具：环境中没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并在同一 shell 中生效，已有 rustup 时补装 llvm-tools-preview；再安装 cargo-nextest 与 cargo-llvm-cov 的预编译包，然后运行 `cargo nextest run --profile ci`，JUnit 报告复制到 testReports 路径下。之后的 lint、unit 步骤使用这些工具。
   - AC-059-1/N1: 空目录中 `harness init --lang rust` 生成 rustfmt.toml、nextest 配置与 Rust 约定文档，项目配置的 languages 含 rust
   - AC-059-1/N2: 生成的 GitHub Actions 配置中，测试步骤先安装 cargo-nextest 再运行 `cargo nextest run --profile ci`
   - AC-059-1/B1: 已有 rustfmt.toml 时 init 不改动它，内容逐字节不变
+  - AC-059-1/N3: 生成的 GitLab CI 配置中，测试步骤在没有 cargo 时用 rustup 安装含 llvm-tools-preview 的工具链，并在运行测试前安装 cargo-llvm-cov 的预编译包
 - AC-059-2: `harness check lint` 对 Rust 运行 `cargo fmt --check`（列出未格式化的文件）与 `cargo clippy --message-format=short -- -D warnings`（文件:行:列: 消息），问题写入 lint 报告；cargo 未安装时给出 rustup 的安装提示并失败。
   - AC-059-2/N1: 一个未格式化的 .rs 文件，lint 报告列出该文件与工具 cargo fmt
   - AC-059-2/N2: clippy 报告的警告带文件与行号写入 lint 报告
@@ -1761,6 +1762,9 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: Cargo workspace 有多个 crate 时 use 解析到什么程度？ A: 包括 Cargo.toml 中以 path 引入的 workspace 内其他 crate（AC-059-5）。
 - Q: 未来哪些东西会变化？ A: 手机与手表端若走原生开发，可能还要支持 Swift（Kotlin 已支持），经已有的 EXT-01 新增，不另立扩展场景。
 
+### 2026-12-07 第 32 轮
+- Q: 生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov，`harness check unit` 失败；GitLab 的镜像没有 cargo（DEBT-027）。怎么处理？ A: 仍只改语言包：测试命令在没有 cargo 时用 rustup 安装最小工具链，补装 llvm-tools-preview，并安装 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本在同一 shell 中运行，后续步骤可用（AC-059-1）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -1903,3 +1907,6 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-061 | 2026-12-05 | 修改 | AC-059-4 | 含内联测试模块的源文件仍按源文件处理，单元测试文件改为按 `#![cfg(test)]` 与文件名识别；N2 随之修改 |
 | CHG-061 | 2026-12-05 | 新增 | AC-059-4/B2 | 含内联测试模块的源文件参与锚点与依赖检查 |
 | CHG-061 | 2026-12-05 | 修改 | FR-059 | AC-059-4 的单元测试识别改为不把含内联测试的源文件当作测试文件 |
+| CHG-062 | 2026-12-07 | 修改 | AC-059-1 | CI 测试步骤在没有 cargo 时用 rustup 安装工具链，补装 llvm-tools-preview 并安装 cargo-llvm-cov 的预编译包，不再依赖 CI 环境预装 |
+| CHG-062 | 2026-12-07 | 新增 | AC-059-1/N3 | GitLab CI 的测试步骤安装 Rust 工具链与 cargo-llvm-cov |
+| CHG-062 | 2026-12-07 | 修改 | FR-059 | AC-059-1 的 CI 测试步骤改为自行准备 Rust 工具链与 cargo-llvm-cov |

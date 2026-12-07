@@ -18,7 +18,7 @@ harness 按以下约定识别测试、依赖与注释。
 
 ## 测试报告
 
-使用 cargo-nextest：`cargo nextest run --profile ci`。`.config/nextest.toml` 的 ci 配置把 JUnit 报告写到 .harness/reports/rust.xml，报告中 `mod::path::函数名` 形式的测试名按函数名中的编号追溯。CI 的测试步骤先下载 cargo-nextest 的预编译包；本机用 `cargo install --locked cargo-nextest` 安装。
+使用 cargo-nextest：`cargo nextest run --profile ci`。`.config/nextest.toml` 的 ci 配置把 JUnit 报告写到 .harness/reports/rust.xml，报告中 `mod::path::函数名` 形式的测试名按函数名中的编号追溯。本机用 `cargo install --locked cargo-nextest` 安装。
 
 覆盖率用 cargo-llvm-cov（`cargo install --locked cargo-llvm-cov`），变异测试用 cargo-mutants（`cargo install --locked cargo-mutants`）。
 
@@ -30,7 +30,7 @@ harness 按以下约定识别测试、依赖与注释。
 
 ## CI
 
-GitHub Actions 使用运行环境预装的 Rust 工具链。GitLab CI 生成的配置使用不含 Rust 的镜像，测试步骤会因找不到 cargo 失败；Rust 项目目前请使用 GitHub Actions。
+CI 的测试步骤自行准备工具：环境中没有 cargo 时（如 GitLab CI 的镜像）用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview），已有 rustup 时（如 GitHub Actions）补装 llvm-tools-preview；再下载 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包，之后的 lint、unit 步骤使用这些工具。GitLab CI 每次运行都要安装工具链，耗时会增加几十秒。本机需自行安装上述工具；Homebrew 安装的 Rust 没有 llvm-tools-preview，可安装 Homebrew 的 llvm，并把 `LLVM_COV`、`LLVM_PROFDATA` 环境变量指向与 rustc 的 LLVM 主版本一致的 llvm-cov、llvm-profdata。
 
 ## 注释
 

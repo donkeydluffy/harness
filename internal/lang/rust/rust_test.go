@@ -81,8 +81,14 @@ func TestPack_IF_034(t *testing.T) {
 	if p.Lint.Output != "lines" || p.Lint.Cmd != "cargo clippy --message-format=short -- -D warnings" || !strings.Contains(p.Lint.Install, "rustup") {
 		t.Errorf("Lint = %+v", p.Lint)
 	}
-	if i, j := strings.Index(p.Test, "get.nexte.st"), strings.Index(p.Test, "cargo nextest run --profile ci"); i < 0 || j < i {
-		t.Errorf("Test 应先安装 cargo-nextest 再运行 nextest：%s", p.Test)
+	last := -1
+	for _, s := range []string{"if ! command -v cargo", "sh.rustup.rs", "llvm-tools-preview", `. "$HOME/.cargo/env"`,
+		"elif command -v rustup", "rustup component add llvm-tools-preview", "get.nexte.st", "cargo-llvm-cov-x86_64-unknown-linux-gnu", "cargo nextest run --profile ci"} {
+		i := strings.Index(p.Test, s)
+		if i <= last {
+			t.Errorf("Test 应依次准备工具链、llvm-tools、cargo-nextest、cargo-llvm-cov 再运行 nextest，%q 的位置不对：%s", s, p.Test)
+		}
+		last = i
 	}
 	if !strings.HasPrefix(p.Mutation.Cmd, "cargo-mutants ") || !strings.Contains(p.Mutation.Cmd, "{files}") || !strings.Contains(p.Mutation.Install, "cargo-mutants") {
 		t.Errorf("Mutation = %+v", p.Mutation)

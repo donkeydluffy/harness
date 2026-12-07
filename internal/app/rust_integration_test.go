@@ -1,11 +1,15 @@
 package app_test
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
+	"github.com/donkeydluffy/harness/internal/lang/rust"
 )
 
 // Release 7 Rust 语言支持（FR-059）。cargo、cargo-llvm-cov、cargo-mutants 用 PATH 上的替身脚本，
@@ -282,4 +286,176 @@ func TestSnapshot_AC_059_5_N3(t *testing.T) {
 	editFile(t, dir, "src/store.rs", "item: Item)", "item: Item, n: u32)")
 	snapshotOK(t, dir)
 	wantViolation(t, checkJSON(t, dir, "if.03"), "if.03", "IF-002", "代码为 pub fn save(&self, item: Item, n: u32) -> Result<(), Error>")
+}
+
+// ---- AC-059-6 Cargo.toml 依赖白名单与 crates.io 审计 ----
+
+const rustBaseCargo = "[package]\nname = \"demo\"\n\n[dependencies]\n"
+
+// rustDepRepo 在 main 上提交 Cargo.toml、依赖白名单与 ADR-003，再切到 feature 分支；baseline 为 main。
+func rustDepRepo(t *testing.T, rows ...string) string {
+	t.Helper()
+	return mutRepo(t, `{"languages": ["rust"], "sourcePaths": ["src/**"], "baseline": "main"}`, map[string]string{
+		"Cargo.toml":            rustBaseCargo,
+		"docs/dependencies.md":  allowlist(rows...),
+		"docs/adr/ADR-003-y.md": adr003,
+	})
+}
+
+func TestPkg_AC_059_6_N1(t *testing.T) {
+	dir := rustDepRepo(t, "serde|crates|MIT|ADR-003")
+	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"serde = { version = \"1.0\", features = [\"derive\"] }\n")
+	wantPass(t, checkJSON(t, dir, "pkg.01"))
+}
+
+func TestPkg_AC_059_6_E1(t *testing.T) {
+	dir := rustDepRepo(t, "serde|crates|MIT|ADR-003")
+	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"serde = \"1.0\"\n\n[dev-dependencies]\nanyhow = \"1\"\n")
+	v := wantViolation(t, checkJSON(t, dir, "pkg.01"), "pkg.01", "anyhow", "没有登记在依赖白名单")
+	if v.File != "Cargo.toml" || v.Line != 8 {
+		t.Fatalf("应给出 Cargo.toml 中该依赖的行号：%+v", v)
+	}
+}
+
+func TestPkg_AC_059_6_B1(t *testing.T) {
+	dir := rustDepRepo(t)
+	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"core_lib = { path = \"../core\" }\ntokio = { workspace = true }\n")
+	wantPass(t, checkJSON(t, dir, "pkg.01"))
+}
+
+func TestAudit_AC_059_6_E2(t *testing.T) {
+	dir := writeTree(t, map[string]string{
+		"harness.json":         rustCfg,
+		"docs/dependencies.md": allowlist("serde|crates|MIT|ADR-003", "ghost-crate|crates|MIT|ADR-003"),
+	})
+	var asked []string
+	fetch := func(_ context.Context, u string) ([]byte, bool, error) {
+		asked = append(asked, u)
+		if u == rust.CratesURL+"/serde" {
+			return []byte(`{"crate":{"id":"serde","created_at":"2014-12-05T20:20:39.487502+00:00"}}`), true, nil
+		}
+		return nil, false, nil
+	}
+	res, err := app.AuditDeps(dir, fetch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := res["crates:ghost-crate"]; a.OK || a.Exists || !strings.Contains(a.Reason, "不存在") {
+		t.Fatalf("crates.io 中不存在的包应未通过：%+v", a)
+	}
+	if !res["crates:serde"].OK {
+		t.Fatalf("对照：serde 存在且发布已久，通过：%+v", res["crates:serde"])
+	}
+	if !strings.Contains(strings.Join(asked, " "), rust.CratesURL+"/ghost-crate") {
+		t.Fatalf("应查询 crates.io：%v", asked)
+	}
+}
+
+// ---- AC-059-7 cargo-llvm-cov 覆盖率 ----
+
+const rustUnitStore = "pub struct Item;\npub struct Error;\n\n// harness:IF-002\npub fn save(item: Item) -> Result<(), Error> {\n    let _ = item;\n    Ok(())\n}\n"
+
+// rustUnitRepo 返回 Go 的 MOD-01（带 IF-001 的测试）与 Rust 的 MOD-02 混合的项目。cargo 替身把 .stub/junit.xml
+// 复制到 cargo-llvm-cov 默认的 JUnit 位置，并输出 save 函数（第 5 ~ 8 行）执行 count 次的 llvm-cov JSON。
+func rustUnitRepo(t *testing.T, count string) string {
+	t.Helper()
+	return anchorRepo(t, map[string]string{
+		"harness.json":             `{"languages": ["go", "rust"], "sourcePaths": ["internal/**"]}`,
+		"Cargo.toml":               "[package]\nname = \"demo\"\n",
+		"internal/store/store.go":  "",
+		"internal/store/store.rs":  rustUnitStore,
+		"internal/api/api_test.go": apiTest,
+		".stub/junit.xml":          `<testsuites><testsuite name="demo"><testcase name="store::tests::save_IF_002" classname="demo"/></testsuite></testsuites>`,
+		".stub/llvm.json":          `{"data":[{"files":[{"filename":"ROOT/internal/store/store.rs","segments":[[5,45,` + count + `,true,true,false],[8,2,0,false,false,false]]}]}]}`,
+	})
+}
+
+// rustCovPath 返回含 cargo、cargo-llvm-cov 替身与 go 的 PATH；llvmCov 为 false 时不放 cargo-llvm-cov。
+func rustCovPath(t *testing.T, llvmCov bool) string {
+	stubs := map[string]string{"cargo": `out="${CARGO_LLVM_COV_TARGET_DIR:-${CARGO_TARGET_DIR:-$PWD/target}/llvm-cov-target}/nextest/ci"
+mkdir -p "$out" && cp .stub/junit.xml "$out/junit.xml"
+sed "s#ROOT#$PWD#" .stub/llvm.json
+`}
+	if llvmCov {
+		stubs["cargo-llvm-cov"] = ""
+	}
+	return rustStubs(t, stubs) + ":" + filepath.Dir(goBin(t))
+}
+
+func rustUnit(t *testing.T, dir string, llvmCov bool) result {
+	t.Helper()
+	runGoTests(t, dir)
+	return runWithPath(t, dir, rustCovPath(t, llvmCov), "check", "unit")
+}
+
+func TestUnit_AC_059_7_N1(t *testing.T) {
+	dir := rustUnitRepo(t, "1")
+	rustUnit(t, dir, true)
+	var rep struct {
+		Interfaces map[string]struct {
+			Tests    []string
+			EntryHit bool
+		}
+	}
+	json.Unmarshal([]byte(readFile(t, dir, ".harness/reports/unit.json")), &rep)
+	if r := rep.Interfaces["IF-002"]; !r.EntryHit || strings.Join(r.Tests, ",") != "store::tests::save_IF_002" {
+		t.Fatalf("unit 报告应记录 IF-002 的入口行已执行：%+v", rep.Interfaces)
+	}
+	wantPass(t, checkJSON(t, dir, "unit.02"))
+}
+
+func TestUnit_AC_059_7_E1(t *testing.T) {
+	dir := rustUnitRepo(t, "0")
+	rustUnit(t, dir, true)
+	v := wantViolation(t, checkJSON(t, dir, "unit.02"), "unit.02", "IF-002 的单元测试 store::tests::save_IF_002 没有调用 IF-002")
+	if v.File != "internal/store/store.rs" {
+		t.Fatalf("应指向锚点：%+v", v)
+	}
+}
+
+func TestUnit_AC_059_7_E2(t *testing.T) {
+	r := rustUnit(t, rustUnitRepo(t, "1"), false)
+	if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "cargo install --locked cargo-llvm-cov") {
+		t.Fatalf("未安装 cargo-llvm-cov 时应失败并给出安装命令：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+}
+
+func TestUnit_AC_059_7_B1(t *testing.T) {
+	dir := rustUnitRepo(t, "1")
+	rustUnit(t, dir, true)
+	var rep struct{ Modules map[string]float64 }
+	json.Unmarshal([]byte(readFile(t, dir, ".harness/reports/unit.json")), &rep)
+	if rep.Modules["MOD-01"] <= 0 || rep.Modules["MOD-02"] != 100 {
+		t.Fatalf("Go 的 MOD-01 与 Rust 的 MOD-02 都应计入覆盖率：%v", rep.Modules)
+	}
+}
+
+// ---- AC-059-8 cargo-mutants ----
+
+func rustMutRepo(t *testing.T) string {
+	t.Helper()
+	dir := mutRepo(t, `{"languages": ["rust"], "sourcePaths": ["src/**"], "baseline": "main"}`, map[string]string{
+		"Cargo.toml": "[package]\nname = \"demo\"\n",
+		"src/a.rs":   "pub fn a() -> i32 { 1 }\n",
+		"src/b.rs":   "pub fn b() -> i32 { 2 }\n",
+	})
+	writeFile(t, dir, "src/a.rs", "pub fn a() -> i32 { 3 }\n")
+	return dir
+}
+
+// cargo-mutants 替身以非 0 退出（有存活的变异体），输出随告警显示。
+func TestMutation_AC_059_8_N1(t *testing.T) {
+	dir := rustMutRepo(t)
+	r := runWithPath(t, dir, rustStubs(t, map[string]string{"cargo-mutants": "echo \"mutating $*\"\nexit 1\n"}), "check", "mutation")
+	out := r.Stdout + r.Stderr
+	if r.Code != 0 || !strings.Contains(out, "mutating mutants -f src/a.rs") || strings.Contains(out, "b.rs") {
+		t.Fatalf("应只对改动的 src/a.rs 运行 cargo-mutants：%d\n%s", r.Code, out)
+	}
+}
+
+func TestMutation_AC_059_8_E1(t *testing.T) {
+	r := runWithPath(t, rustMutRepo(t), noTools, "check", "mutation")
+	if out := r.Stdout + r.Stderr; r.Code != 0 || !strings.Contains(out, "rust: 未安装 cargo-mutants") || !strings.Contains(out, "cargo install --locked cargo-mutants") {
+		t.Fatalf("未安装 cargo-mutants 时应说明并给出安装命令，退出码 0：%d\n%s", r.Code, out)
+	}
 }

@@ -2,7 +2,7 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 6
+- Current-Release: 7
 - Updated: 2026-11-26
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。

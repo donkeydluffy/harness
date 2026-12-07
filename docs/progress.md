@@ -676,3 +676,7 @@
 ### 2026-12-07 T-154
 - 结论：Done。if.03 的 blockLangs 加入 rust 与 rs，详细设计中 ```rust 的接口签名由 Rust 分析器提取后与快照比较。T-150 的 AC-059-5/N3 覆盖：签名一致时通过，代码增加参数后报告设计与代码不一致。
 - 遗留：无。
+
+### 2026-12-07 T-150
+- 结论：Done。语言注册表登记 Rust；AC-059-1 ~ AC-059-8 的用例都有集成测试，cargo、cargo-llvm-cov、cargo-mutants 用 PATH 上的替身脚本，PATH 只含替身目录与系统目录（覆盖率用例另加 go）。集成测试暴露的误报由 T-152（报告测试名的模块路径）、T-153（内联模块中的 super 与 crate 根引用）、T-154（if.03 比较 Rust 设计签名）修复。PRD 的 Current-Release 改为 7，全量检查通过。
+- 遗留：PRD 改动后批准失效，需人执行 harness approve prd；之后由人打 tag 发布 v0.7.0。GitLab 模板缺少 cargo 见 DEBT-027。

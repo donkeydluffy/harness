@@ -113,7 +113,7 @@ func normalizeGo(id, decl string) string {
 // 值为空表示不比较（OpenAPI 契约本身就是接口定义）。不在表中的语言按 Go 处理。
 var blockLangs = map[string]string{
 	"ts": ".ts", "typescript": ".ts", "js": ".js", "javascript": ".js", "py": ".py", "python": ".py",
-	"java": ".java", "kotlin": ".kt", "kt": ".kt", "c": ".c", "cpp": ".cc", "c++": ".cc", "proto": ".proto",
+	"java": ".java", "kotlin": ".kt", "kt": ".kt", "c": ".c", "cpp": ".cc", "c++": ".cc", "rust": ".rs", "rs": ".rs", "proto": ".proto",
 	"yaml": "", "yml": "", "json": "",
 }
 

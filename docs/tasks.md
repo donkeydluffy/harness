@@ -1735,7 +1735,7 @@ Manifester 识别 `Package.swift`，生态 `swiftpm`；Dependencies 提取 `.pac
 Coverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter <pattern>`），读取 `swift test --show-codecov-path` 指向的 llvm-cov JSON 导出计算 statements 与 executed 行并转为相对 root 路径，测试名与通过结果取同一次运行的 JUnit 报告；未安装 `swift` 时返回带安装提示的错误。单元测试用样本 JSON、JUnit 与 PATH 上的替身脚本。
 
 ### T-178 C# 语言识别与语言配置包
-- Status: Todo
+- Status: Done
 - Covers: AC-063-2, AC-063-3, AC-063-4, AC-063-7
 - Design: MOD-14, IF-003, IF-034, EXT-01, ADR-035
 - Extends: EXT-01

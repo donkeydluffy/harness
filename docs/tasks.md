@@ -1793,3 +1793,22 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Depends: T-174, T-176, T-177, T-179, T-181, T-182
 
 在语言注册表登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go` 中的支持语言列表。按 AC-062-1 ~ AC-062-7、AC-063-1 ~ AC-063-7 的全部用例写集成测试：`swift`、`swiftlint`、`dotnet`、`dotnet-stryker` 与 `git` 替身均通过 PATH 上的替身脚本构造，不依赖本机工具链。PRD 的 Current-Release 改为 9，全量检查通过后由人批准 PRD 并打 tag 发布。
+
+### T-184 批准链提交门禁 commit.06 与 task.07 拦截新标 Done 任务
+- Status: Todo
+- Covers: AC-065-1, AC-065-2
+- Design: MOD-05, MOD-02, IF-014, ADR-036
+- Flow: FLOW-01
+- Scope: internal/rules/builtin/commit_06.go, internal/rules/builtin/testdata/commit.06/**, internal/rules/builtin/task_07.go, internal/rules/builtin/testdata/task.07/**, internal/rules/builtin/registry.go, internal/app/commit_approval_integration_test.go
+- Depends: T-183
+
+新增内置规则 `commit.06`（并在 registry.go 注册，补齐 violation/ok 样本）：仓库有第 2 版锁文件或 PRD 时，对带 `Task: T-n` 尾注的提交校验 `approval.Chain` 全部有效，任一单位未批准或已失效时拒绝提交并列出失效单位，`Change: CHG-n` 提交不阻断。扩展 `task.07`（实现 `Needs() InputGit`）：除 `InProgress` 任务外，在 git 仓库中还检查工作区为 `Done` 但在 `HEAD` 中尚未为 `Done` 的任务，已在 `HEAD` 为 `Done` 的历史任务不检查。编写 AC-065-1 与 AC-065-2 的全部集成测试。
+
+### T-185 审批前校验未来版本 Active 需求的验收用例完整性
+- Status: Todo
+- Covers: AC-065-3
+- Design: MOD-02, IF-024, ADR-036
+- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go
+- Depends: T-184
+
+在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，无论 `Release` 是否大于 `Current-Release`，校验每条验收标准至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；`Draft` 需求与常规 `harness check prd` 行为不变。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。

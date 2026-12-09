@@ -142,3 +142,7 @@ func Codeowners(root string) (path string, err error)
 // fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）；参数写作函数类型，与 IF-046 的 Fetch 底层类型相同，app 不必依赖 MOD-14。
 func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error)
 ```
+
+## 审批前检查（Release 9）
+
+`Approve`（IF-024）的批准前检查（`unitViolations`）在运行文档规则之外，还对本次待批准的 `Status` 为 `Active` 的需求单位校验每条验收标准至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，不受 `Release > Current-Release` 跳过条件限制，缺失时按 `prd.07` 拒绝批准（FR-065，AC-065-3，ADR-036）。

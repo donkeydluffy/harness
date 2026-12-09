@@ -151,3 +151,8 @@ Release 9（ADR-034、ADR-035）：
 
 - `if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`），按对应语言分析器比对设计签名。
 - 测试名对应（`moduleBase`）在 `::` 之外另剥离 `.` 分隔的模块/命名空间与类前缀（以及尾部 `(...)` 参数），让 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应到源码测试方法名（AC-062-4、AC-063-4）。
+
+Release 9 批准链门禁强化（FR-065，ADR-036）：
+
+- 新增 `commit.06`：仓库存在第 2 版锁文件或 PRD 时，带 `Task: T-n` 尾注的提交要求 `T-n` 及其整条上游批准链（IF-028 Chain）均为有效批准状态，任一单位未批准或已失效时报告违规；`Change: CHG-n` 提交不检查（AC-065-1）。随 `commit-msg` 钩子与 `harness check commits` 自动生效。
+- 扩展 `task.07`：声明 `InputGit`；除 `InProgress` 任务外，在 git 仓库中还检查工作区为 `Done` 但在 `HEAD` 中尚未为 `Done` 的任务，阻止把批准失效的任务直接标为 `Done` 绕过门禁；`HEAD` 中已是 `Done` 的历史任务不检查（AC-065-2）。

@@ -1562,6 +1562,27 @@ harness 自身的开发受 harness 管理。
   - AC-064-3/B1: .xaml 中 `Background="{ThemeResource AccentBrush}"`、`Margin="0"` 不报告
   - AC-064-3/B2: 生成的 token 文件本身不扫描
 
+### FR-065 批准链提交门禁与审批前用例校验
+- Status: Active
+- Release: 9
+- Priority: P0
+
+阻止在需求或上游产物未批准（或批准已失效）时继续提交任务代码或把任务标为 Done；在批准 Active 需求时提前校验验收用例完整性，避免留到版本切换 `Current-Release` 时才暴露。
+
+- AC-065-1: 仓库存在第 2 版锁文件或 PRD 时，带 `Task: T-n` 尾注的提交由 `commit.06` 校验该任务自身与整条上游批准链（FR、设计、ADR、任务）均处于有效批准状态，任一单位未批准或已失效时拒绝提交并列出失效单位（本地由 `commit-msg` 钩子调用 `harness check commit` 拦截，CI 由 `harness check commits` 兜底）；带 `Change: CHG-n` 尾注的文档提交不检查任务批准链。
+  - AC-065-1/N1: 任务与上游全部有效批准，带 `Task: T-001` 的提交通过 `commit.06` 检查
+  - AC-065-1/E1: 上游需求修改使 `T-001` 批准失效，即使同时把 `T-001` 改为 Done，带 `Task: T-001` 的提交仍被 `commit.06` 拒绝并列出失效的需求编号
+  - AC-065-1/E2: 任务未批准时带 `Task: T-001` 提交源码，被 `commit.06` 拒绝
+  - AC-065-1/B1: 只改动 PRD 并带 `Change: CHG-001` 尾注的提交，不受 `commit.06` 阻断
+- AC-065-2: git 仓库中，`task.07` 除检查 `InProgress` 任务外，还检查工作区为 `Done` 但在 `HEAD` 中尚未为 `Done` 的任务；其自身或上游批准链未批准、已失效或关联需求有 `Open` 待澄清项时，`harness check` 与 `pre-commit` 钩子失败。`HEAD` 中已是 `Done` 的历史任务不受后续上游改动影响。
+  - AC-065-2/N1: 任务批准链有效，从 `InProgress` 改为 `Done`，`task.07` 通过
+  - AC-065-2/E1: 上游需求修改使任务批准失效后把任务从 `InProgress` 改为 `Done`，`task.07` 失败并列出失效单位
+  - AC-065-2/B1: `HEAD` 中已是 `Done` 的历史任务，后续修改上游需求使批准失效，`task.07` 不报告该历史任务
+- AC-065-3: `harness approve` 批准 `Status` 为 `Active` 的需求时，即使该需求的 `Release` 大于 `Current-Release`，也要求每条验收标准至少有一个 N 用例和一个 B 或 E 用例，缺失时拒绝批准并列出缺失的验收标准；常规 `harness check prd` 仍沿用 AC-019-2/B2 不报告。`Status` 为 `Draft` 的需求不要求用例。
+  - AC-065-3/N1: `Release` 大于 `Current-Release` 的 `Active` 需求每条验收标准都有 N 与 E 用例，`harness approve` 通过
+  - AC-065-3/E1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准只有 E 用例缺少 N 用例，`harness approve` 拒绝批准并列出该验收标准
+  - AC-065-3/B1: 同上需求在 `Status` 为 `Draft` 时，`harness approve` 不因缺少用例而拒绝
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2060,3 +2081,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-064 | 2026-12-09 | 修改 | FR-062 | AC-062-4 新增用例 B1 |
 | CHG-064 | 2026-12-09 | 新增 | AC-063-1/B1, AC-063-4/B1, AC-063-6/N1 | 补齐 AC-063-1、AC-063-4、AC-063-6 缺失的边界/正常用例（prd.07） |
 | CHG-064 | 2026-12-09 | 修改 | FR-063 | AC-063-1、AC-063-4、AC-063-6 补齐用例 |
+| CHG-065 | 2026-12-09 | 新增 | FR-065 | 新增批准链提交门禁（commit.06、task.07 拦截新标 Done）与审批前未来版本 Active 需求用例校验（Release 9） |

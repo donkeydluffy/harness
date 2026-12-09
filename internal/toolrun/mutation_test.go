@@ -78,4 +78,43 @@ func TestMutation_IF_043(t *testing.T) {
 	if _, err := Mutation(snapshot(t, map[string]string{"a.go": "package a\n"})); err != errNotRepo {
 		t.Errorf("不是 git 仓库：%v", err)
 	}
+
+	// 空仓库（无提交）：按没有改动处理（ADR-032）
+	emptyDir := t.TempDir()
+	cmd := exec.Command("git", "init", "-q", "-b", "main")
+	cmd.Dir = emptyDir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	os.WriteFile(filepath.Join(emptyDir, "harness.json"), []byte(`{"languages":["go"],"baseline":"origin/main"}`), 0o644)
+	emptySnap, err := workspace.Load(emptyDir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep, err := Mutation(emptySnap); err != nil || len(rep.Results) != 0 || rep.Base != "" {
+		t.Fatalf("空仓库 mutation 应返回空结果：%v %+v", err, rep)
+	}
+
+	// cwd 子目录：{files} 传相对 cwd 的路径，在 cwd 下运行
+	cwdDir := t.TempDir()
+	os.MkdirAll(filepath.Join(cwdDir, "sub"), 0o755)
+	os.WriteFile(filepath.Join(cwdDir, "harness.json"), []byte(`{"languages":["go"],"baseline":"HEAD","tools":{"go":{"cwd":"sub","mutation":"pwd -P && echo {files}"}}}`), 0o644)
+	os.WriteFile(filepath.Join(cwdDir, "sub/a.go"), []byte("package sub\nfunc A() int { return 1 }\n"), 0o644)
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "-m", "init"}} {
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
+		c.Dir = cwdDir
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", args, out)
+		}
+	}
+	os.WriteFile(filepath.Join(cwdDir, "sub/a.go"), []byte("package sub\nfunc A() int { return 2 }\n"), 0o644)
+	cwdSnap, err := workspace.Load(cwdDir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cwdRep, err := Mutation(cwdSnap)
+	if err != nil || len(cwdRep.Results) != 1 || !reflect.DeepEqual(cwdRep.Results[0].Files, []string{"sub/a.go"}) ||
+		len(cwdRep.Results[0].Output) < 2 || cwdRep.Results[0].Output[len(cwdRep.Results[0].Output)-1] != "a.go" {
+		t.Fatalf("cwd mutation: %v %+v", err, cwdRep)
+	}
 }

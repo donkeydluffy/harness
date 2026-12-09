@@ -1599,7 +1599,7 @@ lang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<�
 tools.<语言>.cwd 为绝对路径、含 `..` 段或在项目根下不存在时报告，给出该字段（AC-061-1/E1、E2）。
 
 ### T-164 toolrun：按语言在 cwd 下运行工具，支持只运行一种语言
-- Status: Todo
+- Status: Done
 - Covers: AC-061-2, AC-061-3
 - Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033
 - Flow: FLOW-11

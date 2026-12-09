@@ -29,9 +29,9 @@ func Run(root, kind string) (engine.Report, error) {
 	var extra []engine.Violation
 	switch kind {
 	case "lint":
-		_, err = toolrun.Lint(s)
+		_, err = toolrun.Lint(s, "")
 	case "unit":
-		_, err = toolrun.Unit(s)
+		_, err = toolrun.Unit(s, "")
 	case "mutation":
 		_, err = toolrun.Mutation(s)
 	case "perf":

@@ -80,10 +80,10 @@ IF-029
 func PendingIn(s *workspace.Snapshot, target string) ([]Pending, error)
 
 IF-030
-func Lint(s *workspace.Snapshot) (*testreport.LintReport, error)
+func Lint(s *workspace.Snapshot, only string) (*testreport.LintReport, error)
 
 IF-031
-func Unit(s *workspace.Snapshot) (*testreport.UnitReport, error)
+func Unit(s *workspace.Snapshot, only string) (*testreport.UnitReport, error)
 
 IF-032
 func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error)

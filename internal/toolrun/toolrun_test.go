@@ -30,33 +30,53 @@ func snapshot(t *testing.T, files map[string]string) *workspace.Snapshot {
 }
 
 func TestLint_IF_030(t *testing.T) {
-	files := parse("", lang.Tool{Cmd: "gofmt -l .", Output: "files"}, "./a.go\nWould reformat: b.py\n2 files would be reformatted\n", 0)
+	files := parse("", ".", lang.Tool{Cmd: "gofmt -l .", Output: "files"}, "./a.go\nWould reformat: b.py\n2 files would be reformatted\n", 0)
 	if len(files) != 2 || files[0].File != "a.go" || files[1].File != "b.py" || files[0].Tool != "gofmt" {
 		t.Errorf("files 格式：%+v", files)
 	}
-	lines := parse("", lang.Tool{Cmd: "go vet ./...", Output: "lines"}, "# demo/a\nvet: ./a/c.go:5:2: bad arg\n", 1)
+	lines := parse("", ".", lang.Tool{Cmd: "go vet ./...", Output: "lines"}, "# demo/a\nvet: ./a/c.go:5:2: bad arg\n", 1)
 	if len(lines) != 1 || lines[0] != (testreport.LintIssue{File: "a/c.go", Line: 5, Tool: "go vet", Msg: "bad arg"}) {
 		t.Errorf("lines 格式：%+v", lines)
 	}
-	failed := parse("", lang.Tool{Cmd: "eslint .", Output: "lines"}, "Oops! Something went wrong\n", 2)
+	failed := parse("", ".", lang.Tool{Cmd: "eslint .", Output: "lines"}, "Oops! Something went wrong\n", 2)
 	if len(failed) != 1 || failed[0].File != "" || !strings.Contains(failed[0].Msg, "退出码 2") || !strings.Contains(failed[0].Msg, "Oops") {
 		t.Errorf("退出码非 0 而没有解析出问题时应记一条问题：%+v", failed)
 	}
-	if ok := parse("", lang.Tool{Cmd: "eslint .", Output: "lines"}, "", 0); len(ok) != 0 {
+	if ok := parse("", ".", lang.Tool{Cmd: "eslint .", Output: "lines"}, "", 0); len(ok) != 0 {
 		t.Errorf("没有输出时没有问题：%+v", ok)
 	}
 	root := t.TempDir()
-	abs := parse(root, lang.Tool{Cmd: "cargo fmt --check --message-format short", Output: "files"}, filepath.Join(root, "src", "main.rs")+"\n/elsewhere/x.rs\n", 1)
+	abs := parse(root, ".", lang.Tool{Cmd: "cargo fmt --check --message-format short", Output: "files"}, filepath.Join(root, "src", "main.rs")+"\n/elsewhere/x.rs\n", 1)
 	if len(abs) != 2 || abs[0].File != "src/main.rs" || abs[1].File != "/elsewhere/x.rs" {
 		t.Errorf("项目根下的绝对路径应转为相对路径，根外的保持原样：%+v", abs)
 	}
-	absLines := parse(root, lang.Tool{Cmd: "cargo clippy", Output: "lines"}, filepath.Join(root, "src", "a.rs")+":3:1: warning: x\n", 1)
+	absLines := parse(root, ".", lang.Tool{Cmd: "cargo clippy", Output: "lines"}, filepath.Join(root, "src", "a.rs")+":3:1: warning: x\n", 1)
 	if len(absLines) != 1 || absLines[0].File != "src/a.rs" || absLines[0].Line != 3 {
 		t.Errorf("lines 格式中的绝对路径：%+v", absLines)
 	}
+	// cwd 换算：相对路径加 cwd 前缀，绝对路径按 root 换算
+	cwdOut := parse(root, "crates", lang.Tool{Cmd: "cargo clippy", Output: "lines"}, "src/lib.rs:4:1: warn\n"+filepath.Join(root, "crates", "src", "main.rs")+":2:1: err\n", 1)
+	if len(cwdOut) != 2 || cwdOut[0].File != "crates/src/lib.rs" || cwdOut[1].File != "crates/src/main.rs" {
+		t.Errorf("cwd 路径换算：%+v", cwdOut)
+	}
 	s := snapshot(t, map[string]string{"harness.json": `{"languages": ["python"], "tools": {"python": {"format": "true", "lint": "no-such-tool-x ."}}}`, "a.py": "x = 1\n"})
-	if _, err := Lint(s); err == nil || err.(*MissingTool).Command != "no-such-tool-x" {
+	if _, err := Lint(s, ""); err == nil || err.(*MissingTool).Command != "no-such-tool-x" {
 		t.Errorf("工具缺失时返回 MissingTool：%v", err)
+	}
+	if _, err := Lint(s, "rust"); err == nil {
+		t.Errorf("未声明的 only 语言应返回错误")
+	}
+	// cwd 下没有该语言源文件时不运行（AC-061-2/B1），即使工具不存在也不报错
+	emptyCwd := snapshot(t, map[string]string{
+		"harness.json": `{"languages": ["python"], "tools": {"python": {"cwd": "sub", "format": "no-such-tool-x", "lint": "no-such-tool-y"}}}`,
+		"a.py":         "x = 1\n",
+		"sub/.keep":    "",
+	})
+	if rep, err := Lint(emptyCwd, "python"); err != nil || len(rep.Issues) != 0 || rep.SourceHash != emptyCwd.LangSourceHash("python") {
+		t.Errorf("cwd 无源文件应跳过并写分语言报告：%v %+v", err, rep)
+	}
+	if r, _ := testreport.ReadLint(testreport.LintPath(emptyCwd.Root, "python")); r == nil {
+		t.Errorf("应写入 lint-python.json")
 	}
 }
 
@@ -77,7 +97,7 @@ func TestUnit_IF_031(t *testing.T) {
 		"docs/architecture/overview.md": unitOverview, "docs/architecture/modules/a.md": unitModules,
 		"internal/a/a.go": unitGo, "internal/a/a_test.go": unitTest, "internal/b/b.py": "x = 1\n",
 	})
-	rep, err := Unit(s)
+	rep, err := Unit(s, "")
 	if err != nil || rep.SourceHash != s.SourceHash() || strings.Join(rep.Skipped, ",") != "python" {
 		t.Fatalf("没有 Analyzer 的语言记为 Skipped：%v %+v", err, rep)
 	}
@@ -89,11 +109,32 @@ func TestUnit_IF_031(t *testing.T) {
 		t.Fatalf("接口：%+v", rep.Interfaces)
 	}
 	// 含语句的行 5、6、8、13，全量运行执行了前 3 行
-	if got := rep.Modules["MOD-01"]; got != 75 {
-		t.Fatalf("模块覆盖率：%v", rep.Modules)
+	if got := rep.Modules["MOD-01"]; got != 75 || rep.Lines["MOD-01"] != (testreport.LineCount{Hit: 3, Total: 4}) {
+		t.Fatalf("模块覆盖率与行数：%v %+v", rep.Modules, rep.Lines)
 	}
 	if r, _ := testreport.ReadUnit(filepath.Join(s.Root, testreport.UnitFile)); r == nil || !reflect.DeepEqual(r.Interfaces, want) {
 		t.Fatal("应写入 unit 报告")
+	}
+
+	// 子目录 cwd + only="go"：写入 unit-go.json，路径带 cwd 前缀
+	subOverview := strings.ReplaceAll(unitOverview, "internal/a", "sub/internal/a")
+	sub := snapshot(t, map[string]string{
+		"harness.json":                   `{"languages": ["go"], "sourcePaths": ["sub/**"], "tools": {"go": {"cwd": "sub"}}}`,
+		"sub/go.mod":                     "module demo\n\ngo 1.21\n",
+		"docs/architecture/overview.md":  subOverview,
+		"docs/architecture/modules/a.md": unitModules,
+		"sub/internal/a/a.go":            unitGo,
+		"sub/internal/a/a_test.go":       unitTest,
+	})
+	subRep, err := Unit(sub, "go")
+	if err != nil || subRep.SourceHash != sub.LangSourceHash("go") || !reflect.DeepEqual(subRep.Interfaces, want) || subRep.Modules["MOD-01"] != 75 {
+		t.Fatalf("sub cwd unit: %v %+v", err, subRep)
+	}
+	if r, _ := testreport.ReadUnit(testreport.UnitPath(sub.Root, "go")); r == nil || r.Lines["MOD-01"].Total != 4 {
+		t.Fatalf("应写入 unit-go.json 并含 Lines：%+v", r)
+	}
+	if _, err := Unit(sub, "rust"); err == nil {
+		t.Fatal("未声明语言应返回错误")
 	}
 }
 

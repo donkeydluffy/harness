@@ -9,7 +9,7 @@ func TestLint_AC_014_4_N1_DefaultInTools(t *testing.T) {
 		"go.mod":          "module demo\n\ngo 1.21\n",
 		"internal/a/b.go": "package a\nfunc  F() {}\n",
 	})
-	rep, err := Lint(s)
+	rep, err := Lint(s, "")
 	if err != nil {
 		t.Fatal(err)
 	}

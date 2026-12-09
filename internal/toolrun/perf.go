@@ -2,6 +2,7 @@ package toolrun
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/shell"
 	"github.com/donkeydluffy/harness/internal/testreport"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -45,10 +47,9 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error) {
 	return rep, rep.Write(filepath.Join(s.Root, testreport.PerfFile))
 }
 
-// measure 在 root 以 sh -c 运行命令一次，返回标准输出最后一个非空行的数值。
+// measure 在 root 经 shell.Command 运行命令一次，返回标准输出最后一个非空行的数值。
 func measure(root, cmd string) (float64, error) {
-	c := exec.Command("sh", "-c", cmd)
-	c.Dir = root
+	c := shell.Command(context.Background(), root, cmd)
 	var out, errb bytes.Buffer
 	c.Stdout, c.Stderr = &out, &errb
 	if err := c.Run(); err != nil {

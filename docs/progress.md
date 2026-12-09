@@ -724,3 +724,7 @@
 ### 2026-12-09 T-163
 - 结论：Done。`cfg.03` 的 `tools.<语言>` 允许字段扩展为 `format`、`lint`、`test`、`mutation`、`cwd`、`runner`，并检查 `tools.<语言>.cwd` 不得为绝对路径、不得包含 `..` 段且须为项目根下存在的目录，违规消息给出该字段名。更新 `testdata/cfg.03/violation-key` 并新增 `ok-cwd`、`violation-cwd-missing`、`violation-cwd-escape`、`violation-cwd-abs` 样本。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-164
+- 结论：Done。`toolrun.Lint` 与 `toolrun.Unit`（IF-030、IF-031）增加 `only` 参数：非空时只处理该语言，写入 `LintPath`/`UnitPath(only)` 并记录 `LangSourceHash`。各语言命令经 `shell.Command` 在 `Config.Lang(name).Cwd` 下运行（`Smoke` 与 `Perf` 仍在项目根运行）；`Lint` 工具输出的相对路径按 `cwd`、绝对路径按 `root` 换算为仓库相对路径；`Coverer` 以 `cwd` 为 root 运行，返回路径补 `cwd` 前缀，`Unit` 同时写入 `Lines`；`Mutation` 在 `cwd` 下运行、`{files}` 传相对 `cwd` 的路径，遇到 `vcs.ErrNoCommits` 按无改动处理；`cwd` 下无该语言源文件时跳过不运行。`internal/app/run.go` 同步传空串适配。更新接口快照与单元测试。全量检查通过。
+- 遗留：AC-061-2 的集成测试在 T-170 中编写。

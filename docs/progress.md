@@ -716,3 +716,7 @@
 ### 2026-12-09 T-168
 - 结论：Done。`internal/rules/custom/command.go` 改用 `shell.Command(ctx, r.root, r.Def.Command)` 在项目根运行外部命令规则，超时、标准输入输出与 JSON 解析保持不变。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-162
+- 结论：Done。`spec.Pack` 新增 `Runner` 字段；`workspace` 新增 `LangSetting` 与 `Config.Lang`（IF-062，合并 `tools.<语言>` 与语言配置包默认值，`Cwd` 缺省 `"."`，`Runner` 缺省 `"ubuntu-latest"`）、`Snapshot.LangLint`/`LangUnit` 与 `OnlyLang`、`LangSourceHash` 以及 `LintView`/`UnitView`（IF-063，全量报告未过期优先，否则按语言选分语言报告合并，缺口列入 `gaps`）。更新接口快照 `docs/architecture/interfaces.txt`，新增单元测试 `TestLangSetting_IF_062` 与 `TestReportView_IF_063`。全量检查通过。
+- 遗留：无。

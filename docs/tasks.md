@@ -1580,7 +1580,7 @@ MergeBase 返回 vcs.ErrNoCommits 时输出一条告警（Warn）"仓库还没�
 UnitReport 新增 Lines（模块的命中与总行数）；新增 LintPath、UnitPath（lang 为空时为 lint.json、unit.json，否则为 lint-<lang>.json、unit-<lang>.json）、MergeLint、MergeUnit。MergeUnit 对同一接口取任一份通过且入口行已执行的结果，按 Lines 重算模块覆盖率；缺少 Lines 的旧报告直接取其 Modules 中的值。
 
 ### T-162 workspace：语言设置、分语言报告的加载与报告视图
-- Status: Todo
+- Status: Done
 - Covers: AC-061-1, AC-061-3
 - Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033
 - Flow: FLOW-01

@@ -824,3 +824,7 @@
 ### 2026-12-09 T-193
 - 结论：Done。`ui.02` 改为按 `Config.UIFormats` 经 `tokenfmt.Select` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式）；`ui.03` 跳过声明格式生成的全部文件路径及已登记格式的默认输出路径；`ui.04` 在 `ContrastFailure.Mode` 非空时注明“浅色”或“深色”；`cfg.03` 校验 `uiFormats` 中所有名称已登记。补充 `ui.04/violation-dark` 与 `cfg.03/violation-uiformats` 样本，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-190
+- 结论：Done。经 EXT-05 新增 `internal/tokenfmt/swift` 并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）及 `design/DesignTokens.swift` 常量文件。包覆盖率 83.8%，全量检查通过。
+- 遗留：无。

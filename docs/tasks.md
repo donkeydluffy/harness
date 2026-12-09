@@ -1851,7 +1851,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 保持 `TokenFormat`（IF-056）不变，新增可选 `MultiFormat` 接口、`DefaultFormats`（`css`、`tailwind`）、`Files`、`Select` 与 `BuildFor`，未知格式名返回错误；补充单元测试。
 
 ### T-190 新增 Swift token 输出格式（EXT-05）
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1
 - Design: MOD-22, IF-056, EXT-05, ADR-037
 - Extends: EXT-05

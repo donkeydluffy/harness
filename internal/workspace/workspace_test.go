@@ -141,3 +141,17 @@ func TestLoadConfig_Dependencies_IF_010(t *testing.T) {
 		t.Fatalf("cooldownDays 可改：%+v", cfg)
 	}
 }
+
+func TestLoadConfig_UIFormats_IF_010(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, ConfigFile)
+	os.WriteFile(p, []byte(`{"uiFormats": ["swift", "xaml"]}`), 0o644)
+	cfg, err := LoadConfig(p)
+	if err != nil || len(cfg.UIFormats) != 2 || cfg.UIFormats[0] != "swift" || cfg.UIFormats[1] != "xaml" {
+		t.Fatalf("uiFormats 读取失败：%+v %v", cfg.UIFormats, err)
+	}
+	os.WriteFile(p, []byte(`{}`), 0o644)
+	if cfg, _ := LoadConfig(p); len(cfg.UIFormats) != 0 {
+		t.Fatalf("缺省 uiFormats 应为空：%+v", cfg.UIFormats)
+	}
+}

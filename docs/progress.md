@@ -812,3 +812,7 @@
 ### 2026-12-09 T-187
 - 结论：Done。`internal/design/scanner.go` 新增 `Scanner` 接口与 `RegisterScanner` 自动维护有序 `StyleExts`（`IF-055`），原 Web 扫描器经登记表注册；`native_scan.go` 新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，识别硬编码颜色与间距/字号/圆角，放行 token 引用与 0 值并复用 `harness:ignore-ui` + `DEBT-n` 豁免。同步更新 `docs/architecture/interfaces.txt`。包覆盖率 91.8%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-188
+- 结论：Done。`internal/workspace/workspace.go` 的 `Config` 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省为空；在 `workspace_test.go` 补充 `TestLoadConfig_UIFormats_IF_010`。全量检查通过。
+- 遗留：无。

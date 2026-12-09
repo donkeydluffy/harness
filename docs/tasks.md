@@ -1833,7 +1833,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 在 `design` 包引入 `Scanner` 接口与 `RegisterScanner`，自动维护有序的 `StyleExts`；原 Web 扫描器通过登记表注册，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，识别硬编码颜色与间距/字号/圆角，放行 token 引用与 0 值，支持同一行 `harness:ignore-ui` + `DEBT-n` 豁免。补充单元测试并更新接口快照。
 
 ### T-188 项目配置新增 uiFormats 字段
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1
 - Design: MOD-09, IF-010, ADR-037
 - Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go

@@ -202,6 +202,8 @@ type Config struct {
 	Licenses []string `json:"licenses"`
 	// CooldownDays 是依赖首次发布到允许引入的最少天数（AC-026-3）。
 	CooldownDays int `json:"cooldownDays"`
+	// UIFormats 是要生成与检查的 UI design token 输出格式列表；为空时默认 css、tailwind（AC-064-1）。
+	UIFormats []string `json:"uiFormats"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。

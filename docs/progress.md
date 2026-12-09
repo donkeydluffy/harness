@@ -744,3 +744,7 @@
 ### 2026-12-09 T-170
 - 结论：Done。新增 `internal/app/baseline_integration_test.go` 与 `internal/app/multilang_integration_test.go`，覆盖 FR-060（AC-060-1/N1、E1、B1，AC-060-2/N1、N2、B1）与 FR-061（AC-061-1 ~ AC-061-5 全部 15 条用例）；Windows 的 `sh -c`/`cmd /C` 选择与缓存分支经 `internal/shell` 单元测试验证。PRD 的 `Current-Release` 改为 8，全量检查（84 条规则）0 违规通过。
 - 遗留：PRD 改动 `Current-Release: 8` 后批准失效，需人在终端执行 `harness approve prd`（并提交更新后的 `harness.lock`）；之后由人打 tag（如 `v0.8.0`）发布。
+
+### 2026-12-09 T-171
+- 结论：Done。`internal/toolrun/toolrun.go` 的 `parse`（`lines` 分支）新增 `msbuildRe` 识别 `文件(行,列): 级别 代码: 消息` 格式，路径同样按 `cwd` 与 `root` 换算为仓库相对路径。`TestLint_IF_030` 补 MSBuild 相对路径、绝对路径与 `cwd` 换算用例。全量检查通过。
+- 遗留：无。

@@ -165,7 +165,10 @@ func toolName(cmd string) string {
 	return strings.Join(words, " ")
 }
 
-var lineRe = regexp.MustCompile(`^(?:vet: )?(\S+?):(\d+)(?::\d+)?:\s*(.*)$`)
+var (
+	lineRe    = regexp.MustCompile(`^(?:vet: )?(\S+?):(\d+)(?::\d+)?:\s*(.*)$`)
+	msbuildRe = regexp.MustCompile(`^(.+?)\((\d+)(?:,\d+)?\):\s*(.*)$`)
+)
 
 // parse 解析工具输出；退出码非 0 而没有解析出问题时，记一条不带文件的问题，消息为输出的最后 20 行。
 // .harness/ 下的文件（门禁快照等运行时副本）丢弃，不进入报告（AC-014-4）。
@@ -198,6 +201,9 @@ func parse(root, cwd string, t lang.Tool, out string, code int) []testreport.Lin
 			if m := lineRe.FindStringSubmatch(l); m != nil {
 				n, _ := strconv.Atoi(m[2])
 				add(testreport.LintIssue{File: clean(m[1]), Line: n, Tool: name, Msg: m[3]})
+			} else if m := msbuildRe.FindStringSubmatch(l); m != nil {
+				n, _ := strconv.Atoi(m[2])
+				add(testreport.LintIssue{File: clean(strings.TrimSpace(m[1])), Line: n, Tool: name, Msg: m[3]})
 			}
 		}
 	}

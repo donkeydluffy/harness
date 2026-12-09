@@ -1667,7 +1667,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 
 
 ### T-171 toolrun 的 lines 输出支持 MSBuild 的文件(行,列)格式
-- Status: Todo
+- Status: Done
 - Covers: AC-063-2
 - Design: MOD-16, IF-030, ADR-035
 - Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go

@@ -59,6 +59,13 @@ func TestLint_IF_030(t *testing.T) {
 	if len(cwdOut) != 2 || cwdOut[0].File != "crates/src/lib.rs" || cwdOut[1].File != "crates/src/main.rs" {
 		t.Errorf("cwd 路径换算：%+v", cwdOut)
 	}
+	// MSBuild 文件(行,列): 级别 代码: 消息 格式（dotnet format / dotnet build，AC-063-2）
+	msbOut := parse(root, "apps/win", lang.Tool{Cmd: "dotnet build -warnaserror", Output: "lines"},
+		"Program.cs(12,5): error CS0168: unused var\n"+filepath.Join(root, "apps", "win", "App.cs")+"(7,1): warning CA1822: static\n", 1)
+	if len(msbOut) != 2 || msbOut[0] != (testreport.LintIssue{File: "apps/win/Program.cs", Line: 12, Tool: "dotnet build", Msg: "error CS0168: unused var"}) ||
+		msbOut[1] != (testreport.LintIssue{File: "apps/win/App.cs", Line: 7, Tool: "dotnet build", Msg: "warning CA1822: static"}) {
+		t.Errorf("MSBuild 输出解析：%+v", msbOut)
+	}
 	s := snapshot(t, map[string]string{"harness.json": `{"languages": ["python"], "tools": {"python": {"format": "true", "lint": "no-such-tool-x ."}}}`, "a.py": "x = 1\n"})
 	if _, err := Lint(s, ""); err == nil || err.(*MissingTool).Command != "no-such-tool-x" {
 		t.Errorf("工具缺失时返回 MissingTool：%v", err)

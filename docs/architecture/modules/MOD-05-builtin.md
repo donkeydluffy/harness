@@ -156,3 +156,10 @@ Release 9 批准链门禁强化（FR-065，ADR-036）：
 
 - 新增 `commit.06`：仓库存在第 2 版锁文件或 PRD 时，带 `Task: T-n` 尾注的提交要求 `T-n` 及其整条上游批准链（IF-028 Chain）均为有效批准状态，任一单位未批准或已失效时报告违规；`Change: CHG-n` 提交不检查（AC-065-1）。随 `commit-msg` 钩子与 `harness check commits` 自动生效。
 - 扩展 `task.07`：声明 `InputGit`；除 `InProgress` 任务外，在 git 仓库中还检查工作区为 `Done` 但在 `HEAD` 中尚未为 `Done` 的任务，阻止把批准失效的任务直接标为 `Done` 绕过门禁；`HEAD` 中已是 `Done` 的历史任务不检查（AC-065-2）。
+
+Release 10 原生 UI token（FR-064，ADR-037）：
+
+- `ui.02`：按项目配置 `uiFormats`（缺省 `["css", "tailwind"]`）经 `tokenfmt.Select` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式），未声明的格式不检查（AC-064-1）。
+- `ui.03`：自动覆盖 `design.StyleExts` 中登记的全部扩展名（新增 `.swift`、`.xaml`、`.cs`、`.kt`），并跳过已启用格式生成的全部文件路径（含多文件格式）以及所有已登记格式的默认输出路径，确保生成的 token 文件本身不扫描（AC-064-3）。
+- `ui.04`：`ContrastFailure.Mode` 为 `"light"` 或 `"dark"` 时在违规信息中注明“浅色”或“深色”外观（AC-064-2）。
+- `cfg.03`：校验 `uiFormats` 中每个格式名称均已在 `tokenfmt` 登记。

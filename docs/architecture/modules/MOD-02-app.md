@@ -146,3 +146,7 @@ func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []
 ## 审批前检查（Release 9）
 
 `Approve`（IF-024）的批准前检查（`unitViolations`）在运行文档规则之外，还对本次待批准的 `Status` 为 `Active` 的需求单位检查：凡已编写至少一条未 Removed 用例的验收标准，即使 `Release > Current-Release`，也必须同时具备至少一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 拒绝批准；0 条用例的未来版本占位验收标准不拒绝（FR-065，AC-065-3，ADR-036）。
+
+## 原生 UI token 生成（Release 10）
+
+`UIBuild`（IF-057）加载 `harness.json` 读取 `uiFormats`（缺省或为空时按 `tokenfmt.DefaultFormats` 生成 `css`、`tailwind`），调用 `tokenfmt.BuildFor` 只生成声明的格式（支持 Swift 资源目录等多文件格式），未声明的格式不生成（FR-064，AC-064-1，ADR-037）。

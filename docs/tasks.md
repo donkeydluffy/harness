@@ -1813,3 +1813,87 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Depends: T-184
 
 在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。同步补齐 `harness init` 的 PRD 骨架模板中 `NFR-001` 缺失的 `AC-N001-1/E1` 示例用例。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。
+
+### T-186 设计 token 深色值解析与双外观对比度判定
+- Status: Todo
+- Covers: AC-064-1, AC-064-2
+- Design: MOD-21, IF-053, IF-054, ADR-037
+- Scope: internal/design/design.go, internal/design/contrast.go, internal/design/design_test.go
+- Depends: T-185
+
+扩展 `DesignToken` 新增 `Dark` 字段与 `DarkValue()`（无深色值时取浅色 `Value`）；`Parse` 支持颜色 token 的 `$extensions.harness.dark`（字面量、别名与沿别名链继承）并校验非法深色值与深色透明度。扩展 `ContrastFailure` 新增 `Mode` 字段，`CheckContrast` 在任一 token 有深色值时分别按 `"light"` 与 `"dark"` 判定 WCAG 2.2 AA 对比度。补充单元测试并更新接口快照。
+
+### T-187 可扩展样式扫描器登记表与原生扫描器（.swift、.xaml、.cs、.kt）
+- Status: Todo
+- Covers: AC-064-3
+- Design: MOD-21, IF-055, ADR-037
+- Scope: internal/design/scan.go, internal/design/scanner.go, internal/design/native_scan.go, internal/design/scan_test.go
+- Depends: T-186
+
+在 `design` 包引入 `Scanner` 接口与 `RegisterScanner`，自动维护有序的 `StyleExts`；原 Web 扫描器通过登记表注册，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，识别硬编码颜色与间距/字号/圆角，放行 token 引用与 0 值，支持同一行 `harness:ignore-ui` + `DEBT-n` 豁免。补充单元测试并更新接口快照。
+
+### T-188 项目配置新增 uiFormats 字段
+- Status: Todo
+- Covers: AC-064-1
+- Design: MOD-09, IF-010, ADR-037
+- Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go
+- Depends: T-185
+
+在 `workspace.Config` 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省为空由上层按默认格式处理；补充配置读取单元测试。
+
+### T-189 tokenfmt 支持多文件格式与按配置筛选格式
+- Status: Todo
+- Covers: AC-064-1
+- Design: MOD-22, IF-056, ADR-037
+- Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go
+- Depends: T-186
+
+保持 `TokenFormat`（IF-056）不变，新增可选 `MultiFormat` 接口、`DefaultFormats`（`css`、`tailwind`）、`Files`、`Select` 与 `BuildFor`，未知格式名返回错误；补充单元测试。
+
+### T-190 新增 Swift token 输出格式（EXT-05）
+- Status: Todo
+- Covers: AC-064-1
+- Design: MOD-22, IF-056, EXT-05, ADR-037
+- Extends: EXT-05
+- Scope: internal/tokenfmt/swift/**, internal/tokenfmt/registry.go
+- Depends: T-189
+
+经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `design/DesignTokens.swift`。补充单元测试。
+
+### T-191 新增 XAML token 输出格式（EXT-05）
+- Status: Todo
+- Covers: AC-064-1
+- Design: MOD-22, IF-056, EXT-05, ADR-037
+- Extends: EXT-05
+- Scope: internal/tokenfmt/xaml/**, internal/tokenfmt/registry.go
+- Depends: T-190
+
+经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。
+
+### T-192 新增 Compose token 输出格式（EXT-05）
+- Status: Todo
+- Covers: AC-064-1
+- Design: MOD-22, IF-056, EXT-05, ADR-037
+- Extends: EXT-05
+- Scope: internal/tokenfmt/compose/**, internal/tokenfmt/registry.go
+- Depends: T-191
+
+经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。
+
+### T-193 适配 UI 规则（ui.02 ~ ui.04）与 cfg.03 支持 uiFormats、双外观与多文件生成
+- Status: Todo
+- Covers: AC-064-1, AC-064-2, AC-064-3
+- Design: MOD-05, IF-014, ADR-037
+- Scope: internal/rules/builtin/ui_02.go, internal/rules/builtin/ui_03.go, internal/rules/builtin/ui_04.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/ui.02/**, internal/rules/builtin/testdata/ui.03/**, internal/rules/builtin/testdata/ui.04/**, internal/rules/builtin/testdata/cfg.03/**
+- Depends: T-187, T-188, T-192
+
+`ui.02` 改为按 `Config.UIFormats` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式）；`ui.03` 跳过声明格式生成的全部文件及已登记格式的默认输出路径，确保生成的 token 文件不扫描；`ui.04` 在 `ContrastFailure.Mode` 非空时注明“浅色”或“深色”外观；`cfg.03` 校验 `uiFormats` 中所有格式名已登记。补充样本测试。
+
+### T-194 Release 10 集成测试与收尾：app.UIBuild 适配 uiFormats 并改 Current-Release 为 10
+- Status: Todo
+- Covers: FR-064
+- Design: MOD-02, IF-057, ADR-037
+- Scope: internal/app/ui.go, internal/app/native_ui_integration_test.go
+- Depends: T-193
+
+`app.UIBuild` 读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明的不生成，未知格式报错）。新增原生 UI 集成测试文件覆盖 AC-064-1 ~ AC-064-3 全部 13 条用例。PRD 的 Current-Release 改为 10，全量检查通过后由人批准 PRD 并打 tag 发布。

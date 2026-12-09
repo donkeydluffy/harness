@@ -1554,11 +1554,14 @@ harness 自身的开发受 harness 管理。
   - AC-064-1/E1: 手改生成的 Compose 文件，`harness check ui` 报告它不一致
   - AC-064-1/B1: 没有深色值的 token，深色主题取浅色值
 - AC-064-2: 对比度组合在任一 token 有深色值时，分别按浅色与深色判定，失败时注明是哪种外观。
+  - AC-064-2/N1: 浅色与深色对比度均满足 4.5:1，通过
   - AC-064-2/E1: 浅色达标、深色不足 4.5:1，失败并注明深色
 - AC-064-3: 样式扫描按文件扩展名登记扫描器，新增文件类型只新增扫描器并在登记表中加一行。新增 .swift、.xaml、.cs、.kt 的扫描器：报告写死的颜色（如 `Color(red:)`、`UIColor(…)`、XAML 属性中的 `#RRGGBB` 与颜色名、`Color.FromArgb`、`Color(0xFF…)`）与写死的间距、字号、圆角（如 `.padding(12)`、`Margin="12"`、`new Thickness(12)`、`12.dp`、`14.sp`）；引用生成的 token（资源目录颜色名、`{ThemeResource}`/`{StaticResource}`、生成的 Kotlin 常量）不报告。豁免规则同 AC-015-2。
+  - AC-064-3/N1: .swift、.xaml、.cs、.kt 均只引用生成的 token（颜色名、ThemeResource、Kotlin 常量），ui.03 通过
   - AC-064-3/E1: .swift 中 `.foregroundColor(Color(red: 1, green: 0, blue: 0))`，报告文件与行号
   - AC-064-3/E2: .xaml 中 `Margin="12"`，报告
   - AC-064-3/E3: .kt 中 `Color(0xFF123456)`，报告
+  - AC-064-3/E4: .cs 中 `new Thickness(12)` 与 `Color.FromArgb(255, 255, 0, 0)`，报告文件与行号
   - AC-064-3/B1: .xaml 中 `Background="{ThemeResource AccentBrush}"`、`Margin="0"` 不报告
   - AC-064-3/B2: 生成的 token 文件本身不扫描
 
@@ -2082,3 +2085,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-064 | 2026-12-09 | 新增 | AC-063-1/B1, AC-063-4/B1, AC-063-6/N1 | 补齐 AC-063-1、AC-063-4、AC-063-6 缺失的边界/正常用例（prd.07） |
 | CHG-064 | 2026-12-09 | 修改 | FR-063 | AC-063-1、AC-063-4、AC-063-6 补齐用例 |
 | CHG-065 | 2026-12-09 | 新增 | FR-065 | 新增批准链提交门禁（commit.06、task.07 拦截新标 Done）与审批前未来版本 Active 需求用例校验（Release 9；已写用例的未来验收标准校验 N 与 B/E 齐全，0 条用例占位不拒绝） |
+| CHG-066 | 2026-12-09 | 新增 | AC-064-2/N1, AC-064-3/N1, AC-064-3/E4 | 补齐 Release 10 FR-064 的正常用例与 C# 原生扫描用例（满足 prd.07 与 AC-065-3） |
+| CHG-066 | 2026-12-09 | 修改 | FR-064 | AC-064-2 与 AC-064-3 补齐用例 |

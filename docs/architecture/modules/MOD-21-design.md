@@ -21,8 +21,10 @@ const TokenFile = "design/tokens.json"
 type DesignToken struct {
 	Path  string // 组名与 token 名以 . 连接，如 color.primary
 	Type  string // color、dimension、fontFamily、fontWeight、number、shadow（含从组继承的 $type）
-	Value string // 解析别名后的 CSS 值，如 #0a84ff、16px、0 1px 2px #00000033
+	Value string // 解析别名后的浅色值，如 #0a84ff、16px、0 1px 2px #00000033
+	Dark  string // Release 10：颜色 token 在 $extensions.harness.dark 声明（或经别名继承）的深色值；未声明时为空
 }
+func (d DesignToken) DarkValue() string // Dark 非空时返回 Dark，否则返回 Value（AC-064-1/B1）
 
 // ContrastPair 是 $extensions.harness.contrast 中声明的一组前景与背景（TERM-031）。
 type ContrastPair struct {
@@ -52,13 +54,14 @@ func Parse(data []byte) (*Tokens, []TokenError)
 // ContrastFailure 是不满足 WCAG 2.2 AA 的对比度组合。
 type ContrastFailure struct {
 	Pair        ContrastPair
+	Mode        string  // Release 10：""（均无深色值）、"light"（浅色）、"dark"（深色）（AC-064-2）
 	Ratio, Need float64 // 实际对比度与要求（4.5 或 3）
 }
 
 // Ratio 返回两个不透明 sRGB 颜色的 WCAG 2.2 对比度。
 func Ratio(fg, bg string) (float64, error)
 
-// CheckContrast 返回 t.Pairs 中不满足 AA 的组合，按声明顺序（AC-015-3）。
+// CheckContrast 返回 t.Pairs 中不满足 AA 的组合，按声明顺序；任一 token 有深色值时分别按浅色与深色判定（AC-015-3、AC-064-2）。
 func CheckContrast(t *Tokens) []ContrastFailure
 ```
 
@@ -68,8 +71,17 @@ func CheckContrast(t *Tokens) []ContrastFailure
 
 ```go
 // IF-055
-// StyleExts 是被扫描的文件扩展名（AC-015-2）。
-var StyleExts = []string{".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte"}
+// StyleExts 是已登记扫描器覆盖的文件扩展名列表，按字典序由 RegisterScanner 自动维护（AC-015-2、AC-064-3）。
+var StyleExts []string
+
+// Scanner 扫描指定扩展名的规范外样式值；新增文件类型只需实现此接口并在登记表加一行（AC-064-3，ADR-037）。
+type Scanner interface {
+	Exts() []string
+	Scan(ext string, src []byte) []Finding
+}
+
+// RegisterScanner 按扩展名登记扫描器（扩展名重复时 panic）并更新 StyleExts。
+func RegisterScanner(sc Scanner)
 
 // Finding 是一处规范外样式值。
 type Finding struct {
@@ -79,7 +91,7 @@ type Finding struct {
 	Debt string // 同一行 harness:ignore-ui 注释引用的 DEBT 编号；没有时为空
 }
 
-// Scan 按行扫描一个文件的内容，ext 取 StyleExts 之一，返回按行排序的规范外样式值。
+// Scan 按扩展名分派到对应扫描器，返回按行排序的规范外样式值。
 func Scan(ext string, src []byte) []Finding
 ```
 
@@ -95,3 +107,6 @@ func Scan(ext string, src []byte) []Finding
   - Tailwind 任意值：类名中的 `前缀-[值]` 形式。
   - `0`、`transparent`、`currentColor`、`inherit`、`initial`、`unset`、`none` 与 `var(...)` 引用不算违规。
   - `harness:ignore-ui` 注释必须与命中位于同一行，注释中的第一个 DEBT 编号写入 Finding.Debt；技术债是否 Open 由规则判断。
+- Release 10（FR-064，ADR-037）：
+  - 深色值：颜色 token 的 `$extensions.harness.dark` 接受颜色字面量或 `{color.xxx}` 别名，别名 token 未显式声明时继承目标的深色值；非颜色 token 声明深色值、别名无效或成环、对比度组合引用的深色值带透明度均报错。
+  - 原生样式扫描器：按扩展名登记 Web（`.css` ~ `.svelte`）与 `.swift`、`.xaml`、`.cs`、`.kt` 扫描器，统一跳过注释行并支持同一行 `harness:ignore-ui` + `DEBT-n` 豁免。

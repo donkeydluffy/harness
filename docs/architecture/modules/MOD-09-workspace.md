@@ -114,3 +114,5 @@ func (s *Snapshot) UnitView() (*testreport.UnitReport, []ReportGap)
 Release 4：产物另含依赖白名单 `docs/dependencies.md`；WithTests 时另读 `.harness/reports/perf.json`；自定义规则 `rule:<编号>` 的锁文件哈希对 command 规则另含 Files 匹配的文件内容（AC-046-3）。
 
 Release 8（ADR-033）：WithTests 时另读 `.harness/reports/` 下的 lint-<语言>.json 与 unit-<语言>.json，语言名取文件名中的部分，不在 languages 中的忽略。LangSourceHash 与 SourceHash 用同一种哈希方式，只是文件集合为 SourceFile.Lang 等于该语言的源文件。全量报告只要对整个源码未过期就覆盖全部语言；它过期时逐语言回落到分语言报告。
+
+Release 10（FR-064，ADR-037）：Config 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省或为空时由 `tokenfmt.Select` 使用默认 `["css", "tailwind"]`（AC-064-1）。

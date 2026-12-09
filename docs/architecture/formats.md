@@ -131,6 +131,10 @@ Release 4 新增的字段：
 - `cooldownDays`：依赖首次发布到允许引入的最少天数，默认 30（AC-026-3）。
 - `rules` 新增 `kind: "command"`：`command` 为在项目根以 `sh -c` 运行的命令，`files` 为命令用到的脚本文件 glob，`timeout` 为秒数（默认 30），见第 11 节。
 
+Release 10 新增的字段：
+
+- `uiFormats`：要生成与检查的 UI design token 输出格式列表（如 `["swift"]`、`["xaml"]`、`["compose"]`、`["css", "tailwind"]`）；缺省或为空时默认 `["css", "tailwind"]`，未声明的格式不生成（AC-064-1，规则 cfg.03 校验名称已登记）。
+
 ## 7. 锁文件 `harness.lock`
 
 JSON，键按字典序排序，两次生成逐字节一致。

@@ -1590,7 +1590,7 @@ UnitReport 新增 Lines（模块的命中与总行数）；新增 LintPath、Uni
 lang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 "."，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。
 
 ### T-163 cfg.03 检查语言的工作目录
-- Status: Todo
+- Status: Done
 - Covers: AC-061-1
 - Design: MOD-05, IF-062, ADR-033
 - Scope: internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/cfg.03/**

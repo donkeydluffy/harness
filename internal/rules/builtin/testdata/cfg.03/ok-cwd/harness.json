@@ -1,0 +1,13 @@
+{
+  "languages": [
+    "go"
+  ],
+  "tools": {
+    "go": {
+      "test": "go test ./...",
+      "mutation": "echo ok",
+      "cwd": "sub",
+      "runner": "macos-latest"
+    }
+  }
+}

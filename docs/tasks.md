@@ -1890,10 +1890,10 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 `ui.02` 改为按 `Config.UIFormats` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式）；`ui.03` 跳过声明格式生成的全部文件及已登记格式的默认输出路径，确保生成的 token 文件不扫描；`ui.04` 在 `ContrastFailure.Mode` 非空时注明“浅色”或“深色”外观；`cfg.03` 校验 `uiFormats` 中所有格式名已登记。补充样本测试。
 
 ### T-194 Release 10 集成测试与收尾：app.UIBuild 适配 uiFormats 并改 Current-Release 为 10
-- Status: Todo
+- Status: Done
 - Covers: FR-064
 - Design: MOD-02, IF-057, ADR-037
-- Scope: internal/app/ui.go, internal/app/native_ui_integration_test.go
+- Scope: internal/app/ui.go, internal/app/ui_integration_test.go, internal/app/native_ui_integration_test.go
 - Depends: T-193
 
-`app.UIBuild` 读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明的不生成，未知格式报错）。新增原生 UI 集成测试文件覆盖 AC-064-1 ~ AC-064-3 全部 13 条用例。PRD 的 Current-Release 改为 10，全量检查通过后由人批准 PRD 并打 tag 发布。
+`app.UIBuild` 读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明的不生成，未知格式报错）。新增原生 UI 集成测试文件覆盖 AC-064-1 ~ AC-064-3 全部 13 条用例，并同步更新 `TestExample_EXT_05` 的已登记输出格式列表。PRD 的 Current-Release 改为 10，全量检查通过后由人批准 PRD 并打 tag 发布。

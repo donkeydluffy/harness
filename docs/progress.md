@@ -836,3 +836,7 @@
 ### 2026-12-09 T-192
 - 结论：Done。经 EXT-05 新增 `internal/tokenfmt/compose` 并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp`/`.sp`）。同步修正 `tokenfmt_test.go` 中假定 `css` 必排首位的断言（`compose` 字典序在 `css` 之前，单独提交于 T-189）。包覆盖率 88.5%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-194
+- 结论：Done。`internal/app/ui.go` 的 `UIBuild` 改为读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明不生成，缺省 `css`、`tailwind`）。新增 `internal/app/native_ui_integration_test.go` 覆盖 `FR-064`（`AC-064-1 ~ AC-064-3` 全部 13 条用例），并同步更新 `ui_integration_test.go` 中 `TestExample_EXT_05` 的内置输出格式列表。PRD 的 `Current-Release` 改为 10 且已重新批准，全量测试、`harness check lint`、`harness check unit`、`harness check`（85 条规则）与 `harness check smoke` 均 0 违规、0 告警通过。
+- 遗留：无。

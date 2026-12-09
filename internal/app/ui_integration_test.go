@@ -222,7 +222,7 @@ func TestExample_EXT_05(t *testing.T) {
 	for _, f := range tokenfmt.All() {
 		names = append(names, f.Name()+"="+f.Output())
 	}
-	if strings.Join(names, ",") != "css=design/tokens.css,tailwind=design/tailwind.theme.js" {
+	if strings.Join(names, ",") != "compose=design/DesignTokens.kt,css=design/tokens.css,swift=design/DesignTokens.swift,tailwind=design/tailwind.theme.js,xaml=design/Tokens.xaml" {
 		t.Fatalf("内置输出格式：%v", names)
 	}
 	dir := t.TempDir()

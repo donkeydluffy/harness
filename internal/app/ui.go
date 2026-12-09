@@ -11,6 +11,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/design"
 	"github.com/donkeydluffy/harness/internal/scaffold"
 	"github.com/donkeydluffy/harness/internal/tokenfmt"
+	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
 // UIBuild 由 design/tokens.json 生成全部 token 输出格式的文件（IF-056 Build），返回写入的路径（AC-015-1）。
@@ -41,7 +42,11 @@ func UIBuild(root string, skeleton bool) ([]string, error) {
 		}
 		return written, fmt.Errorf("%s 有 %d 处错误，未生成文件：\n%s", design.TokenFile, len(errs), strings.Join(lines, "\n"))
 	}
-	files, err := tokenfmt.Build(tk)
+	cfg, err := workspace.LoadConfig(filepath.Join(root, workspace.ConfigFile))
+	if err != nil {
+		return written, err
+	}
+	files, err := tokenfmt.BuildFor(tk, cfg.UIFormats)
 	if err != nil {
 		return written, err
 	}

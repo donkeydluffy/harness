@@ -1899,7 +1899,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 `app.UIBuild` 读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明的不生成，未知格式报错）。新增原生 UI 集成测试文件覆盖 AC-064-1 ~ AC-064-3 全部 13 条用例，并同步更新 `TestExample_EXT_05` 的已登记输出格式列表。PRD 的 Current-Release 改为 10，全量检查通过后由人批准 PRD 并打 tag 发布。
 
 ### T-195 新增 Antigravity（agy）适配器与说明模板（EXT-02 扩展）
-- Status: Todo
+- Status: Done
 - Covers: AC-066-1, AC-066-2, AC-066-3, AC-066-4
 - Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-038
 - Extends: EXT-02

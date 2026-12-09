@@ -840,3 +840,7 @@
 ### 2026-12-09 T-194
 - 结论：Done。`internal/app/ui.go` 的 `UIBuild` 改为读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明不生成，缺省 `css`、`tailwind`）。新增 `internal/app/native_ui_integration_test.go` 覆盖 `FR-064`（`AC-064-1 ~ AC-064-3` 全部 13 条用例），并同步更新 `ui_integration_test.go` 中 `TestExample_EXT_05` 的内置输出格式列表。PRD 的 `Current-Release` 改为 10 且已重新批准，全量测试、`harness check lint`、`harness check unit`、`harness check`（85 条规则）与 `harness check smoke` 均 0 违规、0 告警通过。
 - 遗留：无。
+
+### 2026-12-10 T-195
+- 结论：Done。经 EXT-02 新增 `internal/adapter/agy` 适配器并在 `internal/adapter/registry.go` 登记，补充说明模板 `internal/scaffold/templates/agents/agy/README.md` 与单元测试：覆盖 camelCase 输入解码、当前 CLI/App 与 IDE/旧版工具名、编辑后完整内容计算、protojson 编码（`SessionStart` `injectSteps`、`PreToolUse` `{}`/`deny`、`PostToolUse` `overwriteResult`、`Stop` `continue`，退出码恒为 0）与 `.agents/hooks.json` 缺 `harness` 时的失败即阻断兜底。包覆盖率 99.2%，`harness check lint`、`harness check unit` 与全量 `harness check` 均 0 违规通过。
+- 遗留：无。

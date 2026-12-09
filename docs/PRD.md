@@ -1586,6 +1586,33 @@ harness 自身的开发受 harness 管理。
   - AC-065-3/E1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准已列出 E 用例但缺少 N 用例，`harness approve` 拒绝批准并列出该验收标准
   - AC-065-3/B1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准尚未编写任何用例（0 条用例），`harness approve` 不因此拒绝
 
+### FR-066 Antigravity（agy）代理门禁
+- Status: Active
+- Release: 11
+- Priority: P1
+
+经 EXT-02 新增 Antigravity（`agy`）代理适配器与模板，支持 `agy` 的生命周期 hook 与 skill 目录。
+
+- AC-066-1: 提供 `agy` 适配器：`harness gate agy <事件>` 读取 Antigravity camelCase hook 输入，识别当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`），按与 Claude Code 相同的门禁判定放行或拒绝；`PreToolUse` 放行输出 `{}`（保留 `agy` 自身权限评估），拒绝输出 `{"decision":"deny","reason":...}` 且退出码 0；输入无法解析时判定为拒绝。
+  - AC-066-1/N1: `agy` 用 `write_file` 或 `edit_file` 修改 InProgress 任务范围内的源文件，门禁放行并输出 `{}`
+  - AC-066-1/N2: `agy` 用旧版工具 `replace_file_content` 修改任务范围内的源文件，门禁放行并输出 `{}`
+  - AC-066-1/E1: `agy` 用 `edit_file` 修改任务范围外的源文件，门禁返回 `decision: "deny"` 并给出任务文件范围
+  - AC-066-1/E2: `agy` 用 `write_file` 修改 `harness.lock` 或 `.agents/hooks.json`，门禁返回 `decision: "deny"`（`gate.protect`）
+  - AC-066-1/E3: `agy` 用 `read_file` 或 `view_file` 读取敏感路径，门禁返回 `decision: "deny"`（`gate.sensitive`）
+  - AC-066-1/B1: `agy` 的 `PreToolUse` 输入不是合法 JSON，退出码 0 且输出 `decision: "deny"`（失败即阻断）
+- AC-066-2: `agy` 对齐四个门禁事件：`SessionStart` 通过 `injectSteps` 的 `systemMessage` 注入批准状态与可开工任务；`PreToolUse` 拦截不合规读写并在 `run_command` 放行前记录命令前快照；`PostToolUse` 在有门禁反馈（产物写后检查结果或命令改动恢复报告）时通过 `overwriteResult` 返回，无反馈时输出 `{}`；`Stop` 在全量检查失败时输出 `{"decision":"continue","reason":...}` 阻断结束，检查通过时输出 `{}`。
+  - AC-066-2/N1: `agy` 会话开始，`injectSteps` 中包含批准状态与可开工任务的 `systemMessage`
+  - AC-066-2/N2: `agy` 结束时 `harness check` 有失败项，输出 `decision: "continue"` 并在 `reason` 中列出失败项
+  - AC-066-2/E1: `agy` 的 `run_command` 改动了任务范围外的源文件，`PostToolUse` 恢复该文件并通过 `overwriteResult` 说明原因
+  - AC-066-2/B1: `agy` 的 `run_command` 未改动范围外文件，`PostToolUse` 输出 `{}` 不覆盖命令原始结果
+- AC-066-3: `harness init --agent agy` 生成 `.agents/hooks.json`（含 `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` 与找不到 `harness` 时的失败即阻断回退命令）、`.agents/skills/` 下全部 skill 与 `docs/agents/agy.md`（事件映射表与差异说明）；`.agents/hooks.json` 列为保护文件并由 `cfg.02` 检查；可与 `claudecode`、`codex` 同时启用而不冲突。
+  - AC-066-3/N1: `harness init --agent claudecode,codex,agy` 生成三个代理各自的 hook 配置与说明文档，共用 `.agents/skills` 且 `cfg.02` 通过
+  - AC-066-3/E1: 手改 `.agents/hooks.json` 后，`harness check` 报告 `cfg.02`
+  - AC-066-3/B1: PATH 中找不到 `harness` 时，执行 `.agents/hooks.json` 中 `PreToolUse` 的 hook 命令退出码 0 且输出 `decision: "deny"`
+- AC-066-4: 遵循 EXT-02 开闭约束：新增 `agy` 适配器与模板的提交只涉及 `internal/adapter/agy/**`、`internal/scaffold/templates/agents/agy/**` 与 `internal/adapter/registry.go`，不修改门禁判定模块（MOD-11）。
+  - AC-066-4/N1: 新增 `agy` 的扩展提交只改动允许路径，`commit.04` 检查通过
+  - AC-066-4/E1: 新增 `agy` 的扩展提交同时改动 `internal/gate/gate.go`，`commit.04` 失败
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1922,6 +1949,12 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 ### 2026-12-07 第 32 轮
 - Q: 生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov，`harness check unit` 失败；GitLab 的镜像没有 cargo（DEBT-027）。怎么处理？ A: 仍只改语言包：测试命令在没有 cargo 时用 rustup 安装最小工具链，补装 llvm-tools-preview，并安装 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本在同一 shell 中运行，后续步骤可用（AC-059-1）。
 
+### 2026-12-09 第 33 轮
+- Q: 本仓库当前已到 v0.10.0（Current-Release: 10），新增 `agy` 代理按哪种流程与版本推进？ A: 走自举流程，新增 `FR-066`（`Release: 11`）、`ADR-038` 与任务，待人工终端 `harness approve` 后再编码。
+- Q: `agy` 适配器需要覆盖哪些工具名？ A: 同时支持当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`）。
+- Q: `agy` hook 协议的放行、写后反馈与结束阻断输出如何处理？ A: `PreToolUse` 放行输出 `{}`（保留 `agy` 自身权限询问）、拒绝输出 `deny`；`PostToolUse` 仅在有门禁反馈时通过 `overwriteResult` 输出，正常输出 `{}`；`Stop` 阻断输出 `continue`；`SessionStart` 通过 `injectSteps` 注入 `systemMessage`。
+- Q: 完成后是否为本仓库自身启用 `agy` 门禁？ A: 是，实现完成后为本仓库生成 `.agents/hooks.json`、`.agents/skills` 与 `docs/agents/agy.md`（保留 `claudecode`）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2087,3 +2120,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-065 | 2026-12-09 | 新增 | FR-065 | 新增批准链提交门禁（commit.06、task.07 拦截新标 Done）与审批前未来版本 Active 需求用例校验（Release 9；已写用例的未来验收标准校验 N 与 B/E 齐全，0 条用例占位不拒绝） |
 | CHG-066 | 2026-12-09 | 新增 | AC-064-2/N1, AC-064-3/N1, AC-064-3/E4 | 补齐 Release 10 FR-064 的正常用例与 C# 原生扫描用例（满足 prd.07 与 AC-065-3） |
 | CHG-066 | 2026-12-09 | 修改 | FR-064 | AC-064-2 与 AC-064-3 补齐用例 |
+| CHG-067 | 2026-12-09 | 新增 | FR-066 | 经 EXT-02 新增 Antigravity（agy）代理适配器与模板（Release 11） |

@@ -175,11 +175,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Depends: MOD-09, MOD-11
 - Exempt-Stability: MOD-11 (ADR-022)
 - Interfaces: IF-019
-- Covers: FR-012, FR-058, FR-044
+- Covers: FR-012, FR-058, FR-044, FR-066
 - Core: false
 - Coverage: 85
 
-代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 以 `codex` 作为 EXT-02 的一次扩展（ADR-027）；不支持 Cursor（ADR-028）。
+代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 以 `codex` 作为 EXT-02 的一次扩展（ADR-027）；不支持 Cursor（ADR-028）；Release 11 经 EXT-02 新增 Antigravity（`agy`）适配器（ADR-038）。
 
 ### MOD-13 scaffold
 - Status: Active

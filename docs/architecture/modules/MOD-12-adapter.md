@@ -6,7 +6,7 @@
 
 ### IF-019 Adapter
 - Module: MOD-12
-- Covers: FR-012, FR-044, FR-058
+- Covers: FR-012, FR-044, FR-058, FR-066
 
 ```go
 // IF-019
@@ -53,3 +53,18 @@ hook 配置 `.codex/hooks.json`，skill 目录 `.agents/skills`。
 | Stop | stop | 拒绝时 `decision: "block"`，reason 作为下一轮提示 |
 
 codex 是 EXT-02 的一次扩展：适配器只新增 `internal/adapter/codex/**` 与 `internal/adapter/registry.go` 的一行，配置模板在 `internal/scaffold/templates/agents/codex/**`（AC-N007-1）。不支持 Cursor（ADR-028）。
+
+## agy 适配器
+
+Antigravity（`agy`）的 hook 配置为 `.agents/hooks.json`（顶层按具名 hook 组织，使用 `"harness"` 键；`SessionStart` 与 `Stop` 为扁平处理器数组，`PreToolUse` 与 `PostToolUse` 为带 `matcher` 与 `hooks` 的分组数组），skill 目录为 `.agents/skills`（与 Codex 共用目录，不冲突）。输入与输出使用 camelCase protojson，退出码恒为 0（ADR-038）。
+
+| 事件 | 请求 | 输出 |
+|---|---|---|
+| SessionStart | session_start | `injectSteps` 注入 `systemMessage`；无反馈时 `{}` |
+| PreToolUse（`read_file`/`view_file`、`write_file`/`write_to_file`、`edit_file`/`replace_file_content`/`multi_replace_file_content`、`run_command`） | read / write / command；编辑工具读取当前文件计算写入后内容，读取失败退回新增片段 | 放行输出 `{}`（保留 `agy` 自身权限评估）；拒绝输出 `{"decision":"deny","reason":...}` |
+| PostToolUse（写入工具与 `run_command`） | post_write；`run_command` 后执行 IF-018 After（含工具失败时的错误场景） | 有门禁反馈或拒绝原因时通过 `overwriteResult` 输出；无反馈时 `{}` |
+| Stop | stop | 拒绝时 `{"decision":"continue","reason":...}`；放行时 `{}` |
+
+Decode 按 `conversationId` 填 `SessionID`，`cwd` 缺失时回退到 `workspacePaths[0]` 再回退进程当前目录，`Root` 按 AC-058-1 向上查找。输入无法解析或缺少必填参数时返回错误，cli 按拒绝编码输出（`PreToolUse` 输出 `deny` 退出码 0）。hook 命令找不到 `harness` 时，`PreToolUse` 输出 `{"decision":"deny","reason":...}` 退出码 0，`SessionStart` 输出 `injectSteps` 提示，`PostToolUse` 与 `Stop` 输出 `{}`。
+
+agy 遵循 EXT-02 开闭约束：只新增 `internal/adapter/agy/**`、`internal/scaffold/templates/agents/agy/**` 与 `internal/adapter/registry.go` 的一行，不改动 MOD-11。

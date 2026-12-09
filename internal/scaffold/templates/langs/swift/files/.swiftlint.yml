@@ -1,0 +1,8 @@
+included:
+  - Sources
+  - Tests
+excluded:
+  - .build
+  - .harness
+disabled_rules:
+  - identifier_name

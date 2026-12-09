@@ -756,3 +756,7 @@
 ### 2026-12-09 T-173
 - 结论：Done。新增 `internal/lang/swift`（`swift.go`、`scan.go` 与单元测试）：自带扫描器识别 `//`、`///`、可嵌套 `/* */`，跳过普通、`"""` 多行与 `#"…"#` 原始字符串；`TestKind` 按 `Tests/*IntegrationTests` 区分集成测试与单元测试；`TestNames` 识别 `@Test` 与 `func test...`；`Pack` 配置 `Sources/**`/`Tests/**`、`swift format`、`swiftlint`、`swift test --xunit-output`、Runner 为 `macos-latest`，无变异测试工具。覆盖率 92.1%，全量检查通过。
 - 遗留：注册表登记与 AC-062 集成测试在 T-183 中完成。
+
+### 2026-12-09 T-174
+- 结论：Done。新增 Swift 的 `init` 模板：`internal/scaffold/templates/langs/swift/files/` 下的 `.swift-format`、`.swiftlint.yml` 与 `docs/lang/swift.md`（说明测试目标命名、`@Test`/XCTest 约定、SwiftPM 与 Xcode 报告方式、依赖解析限制及 TODO 要求）。全量检查通过。
+- 遗留：无。

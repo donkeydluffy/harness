@@ -1695,7 +1695,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 新增 Swift 语言包（`swift`，扩展名 `.swift`）：自带扫描器识别 `//`、`///` 与可嵌套的 `/* */`，跳过普通字符串、`"""` 多行字符串与 `#` 个数配对的 `#"…"#` 原始字符串；TestKind 按 `Tests` 目录下测试目标目录名是否以 `IntegrationTests` 结尾区分集成测试与单元测试；TestNames 提取 `func test...` 与带 `@Test` 属性的函数名；Pack 声明 Sources/Tests 源码路径、Runner 为 `macos-latest`、Format 为 `swift format lint --strict --recursive .`、Lint 为 `swiftlint lint --strict`、Test 为 `mkdir -p .harness/reports && swift test --xunit-output .harness/reports/swift.xml`、Mutation 为空。语言注册表在 T-183 登记。
 
 ### T-174 Swift 的 init 模板
-- Status: Todo
+- Status: Done
 - Covers: AC-062-1, AC-062-4
 - Design: MOD-13, EXT-01, ADR-034
 - Extends: EXT-01

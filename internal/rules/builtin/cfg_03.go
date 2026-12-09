@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/tokenfmt"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -25,7 +26,7 @@ var allowedToolKeys = map[string]bool{
 type cfg03 struct{}
 
 func (cfg03) ID() string       { return "cfg.03" }
-func (cfg03) Covers() []string { return []string{"AC-014-3", "AC-061-1"} }
+func (cfg03) Covers() []string { return []string{"AC-014-3", "AC-061-1", "AC-064-1"} }
 func (cfg03) Fix() string {
 	return "在 harness.json 的 languages 中声明该语言，或删除 tools 中对应的项；tools 只能设置 format、lint、test、mutation、cwd、runner，且 cwd 须为项目根下存在的相对目录"
 }
@@ -55,6 +56,12 @@ func (cfg03) Check(s *workspace.Snapshot) []engine.Violation {
 			if msg := checkCwd(s.Root, raw); msg != "" {
 				out = append(out, engine.Violation{File: workspace.ConfigFile, Line: 1, Msg: "tools." + name + ".cwd（" + raw + "）" + msg})
 			}
+		}
+	}
+	for _, f := range s.Config.UIFormats {
+		if !tokenfmt.Known(f) {
+			out = append(out, engine.Violation{File: workspace.ConfigFile, Line: 1,
+				Msg: "uiFormats 中的 " + f + " 不是已登记的输出格式（可用：" + strings.Join(tokenfmt.Names(), ", ") + "）"})
 		}
 	}
 	return out

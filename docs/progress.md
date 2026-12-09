@@ -820,3 +820,7 @@
 ### 2026-12-09 T-189
 - 结论：Done。`internal/tokenfmt/tokenfmt.go` 保持 `TokenFormat`（IF-056）不变，新增可选 `MultiFormat` 接口、`DefaultFormats`（`css`、`tailwind`）、`Known`、`Names`、`Files`、`Select` 与 `BuildFor`，统一支持多文件格式与按配置筛选格式。包覆盖率 94.9%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-193
+- 结论：Done。`ui.02` 改为按 `Config.UIFormats` 经 `tokenfmt.Select` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式）；`ui.03` 跳过声明格式生成的全部文件路径及已登记格式的默认输出路径；`ui.04` 在 `ContrastFailure.Mode` 非空时注明“浅色”或“深色”；`cfg.03` 校验 `uiFormats` 中所有名称已登记。补充 `ui.04/violation-dark` 与 `cfg.03/violation-uiformats` 样本，全量检查通过。
+- 遗留：无。

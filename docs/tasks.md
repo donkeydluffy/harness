@@ -1881,7 +1881,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。
 
 ### T-193 适配 UI 规则（ui.02 ~ ui.04）与 cfg.03 支持 uiFormats、双外观与多文件生成
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1, AC-064-2, AC-064-3
 - Design: MOD-05, IF-014, ADR-037
 - Scope: internal/rules/builtin/ui_02.go, internal/rules/builtin/ui_03.go, internal/rules/builtin/ui_04.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/ui.02/**, internal/rules/builtin/testdata/ui.03/**, internal/rules/builtin/testdata/ui.04/**, internal/rules/builtin/testdata/cfg.03/**

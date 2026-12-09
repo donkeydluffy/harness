@@ -16,7 +16,7 @@ type ui03 struct{}
 
 func (ui03) Needs() engine.Input { return engine.InputSources }
 func (ui03) ID() string          { return "ui.03" }
-func (ui03) Covers() []string    { return []string{"AC-015-2"} }
+func (ui03) Covers() []string    { return []string{"AC-015-2", "AC-064-3"} }
 func (ui03) Fix() string {
 	return "改为引用设计 token：CSS 变量 var(--color-primary) 或 Tailwind 主题类；规范中没有的值先加入 design/tokens.json 并运行 harness ui build；确需例外时同一行写 harness:ignore-ui 并引用 Open 的技术债"
 }
@@ -24,12 +24,24 @@ func (ui03) Fix() string {
 var kindName = map[string]string{"color": "颜色字面量", "length": "长度值", "arbitrary": "Tailwind 任意值"}
 
 func (ui03) Check(s *workspace.Snapshot) []engine.Violation {
-	if _, _, _, exists := uiTokens(s); !exists {
+	_, tk, _, exists := uiTokens(s)
+	if !exists {
 		return nil
 	}
 	skip := map[string]bool{}
 	for _, f := range tokenfmt.All() {
 		skip[f.Output()] = true
+	}
+	if tk != nil {
+		if fs, err := tokenfmt.Select(s.Config.UIFormats); err == nil {
+			for _, f := range fs {
+				if files, err := tokenfmt.Files(f, tk); err == nil {
+					for p := range files {
+						skip[p] = true
+					}
+				}
+			}
+		}
 	}
 	files, err := styleFiles(s, skip)
 	if err != nil {

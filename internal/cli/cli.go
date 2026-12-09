@@ -28,8 +28,9 @@ const usage = `用法：harness <命令> [参数]
 
 命令：
   check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]
-  check lint|unit|smoke|mutation|perf [--json]
-                                   运行外部工具写报告后检查；mutation 只对相对基线改动的源文件运行，结果为告警；
+  check lint|unit|smoke|mutation|perf [--lang <语言>] [--json]
+                                   运行外部工具写报告后检查；--lang 只对 lint、unit 有效，只运行该语言并写分语言报告；
+                                   mutation 只对相对基线改动的源文件运行，结果为告警；
                                    perf 对声明了 Measure 的非功能需求运行测量命令 3 次，取中位数与 Threshold 比较
                                    运行检查；无参数时运行全部规则。
                                    commit 规则默认检查暂存区；--commits 检查范围内每个提交，
@@ -118,11 +119,21 @@ var preCommitRules = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "a
 func check(root string, args []string, stdout, stderr io.Writer) int {
 	start, trigger := time.Now(), "check"
 	opt := app.CheckOptions{Commands: commands}
+	onlyLang := ""
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
 		case a == "--json":
 			opt.JSON = true
+		case a == "--lang":
+			if i+1 >= len(args) {
+				fmt.Fprintf(stderr, "harness check: %s 需要参数\n", a)
+				return ExitInternal
+			}
+			i++
+			onlyLang = args[i]
+		case strings.HasPrefix(a, "--lang="):
+			onlyLang = strings.TrimPrefix(a, "--lang=")
 		case a == "--commits" || a == "--msg-file":
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, "harness check: %s 需要参数\n", a)
@@ -147,7 +158,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if len(opt.Rules) == 1 && opt.Commits == "" && slices.Contains(app.ToolKinds, opt.Rules[0]) {
-		rep, err := app.Run(root, opt.Rules[0])
+		rep, err := app.Run(root, opt.Rules[0], onlyLang)
 		var mt *app.MissingTool
 		if errors.As(err, &mt) {
 			fmt.Fprintf(stderr, "harness check %s: %s 的工具 %s 未安装，请先安装：%s\n", opt.Rules[0], mt.Language, mt.Command, mt.Hint)
@@ -159,6 +170,10 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		recordCheck(root, trigger, rep, start, stderr)
 		return printReport(rep, opt.JSON, stdout, stderr)
+	}
+	if onlyLang != "" {
+		fmt.Fprintln(stderr, "harness check: --lang 只对 lint、unit 有效")
+		return ExitInternal
 	}
 	rep, err := app.Check(root, opt)
 	if err != nil {

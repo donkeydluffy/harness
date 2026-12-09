@@ -1618,7 +1618,7 @@ Lint、Unit 增加 only 参数：非空时只处理该语言，报告写到 Lint
 lint.01、unit.01 ~ unit.03 改用 LintView、UnitView：每个 gap 报告一条，缺失时提示运行 `harness check lint --lang <语言>`（或 unit），过期时提示重新生成；只有全量报告的单语言项目结果与之前一致。
 
 ### T-166 `harness check lint|unit --lang`
-- Status: Todo
+- Status: Done
 - Covers: AC-061-3
 - Design: MOD-01, MOD-02, IF-038, IF-030, IF-031, ADR-033
 - Flow: FLOW-11

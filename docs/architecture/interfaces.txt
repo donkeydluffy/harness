@@ -104,7 +104,7 @@ IF-037
 func Current() string
 
 IF-038
-func Run(root, kind string) (engine.Report, error)
+func Run(root, kind, lang string) (engine.Report, error)
 
 IF-039
 func Snapshot(root string) error

@@ -732,3 +732,7 @@
 ### 2026-12-09 T-165
 - 结论：Done。`lint.01`、`unit.01 ~ unit.03` 改用 `LintView`/`UnitView`（IF-063）：缺失或过期的语言按 gap 报告并提示 `harness check lint|unit --lang <语言>`；`OnlyLang` 非空时 `unit.01 ~ unit.03` 与 `lint.01` 只检查该语言；未声明 `languages` 的旧夹具回退读 `s.Unit` 保持兼容。新增 `internal/rules/builtin/reportview_test.go`。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-166
+- 结论：Done。`app.Run`（IF-038）增加 `lang` 参数：仅对 `lint`、`unit` 有效且须在 `languages` 中声明，传递给 `toolrun.Lint`/`toolrun.Unit` 并在重加载快照后设 `s.OnlyLang = lang` 让规则只检查该语言；`cli` 解析 `--lang <语言>`（含 `--lang=<语言>`）并更新帮助说明。更新接口快照与 `TestRun_IF_038`。全量检查通过。
+- 遗留：AC-061-3 的集成测试在 T-170 中编写。

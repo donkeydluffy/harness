@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/rules/engine"
@@ -16,22 +17,30 @@ type MissingTool = toolrun.MissingTool
 var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf"}
 
 // Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
-// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。工具未安装时返回 *toolrun.MissingTool。
+// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。
+// lang 非空时只对该语言运行（只对 lint、unit 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
+// 工具未安装时返回 *toolrun.MissingTool。
 //
 // harness:IF-038
-func Run(root, kind string) (engine.Report, error) {
+func Run(root, kind, lang string) (engine.Report, error) {
 	registerRules()
+	if lang != "" && kind != "lint" && kind != "unit" {
+		return engine.Report{}, fmt.Errorf("--lang 只对 lint、unit 有效，%s 不支持 --lang", kind)
+	}
 	opt := workspace.LoadOptions{WithSources: true, WithTests: true}
 	s, err := workspace.Load(root, opt)
 	if err != nil {
 		return engine.Report{}, err
 	}
+	if lang != "" && !slices.Contains(s.Config.Languages, lang) {
+		return engine.Report{}, fmt.Errorf("语言 %s 未在项目配置的 languages 中声明（已声明：%s）", lang, strings.Join(s.Config.Languages, ", "))
+	}
 	var extra []engine.Violation
 	switch kind {
 	case "lint":
-		_, err = toolrun.Lint(s, "")
+		_, err = toolrun.Lint(s, lang)
 	case "unit":
-		_, err = toolrun.Unit(s, "")
+		_, err = toolrun.Unit(s, lang)
 	case "mutation":
 		_, err = toolrun.Mutation(s)
 	case "perf":
@@ -57,6 +66,7 @@ func Run(root, kind string) (engine.Report, error) {
 	if s, err = workspace.Load(root, opt); err != nil {
 		return engine.Report{}, err
 	}
+	s.OnlyLang = lang
 	rep := engine.Run(s, engine.Selector{Prefixes: []string{kind}})
 	if len(rep.Errors) > 0 {
 		return rep, rep.Errors[0]

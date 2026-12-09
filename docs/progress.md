@@ -708,3 +708,7 @@
 ### 2026-12-09 T-161
 - 结论：Done。`internal/testreport` 的 `UnitReport` 新增 `Lines`（`LineCount{Hit, Total}`）；新增 `LintPath`、`UnitPath`（按语言返回 `lint[-<lang>].json`、`unit[-<lang>].json`）以及 `MergeLint`、`MergeUnit`（同一接口取任一份通过且入口行已执行的结果，按 `Lines` 重算模块覆盖率，缺 `Lines` 的旧报告沿用 `Modules` 中的值，去重合并 `Skipped`）。单元测试覆盖全部路径与合并逻辑，覆盖率 83.4%。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-167
+- 结论：Done。`internal/gate/session.go` 的 `runSmoke` 改用 `shell.Command(ctx, root, cmd)` 运行冒烟命令，超时与输出截断逻辑保持不变。全量检查通过。
+- 遗留：无。

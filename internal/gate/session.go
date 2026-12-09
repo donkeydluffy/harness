@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/shell"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -242,8 +242,7 @@ func runSmoke(root, cmd string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), smokeTimeout)
 	defer cancel()
-	c := exec.CommandContext(ctx, "sh", "-c", cmd)
-	c.Dir = root
+	c := shell.Command(ctx, root, cmd)
 	out, err := c.CombinedOutput()
 	if err == nil {
 		return "冒烟通过"

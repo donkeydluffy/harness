@@ -764,3 +764,7 @@
 ### 2026-12-09 T-175
 - 结论：Done。新增 `internal/lang/swift/analyzer.go` 与单元测试：实现 `Imports`（识别 `import` 与 `@testable import`）、`ModuleDecl`（取 `Package.swift` 包名）、`Resolve`（解析同包 target 及 `.package(path:)` 本地包 product 到源码目录，忽略系统框架与远程包）与 `Anchors`（提取 `// harness:IF-n` 后的 `public`/`open` 声明与 `func` 入口行）。包覆盖率 89.6%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-176
+- 结论：Done。新增 `internal/lang/swift/manifest.go` 与单元测试：`Manifests` 识别 `Package.swift`，`Dependencies` 提取 `.package(url: ...)` 并去掉协议与 `.git` 后缀、跳过 `.package(path: ...)`；`Lookup` 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，`FirstPublished` 为零值（冷却期不适用）。包覆盖率 90.9%，全量检查通过。
+- 遗留：无。

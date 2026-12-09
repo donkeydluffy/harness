@@ -1715,7 +1715,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 Imports 识别 `import X` 与 `@testable import X`；Resolve 解析所在包及 `.package(path:)` 本地包的 Package.swift，把同包 target（默认 `Sources/<target>`，支持显式 `path:`）与本地包 product 解析为源码目录，系统框架与远程包不解析；ModuleDecl 取 Package.swift 的包 `name`；Anchors 提取 `// harness:IF-n` 后的 `public` 或 `open` 的 `func`、`protocol`、`struct`、`class`、`enum` 声明到 `{` 为止，EntryLine 为函数体 `{` 后的第一行。
 
 ### T-176 Swift 的依赖清单与 git ls-remote 校验
-- Status: Todo
+- Status: Done
 - Covers: AC-062-6
 - Design: MOD-14, IF-046, EXT-01, ADR-034
 - Extends: EXT-01

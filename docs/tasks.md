@@ -1805,10 +1805,11 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 新增内置规则 `commit.06`（并在 registry.go 注册，补齐 violation/ok 样本）：仓库有第 2 版锁文件或 PRD 时，对带 `Task: T-n` 尾注的提交校验 `approval.Chain` 全部有效，任一单位未批准或已失效时拒绝提交并列出失效单位，`Change: CHG-n` 提交不阻断。扩展 `task.07`（实现 `Needs() InputGit`）：除 `InProgress` 任务外，在 git 仓库中还检查工作区为 `Done` 但在 `HEAD` 中尚未为 `Done` 的任务，已在 `HEAD` 为 `Done` 的历史任务不检查。编写 AC-065-1 与 AC-065-2 的全部集成测试。
 
 ### T-185 审批前校验未来版本 Active 需求的验收用例完整性
-- Status: Todo
+- Status: Done
 - Covers: AC-065-3
-- Design: MOD-02, IF-024, ADR-036
-- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go
+- Design: MOD-02, MOD-13, IF-024, ADR-036
+- Flow: FLOW-07
+- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go, internal/scaffold/templates/artifacts/docs/PRD.md
 - Depends: T-184
 
-在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。
+在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。同步补齐 `harness init` 的 PRD 骨架模板中 `NFR-001` 缺失的 `AC-N001-1/E1` 示例用例。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。

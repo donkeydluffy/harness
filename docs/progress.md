@@ -800,3 +800,7 @@
 ### 2026-12-09 T-184
 - 结论：Done。新增内置规则 `commit.06`（`internal/rules/builtin/commit_06.go`、`testdata/commit.06/` 并在 `registry.go` 注册）：仓库有第 2 版锁文件或 PRD 需求时，对带 `Task: T-n` 尾注的提交校验 `approval.Chain` 全部有效，任一单位未批准或已失效即阻断提交，`Change: CHG-n` 提交不阻断。扩展 `task.07`（实现 `Needs() InputGit`）：除 `InProgress` 任务外，在 git 仓库中对比 `HEAD` 拦截工作区新标为 `Done` 且批准链无效的任务，已在 `HEAD` 为 `Done` 的历史任务不受影响。新增 `internal/app/commit_approval_integration_test.go` 覆盖 AC-065-1 与 AC-065-2 全部 7 条用例，全量测试与检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-185
+- 结论：Done。在 `internal/app/approveunit.go` 新增 `approveCaseViolations` 接入 `unitViolations`：对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准（即使 `Release > Current-Release`），均校验同时具备至少一个 N 用例和一个 B 或 E 用例，缺失时按 `prd.07` 拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd`（AC-019-2/B2）保持不变。同步补齐 `internal/scaffold/templates/artifacts/docs/PRD.md` 中 `NFR-001` 缺失的 `AC-N001-1/E1` 示例用例；在 `internal/app/unitapprove_integration_test.go` 新增 AC-065-3/N1、E1、B1 集成测试，全量测试与检查通过。
+- 遗留：需在终端执行 `go install ./cmd/harness` 更新本机 `harness` 二进制，使本地 git 钩子立即启用新的 `commit.06` 与扩展后的 `task.07`。

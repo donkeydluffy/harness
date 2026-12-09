@@ -5916,15 +5916,17 @@
       }
     },
     "T-185": {
-      "at": "2026-12-09T09:51:46Z",
+      "at": "2026-12-09T10:34:07Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:44ba0f43c6353d193871e831fae02f1ff0f12a4f76ad6fd2751b1b11e762ad1a",
-      "text": "### T-185 审批前校验未来版本 Active 需求的验收用例完整性\n- Covers: AC-065-3\n- Design: MOD-02, IF-024, ADR-036\n- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go\n- Depends: T-184\n\n在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。",
+      "hash": "sha256:b0c08ac452e62a82db4c4fa078e889c19294f8bb5071ad0e5eb95d25ee7e60f8",
+      "text": "### T-185 审批前校验未来版本 Active 需求的验收用例完整性\n- Covers: AC-065-3\n- Design: MOD-02, MOD-13, IF-024, ADR-036\n- Flow: FLOW-07\n- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go, internal/scaffold/templates/artifacts/docs/PRD.md\n- Depends: T-184\n\n在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。同步补齐 `harness init` 的 PRD 骨架模板中 `NFR-001` 缺失的 `AC-N001-1/E1` 示例用例。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。",
       "upstream": {
         "ADR-036": "sha256:a73c69ac44305d188913c93d19a3a8dd6119850699c84dd24c85039046cd1d3c",
+        "FLOW-07": "sha256:02fe7b0526ffff4978fee08b60dcfff7a28a0a83287b6167ab4ddb1f4ec23342",
         "FR-065": "sha256:b80e124dd1c0059d2a75e9a228749ff3867616076483393078c16e6d85184180",
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
-        "MOD-02": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5"
+        "MOD-02": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5",
+        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
       }
     },
     "TERM": {

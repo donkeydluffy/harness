@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/approval"
@@ -90,6 +91,7 @@ func unitViolations(s *workspace.Snapshot, pending []approval.Pending) engine.Re
 			}
 		}
 	}
+	keep = append(keep, approveCaseViolations(s, pending, keep)...)
 	keep = append(keep, approveChecks(s, pending)...)
 	batch := map[string]bool{}
 	for _, p := range pending {
@@ -115,6 +117,54 @@ func describe(st approval.Status) string {
 		return "未批准"
 	}
 	return "批准已失效（" + strings.Join(st.Cause, ", ") + " 已变化）"
+}
+
+var approveCaseRe = regexp.MustCompile(`^(AC-N?\d+-\d+)/([NBE])\d+$`)
+
+// approveCaseViolations 校验待批准的 Active 需求的验收用例完整性：
+// 即使 Release 大于 Current-Release，只要某条验收标准已编写至少一条未 Removed 用例，
+// 就要求同时具备至少一个 N 用例和一个 B 或 E 用例（AC-065-3，ADR-036）；0 条用例的未来版本占位不拒绝。
+// 已由 prd.07 报告过的行不重复添加。
+func approveCaseViolations(s *workspace.Snapshot, pending []approval.Pending, existing []engine.Violation) []engine.Violation {
+	seen := map[string]bool{}
+	for _, v := range existing {
+		if v.Rule == "prd.07" {
+			seen[fmt.Sprintf("%s:%d", v.File, v.Line)] = true
+		}
+	}
+	var out []engine.Violation
+	for _, p := range pending {
+		e := s.Project.ByID[p.Unit.ID]
+		if e == nil || (e.Kind != "FR" && e.Kind != "NFR") || e.Fields["Status"] != "Active" {
+			continue
+		}
+		for _, it := range e.Items {
+			if seen[fmt.Sprintf("%s:%d", e.File, it.Line)] {
+				continue
+			}
+			var count int
+			var n, be bool
+			for _, c := range it.Children {
+				m := approveCaseRe.FindStringSubmatch(c.ID)
+				if m == nil || m[1] != it.ID || workspace.CaseRemoved(c.Text) {
+					continue
+				}
+				count++
+				n = n || m[2] == "N"
+				be = be || m[2] == "B" || m[2] == "E"
+			}
+			if count > 0 && (!n || !be) {
+				out = append(out, engine.Violation{
+					Rule: "prd.07",
+					File: e.File,
+					Line: it.Line,
+					Msg:  fmt.Sprintf("验收标准 %s 需要至少一个 N 用例和一个 B 或 E 用例", it.ID),
+					Fix:  `在验收标准下缩进两格列出用例 "  - AC-001-1/N1: …"，类别只能是 N、B、E，每条验收标准至少一个 N 和一个 B 或 E`,
+				})
+			}
+		}
+	}
+	return out
 }
 
 // lineDiff 返回 before 到 after 的逐行差异，删除行前加 "- "，新增行前加 "+ "，相同行省略。

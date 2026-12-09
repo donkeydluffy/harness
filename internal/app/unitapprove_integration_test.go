@@ -336,3 +336,46 @@ func TestApprove_AC_047_1_N3(t *testing.T) {
 		t.Fatalf("新增一行后白名单正文的批准应失效：\n%s", w)
 	}
 }
+
+// ---- AC-065-3 审批前校验未来版本 Active 需求的用例完整性 ----
+
+func addFutureFR003(t *testing.T, dir, cases string) {
+	t.Helper()
+	future := "### FR-003 未来功能\n- Status: Active\n- Release: 2\n- Priority: P1\n\n- AC-003-1: 导出报告。\n" + cases + "\n## 4. 非功能需求"
+	editFile(t, dir, "docs/PRD.md", "## 4. 非功能需求", future,
+		"| CHG-001 | 2026-11-25 | 新增 | NFR-001, NFR-002 | 初稿 |",
+		"| CHG-001 | 2026-11-25 | 新增 | NFR-001, NFR-002 | 初稿 |\n| CHG-002 | 2026-12-09 | 新增 | FR-003 | 未来功能 |")
+}
+
+func TestApprove_AC_065_3_N1(t *testing.T) {
+	dir := unitRepo(t)
+	addFutureFR003(t, dir, "  - AC-003-1/N1: 正常导出\n  - AC-003-1/E1: 目录不可写\n")
+	mustApprove(t, dir, "FR-003")
+	if unitRecords(t, dir)["FR-003"] == nil {
+		t.Fatal("未来版本 Active 需求用例齐全，应批准成功")
+	}
+}
+
+func TestApprove_AC_065_3_E1(t *testing.T) {
+	dir := unitRepo(t)
+	addFutureFR003(t, dir, "  - AC-003-1/E1: 目录不可写\n")
+	// 常规 harness check prd 仍沿用 AC-019-2/B2 不报告。
+	wantPass(t, checkJSON(t, dir, "prd.07"))
+	// 批准时已写用例但缺少 N 用例，必须拒绝并列出缺失的验收标准。
+	out, code := approveUnit(t, dir, "FR-003", "y")
+	if code != 1 || !strings.Contains(out, "prd.07") || !strings.Contains(out, "AC-003-1") {
+		t.Fatalf("已写 E 用例但缺少 N 用例的未来版本 Active 需求应拒绝批准并列出 AC-003-1：%d %s", code, out)
+	}
+	if unitRecords(t, dir)["FR-003"] != nil {
+		t.Fatal("拒绝批准时不应写入 FR-003 的批准记录")
+	}
+}
+
+func TestApprove_AC_065_3_B1(t *testing.T) {
+	dir := unitRepo(t)
+	addFutureFR003(t, dir, "")
+	mustApprove(t, dir, "FR-003")
+	if unitRecords(t, dir)["FR-003"] == nil {
+		t.Fatal("0 条用例的未来版本占位验收标准不应因缺少用例而拒绝批准")
+	}
+}

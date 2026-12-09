@@ -760,3 +760,7 @@
 ### 2026-12-09 T-174
 - 结论：Done。新增 Swift 的 `init` 模板：`internal/scaffold/templates/langs/swift/files/` 下的 `.swift-format`、`.swiftlint.yml` 与 `docs/lang/swift.md`（说明测试目标命名、`@Test`/XCTest 约定、SwiftPM 与 Xcode 报告方式、依赖解析限制及 TODO 要求）。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-175
+- 结论：Done。新增 `internal/lang/swift/analyzer.go` 与单元测试：实现 `Imports`（识别 `import` 与 `@testable import`）、`ModuleDecl`（取 `Package.swift` 包名）、`Resolve`（解析同包 target 及 `.package(path:)` 本地包 product 到源码目录，忽略系统框架与远程包）与 `Anchors`（提取 `// harness:IF-n` 后的 `public`/`open` 声明与 `func` 入口行）。包覆盖率 89.6%，全量检查通过。
+- 遗留：无。

@@ -1705,7 +1705,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 提供 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档（docs/lang/swift.md：测试目标命名与 `@Test`/XCTest 约定、`swift test --xunit-output` 测试报告、Xcode 工程覆盖 `tools.swift.test` 的方式、Package.swift 解析限制与 TODO 注释要求）。
 
 ### T-175 Swift 的 import 与接口提取
-- Status: Todo
+- Status: Done
 - Covers: AC-062-5
 - Design: MOD-14, IF-035, EXT-01, ADR-034
 - Extends: EXT-01

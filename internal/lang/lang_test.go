@@ -96,7 +96,7 @@ func TestLanguages_IF_003(t *testing.T) {
 }
 
 func TestPackFor_IF_034(t *testing.T) {
-	for _, name := range []string{"go", "python", "typescript", "java", "cpp", "rust"} {
+	for _, name := range []string{"go", "python", "typescript", "java", "cpp", "rust", "swift", "csharp"} {
 		p, ok := PackFor(name)
 		if !ok || len(p.SourcePaths) == 0 || p.Format.Cmd == "" || p.Lint.Cmd == "" || p.Format.Install == "" || p.Lint.Install == "" {
 			t.Errorf("%s 的语言配置包不完整：%+v", name, p)

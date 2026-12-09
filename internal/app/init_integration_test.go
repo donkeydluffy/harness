@@ -66,7 +66,7 @@ func TestInit_AC_001_1_B1(t *testing.T) {
 func TestInit_AC_001_1_E1(t *testing.T) {
 	dir := t.TempDir()
 	r := runHarness(t, dir, "init", "--lang", "go,cobol", "--ci-version", "0.2.0")
-	if r.Code == 0 || !strings.Contains(r.Stderr, "cobol") || !strings.Contains(r.Stderr, "cpp, go, java, python, rust, typescript") {
+	if r.Code == 0 || !strings.Contains(r.Stderr, "cobol") || !strings.Contains(r.Stderr, "cpp, csharp, go, java, python, rust, swift, typescript") {
 		t.Fatalf("%d %s", r.Code, r.Stderr)
 	}
 	if files := listFiles(t, dir); len(files) != 0 {

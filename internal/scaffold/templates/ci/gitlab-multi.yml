@@ -1,0 +1,16 @@
+# 由 harness init 生成。修改后 harness check（规则 cfg.02）会失败；需要调整时删除本文件并重新运行 harness init。
+stages:
+  - lang
+  - check
+
+{{langJobs}}harness:
+  stage: check
+  image: {{summaryImage}}
+  needs: [{{needs}}]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+{{summaryInstall}}    - harness check smoke
+    - harness check
+    - git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
+    - harness check commits "origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}..HEAD"

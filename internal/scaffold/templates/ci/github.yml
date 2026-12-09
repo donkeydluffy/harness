@@ -3,7 +3,7 @@ name: harness
 on: [push, pull_request]
 jobs:
   harness:
-    runs-on: ubuntu-latest
+    runs-on: {{runner}}
     steps:
       - uses: actions/checkout@v7
         with:

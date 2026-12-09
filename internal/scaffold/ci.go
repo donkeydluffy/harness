@@ -1,0 +1,232 @@
+package scaffold
+
+import (
+	"fmt"
+	"path"
+	"strings"
+
+	"github.com/donkeydluffy/harness/internal/workspace"
+)
+
+// releaseURL 是发布资产的下载地址前缀。
+const releaseURL = "https://" + modulePath + "/releases/download/v"
+
+// selfTag 在 harness 自身仓库的 CI 工作区给当前提交打临时的发布版本 tag（不推送）：Go 从源码构建时取 tag 为模块版本，
+// 未打 tag 的提交也按发布构建的版本运行测试，依赖构建版本的问题不必等到发布才暴露（AC-051-2）。
+const selfTag = "git tag -f v0.0.0"
+
+// CIConfig 返回 harness init 为语言列表 langs 生成、固定 harness 版本 pin 的 CI 配置（ci 为 github 或 gitlab）。
+func CIConfig(ci string, langs []string, pin string) ([]byte, error) {
+	return ciConfig(ci, &workspace.Config{Languages: langs}, InitOptions{CIVersion: pin})
+}
+
+// ciLang 是一种语言在 CI 中的配置。
+type ciLang struct {
+	name   string
+	test   string
+	cwd    string
+	runner string
+}
+
+func ciLangs(cfg *workspace.Config) []ciLang {
+	if cfg == nil {
+		return nil
+	}
+	var out []ciLang
+	seen := map[string]bool{}
+	for _, name := range cfg.Languages {
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		set := cfg.Lang(name)
+		cwd := path.Clean(strings.ReplaceAll(set.Cwd, "\\", "/"))
+		if cwd == "" {
+			cwd = "."
+		}
+		out = append(out, ciLang{name: name, test: set.Test, cwd: cwd, runner: set.Runner})
+	}
+	return out
+}
+
+// ciConfig 按 Config.Lang 渲染 CI 配置：单一语言保持单任务，多种语言按语言生成任务并由汇总任务收集报告（AC-061-4，ADR-033）。
+func ciConfig(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error) {
+	items := ciLangs(cfg)
+	if len(items) > 1 {
+		return ciMulti(ci, items, opt)
+	}
+	tmpl, err := templates.ReadFile("templates/ci/" + ci + ".yml")
+	if err != nil {
+		return nil, err
+	}
+	runner := "ubuntu-latest"
+	var langs []string
+	if len(items) == 1 {
+		runner = items[0].runner
+		langs = []string{items[0].name}
+	}
+	out := string(render(tmpl, opt))
+	out = strings.ReplaceAll(out, "{{runner}}", runner)
+	out = strings.ReplaceAll(out, "{{testSteps}}", testSteps(ci, items))
+	out = strings.ReplaceAll(out, "{{install}}", installSteps(ci, runner, langs, opt))
+	image := gitlabImage(opt.SelfHosted, langs)
+	return []byte(strings.ReplaceAll(out, "{{image}}", image)), nil
+}
+
+func ciMulti(ci string, items []ciLang, opt InitOptions) ([]byte, error) {
+	tmpl, err := templates.ReadFile("templates/ci/" + ci + "-multi.yml")
+	if err != nil {
+		return nil, err
+	}
+	out := string(render(tmpl, opt))
+	var jobs strings.Builder
+	var needs []string
+	if ci == "github" {
+		for _, it := range items {
+			needs = append(needs, it.name)
+			writeGitHubLangJob(&jobs, it, opt)
+		}
+		out = strings.ReplaceAll(out, "{{langJobs}}", jobs.String())
+		out = strings.ReplaceAll(out, "{{needs}}", strings.Join(needs, ", "))
+		out = strings.ReplaceAll(out, "{{summaryInstall}}", installSteps("github", "ubuntu-latest", nil, opt))
+		return []byte(out), nil
+	}
+	for _, it := range items {
+		jobName := "harness-" + it.name
+		needs = append(needs, jobName)
+		writeGitLabLangJob(&jobs, jobName, it, opt)
+	}
+	out = strings.ReplaceAll(out, "{{langJobs}}", jobs.String())
+	out = strings.ReplaceAll(out, "{{needs}}", strings.Join(needs, ", "))
+	out = strings.ReplaceAll(out, "{{summaryImage}}", gitlabImage(opt.SelfHosted, nil))
+	out = strings.ReplaceAll(out, "{{summaryInstall}}", installSteps("gitlab", "ubuntu-latest", nil, opt))
+	return []byte(out), nil
+}
+
+func writeGitHubLangJob(b *strings.Builder, it ciLang, opt InitOptions) {
+	fmt.Fprintf(b, "  %s:\n", it.name)
+	fmt.Fprintf(b, "    runs-on: %s\n", it.runner)
+	b.WriteString("    defaults:\n      run:\n        shell: bash\n")
+	b.WriteString("    steps:\n")
+	b.WriteString("      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n")
+	b.WriteString(installSteps("github", it.runner, []string{it.name}, opt))
+	b.WriteString(testSteps("github", []ciLang{it}))
+	fmt.Fprintf(b, "      - name: harness check lint (%s)\n        run: harness check lint --lang %s\n", it.name, it.name)
+	fmt.Fprintf(b, "      - name: harness check unit (%s)\n        run: harness check unit --lang %s\n", it.name, it.name)
+	fmt.Fprintf(b, "      - uses: actions/upload-artifact@v4\n        with:\n          name: harness-reports-%s\n          path: .harness/reports/\n          if-no-files-found: ignore\n", it.name)
+}
+
+func writeGitLabLangJob(b *strings.Builder, jobName string, it ciLang, opt InitOptions) {
+	fmt.Fprintf(b, "%s:\n", jobName)
+	b.WriteString("  stage: lang\n")
+	fmt.Fprintf(b, "  image: %s\n", gitlabImage(opt.SelfHosted, []string{it.name}))
+	b.WriteString("  variables:\n    GIT_DEPTH: \"0\"\n")
+	b.WriteString("  script:\n")
+	b.WriteString(installSteps("gitlab", "ubuntu-latest", []string{it.name}, opt))
+	b.WriteString(testSteps("gitlab", []ciLang{it}))
+	fmt.Fprintf(b, "    - harness check lint --lang %s\n", it.name)
+	fmt.Fprintf(b, "    - harness check unit --lang %s\n", it.name)
+	b.WriteString("  artifacts:\n    paths:\n      - .harness/reports/\n\n")
+}
+
+func gitlabImage(selfHosted bool, langs []string) string {
+	if selfHosted || contains(langs, "go") {
+		return "golang:latest"
+	}
+	return "buildpack-deps:stable"
+}
+
+// installSteps 渲染 CI 中安装 harness 的步骤：harness 自身仓库从源码构建；用户项目按 runner 平台下载固定版本归档并用 checksums.txt 校验（AC-051-1、AC-061-4）。
+func installSteps(ci, runner string, langs []string, opt InitOptions) string {
+	var b strings.Builder
+	if ci == "github" {
+		if opt.SelfHosted || contains(langs, "go") {
+			b.WriteString("      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n")
+		}
+		if opt.SelfHosted {
+			b.WriteString("      - name: 打临时的发布版本 tag\n        run: " + selfTag + "\n")
+			b.WriteString("      - name: 安装 harness\n        run: go install ./cmd/harness\n")
+			return b.String()
+		}
+		fmt.Fprintf(&b, "      - name: 安装 harness %s\n        run: |\n", opt.pin())
+		for _, l := range githubDownloadLines(runner, opt.pin()) {
+			b.WriteString("          " + l + "\n")
+		}
+		return b.String()
+	}
+	if opt.SelfHosted {
+		return "    - " + selfTag + "\n    - go install ./cmd/harness\n"
+	}
+	archive := "harness_" + opt.pin() + "_linux_amd64.tar.gz"
+	download := []string{
+		"curl -fsSLO " + releaseURL + opt.pin() + "/" + archive,
+		"curl -fsSLO " + releaseURL + opt.pin() + "/checksums.txt",
+		"grep ' " + archive + "$' checksums.txt | sha256sum -c -",
+		"tar -xzf " + archive + " harness",
+		"install harness /usr/local/bin/harness",
+	}
+	for _, l := range download {
+		b.WriteString("    - " + l + "\n")
+	}
+	return b.String()
+}
+
+func githubDownloadLines(runner, pin string) []string {
+	r := strings.ToLower(runner)
+	switch {
+	case strings.HasPrefix(r, "macos"):
+		archive := "harness_" + pin + "_darwin_arm64.tar.gz"
+		return []string{
+			"curl -fsSLO " + releaseURL + pin + "/" + archive,
+			"curl -fsSLO " + releaseURL + pin + "/checksums.txt",
+			"grep ' " + archive + "$' checksums.txt | shasum -a 256 -c -",
+			"tar -xzf " + archive + " harness",
+			"sudo install harness /usr/local/bin/harness",
+		}
+	case strings.HasPrefix(r, "windows"):
+		archive := "harness_" + pin + "_windows_amd64.zip"
+		return []string{
+			"curl -fsSLO " + releaseURL + pin + "/" + archive,
+			"curl -fsSLO " + releaseURL + pin + "/checksums.txt",
+			"grep ' " + archive + "$' checksums.txt | sha256sum -c -",
+			"unzip -o " + archive + " harness.exe",
+			`mkdir -p "$HOME/bin" && mv harness.exe "$HOME/bin/harness.exe" && echo "$HOME/bin" >> "$GITHUB_PATH"`,
+		}
+	default:
+		archive := "harness_" + pin + "_linux_amd64.tar.gz"
+		return []string{
+			"curl -fsSLO " + releaseURL + pin + "/" + archive,
+			"curl -fsSLO " + releaseURL + pin + "/checksums.txt",
+			"grep ' " + archive + "$' checksums.txt | sha256sum -c -",
+			"tar -xzf " + archive + " harness",
+			"sudo install harness /usr/local/bin/harness",
+		}
+	}
+}
+
+// testSteps 渲染 CI 配置中运行测试、把报告写到 .harness/reports/ 的步骤；
+// 没有通用测试命令的语言留一行注释，指向该语言的说明。cwd 不是 "." 时加 working-directory（GitHub）或在命令前 cd（GitLab）。
+func testSteps(ci string, items []ciLang) string {
+	var b strings.Builder
+	for _, it := range items {
+		switch {
+		case it.test == "" && ci == "github":
+			fmt.Fprintf(&b, "      # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", it.name, it.name)
+		case it.test == "":
+			fmt.Fprintf(&b, "    # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", it.name, it.name)
+		case ci == "github":
+			fmt.Fprintf(&b, "      - name: 测试（%s）\n", it.name)
+			if it.cwd != "." {
+				fmt.Fprintf(&b, "        working-directory: %s\n", it.cwd)
+			}
+			fmt.Fprintf(&b, "        run: %s\n", it.test)
+		default:
+			if it.cwd != "." {
+				fmt.Fprintf(&b, "    - (cd %s && %s)\n", it.cwd, it.test)
+			} else {
+				fmt.Fprintf(&b, "    - %s\n", it.test)
+			}
+		}
+	}
+	return b.String()
+}

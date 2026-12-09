@@ -214,7 +214,6 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		Baseline    string                       `json:"baseline"`
 		Tools       map[string]map[string]string `json:"tools"`
 	}{Languages: []string{}, SourcePaths: []string{}, Baseline: baseline, Tools: map[string]map[string]string{}}
-	var tests []langTest
 	for _, name := range opt.Languages {
 		if !contains(supported, name) {
 			return nil, &UnsupportedError{"语言", name, supported}
@@ -224,7 +223,6 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		}
 		cfg.Languages = append(cfg.Languages, name)
 		pack, _ := lang.PackFor(name)
-		tests = append(tests, langTest{name, pack.Test})
 		// 写明各语言的格式化与静态检查命令，项目可直接修改（AC-014-1、AC-014-3）。
 		cfg.Tools[name] = map[string]string{"format": pack.Format.Cmd, "lint": pack.Lint.Cmd}
 		for _, p := range pack.SourcePaths {
@@ -250,7 +248,15 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 	if !ok {
 		return nil, &UnsupportedError{"CI", ci, []string{"github", "gitlab"}}
 	}
-	b, err := ciConfig(ci, cfg.Languages, tests, opt)
+	ciCfg := &workspace.Config{Languages: cfg.Languages, Tools: cfg.Tools}
+	if root != "" {
+		if _, err := os.Stat(filepath.Join(root, workspace.ConfigFile)); err == nil {
+			if existing, err := workspace.LoadConfig(filepath.Join(root, workspace.ConfigFile)); err == nil {
+				ciCfg = existing
+			}
+		}
+	}
+	b, err := ciConfig(ci, ciCfg, opt)
 	if err != nil {
 		return nil, err
 	}
@@ -281,102 +287,6 @@ func agentFiles(out map[string][]byte, a adapter.Adapter, binary string) error {
 	}
 	out["docs/agents/"+a.Name()+".md"] = doc
 	return nil
-}
-
-// CIConfig 返回 harness init 为语言列表 langs 生成、固定 harness 版本 pin 的 CI 配置（ci 为 github 或 gitlab）。
-func CIConfig(ci string, langs []string, pin string) ([]byte, error) {
-	return ciConfig(ci, langs, langTests(langs), InitOptions{CIVersion: pin})
-}
-
-// ciConfig 渲染 CI 配置：安装 harness 的步骤、各语言的测试步骤与模板中的 {{binary}}、{{module}}。
-func ciConfig(ci string, langs []string, tests []langTest, opt InitOptions) ([]byte, error) {
-	tmpl, err := templates.ReadFile("templates/ci/" + ci + ".yml")
-	if err != nil {
-		return nil, err
-	}
-	out := strings.ReplaceAll(string(render(tmpl, opt)), "{{testSteps}}", testSteps(ci, tests))
-	out = strings.ReplaceAll(out, "{{install}}", installSteps(ci, langs, opt))
-	image := "buildpack-deps:stable"
-	if opt.SelfHosted || contains(langs, "go") {
-		image = "golang:latest"
-	}
-	return []byte(strings.ReplaceAll(out, "{{image}}", image)), nil
-}
-
-// releaseURL 是发布资产的下载地址前缀。
-const releaseURL = "https://" + modulePath + "/releases/download/v"
-
-// installSteps 渲染 CI 中安装 harness 的步骤：harness 自身仓库从当前提交的源码构建；用户项目下载固定版本的
-// Linux amd64 发布归档并用 checksums.txt 校验，校验失败时步骤失败、后续检查不运行（AC-051-1）。
-// 需要 Go 工具链的只有 harness 自身仓库与 Go 项目（测试与 go vet）。
-// selfTag 在 harness 自身仓库的 CI 工作区给当前提交打临时的发布版本 tag（不推送）：Go 从源码构建时取 tag 为模块版本，
-// 未打 tag 的提交也按发布构建的版本运行测试，依赖构建版本的问题不必等到发布才暴露（AC-051-2）。
-const selfTag = "git tag -f v0.0.0"
-
-func installSteps(ci string, langs []string, opt InitOptions) string {
-	archive := "harness_" + opt.pin() + "_linux_amd64.tar.gz"
-	download := []string{
-		"curl -fsSLO " + releaseURL + opt.pin() + "/" + archive,
-		"curl -fsSLO " + releaseURL + opt.pin() + "/checksums.txt",
-		"grep ' " + archive + "$' checksums.txt | sha256sum -c -",
-		"tar -xzf " + archive + " harness",
-	}
-	var b strings.Builder
-	if ci == "github" {
-		if opt.SelfHosted || contains(langs, "go") {
-			b.WriteString("      - uses: actions/setup-go@v7\n        with:\n          go-version: stable\n")
-		}
-		if opt.SelfHosted {
-			b.WriteString("      - name: 打临时的发布版本 tag\n        run: " + selfTag + "\n")
-			b.WriteString("      - name: 安装 harness\n        run: go install ./cmd/harness\n")
-			return b.String()
-		}
-		fmt.Fprintf(&b, "      - name: 安装 harness %s\n        run: |\n", opt.pin())
-		for _, l := range append(download, "sudo install harness /usr/local/bin/harness") {
-			b.WriteString("          " + l + "\n")
-		}
-		return b.String()
-	}
-	if opt.SelfHosted {
-		return "    - " + selfTag + "\n    - go install ./cmd/harness\n"
-	}
-	for _, l := range append(download, "install harness /usr/local/bin/harness") {
-		b.WriteString("    - " + l + "\n")
-	}
-	return b.String()
-}
-
-// langTests 返回各语言配置包的 CI 测试命令；没有配置包的语言忽略。
-func langTests(langs []string) []langTest {
-	var out []langTest
-	for _, name := range langs {
-		if pack, ok := lang.PackFor(name); ok {
-			out = append(out, langTest{name, pack.Test})
-		}
-	}
-	return out
-}
-
-// langTest 是一种语言在 CI 中生成测试报告的命令。
-type langTest struct{ lang, cmd string }
-
-// testSteps 渲染 CI 配置中运行测试、把报告写到 .harness/reports/ 的步骤；
-// 没有通用测试命令的语言留一行注释，指向该语言的说明。
-func testSteps(ci string, tests []langTest) string {
-	var b strings.Builder
-	for _, t := range tests {
-		switch {
-		case t.cmd == "" && ci == "github":
-			fmt.Fprintf(&b, "      # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", t.lang, t.lang)
-		case t.cmd == "":
-			fmt.Fprintf(&b, "    # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", t.lang, t.lang)
-		case ci == "github":
-			fmt.Fprintf(&b, "      - name: 测试（%s）\n        run: %s\n", t.lang, t.cmd)
-		default:
-			fmt.Fprintf(&b, "    - %s\n", t.cmd)
-		}
-	}
-	return b.String()
 }
 
 // render 替换模板中的 {{binary}} 与 {{module}}。

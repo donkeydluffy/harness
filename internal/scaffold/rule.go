@@ -54,7 +54,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error) {
 			continue
 		}
 		pin, _ := pinned(cur)
-		b, err := ciConfig(ci, s.Config.Languages, langTests(s.Config.Languages), InitOptions{SelfHosted: selfHosted(s.Root), CIVersion: pin})
+		b, err := ciConfig(ci, s.Config, InitOptions{SelfHosted: selfHosted(s.Root), CIVersion: pin})
 		if err != nil {
 			return nil, err
 		}

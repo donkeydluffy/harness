@@ -788,3 +788,7 @@
 ### 2026-12-09 T-181
 - 结论：Done。新增 `internal/lang/csharp/manifest.go` 与单元测试：`Manifests` 识别 `*.csproj` 与 `Directory.Packages.props`，`Dependencies` 解析 `<PackageReference>`（含嵌套 `<Version>`）与 `<PackageVersion>`；`Lookup` 经 `Fetch` 查询 NuGet v3 Registration API 取最早版本 `published` 时间（支持页内展开与首条分页拉取），404 为不存在。包覆盖率 89.0%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-182
+- 结论：Done。新增 `internal/lang/csharp/cover.go` 与单元测试：`Coverage` 调用 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=..."`（按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名），用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行并换算相对 `root` 路径；未安装 `dotnet` 时返回带安装提示的错误。包覆盖率 85.9%，全量检查通过。
+- 遗留：无。

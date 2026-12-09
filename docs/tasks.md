@@ -1775,7 +1775,7 @@ Imports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReferenc
 Manifester 识别 `*.csproj` 与 `Directory.Packages.props`，生态 `nuget`；Dependencies 解析 `<PackageReference>` 与 `<PackageVersion>` 及其行号；Lookup 经 Fetch 查询 NuGet v3 Registration API，404 为不存在，首次发布时间取最早版本的 `catalogEntry.published`（页内未展开时再拉首条页面）。单元测试用替换的 Fetch 覆盖存在、不存在、分页展开与网络错误。
 
 ### T-182 C# 的覆盖率采集
-- Status: Todo
+- Status: Done
 - Covers: AC-063-7
 - Design: MOD-14, IF-040, EXT-01, ADR-035, ADR-013
 - Extends: EXT-01

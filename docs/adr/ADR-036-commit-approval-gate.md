@@ -14,7 +14,7 @@ Release 9 收尾暴露了两处制度缺口：
 
 - **新增内置规则 `commit.06`（MOD-05，IF-014）**：对每个携带 `Task: T-n` 尾注且仓库存在第 2 版锁文件或 PRD 的改动集合（本地 `commit-msg` 钩子的暂存区、CI `harness check commits` 的提交范围），经 IF-028 `Chain` 校验 `T-n` 及其整条上游批准链均处于 `Approved` 状态，任一单位未批准或已失效时报告违规并阻断提交。带 `Change: CHG-n` 的纯文档提交没有 `Task` 尾注，不受阻断；既无第 2 版锁文件也无 PRD 的最小仓库不检查。已有 `.git/hooks/commit-msg` 调用 `harness check commit`，无需重新生成钩子即可生效。
 - **扩展 `task.07` 覆盖新标 `Done` 的任务（MOD-05）**：`task.07` 声明需要 `InputGit`（非 git 仓库时安全跳过）。除继续检查所有 `InProgress` 任务外，在 git 仓库中对比 `HEAD` 版本的任务列表，对工作区为 `Done` 但在 `HEAD` 中尚未为 `Done`（含新增任务）的任务同样校验批准链与 `Open` 待澄清项。已在 `HEAD` 中为 `Done` 的历史任务不检查，避免后续修改需求导致无关历史任务报错。
-- **扩展 `harness approve` 的批准前检查（MOD-02，IF-024）**：在 `unitViolations` 中对本次待批准的 `Status` 为 `Active` 的需求单位，无论其 `Release` 是否大于 `Current-Release`，均校验其每条验收标准至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报告违规并拒绝批准。常规 `harness check prd` 保持 AC-019-2/B2 不变；`Status` 为 `Draft` 的需求允许尚无用例。
+- **扩展 `harness approve` 的批准前检查（MOD-02，IF-024）**：在 `unitViolations` 中对本次待批准的 `Status` 为 `Active` 且 `Release > Current-Release` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，均校验其同时具备至少一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报告违规并拒绝批准。常规 `harness check prd` 保持 AC-019-2/B2 不变；尚未编写用例（0 条用例）的未来版本验收标准允许先批准路线图占位。
 
 被否决的方案：
 
@@ -26,4 +26,4 @@ Release 9 收尾暴露了两处制度缺口：
 
 - 代理在任何编辑器或 CLI 环境下修改了已批准需求后，必须先以 `Change: CHG-n` 提交或暂停等待人在终端 `harness approve`，无法再通过把任务直接改为 `Done` 来绕过 `pre-commit`、`commit-msg` 或 CI。
 - `task.07` 读取 `HEAD` 版本的任务列表增加一次 git 读取（仅当存在 `Done` 任务且有 git 仓库时执行一次），开销可忽略。
-- 未来版本的 `Active` 需求在第一次被 `harness approve` 时就会强制要求用例齐全；若暂未细化用例，应保持 `Status: Draft`。
+- 未来版本的 `Active` 需求一旦开始编写用例，在 `harness approve` 时就会强制要求 N 与 B/E 齐全；尚未细化用例的未来版本规划保持 0 条用例占位即可。

@@ -1578,10 +1578,10 @@ harness 自身的开发受 harness 管理。
   - AC-065-2/N1: 任务批准链有效，从 `InProgress` 改为 `Done`，`task.07` 通过
   - AC-065-2/E1: 上游需求修改使任务批准失效后把任务从 `InProgress` 改为 `Done`，`task.07` 失败并列出失效单位
   - AC-065-2/B1: `HEAD` 中已是 `Done` 的历史任务，后续修改上游需求使批准失效，`task.07` 不报告该历史任务
-- AC-065-3: `harness approve` 批准 `Status` 为 `Active` 的需求时，即使该需求的 `Release` 大于 `Current-Release`，也要求每条验收标准至少有一个 N 用例和一个 B 或 E 用例，缺失时拒绝批准并列出缺失的验收标准；常规 `harness check prd` 仍沿用 AC-019-2/B2 不报告。`Status` 为 `Draft` 的需求不要求用例。
-  - AC-065-3/N1: `Release` 大于 `Current-Release` 的 `Active` 需求每条验收标准都有 N 与 E 用例，`harness approve` 通过
-  - AC-065-3/E1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准只有 E 用例缺少 N 用例，`harness approve` 拒绝批准并列出该验收标准
-  - AC-065-3/B1: 同上需求在 `Status` 为 `Draft` 时，`harness approve` 不因缺少用例而拒绝
+- AC-065-3: `harness approve` 批准 `Release` 大于 `Current-Release` 的 `Active` 需求时，对已编写至少一条未 Removed 用例的验收标准，要求同时具备至少一个 N 用例和一个 B 或 E 用例，缺失时拒绝批准并列出缺失的验收标准；尚未编写任何用例的未来版本验收标准沿用 AC-019-2/B2 不拒绝，常规 `harness check prd` 也不报告。
+  - AC-065-3/N1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准同时有 N 与 E 用例，`harness approve` 通过
+  - AC-065-3/E1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准已列出 E 用例但缺少 N 用例，`harness approve` 拒绝批准并列出该验收标准
+  - AC-065-3/B1: `Release` 大于 `Current-Release` 的 `Active` 需求某条验收标准尚未编写任何用例（0 条用例），`harness approve` 不因此拒绝
 
 ## 4. 非功能需求
 
@@ -2081,4 +2081,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-064 | 2026-12-09 | 修改 | FR-062 | AC-062-4 新增用例 B1 |
 | CHG-064 | 2026-12-09 | 新增 | AC-063-1/B1, AC-063-4/B1, AC-063-6/N1 | 补齐 AC-063-1、AC-063-4、AC-063-6 缺失的边界/正常用例（prd.07） |
 | CHG-064 | 2026-12-09 | 修改 | FR-063 | AC-063-1、AC-063-4、AC-063-6 补齐用例 |
-| CHG-065 | 2026-12-09 | 新增 | FR-065 | 新增批准链提交门禁（commit.06、task.07 拦截新标 Done）与审批前未来版本 Active 需求用例校验（Release 9） |
+| CHG-065 | 2026-12-09 | 新增 | FR-065 | 新增批准链提交门禁（commit.06、task.07 拦截新标 Done）与审批前未来版本 Active 需求用例校验（Release 9；已写用例的未来验收标准校验 N 与 B/E 齐全，0 条用例占位不拒绝） |

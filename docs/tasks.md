@@ -1811,4 +1811,4 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go
 - Depends: T-184
 
-在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，无论 `Release` 是否大于 `Current-Release`，校验每条验收标准至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；`Draft` 需求与常规 `harness check prd` 行为不变。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。
+在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。

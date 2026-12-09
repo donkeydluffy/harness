@@ -688,3 +688,7 @@
 ### 2026-12-07 T-156
 - 结论：Done。Rust 语言包的 CI 测试命令在没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并 source cargo 的环境文件，已有 rustup 时补装 llvm-tools-preview，再下载 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包，最后运行 `cargo nextest run --profile ci`。单元测试按顺序检查各段；集成测试补 AC-059-1/N3（GitLab 配置）。约定文档改写 CI 一节，DEBT-027 改为 Resolved。在 Docker 中按 GitLab 镜像（buildpack-deps:stable）实跑这条命令，测试、lint、unit 都通过；用 rust:1 镜像模拟已有 rustup 的环境时，unit 通过，lint 因该镜像缺 clippy、rustfmt 组件报 2 条违规，GitHub 的 runner 预装这两个组件。
 - 遗留：无。
+
+### 2026-12-09 T-157
+- 结论：Done。新增 `internal/shell` 模块（IF-061）：`Command` 在 `dir` 中按平台选择 shell 运行命令（非 Windows 用 `sh -c`，Windows 上 PATH 中有 `sh` 用 `sh -c` 否则 `cmd /C`，Windows 查找结果按进程缓存一次）。`pickShell` 与 `lookupCached` 经单元测试覆盖非 Windows、Windows 有/无 `sh` 与缓存行为，`TestCommand_IF_061` 验证实际在指定目录运行命令。全量检查通过。
+- 遗留：AC-061-5 的集成测试在 T-170 中编写。

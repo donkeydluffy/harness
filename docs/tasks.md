@@ -1534,7 +1534,7 @@ CHG-062：生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov 与 llvm-to
 
 
 ### T-157 shell 模块：按平台选择 shell 运行命令
-- Status: Todo
+- Status: Done
 - Covers: AC-061-5
 - Design: MOD-23, IF-061, ADR-033
 - Scope: internal/shell/**

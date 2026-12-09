@@ -168,3 +168,6 @@ func TokenSkeleton() []byte
 
 IF-059
 func Unloaded(root string, req Request, loadErr error) Decision
+
+IF-061
+func Command(ctx context.Context, dir, cmd string) *exec.Cmd

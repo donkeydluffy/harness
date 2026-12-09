@@ -13,8 +13,8 @@ func (f fake) Output() string                          { return f.out }
 func (f fake) Generate(*design.Tokens) ([]byte, error) { return []byte(f.name), nil }
 
 func TestRegistry_IF_056(t *testing.T) {
-	if all := All(); len(all) == 0 || all[0].Name() != "css" {
-		t.Fatalf("内置格式应含 css：%v", all)
+	if !Known("css") {
+		t.Fatalf("内置格式应含 css：%v", Names())
 	}
 	saved := formats
 	defer func() { formats = saved }()

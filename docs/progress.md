@@ -704,3 +704,7 @@
 ### 2026-12-09 T-160
 - 结论：Done。`scaffold.Generate` 生成项目配置时调用 `vcs.DefaultBaseline(root)` 写入 `baseline`（无 `root` 时 `Files` 缺省为 `origin/main`）；已存在且内容不同的 `harness.json` 照旧跳过，不覆盖已有的 `baseline`。新增 `TestGenerate_Baseline_IF_020` 覆盖非 git 目录、本地无远端仓库与已有配置保留。全量检查通过。
 - 遗留：AC-060-2 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-161
+- 结论：Done。`internal/testreport` 的 `UnitReport` 新增 `Lines`（`LineCount{Hit, Total}`）；新增 `LintPath`、`UnitPath`（按语言返回 `lint[-<lang>].json`、`unit[-<lang>].json`）以及 `MergeLint`、`MergeUnit`（同一接口取任一份通过且入口行已执行的结果，按 `Lines` 重算模块覆盖率，缺 `Lines` 的旧报告沿用 `Modules` 中的值，去重合并 `Skipped`）。单元测试覆盖全部路径与合并逻辑，覆盖率 83.4%。全量检查通过。
+- 遗留：无。

@@ -1571,7 +1571,7 @@ MergeBase 返回 vcs.ErrNoCommits 时输出一条告警（Warn）"仓库还没�
 生成的项目配置加入 `baseline`，取值为 DefaultBaseline(root)。harness.json 已存在且内容不同时照旧跳过，已有的 baseline 不变（AC-060-2/B1）。
 
 ### T-161 testreport：分语言报告路径、模块行数与报告合并
-- Status: Todo
+- Status: Done
 - Covers: AC-061-3
 - Design: MOD-08, IF-033, ADR-033
 - Scope: internal/testreport/**

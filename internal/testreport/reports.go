@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 )
 
@@ -30,11 +32,18 @@ type IFCoverage struct {
 	EntryHit bool     `json:"entryHit"`
 }
 
+// LineCount 是模块的命中与总行数，合并报告时按行数加权（IF-033，ADR-033）。
+type LineCount struct {
+	Hit   int `json:"hit"`
+	Total int `json:"total"`
+}
+
 // UnitReport 是 harness check unit 的报告（AC-021-2、AC-021-3）。
 type UnitReport struct {
 	SourceHash string                `json:"sourceHash"`
 	Interfaces map[string]IFCoverage `json:"interfaces"`
 	Modules    map[string]float64    `json:"modules"`
+	Lines      map[string]LineCount  `json:"lines,omitempty"`
 	Skipped    []string              `json:"skipped"`
 }
 
@@ -76,6 +85,107 @@ const (
 	MutationFile = ".harness/reports/mutation.json"
 	PerfFile     = ".harness/reports/perf.json"
 )
+
+// LintPath 返回 lint 报告路径：lang 为空时为 lint.json，否则为 lint-<lang>.json（AC-061-3）。
+func LintPath(root, lang string) string {
+	if lang == "" {
+		return filepath.Join(root, LintFile)
+	}
+	return filepath.Join(root, ".harness", "reports", "lint-"+lang+".json")
+}
+
+// UnitPath 返回 unit 报告路径：lang 为空时为 unit.json，否则为 unit-<lang>.json（AC-061-3）。
+func UnitPath(root, lang string) string {
+	if lang == "" {
+		return filepath.Join(root, UnitFile)
+	}
+	return filepath.Join(root, ".harness", "reports", "unit-"+lang+".json")
+}
+
+// MergeLint 合并多份 lint 报告的问题列表并按文件、行号排序，SourceHash 置空（IF-033）。
+func MergeLint(reps ...*LintReport) *LintReport {
+	out := &LintReport{Issues: []LintIssue{}}
+	for _, r := range reps {
+		if r == nil {
+			continue
+		}
+		out.Issues = append(out.Issues, r.Issues...)
+	}
+	sort.SliceStable(out.Issues, func(i, j int) bool {
+		a, b := out.Issues[i], out.Issues[j]
+		if a.File != b.File {
+			return a.File < b.File
+		}
+		return a.Line < b.Line
+	})
+	return out
+}
+
+// MergeUnit 合并多份 unit 报告：同一接口取任一份通过且入口行已执行的结果，按 Lines 重算模块覆盖率
+// （缺少 Lines 的旧报告直接取 Modules 中的值），合并 Skipped，SourceHash 置空（IF-033）。
+func MergeUnit(reps ...*UnitReport) *UnitReport {
+	out := &UnitReport{
+		Interfaces: map[string]IFCoverage{},
+		Modules:    map[string]float64{},
+		Lines:      map[string]LineCount{},
+		Skipped:    []string{},
+	}
+	fallback := map[string]float64{}
+	for _, r := range reps {
+		if r == nil {
+			continue
+		}
+		for id, cov := range r.Interfaces {
+			if prev, ok := out.Interfaces[id]; !ok || ifCovRank(cov) > ifCovRank(prev) {
+				cp := cov
+				if cov.Tests != nil {
+					cp.Tests = append([]string(nil), cov.Tests...)
+				} else {
+					cp.Tests = []string{}
+				}
+				out.Interfaces[id] = cp
+			}
+		}
+		for mod, lc := range r.Lines {
+			cur := out.Lines[mod]
+			cur.Hit += lc.Hit
+			cur.Total += lc.Total
+			out.Lines[mod] = cur
+		}
+		for mod, pct := range r.Modules {
+			if _, hasLines := r.Lines[mod]; !hasLines {
+				fallback[mod] = pct
+			}
+		}
+		for _, s := range r.Skipped {
+			if !slices.Contains(out.Skipped, s) {
+				out.Skipped = append(out.Skipped, s)
+			}
+		}
+	}
+	for mod, pct := range fallback {
+		out.Modules[mod] = pct
+	}
+	for mod, lc := range out.Lines {
+		if lc.Total > 0 {
+			out.Modules[mod] = math.Floor(float64(lc.Hit)*1000/float64(lc.Total)) / 10
+		}
+	}
+	return out
+}
+
+func ifCovRank(c IFCoverage) int {
+	switch {
+	case c.Passed && c.EntryHit:
+		return 3
+	case len(c.Tests) > 0 && c.Passed:
+		return 2
+	case len(c.Tests) > 0:
+		return 1
+	default:
+		return 0
+	}
+}
 
 // ReadPerf 读取 perf 报告；文件不存在时返回 nil 与 nil 错误。
 func ReadPerf(path string) (*PerfReport, error) {

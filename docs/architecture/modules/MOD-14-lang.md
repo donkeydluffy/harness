@@ -10,7 +10,7 @@
 
 ### IF-003 Language
 - Module: MOD-14
-- Covers: FR-020, FR-031, FR-059
+- Covers: FR-020, FR-031, FR-059, FR-062, FR-063
 
 ```go
 // IF-003
@@ -39,7 +39,7 @@ func All() []Language
 
 ### IF-034 Pack
 - Module: MOD-14
-- Covers: FR-014, FR-059, FR-061
+- Covers: FR-014, FR-059, FR-061, FR-062, FR-063
 
 ```go
 // IF-034
@@ -64,7 +64,7 @@ func PackFor(name string) (Pack, bool)
 
 ### IF-046 Manifester
 - Module: MOD-14
-- Covers: FR-026, FR-059
+- Covers: FR-026, FR-059, FR-062, FR-063
 
 ```go
 // IF-046
@@ -99,10 +99,12 @@ func ManifesterForEcosystem(ecosystem string) (Manifester, bool)
 | Java/Kotlin | pom.xml、build.gradle、build.gradle.kts | maven | Maven Central 搜索接口（最早版本的时间） |
 | C/C++ | vcpkg.json、conanfile.txt、conanfile.py | vcpkg、conan | vcpkg 与 conan-center 仓库中是否存在该包，不取发布时间 |
 | Rust（Release 7） | Cargo.toml（dependencies、dev-dependencies、build-dependencies、workspace.dependencies） | crates | crates.io API（crate 的 `created_at`） |
+| Swift（Release 9） | Package.swift（`.package(url:)`，跳过 `.package(path:)`） | swiftpm | `git ls-remote` 校验仓库存在，冷却期不适用 |
+| C#（Release 9） | `*.csproj`（PackageReference）、Directory.Packages.props（PackageVersion） | nuget | NuGet v3 Registration API（最早版本的 `published`） |
 
 ### IF-035 Analyzer
 - Module: MOD-14
-- Covers: FR-008, FR-009, FR-018, FR-050, FR-059
+- Covers: FR-008, FR-009, FR-018, FR-050, FR-059, FR-062, FR-063
 
 ```go
 // IF-035
@@ -132,7 +134,7 @@ func AnalyzerFor(path string) (Analyzer, bool)
 
 ### IF-040 Coverer
 - Module: MOD-14
-- Covers: FR-021, FR-059, FR-061
+- Covers: FR-021, FR-059, FR-061, FR-062, FR-063
 
 ```go
 // IF-040
@@ -210,3 +212,18 @@ func InspectorFor(path string) (Inspector, bool)
   - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = "1"`、`x = { version = "1" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。
   - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取，报告位置为 store 目录（默认工作区根下的 target/nextest，nextest 配置的 `[store] dir` 可改）下的 ci 目录拼上 `[profile.ci.junit]` 的 path。用了 `--ignore-run-fail`，测试失败时退出码仍为 0；退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误并附上输出的最后几行。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
 - Release 8（ADR-033）：Pack 新增 Runner，现有语言都为空（ubuntu-latest）。Coverer 的 root 由 toolrun 传入该语言的 cwd；Go 与 Rust 的实现已按 root 计算相对路径，不需要改动。
+- Release 9：Swift（FR-062，ADR-034）与 C#（FR-063，ADR-035）均按 EXT-01 新增，各自只新增语言包目录、init 模板目录并在语言注册表登记一行；均实现 Language、Packer、Analyzer、Manifester、Coverer，不实现 Inspector。
+  - Swift（internal/lang 下的 swift 子目录）：
+    - 注释与字符串：自带扫描器，识别 `//`、`///` 与可嵌套 `/* */`，跳过普通字符串、`"""` 多行字符串与 `#` 个数配对的 `#"…"#` 原始字符串。
+    - TestKind 与 TestNames：`Tests` 目录下测试目标目录名以 `IntegrationTests` 结尾的为集成测试，其余 `Tests` 下目录为单元测试；TestNames 提取 `func test...` 与带 `@Test` 属性的函数名。
+    - Pack：SourcePaths 为 `Sources/**`、`Tests/**`；Runner 为 `macos-latest`；Format `swift format lint --strict --recursive .`（lines）；Lint `swiftlint lint --strict`（lines）；Test `mkdir -p .harness/reports && swift test --xunit-output .harness/reports/swift.xml`；Mutation 为空。
+    - Analyzer：Imports 提取 `import` 与 `@testable import`；Resolve 读取 Package.swift（及 `.package(path:)` 引入的本地包的 Package.swift），匹配同包 target 目录（默认 `Sources/<target>`，支持显式 `path:`）与本地包 product 对应的源码目录，其余视为系统框架或远程包；ModuleDecl 取 Package.swift 的包 `name`；Anchors 提取锚点后的 `public` 或 `open` 的 `func`、`protocol`、`struct`、`class`、`enum` 声明到 `{` 为止，EntryLine 为函数体 `{` 后第一行。
+    - Manifester：解析 Package.swift 中的 `.package(url: ...)`（跳过 `.package(path: ...)`），去掉协议与 `.git` 后缀作为包名，生态 `swiftpm`；Lookup 用 `git ls-remote --heads` 校验仓库存在，FirstPublished 为零值（冷却期不适用）。
+    - Coverer：运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter <pattern>`），读取 `swift test --show-codecov-path` 指向的 llvm-cov JSON 导出计算 statements 与 executed 行，测试结果取同一次运行的 JUnit 报告。
+  - C#（internal/lang 下的 csharp 子目录）：
+    - 扩展名与注释：扩展名 `.cs`、`.xaml`、`.csproj`；`Comments` 按内容前导非空白字符分派：以 `<` 开头按 XML 提取 `<!-- -->`，其余按 C# 扫描 `//`、`///`、`/* */` 并跳过普通、逐字（`@"…"`）、插值（`$"…"`、`@$"…"`、`$@"…"`）与原始（`"""…"""`）字符串。
+    - TestKind 与 TestNames：所在 `.csproj` 文件名或项目目录名以 `IntegrationTests` 结尾的为集成测试，其余含测试 SDK 引用或项目名以 `Tests` 结尾的为单元测试；TestNames 提取带 `[Fact]`、`[Theory]`、`[TestMethod]` 属性的方法名。
+    - Pack：SourcePaths 为 `src/**`、`tests/**`、`**/*.cs`、`**/*.xaml`；Runner 为 `windows-latest`；Format `dotnet format --verify-no-changes`（lines）；Lint `dotnet build -warnaserror`（lines）；Test `dotnet test --logger "junit;LogFilePath=.harness/reports/csharp.xml"`；Mutation `dotnet-stryker $(printf -- '-m %s ' {files})`（安装提示 `dotnet tool install -g dotnet-stryker`）。
+    - Analyzer：Imports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReference Include="...">`；Resolve 扫描各 `.csproj` 的 `<RootNamespace>`（缺省取项目名）把命名空间最长前缀解析到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析；ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）；Anchors 提取锚点后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。
+    - Manifester：解析 `*.csproj` 的 `<PackageReference>` 与 `Directory.Packages.props` 的 `<PackageVersion>`，生态 `nuget`；Lookup 经 Fetch 请求 NuGet v3 Registration API 取最早版本的 `published` 时间，404 为不存在。
+    - Coverer：运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=<临时目录>/junit.xml"`（按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名），用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行。

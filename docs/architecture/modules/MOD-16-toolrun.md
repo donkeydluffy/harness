@@ -10,7 +10,7 @@
 
 ### IF-030 Lint
 - Module: MOD-16
-- Covers: FR-014, FR-059, FR-061
+- Covers: FR-014, FR-059, FR-061, FR-063
 
 ```go
 // IF-030
@@ -91,3 +91,4 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 - AuditDeps 只查询白名单中尚未审计、或审计结果早于白名单行改动的包；访问包仓库的 Fetch 由调用方传入（生产中为 IF-051），测试中替换为本地数据，本模块不引入网络包（NFR-001）。审计写锁文件，代理执行时被门禁的命令后比对恢复，因此实际由人执行（ADR-025）。
 - Perf 的命令经 IF-061 在项目根运行；单次失败记入 Error，不再运行余下的次数。
 - Release 8（ADR-033）：每种语言的工具设置取自 IF-062；cwd 下没有该语言源文件的语言不运行（AC-061-2/B1）。Unit 的模块覆盖率同时写入 Lines，供分语言报告合并。
+- Release 9（ADR-035）：`lines` 输出解析在 `文件:行[:列]: 消息` 之外另识别 MSBuild 的 `文件(行,列): 消息` 格式（AC-063-2）。

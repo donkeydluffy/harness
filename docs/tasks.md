@@ -1664,3 +1664,132 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 - Depends: T-159, T-163, T-166, T-167, T-168, T-169
 
 按 AC-060-1 ~ AC-060-2、AC-061-1 ~ AC-061-5 的用例写集成测试：没有提交的仓库与本地仓库、带远端的克隆在临时目录中构造；Rust（cwd crates）与 Go 混合的夹具中 cargo 用 PATH 上的替身脚本；Windows 的 shell 选择由 T-157 的单元测试覆盖，集成测试只验证非 Windows 平台。PRD 的 Current-Release 改为 8，全量检查通过后由人打 tag 发布。
+
+
+### T-171 toolrun 的 lines 输出支持 MSBuild 的文件(行,列)格式
+- Status: Todo
+- Covers: AC-063-2
+- Design: MOD-16, IF-030, ADR-035
+- Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go
+- Depends: 
+
+`parse` 的 `lines` 分支在 `文件:行[:列]: 消息` 之外另识别 MSBuild 的 `文件(行,列): 级别 代码: 消息` 格式（`dotnet format --verify-no-changes` 与 `dotnet build -warnaserror`），文件路径同样按 `cwd` 与 `root` 换算为仓库相对路径。单元测试覆盖相对路径、绝对路径与带 `cwd` 的 MSBuild 诊断输出。
+
+### T-172 内置规则支持点分隔测试名与 Swift、C# 设计签名比较
+- Status: Todo
+- Covers: AC-062-4, AC-062-5, AC-063-4, AC-063-5
+- Design: MOD-05, IF-003, IF-035, ADR-034, ADR-035
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/testname_test.go, internal/rules/builtin/if_03.go
+- Depends: 
+
+`moduleBase` 在 `::` 之外另剥离 `.` 分隔的前缀（以及尾部 `(...)` 参数），让 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应到源码中的测试函数名；`if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`）。单元测试覆盖 `::`、`.` 与带参数测试名。
+
+### T-173 Swift 语言识别与语言配置包
+- Status: Todo
+- Covers: AC-062-2, AC-062-3, AC-062-4, AC-062-7
+- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-034
+- Extends: EXT-01
+- Scope: internal/lang/swift/swift.go, internal/lang/swift/scan.go, internal/lang/swift/swift_test.go, internal/lang/swift/scan_test.go
+- Depends: T-172
+
+新增 Swift 语言包（`swift`，扩展名 `.swift`）：自带扫描器识别 `//`、`///` 与可嵌套的 `/* */`，跳过普通字符串、`"""` 多行字符串与 `#` 个数配对的 `#"…"#` 原始字符串；TestKind 按 `Tests` 目录下测试目标目录名是否以 `IntegrationTests` 结尾区分集成测试与单元测试；TestNames 提取 `func test...` 与带 `@Test` 属性的函数名；Pack 声明 Sources/Tests 源码路径、Runner 为 `macos-latest`、Format 为 `swift format lint --strict --recursive .`、Lint 为 `swiftlint lint --strict`、Test 为 `mkdir -p .harness/reports && swift test --xunit-output .harness/reports/swift.xml`、Mutation 为空。语言注册表在 T-183 登记。
+
+### T-174 Swift 的 init 模板
+- Status: Todo
+- Covers: AC-062-1, AC-062-4
+- Design: MOD-13, EXT-01, ADR-034
+- Extends: EXT-01
+- Scope: internal/scaffold/templates/langs/swift/**
+- Depends: T-173
+
+提供 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档（docs/lang/swift.md：测试目标命名与 `@Test`/XCTest 约定、`swift test --xunit-output` 测试报告、Xcode 工程覆盖 `tools.swift.test` 的方式、Package.swift 解析限制与 TODO 注释要求）。
+
+### T-175 Swift 的 import 与接口提取
+- Status: Todo
+- Covers: AC-062-5
+- Design: MOD-14, IF-035, EXT-01, ADR-034
+- Extends: EXT-01
+- Scope: internal/lang/swift/analyzer.go, internal/lang/swift/analyzer_test.go
+- Depends: T-173
+
+Imports 识别 `import X` 与 `@testable import X`；Resolve 解析所在包及 `.package(path:)` 本地包的 Package.swift，把同包 target（默认 `Sources/<target>`，支持显式 `path:`）与本地包 product 解析为源码目录，系统框架与远程包不解析；ModuleDecl 取 Package.swift 的包 `name`；Anchors 提取 `// harness:IF-n` 后的 `public` 或 `open` 的 `func`、`protocol`、`struct`、`class`、`enum` 声明到 `{` 为止，EntryLine 为函数体 `{` 后的第一行。
+
+### T-176 Swift 的依赖清单与 git ls-remote 校验
+- Status: Todo
+- Covers: AC-062-6
+- Design: MOD-14, IF-046, EXT-01, ADR-034
+- Extends: EXT-01
+- Scope: internal/lang/swift/manifest.go, internal/lang/swift/manifest_test.go
+- Depends: T-173
+
+Manifester 识别 `Package.swift`，生态 `swiftpm`；Dependencies 提取 `.package(url: ...)` 并去掉协议与 `.git` 后缀作为包名，跳过 `.package(path: ...)`；Lookup 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，FirstPublished 保持零值（冷却期不适用）。单元测试替换执行函数覆盖存在、不存在与网络错误分支。
+
+### T-177 Swift 的覆盖率采集
+- Status: Todo
+- Covers: AC-062-7
+- Design: MOD-14, IF-040, EXT-01, ADR-034, ADR-013
+- Extends: EXT-01
+- Scope: internal/lang/swift/cover.go, internal/lang/swift/cover_test.go
+- Depends: T-175
+
+Coverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter <pattern>`），读取 `swift test --show-codecov-path` 指向的 llvm-cov JSON 导出计算 statements 与 executed 行并转为相对 root 路径，测试名与通过结果取同一次运行的 JUnit 报告；未安装 `swift` 时返回带安装提示的错误。单元测试用样本 JSON、JUnit 与 PATH 上的替身脚本。
+
+### T-178 C# 语言识别与语言配置包
+- Status: Todo
+- Covers: AC-063-2, AC-063-3, AC-063-4, AC-063-7
+- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-035
+- Extends: EXT-01
+- Scope: internal/lang/csharp/csharp.go, internal/lang/csharp/scan.go, internal/lang/csharp/csharp_test.go, internal/lang/csharp/scan_test.go
+- Depends: T-171, T-172
+
+新增 C# 语言包（`csharp`，扩展名 `.cs`、`.xaml`、`.csproj`）：`Comments` 按前导非空白字符是否 `<` 分派 XML 注释（`<!-- -->`）与 C# 注释（`//`、`///`、`/* */`，跳过普通、逐字 `@"…"`、插值与原始 `"""…"""` 字符串）；TestKind 按所在项目名是否以 `IntegrationTests` 结尾及是否引用测试 SDK 区分集成测试与单元测试；TestNames 提取带 `[Fact]`、`[Theory]`、`[TestMethod]` 的方法名；Pack 声明 `.cs`/`.xaml` 源码路径、Runner 为 `windows-latest`、Format 为 `dotnet format --verify-no-changes`、Lint 为 `dotnet build -warnaserror`、Test 为 `dotnet test --logger "junit;LogFilePath=.harness/reports/csharp.xml"`、Mutation 为 `dotnet-stryker $(printf -- '-m %s ' {files})`。
+
+### T-179 C# 的 init 模板
+- Status: Todo
+- Covers: AC-063-1, AC-063-4
+- Design: MOD-13, EXT-01, ADR-035
+- Extends: EXT-01
+- Scope: internal/scaffold/templates/langs/csharp/**
+- Depends: T-178
+
+提供 `.editorconfig` 与 C# 约定文档（docs/lang/csharp.md：测试项目命名与 `[Fact]`/`[Theory]`/`[TestMethod]` 约定、引用 `JunitXml.TestLogger` 与 `coverlet.collector` 的说明、`dotnet test --logger junit` 报告生成、`using`/`.csproj` 解析限制与 TODO 注释要求）。
+
+### T-180 C# 的 import 与接口提取
+- Status: Todo
+- Covers: AC-063-5
+- Design: MOD-14, IF-035, EXT-01, ADR-035
+- Extends: EXT-01
+- Scope: internal/lang/csharp/analyzer.go, internal/lang/csharp/analyzer_test.go
+- Depends: T-178
+
+Imports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReference Include="...">`；Resolve 扫描各 `.csproj` 的 `<RootNamespace>`（未设置时取项目名）按最长前缀把命名空间解析到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析；ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）；Anchors 提取 `// harness:IF-n` 后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。
+
+### T-181 C# 的依赖清单与 NuGet 查询
+- Status: Todo
+- Covers: AC-063-6
+- Design: MOD-14, IF-046, EXT-01, ADR-035
+- Extends: EXT-01
+- Scope: internal/lang/csharp/manifest.go, internal/lang/csharp/manifest_test.go
+- Depends: T-178
+
+Manifester 识别 `*.csproj` 与 `Directory.Packages.props`，生态 `nuget`；Dependencies 解析 `<PackageReference>` 与 `<PackageVersion>` 及其行号；Lookup 经 Fetch 查询 NuGet v3 Registration API，404 为不存在，首次发布时间取最早版本的 `catalogEntry.published`（页内未展开时再拉首条页面）。单元测试用替换的 Fetch 覆盖存在、不存在、分页展开与网络错误。
+
+### T-182 C# 的覆盖率采集
+- Status: Todo
+- Covers: AC-063-7
+- Design: MOD-14, IF-040, EXT-01, ADR-035, ADR-013
+- Extends: EXT-01
+- Scope: internal/lang/csharp/cover.go, internal/lang/csharp/cover_test.go
+- Depends: T-180
+
+Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=<临时目录>/junit.xml"`，按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名；用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行并转为相对 root 路径；未安装 `dotnet` 时返回带安装说明的错误。单元测试用样本 Cobertura XML、JUnit 与 PATH 上的替身脚本。
+
+### T-183 Release 9 集成测试与收尾：登记 Swift、C# 并改 Current-Release 为 9
+- Status: Todo
+- Covers: FR-062, FR-063
+- Design: MOD-02, MOD-14, MOD-16, ADR-034, ADR-035
+- Flow: FLOW-07
+- Scope: internal/lang/registry.go, internal/lang/lang_test.go, internal/app/init_integration_test.go, internal/app/swift_integration_test.go, internal/app/csharp_integration_test.go
+- Depends: T-174, T-176, T-177, T-179, T-181, T-182
+
+在语言注册表登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go` 中的支持语言列表。按 AC-062-1 ~ AC-062-7、AC-063-1 ~ AC-063-7 的全部用例写集成测试：`swift`、`swiftlint`、`dotnet`、`dotnet-stryker` 与 `git` 替身均通过 PATH 上的替身脚本构造，不依赖本机工具链。PRD 的 Current-Release 改为 9，全量检查通过后由人批准 PRD 并打 tag 发布。

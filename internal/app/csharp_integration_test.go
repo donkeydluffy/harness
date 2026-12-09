@@ -69,7 +69,8 @@ func TestCSharp_AC_063_2_E1(t *testing.T) {
 		"harness.json":   csharpCfg,
 		"src/App/App.cs": "public class App {}\n",
 	})
-	r := runWithPath(t, dir, noTools, "check", "lint")
+	// ubuntu-latest 预装了 /usr/bin/dotnet，不能用含 /usr/bin 的 noTools；空目录 PATH 才能模拟未安装 dotnet。
+	r := runWithPath(t, dir, t.TempDir(), "check", "lint")
 	if r.Code == 0 || !strings.Contains(r.Stderr, "dotnet") {
 		t.Fatalf("未安装 dotnet 应失败并给出安装说明：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}

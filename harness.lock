@@ -5506,10 +5506,10 @@
       }
     },
     "T-162": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-09T05:37:43Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:0ebf04ab5b0b8b9c2f772f8161353aea694a4515e80b818cfa6268be4a9e3629",
-      "text": "### T-162 workspace：语言设置、分语言报告的加载与报告视图\n- Covers: AC-061-1, AC-061-3\n- Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033\n- Flow: FLOW-01\n- Scope: internal/workspace/**, internal/lang/lang.go\n- Depends: T-161\n\nlang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 \".\"，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。",
+      "hash": "sha256:d632590387d24cbd4fc6bd387128861e6575b7ab3e8a40d12b93a22c2d4a1741",
+      "text": "### T-162 workspace：语言设置、分语言报告的加载与报告视图\n- Covers: AC-061-1, AC-061-3\n- Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033\n- Flow: FLOW-01\n- Scope: internal/workspace/**, internal/lang/lang.go, internal/lang/spec/spec.go\n- Depends: T-161\n\nlang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 \".\"，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。",
       "upstream": {
         "ADR-033": "sha256:33d3a52d515df4f3f714cfcd4ae2d07dbd2f54194e44337da92724e4ed6d8c02",
         "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
@@ -5536,10 +5536,10 @@
       }
     },
     "T-164": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-09T05:37:43Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:c82650cae650affae77cc52f1224cc4723ab7cdd02d93ccd6ff785aac1c7e6f4",
-      "text": "### T-164 toolrun：按语言在 cwd 下运行工具，支持只运行一种语言\n- Covers: AC-061-2, AC-061-3\n- Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033\n- Flow: FLOW-11\n- Scope: internal/toolrun/**\n- Depends: T-157, T-161, T-162\n\nLint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。",
+      "hash": "sha256:f8f2353b0fd8c4cdba66646ae81c301e76ff2e11c2caa6a82e8b7e3c46ccb80f",
+      "text": "### T-164 toolrun：按语言在 cwd 下运行工具，支持只运行一种语言\n- Covers: AC-061-2, AC-061-3\n- Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033\n- Flow: FLOW-11\n- Scope: internal/toolrun/**, internal/app/run.go\n- Depends: T-157, T-161, T-162\n\nLint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。",
       "upstream": {
         "ADR-033": "sha256:33d3a52d515df4f3f714cfcd4ae2d07dbd2f54194e44337da92724e4ed6d8c02",
         "FLOW-11": "sha256:a44f6a1b40df3489415ac3088a26b08ab072106fd49329afcd982407f7db9986",
@@ -5611,10 +5611,10 @@
       }
     },
     "T-169": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-09T05:37:43Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:dac2a1edc5bae23de17ca4e7ba97128eb5b6d79e67f9b207f13d53b6c4f7be92",
-      "text": "### T-169 init 按语言生成 CI 任务\n- Covers: AC-061-4, AC-061-1\n- Design: MOD-13, IF-020, IF-021, IF-062, ADR-033\n- Flow: FLOW-07\n- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/ci/**\n- Depends: T-160, T-162\n\nCI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 \".\" 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。",
+      "hash": "sha256:1c5ef15d89f882ca6f294bd017599fbc40ef86fcb85ef5c26bc7feb381183952",
+      "text": "### T-169 init 按语言生成 CI 任务\n- Covers: AC-061-4, AC-061-1\n- Design: MOD-13, IF-020, IF-021, IF-062, ADR-033\n- Flow: FLOW-07\n- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/rule.go, internal/scaffold/templates/ci/**\n- Depends: T-160, T-162\n\nCI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 \".\" 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。",
       "upstream": {
         "ADR-033": "sha256:33d3a52d515df4f3f714cfcd4ae2d07dbd2f54194e44337da92724e4ed6d8c02",
         "FLOW-07": "sha256:02fe7b0526ffff4978fee08b60dcfff7a28a0a83287b6167ab4ddb1f4ec23342",

@@ -1584,7 +1584,7 @@ UnitReport 新增 Lines（模块的命中与总行数）；新增 LintPath、Uni
 - Covers: AC-061-1, AC-061-3
 - Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033
 - Flow: FLOW-01
-- Scope: internal/workspace/**, internal/lang/lang.go
+- Scope: internal/workspace/**, internal/lang/lang.go, internal/lang/spec/spec.go
 - Depends: T-161
 
 lang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 "."，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。
@@ -1603,7 +1603,7 @@ tools.<语言>.cwd 为绝对路径、含 `..` 段或在项目根下不存在时�
 - Covers: AC-061-2, AC-061-3
 - Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033
 - Flow: FLOW-11
-- Scope: internal/toolrun/**
+- Scope: internal/toolrun/**, internal/app/run.go
 - Depends: T-157, T-161, T-162
 
 Lint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。
@@ -1650,7 +1650,7 @@ command 规则改用 shell.Command 在项目根运行，超时、标准输入与
 - Covers: AC-061-4, AC-061-1
 - Design: MOD-13, IF-020, IF-021, IF-062, ADR-033
 - Flow: FLOW-07
-- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/ci/**
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/rule.go, internal/scaffold/templates/ci/**
 - Depends: T-160, T-162
 
 CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 "." 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。

@@ -152,7 +152,7 @@ IF-053
 const TokenFile = "design/tokens.json"
 
 IF-054
-type ContrastFailure struct { Pair ContrastPair; Ratio, Need float64 }
+type ContrastFailure struct { Pair ContrastPair; Mode string; Ratio, Need float64 }
 
 IF-055
 var StyleExts = []string { ".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte" }

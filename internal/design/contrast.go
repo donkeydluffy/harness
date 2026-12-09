@@ -10,6 +10,7 @@ import (
 // harness:IF-054
 type ContrastFailure struct {
 	Pair        ContrastPair
+	Mode        string  // ""（均无深色值）、"light"（浅色）、"dark"（深色）
 	Ratio, Need float64 // 实际对比度与要求（4.5 或 3）
 }
 
@@ -29,23 +30,31 @@ func Ratio(fg, bg string) (float64, error) {
 	return (l1 + 0.05) / (l2 + 0.05), nil
 }
 
-// CheckContrast 返回 t.Pairs 中不满足 AA 的组合，按声明顺序（AC-015-3）。
+// CheckContrast 返回 t.Pairs 中不满足 AA 的组合，按声明顺序；任一 token 有深色值时分别按浅色与深色判定（AC-015-3、AC-064-2）。
 func CheckContrast(t *Tokens) []ContrastFailure {
 	var out []ContrastFailure
-	for _, p := range t.Pairs {
-		fg, _ := t.Get(p.Foreground)
-		bg, _ := t.Get(p.Background)
-		r, err := Ratio(fg.Value, bg.Value)
+	check := func(p ContrastPair, fg, bg, mode string) {
+		r, err := Ratio(fg, bg)
 		if err != nil { // Parse 已保证组合中的颜色存在且不透明
-			continue
+			return
 		}
 		need := 4.5
 		if p.Large {
 			need = 3
 		}
 		if r < need {
-			out = append(out, ContrastFailure{Pair: p, Ratio: r, Need: need})
+			out = append(out, ContrastFailure{Pair: p, Mode: mode, Ratio: r, Need: need})
 		}
+	}
+	for _, p := range t.Pairs {
+		fg, _ := t.Get(p.Foreground)
+		bg, _ := t.Get(p.Background)
+		if fg.Dark == "" && bg.Dark == "" {
+			check(p, fg.Value, bg.Value, "")
+			continue
+		}
+		check(p, fg.Value, bg.Value, "light")
+		check(p, fg.DarkValue(), bg.DarkValue(), "dark")
 	}
 	return out
 }

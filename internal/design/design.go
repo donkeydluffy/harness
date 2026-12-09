@@ -19,7 +19,16 @@ const TokenFile = "design/tokens.json"
 type DesignToken struct {
 	Path  string // 组名与 token 名以 . 连接，如 color.primary
 	Type  string // color、dimension、fontFamily、fontWeight、number、shadow（含从组继承的 $type）
-	Value string // 解析别名后的 CSS 值，如 #0a84ff、16px、0 1px 2px #00000033
+	Value string // 解析别名后的浅色值，如 #0a84ff、16px、0 1px 2px #00000033
+	Dark  string // 颜色 token 在 $extensions.harness.dark 声明或经别名继承的深色值；未声明时为空
+}
+
+// DarkValue 返回深色主题下的值；未声明深色值时回落为浅色 Value（AC-064-1/B1）。
+func (d DesignToken) DarkValue() string {
+	if d.Dark != "" {
+		return d.Dark
+	}
+	return d.Value
 }
 
 // ContrastPair 是 $extensions.harness.contrast 中声明的一组前景与背景（TERM-031）。
@@ -52,15 +61,18 @@ func (e TokenError) Error() string { return e.Path + "：" + e.Msg }
 var supported = map[string]bool{"color": true, "dimension": true, "fontFamily": true, "fontWeight": true, "number": true, "shadow": true}
 
 type rawToken struct {
-	typ string
-	val any
+	typ     string
+	val     any
+	hasDark bool
+	dark    any
 }
 
 type parser struct {
-	raw   map[string]rawToken
-	done  map[string]string
-	stack map[string]bool
-	errs  []TokenError
+	raw      map[string]rawToken
+	done     map[string]string
+	doneDark map[string]string
+	stack    map[string]bool
+	errs     []TokenError
 }
 
 func (p *parser) fail(path, format string, a ...any) {
@@ -75,7 +87,7 @@ func Parse(data []byte) (*Tokens, []TokenError) {
 	if err := dec.Decode(&root); err != nil {
 		return nil, []TokenError{{Path: TokenFile, Msg: "不是合法的 JSON 对象：" + err.Error()}}
 	}
-	p := &parser{raw: map[string]rawToken{}, done: map[string]string{}, stack: map[string]bool{}}
+	p := &parser{raw: map[string]rawToken{}, done: map[string]string{}, doneDark: map[string]string{}, stack: map[string]bool{}}
 	p.walk(root, "", "")
 	t := &Tokens{}
 	paths := make([]string, 0, len(p.raw))
@@ -84,8 +96,10 @@ func Parse(data []byte) (*Tokens, []TokenError) {
 	}
 	sort.Strings(paths)
 	for _, path := range paths {
-		if v, ok := p.resolve(path); ok {
-			t.List = append(t.List, DesignToken{Path: path, Type: p.raw[path].typ, Value: v})
+		v, ok := p.resolve(path)
+		dark, darkOK := p.resolveDark(path)
+		if ok && darkOK {
+			t.List = append(t.List, DesignToken{Path: path, Type: p.raw[path].typ, Value: v, Dark: dark})
 		}
 	}
 	t.Pairs = p.pairs(root)
@@ -108,7 +122,19 @@ func (p *parser) walk(node map[string]any, path, inherited string) {
 		case !supported[inherited]:
 			p.fail(path, "$type %q 不受支持（支持 color、dimension、fontFamily、fontWeight、number、shadow）", inherited)
 		default:
-			p.raw[path] = rawToken{typ: inherited, val: v}
+			rt := rawToken{typ: inherited, val: v}
+			if ext, _ := node["$extensions"].(map[string]any); ext != nil {
+				if h, _ := ext["harness"].(map[string]any); h != nil {
+					if dv, has := h["dark"]; has {
+						if inherited != "color" {
+							p.fail(path, "只有颜色 token 可在 $extensions.harness.dark 中声明深色值")
+							return
+						}
+						rt.hasDark, rt.dark = true, dv
+					}
+				}
+			}
+			p.raw[path] = rt
 		}
 		return
 	}
@@ -178,6 +204,37 @@ func (p *parser) resolve(path string) (string, bool) {
 		p.done[path] = v
 	}
 	return v, ok
+}
+
+// resolveDark 返回颜色 token 解析后的深色值；未声明且别名链也无深色值时返回 "", true。
+func (p *parser) resolveDark(path string) (string, bool) {
+	if v, ok := p.doneDark[path]; ok {
+		return v, true
+	}
+	r := p.raw[path]
+	if r.typ != "color" {
+		return "", true
+	}
+	if r.hasDark {
+		v, ok := p.value(path, "color", r.dark)
+		if ok {
+			p.doneDark[path] = v
+		}
+		return v, ok
+	}
+	if target, ok := alias(r.val); ok {
+		if _, exists := p.raw[target]; !exists || p.raw[target].typ != "color" || p.stack[path] {
+			return "", true // 缺失、类型不匹配或成环已由 resolve 报告
+		}
+		p.stack[path] = true
+		defer delete(p.stack, path)
+		v, ok := p.resolveDark(target)
+		if ok && v != "" {
+			p.doneDark[path] = v
+		}
+		return v, ok
+	}
+	return "", true
 }
 
 // value 按类型把原始值（可以是别名）转换为 CSS 值。
@@ -293,6 +350,9 @@ func (p *parser) pairs(root map[string]any) []ContrastPair {
 				ok = false
 			case len(p.done[target]) == 9:
 				p.fail(where, "%s 引用的颜色 {%s} 带透明度，无法计算对比度", f.key, target)
+				ok = false
+			case len(p.doneDark[target]) == 9:
+				p.fail(where, "%s 引用的深色值 {%s} 带透明度，无法计算对比度", f.key, target)
 				ok = false
 			}
 			*f.dst = target

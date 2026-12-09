@@ -95,3 +95,62 @@ func TestParse_IF_053_AllErrors(t *testing.T) {
 		t.Errorf("应按路径返回全部错误：%v", errs)
 	}
 }
+
+func TestParse_DarkAndContrast_IF_054(t *testing.T) {
+	src := `{
+  "color": {
+    "$type": "color",
+    "ink": {"$value": "#111111", "$extensions": {"harness": {"dark": "#eeeeee"}}},
+    "bg": {"$value": "#ffffff", "$extensions": {"harness": {"dark": "#111111"}}},
+    "accentDark": {"$value": "#409cff"},
+    "primary": {"$value": "#0a84ff", "$extensions": {"harness": {"dark": "{color.accentDark}"}}},
+    "text": {"$value": "{color.ink}"},
+    "fixed": {"$value": "#222222"}
+  },
+  "$extensions": {"harness": {"contrast": [
+    {"foreground": "{color.text}", "background": "{color.bg}"},
+    {"foreground": "{color.fixed}", "background": "{color.bg}"}
+  ]}}
+}`
+	tk, errs := Parse([]byte(src))
+	if errs != nil {
+		t.Fatalf("errs = %v", errs)
+	}
+	if d, _ := tk.Get("color.primary"); d.Dark != "#409cff" || d.DarkValue() != "#409cff" {
+		t.Errorf("别名深色值 = %+v", d)
+	}
+	if d, _ := tk.Get("color.text"); d.Dark != "#eeeeee" {
+		t.Errorf("别名应继承目标深色值 = %+v", d)
+	}
+	if d, _ := tk.Get("color.fixed"); d.Dark != "" || d.DarkValue() != "#222222" {
+		t.Errorf("无深色值应回落浅色值 = %+v", d)
+	}
+	fails := CheckContrast(tk)
+	if len(fails) != 1 || fails[0].Pair.Foreground != "color.fixed" || fails[0].Mode != "dark" {
+		t.Fatalf("应仅报告 color.fixed/color.bg 深色失败：%+v", fails)
+	}
+	// 无深色值的组合 Mode 为空。
+	tk2, errs := Parse([]byte(`{"color":{"$type":"color","a":{"$value":"#777777"},"b":{"$value":"#ffffff"}},"$extensions":{"harness":{"contrast":[{"foreground":"{color.a}","background":"{color.b}"}]}}}`))
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	if f2 := CheckContrast(tk2); len(f2) != 1 || f2[0].Mode != "" {
+		t.Fatalf("无深色值组合 Mode 应为空：%+v", f2)
+	}
+}
+
+func TestParse_DarkErrors(t *testing.T) {
+	cases := []struct{ name, src, msg string }{
+		{"非颜色", `{"s": {"$type": "dimension", "$value": "8px", "$extensions": {"harness": {"dark": "12px"}}}}`, "只有颜色"},
+		{"别名不存在", `{"c": {"$type": "color", "$value": "#fff", "$extensions": {"harness": {"dark": "{missing}"}}}}`, "不存在"},
+		{"非法颜色", `{"c": {"$type": "color", "$value": "#fff", "$extensions": {"harness": {"dark": "nope"}}}}`, "十六进制"},
+		{"深色透明对比度", `{"color":{"$type":"color","a":{"$value":"#000000","$extensions":{"harness":{"dark":"#ffffff80"}}},"b":{"$value":"#ffffff"}},"$extensions":{"harness":{"contrast":[{"foreground":"{color.a}","background":"{color.b}"}]}}}`, "深色值"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if tk, errs := Parse([]byte(c.src)); tk != nil || len(errs) == 0 || !strings.Contains(errs[0].Msg, c.msg) {
+				t.Fatalf("want %q error, got tk=%v errs=%v", c.msg, tk, errs)
+			}
+		})
+	}
+}

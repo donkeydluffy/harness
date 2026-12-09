@@ -1871,7 +1871,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。
 
 ### T-192 新增 Compose token 输出格式（EXT-05）
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1
 - Design: MOD-22, IF-056, EXT-05, ADR-037
 - Extends: EXT-05

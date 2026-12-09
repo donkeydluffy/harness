@@ -832,3 +832,7 @@
 ### 2026-12-09 T-191
 - 结论：Done。经 EXT-05 新增 `internal/tokenfmt/xaml` 并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色资源（`#AARRGGBB` 与 `SolidColorBrush`，无深色值时取浅色值）与尺寸/数值 `x:Double` 资源。包覆盖率 87.3%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-192
+- 结论：Done。经 EXT-05 新增 `internal/tokenfmt/compose` 并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp`/`.sp`）。同步修正 `tokenfmt_test.go` 中假定 `css` 必排首位的断言（`compose` 字典序在 `css` 之前，单独提交于 T-189）。包覆盖率 88.5%，全量检查通过。
+- 遗留：无。

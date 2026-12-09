@@ -728,3 +728,7 @@
 ### 2026-12-09 T-164
 - 结论：Done。`toolrun.Lint` 与 `toolrun.Unit`（IF-030、IF-031）增加 `only` 参数：非空时只处理该语言，写入 `LintPath`/`UnitPath(only)` 并记录 `LangSourceHash`。各语言命令经 `shell.Command` 在 `Config.Lang(name).Cwd` 下运行（`Smoke` 与 `Perf` 仍在项目根运行）；`Lint` 工具输出的相对路径按 `cwd`、绝对路径按 `root` 换算为仓库相对路径；`Coverer` 以 `cwd` 为 root 运行，返回路径补 `cwd` 前缀，`Unit` 同时写入 `Lines`；`Mutation` 在 `cwd` 下运行、`{files}` 传相对 `cwd` 的路径，遇到 `vcs.ErrNoCommits` 按无改动处理；`cwd` 下无该语言源文件时跳过不运行。`internal/app/run.go` 同步传空串适配。更新接口快照与单元测试。全量检查通过。
 - 遗留：AC-061-2 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-165
+- 结论：Done。`lint.01`、`unit.01 ~ unit.03` 改用 `LintView`/`UnitView`（IF-063）：缺失或过期的语言按 gap 报告并提示 `harness check lint|unit --lang <语言>`；`OnlyLang` 非空时 `unit.01 ~ unit.03` 与 `lint.01` 只检查该语言；未声明 `languages` 的旧夹具回退读 `s.Unit` 保持兼容。新增 `internal/rules/builtin/reportview_test.go`。全量检查通过。
+- 遗留：无。

@@ -1609,7 +1609,7 @@ tools.<语言>.cwd 为绝对路径、含 `..` 段或在项目根下不存在时�
 Lint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。
 
 ### T-165 lint.01 与 unit.* 改读报告视图
-- Status: Todo
+- Status: Done
 - Covers: AC-061-3, AC-014-5, AC-021-2
 - Design: MOD-05, IF-063, ADR-033
 - Scope: internal/rules/builtin/lint_01.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/unit_02.go, internal/rules/builtin/unit_03.go, internal/rules/builtin/reportview_test.go

@@ -784,3 +784,7 @@
 ### 2026-12-09 T-180
 - 结论：Done。新增 `internal/lang/csharp/analyzer.go` 与单元测试：实现 `Imports`（提取 `.cs` 的 `using` 指令与 `.csproj` 的 `<ProjectReference>`）、`ModuleDecl`（取 `.csproj` 的 `AssemblyName` 或项目名）、`Resolve`（按各 `.csproj` 的 `RootNamespace` 最长前缀解析命名空间、按相对路径解析 `ProjectReference`，忽略系统与 NuGet 命名空间）与 `Anchors`（提取 `// harness:IF-n` 后的 `public` 类型与成员声明及 `{`/`=>` 入口行）。包覆盖率 88.5%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-181
+- 结论：Done。新增 `internal/lang/csharp/manifest.go` 与单元测试：`Manifests` 识别 `*.csproj` 与 `Directory.Packages.props`，`Dependencies` 解析 `<PackageReference>`（含嵌套 `<Version>`）与 `<PackageVersion>`；`Lookup` 经 `Fetch` 查询 NuGet v3 Registration API 取最早版本 `published` 时间（支持页内展开与首条分页拉取），404 为不存在。包覆盖率 89.0%，全量检查通过。
+- 遗留：无。

@@ -1765,7 +1765,7 @@ Coverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>
 Imports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReference Include="...">`；Resolve 扫描各 `.csproj` 的 `<RootNamespace>`（未设置时取项目名）按最长前缀把命名空间解析到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析；ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）；Anchors 提取 `// harness:IF-n` 后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。
 
 ### T-181 C# 的依赖清单与 NuGet 查询
-- Status: Todo
+- Status: Done
 - Covers: AC-063-6
 - Design: MOD-14, IF-046, EXT-01, ADR-035
 - Extends: EXT-01

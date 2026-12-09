@@ -1619,7 +1619,7 @@
       }
     },
     "ADR-034": {
-      "at": "2026-12-09T06:58:56Z",
+      "at": "2026-12-09T08:56:01Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
       "text": "# ADR-034 Swift 语言支持\n\n- Status: Proposed\n- Relates: FR-062, FR-014, FR-021, FR-026, NFR-006, EXT-01, MOD-05, MOD-14, IF-003, IF-034, IF-035, IF-040, IF-046\n\n## 背景\n\nRelease 9 经 EXT-01 新增 Swift（FR-062），面向 macOS、iOS、watchOS。Swift 工程有 SwiftPM 包与 Xcode 工程两种形式；Swift 注释支持可嵌套的块注释与 `\"\"\"` 多行字符串、`#\"…\"#` 原始字符串；SwiftPM 依赖以 Git 仓库 URL 声明而非中心包索引；Swift 测试包含 XCTest 与 Swift Testing（`@Test`），JUnit 报告中的测试名为 `模块.类.方法` 形式。\n\n## 决策\n\n- **以 SwiftPM 为准**：Swift 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 Swift 语言包目录、Swift 模板目录与语言注册表（EXT-01）。Pack 的默认 Runner 为 `macos-latest`，CI 测试命令运行 `swift test --xunit-output .harness/reports/swift.xml`；Xcode 工程通过 `tools.swift.test` 覆盖为产出 JUnit 报告的 xcodebuild 命令，不内置 xcresult 转换。\n- **自带注释与字符串扫描器**：不修改 textscan。识别 `//`、`///` 与可嵌套的 `/* */`，跳过普通字符串、`\"\"\"` 多行字符串与 `#` 个数配对的 `#\"…\"#` 原始字符串（含插值中的引号）。\n- **测试分类与测试名**：`Tests` 目录下测试目标目录名以 `IntegrationTests` 结尾的为集成测试，其余 `Tests` 下的测试目标为单元测试。TestNames 提取 XCTestCase 子类中 `func test...` 与带 `@Test` 属性的函数名。内置规则的 `moduleBase` 扩展为同时去掉 `.` 分隔的模块与类前缀（含尾部参数列表），让 JUnit 报告中的 `模块.类.方法` 对应到源码函数名；这是跨语言通用的规则修正，单独提交。\n- **import 与接口签名**：Imports 识别 `import` 与 `@testable import` 的模块名；Resolve 读取当前包与本地 `.package(path:)` 依赖的 Package.swift，匹配同包 target（默认 `Sources/<target>`，支持显式 `path:`）与本地包 product 对应的源码目录，其余（系统框架、远程包）不解析。ModuleDecl 取 Package.swift 中的包 `name`。Anchors 提取 `// harness:IF-n` 后的 `public` 或 `open` 的 `func`、`protocol`、`struct`、`class`、`enum` 声明到 `{` 为止，EntryLine 为函数体 `{` 后的第一行。`if.03` 的 `blockLangs` 加入 `swift` 以便比对设计签名。\n- **依赖审计**：Manifester 解析 Package.swift 中的 `.package(url: ...)`，跳过 `.package(path: ...)`；包名为去掉协议与 `.git` 后缀的仓库路径（如 `github.com/apple/swift-argument-parser`），生态名 `swiftpm`。Lookup 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，不引入网络包（NFR-001）；SwiftPM 没有统一的包发布时间，FirstPublished 返回零值，冷却期记为不适用。\n- **覆盖率与变异测试**：Coverer 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter <pattern>`），经 `swift test --show-codecov-path` 读取 llvm-cov JSON 导出的 segments 计算 statements 与 executed 行，测试名与通过状态取同一次运行的 JUnit 报告。Swift 没有内置变异测试工具，Pack.Mutation 留空，按 AC-023-2 跳过。不实现 Inspector。\n\n被否决的方案：\n\n- 内置 xcresult 解析或依赖 `xcresulttool`：绑定 Xcode 私有格式且仅在 macOS 可用，SwiftPM 的 `--xunit-output` 与 llvm-cov JSON 跨平台且稳定。\n- 引入 SwiftSyntax / SourceKit 做语法解析：引入重型外部工具链与平台绑定，违背 NFR-002 与 ADR-019 的轻量扫描器原则。\n- 通过 GitHub API 查仓库创建时间充当冷却期：SwiftPM 依赖可托管在任意 Git 服务器（GitLab、自建 Git），且 API 存在匿名限流。\n\n## 后果\n\n- `Package.swift` 的解析按轻量扫描器识别常见的 `.target(name:path:)`、`.executableTarget(...)`、`.library(name:targets:)`、`.package(url:)`、`.package(path:)`；用 Swift 控制流动态拼装的复杂清单无法静态解析，约定文档中写明限制。\n- Swift 测试与覆盖率采集依赖本机安装的 `swift` 工具链（Linux 或 macOS），CI 默认分配到 `macos-latest`。",
@@ -1628,7 +1628,7 @@
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-021": "sha256:a0ffc5b3993708e89797e4da305aa5e7d353109eab8fe0a1544826a56e45194c",
         "FR-026": "sha256:6aaefd0079f44c0918fe0c48edd112a51151b4ae13d5dafd6f4d1ccecdde4bb9",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "IF-003": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
         "IF-034": "sha256:dbfec5b8d520d8fc2d340924ac043996bf99bbebede6b7b810cc58770ca7063c",
         "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
@@ -1640,7 +1640,7 @@
       }
     },
     "ADR-035": {
-      "at": "2026-12-09T06:58:58Z",
+      "at": "2026-12-09T08:56:02Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
       "text": "# ADR-035 C# 语言支持\n\n- Status: Proposed\n- Relates: FR-063, FR-014, FR-021, FR-023, FR-026, NFR-006, EXT-01, MOD-05, MOD-14, MOD-16, IF-003, IF-030, IF-034, IF-035, IF-040, IF-046\n\n## 背景\n\nRelease 9 经 EXT-01 新增 C#（FR-063），覆盖 .NET 与 WinUI 3 的 `.xaml`。`.NET` 的 `dotnet format` 与 `dotnet build -warnaserror` 输出 MSBuild 的 `文件(行,列): 级别 代码: 消息` 格式；C# 同时有 `.cs` 与 `.xaml`（以及 `.csproj`）三种源文件，且 `Language.Comments(src []byte)` 不接收路径参数；xUnit / MSTest 的 JUnit 报告测试名为 `命名空间.类.方法` 形式；`dotnet test --filter` 只支持子串匹配而不支持正则。\n\n## 决策\n\n- **单语言包覆盖 `.cs`、`.xaml`、`.csproj`**：C# 语言包实现 Language、Packer、Analyzer、Manifester、Coverer，提交只涉及 C# 语言包目录、C# 模板目录与语言注册表（EXT-01）。Pack 的默认 Runner 为 `windows-latest`，CI 测试命令运行 `dotnet test --logger \"junit;LogFilePath=.harness/reports/csharp.xml\"`；init 模板提供 `.editorconfig` 与约定文档（说明测试项目引用 `JunitXml.TestLogger` 与 `coverlet.collector`）。\n- **按内容前缀分派扫描器**：不修改 IF-003 的 `Comments(src []byte)` 签名。去掉前导 BOM 与空白后，以 `<` 开头的内容按 XML（`.xaml`、`.csproj`）提取 `<!-- -->` 注释；其余按 C# 扫描 `//`、`///`、`/* */`，跳过普通、逐字（`@\"…\"`）、插值（`$\"…\"`、`@$\"…\"`、`$@\"…\"`）与原始（`\"\"\"…\"\"\"`）字符串。\n- **MSBuild 诊断行解析**：IF-030 Lint（MOD-16）的 `lines` 输出解析增加匹配 `文件(行,列): 消息` 的模式，同时兼容 `dotnet format --verify-no-changes` 与 `dotnet build -warnaserror`（以及同类 MSBuild/MSVC 工具）。这是对所有语言通用的输出解析增强，单独提交。\n- **测试分类与测试名**：所在 `.csproj` 文件名（或目录名）以 `IntegrationTests` 结尾的测试项目为集成测试，其余引用测试 SDK（含 `Microsoft.NET.Test.Sdk` 或项目名以 `Tests` 结尾）的为单元测试。TestNames 提取带 `[Fact]`、`[Theory]`、`[TestMethod]` 属性的方法名；与 Swift 共用内置规则 `moduleBase` 对点分隔测试名的剥离逻辑（去掉命名空间、类名与尾部参数）。\n- **import、ProjectReference 与接口签名**：Imports 对 `.cs` 提取 `using` 指令（跳过 `using static` 的静态类与 `using` 语句块），对 `.csproj` 提取 `<ProjectReference Include=\"...\">`；Resolve 按各 `.csproj` 的 `<RootNamespace>`（缺省取 `.csproj` 去扩展名的项目名）把命名空间最长前缀映射到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析。ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）。Anchors 提取 `// harness:IF-n` 后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。`if.03` 的 `blockLangs` 加入 `csharp`、`cs`、`c#`。\n- **依赖审计**：Manifester 解析 `*.csproj` 中的 `<PackageReference>` 与 `Directory.Packages.props` 中的 `<PackageVersion>`，生态名 `nuget`；Lookup 经 IF-046 的 Fetch 查询 NuGet v3 Registration API（`api.nuget.org/v3/registration5-semver1/<小写包名>/index.json`，页内未展开时再取首条页面 `@id`），404 为不存在，首次发布时间取最早版本的 `catalogEntry.published`。\n- **覆盖率与变异测试**：Coverer 运行 `dotnet test --collect:\"XPlat Code Coverage\" --results-directory <临时目录> --logger \"junit;LogFilePath=<临时目录>/junit.xml\"`；按接口运行时把 `pattern` 转为不含正则后缀的字面量传给 `--filter \"FullyQualifiedName~<token>\"`，再按原正则过滤 JUnit 测试名。用标准库 `encoding/xml` 解析 Cobertura XML（coverage.cobertura.xml）得到 statements 与 executed 行。变异测试工具为 `dotnet-stryker $(printf -- '-m %s ' {files})`（直接调用 `dotnet-stryker`，未安装时按 AC-023-2 跳过并提示 `dotnet tool install -g dotnet-stryker`）。不实现 Inspector。\n\n被否决的方案：\n\n- 把 `.xaml` 拆成单独语言：WinUI 3 中 `.xaml` 与 `.xaml.cs` 属于同一项目与同一模块，拆成两门语言会增加用户配置与 CI 任务数。\n- 调用 Roslyn / MSBuild SDK 做静态分析：需要运行 .NET 运行时，违背 NFR-002 单二进制与 ADR-019 轻量扫描器原则。\n- 用 `dotnet stryker` 作为变异测试命令：工具是否安装按命令第一个词判断，已装 `dotnet` 但未装 `dotnet-stryker` 时会被误判为已安装。\n\n## 后果\n\n- 依赖审计复用现有 `Fetch` 与冷却期逻辑，不引入新网络出口；Cobertura XML 解析只用 Go 标准库 `encoding/xml`。\n- 隐式全局 using（`global using` / `ImplicitUsings`）与复杂 MSBuild 条件表达式不解析，约定文档中写明限制。\n- 测试项目需按约定文档引入 `JunitXml.TestLogger` 与 `coverlet.collector` 包才能在 CI 与 `harness check unit` 中生成报告与覆盖率。",
@@ -1650,7 +1650,7 @@
         "FR-021": "sha256:a0ffc5b3993708e89797e4da305aa5e7d353109eab8fe0a1544826a56e45194c",
         "FR-023": "sha256:56346ebd9a290bac30e4e9a4f7afc5b77380977faf01a23b8d1169d1764de132",
         "FR-026": "sha256:6aaefd0079f44c0918fe0c48edd112a51151b4ae13d5dafd6f4d1ccecdde4bb9",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-003": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
         "IF-030": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
         "IF-034": "sha256:dbfec5b8d520d8fc2d340924ac043996bf99bbebede6b7b810cc58770ca7063c",
@@ -2336,17 +2336,17 @@
       "upstream": {}
     },
     "FR-062": {
-      "at": "2026-12-08T02:14:40Z",
+      "at": "2026-12-09T08:55:33Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-      "text": "### FR-062 Swift 语言支持\n- Release: 9\n- Priority: P1\n\n经扩展点 EXT-01 新增 Swift（macOS、iOS、watchOS），以 SwiftPM 包为准。Xcode 工程用 `tools.swift.test` 覆盖为 xcodebuild 命令，只要它产出 JUnit 报告；不内置 xcresult 的转换。只新增 Swift 语言包目录、Swift 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-062-1: `harness init --lang swift` 生成的项目配置含 Swift 的源码路径（Sources、Tests 下的 .swift）与各工具命令，runner 默认 `macos-latest`；缺失时生成 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档，已有的不覆盖。生成的 CI 测试步骤运行 `swift test --xunit-output <testReports 下的路径>`。\n  - AC-062-1/N1: 空目录中 `harness init --lang swift` 生成 `.swift-format`、`.swiftlint.yml` 与约定文档，项目配置的 languages 含 swift\n  - AC-062-1/N2: 生成的 GitHub Actions 配置中 Swift 任务 runs-on 为 macos-latest，测试步骤运行 `swift test --xunit-output`\n  - AC-062-1/B1: 已有 `.swiftlint.yml` 时 init 不改动它\n- AC-062-2: `harness check lint` 对 Swift 运行 `swift format lint --strict --recursive`（格式化检查）与 `swiftlint lint --strict`（静态检查），问题带文件、行号写入 lint 报告；工具未安装时给出安装提示并失败。\n  - AC-062-2/N1: 一个未格式化的 .swift 文件，lint 报告列出该文件与工具 swift format\n  - AC-062-2/E1: 未安装 swiftlint，失败并给出安装命令\n- AC-062-3: .swift 的注释识别 `//`、`///`、可嵌套的块注释；字符串（含 `\"\"\"` 多行字符串与 `#\"…\"#` 原始字符串）中的内容不算注释。\n  - AC-062-3/N1: 嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-062-3/B1: 多行字符串与原始字符串中的 \"// TODO\" 不报告\n- AC-062-4: Tests 目录下名称以 IntegrationTests 结尾的测试目标为集成测试，其余测试目标为单元测试。XCTestCase 子类中以 test 开头的方法与带 `@Test` 的函数为测试；JUnit 报告中 模块.类.方法 形式的测试名按方法名中的用例或接口编号追溯。\n  - AC-062-4/N1: Tests/AppIntegrationTests 中的 `func test_AC_001_1_N1()` 通过，AC-001-1/N1 视为已覆盖\n  - AC-062-4/N2: Tests/CoreTests 中带 `@Test` 的 `save_IF_002()` 被识别为 IF-002 的单元测试\n- AC-062-5: import 提取识别 `import X`（含 `@testable import`）：X 为同一包内的 target 时解析为该 target 的源码目录（默认 Sources/X），为 Package.swift 中以 path 引入的本地包的 product 时解析为该包的源码目录；系统框架与远程包不解析。Package.swift 的 name 为模块声明；harness:IF-n 锚点后的 public 或 open 的 func、protocol、struct、class、enum 声明到 `{` 为止作为接口签名。\n  - AC-062-5/N1: Sources/App/View.swift 中 `import Core` 解析为 Sources/Core，App 所在模块依赖 Core 所在模块\n  - AC-062-5/E1: 依赖方向违反架构声明，deps.01 报告该 import 所在行\n  - AC-062-5/B1: `import SwiftUI` 与远程包不产生模块依赖\n- AC-062-6: Package.swift 中新增的 `.package(url:)` 依赖按 AC-026-1 检查白名单，包名为去掉协议与 .git 后缀的 URL（如 github.com/apple/swift-argument-parser）。`harness audit deps` 用 `git ls-remote` 校验仓库存在，冷却期记为不适用；`.package(path:)` 不检查。\n  - AC-062-6/E1: Package.swift 新增白名单中没有的包，失败并给出行号\n  - AC-062-6/B1: 新增 `.package(path: \"../core\")`，不检查\n  - AC-062-6/N1: 白名单中的 SwiftPM 包仓库存在，审计通过，冷却期为不适用\n- AC-062-7: `harness check unit` 对 Swift 用 `swift test --enable-code-coverage --filter` 按接口运行单元测试，从覆盖率导出（llvm-cov JSON）判定锚点入口行是否执行并计算模块行覆盖率。Swift 没有内置的变异测试工具，`harness check mutation` 按 AC-023-2 说明并跳过。\n  - AC-062-7/N1: `save_IF_002` 调用了锚点函数，unit 报告记录入口行已执行\n  - AC-062-7/B1: `harness check mutation` 对 Swift 输出没有可用工具的说明，退出码 0",
+      "hash": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+      "text": "### FR-062 Swift 语言支持\n- Release: 9\n- Priority: P1\n\n经扩展点 EXT-01 新增 Swift（macOS、iOS、watchOS），以 SwiftPM 包为准。Xcode 工程用 `tools.swift.test` 覆盖为 xcodebuild 命令，只要它产出 JUnit 报告；不内置 xcresult 的转换。只新增 Swift 语言包目录、Swift 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-062-1: `harness init --lang swift` 生成的项目配置含 Swift 的源码路径（Sources、Tests 下的 .swift）与各工具命令，runner 默认 `macos-latest`；缺失时生成 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档，已有的不覆盖。生成的 CI 测试步骤运行 `swift test --xunit-output <testReports 下的路径>`。\n  - AC-062-1/N1: 空目录中 `harness init --lang swift` 生成 `.swift-format`、`.swiftlint.yml` 与约定文档，项目配置的 languages 含 swift\n  - AC-062-1/N2: 生成的 GitHub Actions 配置中 Swift 任务 runs-on 为 macos-latest，测试步骤运行 `swift test --xunit-output`\n  - AC-062-1/B1: 已有 `.swiftlint.yml` 时 init 不改动它\n- AC-062-2: `harness check lint` 对 Swift 运行 `swift format lint --strict --recursive`（格式化检查）与 `swiftlint lint --strict`（静态检查），问题带文件、行号写入 lint 报告；工具未安装时给出安装提示并失败。\n  - AC-062-2/N1: 一个未格式化的 .swift 文件，lint 报告列出该文件与工具 swift format\n  - AC-062-2/E1: 未安装 swiftlint，失败并给出安装命令\n- AC-062-3: .swift 的注释识别 `//`、`///`、可嵌套的块注释；字符串（含 `\"\"\"` 多行字符串与 `#\"…\"#` 原始字符串）中的内容不算注释。\n  - AC-062-3/N1: 嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-062-3/B1: 多行字符串与原始字符串中的 \"// TODO\" 不报告\n- AC-062-4: Tests 目录下名称以 IntegrationTests 结尾的测试目标为集成测试，其余测试目标为单元测试。XCTestCase 子类中以 test 开头的方法与带 `@Test` 的函数为测试；JUnit 报告中 模块.类.方法 形式的测试名按方法名中的用例或接口编号追溯。\n  - AC-062-4/N1: Tests/AppIntegrationTests 中的 `func test_AC_001_1_N1()` 通过，AC-001-1/N1 视为已覆盖\n  - AC-062-4/N2: Tests/CoreTests 中带 `@Test` 的 `save_IF_002()` 被识别为 IF-002 的单元测试\n  - AC-062-4/B1: Tests/CoreTests（非 IntegrationTests 目标）中含用例编号的测试通过，不计为该用例的集成测试覆盖\n- AC-062-5: import 提取识别 `import X`（含 `@testable import`）：X 为同一包内的 target 时解析为该 target 的源码目录（默认 Sources/X），为 Package.swift 中以 path 引入的本地包的 product 时解析为该包的源码目录；系统框架与远程包不解析。Package.swift 的 name 为模块声明；harness:IF-n 锚点后的 public 或 open 的 func、protocol、struct、class、enum 声明到 `{` 为止作为接口签名。\n  - AC-062-5/N1: Sources/App/View.swift 中 `import Core` 解析为 Sources/Core，App 所在模块依赖 Core 所在模块\n  - AC-062-5/E1: 依赖方向违反架构声明，deps.01 报告该 import 所在行\n  - AC-062-5/B1: `import SwiftUI` 与远程包不产生模块依赖\n- AC-062-6: Package.swift 中新增的 `.package(url:)` 依赖按 AC-026-1 检查白名单，包名为去掉协议与 .git 后缀的 URL（如 github.com/apple/swift-argument-parser）。`harness audit deps` 用 `git ls-remote` 校验仓库存在，冷却期记为不适用；`.package(path:)` 不检查。\n  - AC-062-6/E1: Package.swift 新增白名单中没有的包，失败并给出行号\n  - AC-062-6/B1: 新增 `.package(path: \"../core\")`，不检查\n  - AC-062-6/N1: 白名单中的 SwiftPM 包仓库存在，审计通过，冷却期为不适用\n- AC-062-7: `harness check unit` 对 Swift 用 `swift test --enable-code-coverage --filter` 按接口运行单元测试，从覆盖率导出（llvm-cov JSON）判定锚点入口行是否执行并计算模块行覆盖率。Swift 没有内置的变异测试工具，`harness check mutation` 按 AC-023-2 说明并跳过。\n  - AC-062-7/N1: `save_IF_002` 调用了锚点函数，unit 报告记录入口行已执行\n  - AC-062-7/B1: `harness check mutation` 对 Swift 输出没有可用工具的说明，退出码 0",
       "upstream": {}
     },
     "FR-063": {
-      "at": "2026-12-08T02:14:40Z",
+      "at": "2026-12-09T08:55:33Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
-      "text": "### FR-063 C# 语言支持\n- Release: 9\n- Priority: P1\n\n经扩展点 EXT-01 新增 C#（含 WinUI 3 的 .xaml）。只新增 C# 语言包目录、C# 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-063-1: `harness init --lang csharp` 生成的项目配置含 .cs 与 .xaml 源码路径与各工具命令，runner 默认 `windows-latest`；缺失时生成 `.editorconfig` 与 C# 约定文档（写明测试项目需引用 JunitXml.TestLogger 与 coverlet.collector），已有的不覆盖。生成的 CI 测试步骤运行 `dotnet test --logger \"junit;LogFilePath=<testReports 下的路径>\"`。\n  - AC-063-1/N1: 空目录中 `harness init --lang csharp` 生成 `.editorconfig` 与约定文档，languages 含 csharp\n  - AC-063-1/N2: 生成的 GitHub Actions 配置中 C# 任务 runs-on 为 windows-latest，测试步骤带 junit logger\n- AC-063-2: `harness check lint` 对 C# 运行 `dotnet format --verify-no-changes`（格式化检查）与 `dotnet build -warnaserror`（静态检查，分析器警告），`文件(行,列): 级别 代码: 消息` 形式的输出带文件、行号写入 lint 报告；未安装 dotnet 时给出安装提示并失败。\n  - AC-063-2/N1: 分析器警告带文件与行号写入 lint 报告\n  - AC-063-2/E1: 未安装 dotnet，失败并给出安装说明\n- AC-063-3: .cs 的注释识别 `//`、`///` 与块注释，普通、逐字（`@\"…\"`）、插值与原始（`\"\"\"…\"\"\"`）字符串中的内容不算注释；.xaml 的注释识别 `<!-- -->`。\n  - AC-063-3/N1: .xaml 注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-063-3/B1: 逐字字符串 `@\"// TODO\"` 不报告\n- AC-063-4: 项目名以 IntegrationTests 结尾的测试项目为集成测试，其他引用测试 SDK 的项目为单元测试。带 `[Fact]`、`[Theory]`（xUnit）或 `[TestMethod]`（MSTest）的方法为测试；JUnit 报告中 命名空间.类.方法 形式的测试名按方法名中的编号追溯。\n  - AC-063-4/N1: App.IntegrationTests 中 `[Fact]` 的 `Init_AC_001_1_N1` 通过，AC-001-1/N1 视为已覆盖\n  - AC-063-4/N2: Core.Tests 中 `[TestMethod]` 的 `Save_IF_002` 被识别为 IF-002 的单元测试\n- AC-063-5: import 提取识别 `using` 指令：命名空间按各 .csproj 的 RootNamespace（未设置时取项目名）解析到项目目录；.csproj 的 ProjectReference 产生项目间依赖；系统与 NuGet 命名空间不解析。.csproj 为模块声明；harness:IF-n 锚点后的 public 类型或成员声明到 `{`、`=>` 或 `;` 为止作为接口签名。\n  - AC-063-5/N1: App 项目中 `using Core.Storage;` 解析为 Core 项目目录，App 所在模块依赖 Core 所在模块\n  - AC-063-5/E1: 依赖方向违反架构声明，deps.01 报告该 using 所在行\n  - AC-063-5/B1: `using System.Linq;` 不产生模块依赖\n- AC-063-6: .csproj（及 Directory.Packages.props）中新增的 PackageReference 按 AC-026-1 检查白名单；`harness audit deps` 查询 NuGet API，首次发布时间取最早版本的发布时间。\n  - AC-063-6/E1: .csproj 新增白名单中没有的 PackageReference，失败并给出行号\n  - AC-063-6/E2: 包在 NuGet 不存在，`harness audit deps` 失败并列出该包\n- AC-063-7: `harness check unit` 对 C# 用 `dotnet test --filter` 配合 coverlet（Cobertura 格式）按接口运行单元测试，判定锚点入口行并计算模块行覆盖率；`harness check mutation` 对改动的文件运行 Stryker.NET，未安装时按 AC-023-2 说明并跳过。\n  - AC-063-7/N1: `Save_IF_002` 调用了锚点方法，unit 报告记录入口行已执行\n  - AC-063-7/E1: 未安装 dotnet-stryker，mutation 输出说明与安装命令，退出码 0",
+      "hash": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
+      "text": "### FR-063 C# 语言支持\n- Release: 9\n- Priority: P1\n\n经扩展点 EXT-01 新增 C#（含 WinUI 3 的 .xaml）。只新增 C# 语言包目录、C# 模板目录并在语言注册表中登记一行（NFR-006）。\n\n- AC-063-1: `harness init --lang csharp` 生成的项目配置含 .cs 与 .xaml 源码路径与各工具命令，runner 默认 `windows-latest`；缺失时生成 `.editorconfig` 与 C# 约定文档（写明测试项目需引用 JunitXml.TestLogger 与 coverlet.collector），已有的不覆盖。生成的 CI 测试步骤运行 `dotnet test --logger \"junit;LogFilePath=<testReports 下的路径>\"`。\n  - AC-063-1/N1: 空目录中 `harness init --lang csharp` 生成 `.editorconfig` 与约定文档，languages 含 csharp\n  - AC-063-1/N2: 生成的 GitHub Actions 配置中 C# 任务 runs-on 为 windows-latest，测试步骤带 junit logger\n  - AC-063-1/B1: 已有 .editorconfig 时 init 不改动它\n- AC-063-2: `harness check lint` 对 C# 运行 `dotnet format --verify-no-changes`（格式化检查）与 `dotnet build -warnaserror`（静态检查，分析器警告），`文件(行,列): 级别 代码: 消息` 形式的输出带文件、行号写入 lint 报告；未安装 dotnet 时给出安装提示并失败。\n  - AC-063-2/N1: 分析器警告带文件与行号写入 lint 报告\n  - AC-063-2/E1: 未安装 dotnet，失败并给出安装说明\n- AC-063-3: .cs 的注释识别 `//`、`///` 与块注释，普通、逐字（`@\"…\"`）、插值与原始（`\"\"\"…\"\"\"`）字符串中的内容不算注释；.xaml 的注释识别 `<!-- -->`。\n  - AC-063-3/N1: .xaml 注释中的 TODO 未引用技术债，debt.02 报告该行\n  - AC-063-3/B1: 逐字字符串 `@\"// TODO\"` 不报告\n- AC-063-4: 项目名以 IntegrationTests 结尾的测试项目为集成测试，其他引用测试 SDK 的项目为单元测试。带 `[Fact]`、`[Theory]`（xUnit）或 `[TestMethod]`（MSTest）的方法为测试；JUnit 报告中 命名空间.类.方法 形式的测试名按方法名中的编号追溯。\n  - AC-063-4/N1: App.IntegrationTests 中 `[Fact]` 的 `Init_AC_001_1_N1` 通过，AC-001-1/N1 视为已覆盖\n  - AC-063-4/N2: Core.Tests 中 `[TestMethod]` 的 `Save_IF_002` 被识别为 IF-002 的单元测试\n  - AC-063-4/B1: Core.Tests（非 IntegrationTests 项目）中含用例编号的测试通过，不计为该用例的集成测试覆盖\n- AC-063-5: import 提取识别 `using` 指令：命名空间按各 .csproj 的 RootNamespace（未设置时取项目名）解析到项目目录；.csproj 的 ProjectReference 产生项目间依赖；系统与 NuGet 命名空间不解析。.csproj 为模块声明；harness:IF-n 锚点后的 public 类型或成员声明到 `{`、`=>` 或 `;` 为止作为接口签名。\n  - AC-063-5/N1: App 项目中 `using Core.Storage;` 解析为 Core 项目目录，App 所在模块依赖 Core 所在模块\n  - AC-063-5/E1: 依赖方向违反架构声明，deps.01 报告该 using 所在行\n  - AC-063-5/B1: `using System.Linq;` 不产生模块依赖\n- AC-063-6: .csproj（及 Directory.Packages.props）中新增的 PackageReference 按 AC-026-1 检查白名单；`harness audit deps` 查询 NuGet API，首次发布时间取最早版本的发布时间。\n  - AC-063-6/E1: .csproj 新增白名单中没有的 PackageReference，失败并给出行号\n  - AC-063-6/E2: 包在 NuGet 不存在，`harness audit deps` 失败并列出该包\n  - AC-063-6/N1: 白名单中的 NuGet 包存在且首次发布早于冷却期，audit deps 通过\n- AC-063-7: `harness check unit` 对 C# 用 `dotnet test --filter` 配合 coverlet（Cobertura 格式）按接口运行单元测试，判定锚点入口行并计算模块行覆盖率；`harness check mutation` 对改动的文件运行 Stryker.NET，未安装时按 AC-023-2 说明并跳过。\n  - AC-063-7/N1: `Save_IF_002` 调用了锚点方法，unit 报告记录入口行已执行\n  - AC-063-7/E1: 未安装 dotnet-stryker，mutation 输出说明与安装命令，退出码 0",
       "upstream": {}
     },
     "FR-064": {
@@ -2382,7 +2382,7 @@
       }
     },
     "IF-003": {
-      "at": "2026-12-09T06:58:32Z",
+      "at": "2026-12-09T08:55:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
       "text": "### IF-003 Language\n- Module: MOD-14\n- Covers: FR-020, FR-031, FR-059, FR-062, FR-063\n\n```go\n// IF-003\ntype Language interface {\n\tName() string\n\tExtensions() []string\n\t// Comments 返回源码中的注释及行号，字符串字面量中的内容不计入。\n\tComments(src []byte) []Comment\n\t// TestKind 判定测试文件是单元测试还是集成测试；非测试文件返回 NotTest。\n\tTestKind(path string, src []byte) TestKind\n\t// TestNames 返回测试文件中声明的测试名，用于\"静态声明但报告中缺失\"的检查。\n\tTestNames(src []byte) []string\n}\n```",
@@ -2390,8 +2390,8 @@
         "FR-020": "sha256:33306e617e05d0f2c0d3c74a9fe3204e8cf3b8d5bfdaa107b233bb0e1c5fde2b",
         "FR-031": "sha256:0fea8b855ebac3ad88c3e2331ec3818c23fa03450e7d35d0b58e8951849abe74",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-004": {
@@ -2687,7 +2687,7 @@
       }
     },
     "IF-030": {
-      "at": "2026-12-09T06:58:34Z",
+      "at": "2026-12-09T08:55:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
       "text": "### IF-030 Lint\n- Module: MOD-16\n- Covers: FR-014, FR-059, FR-061, FR-063\n\n```go\n// IF-030\n// MissingTool 是工具未安装时的错误；Hint 为安装命令，项目覆盖的命令没有内置提示时给出命令名（AC-014-2）。\ntype MissingTool struct{ Language, Command, Hint string }\n\n// Lint 对项目声明且存在源文件的每种语言（only 非空时只对该语言），在该语言的 cwd（IF-062）下运行格式化检查与静态检查\n// （项目配置的 tools 优先，否则用语言配置包的默认值），把问题与源码哈希写入 lint.json；only 非空时写入 lint-<only>.json，\n// 源码哈希为该语言的 LangSourceHash（AC-014-3、AC-014-4、AC-061-2、AC-061-3）。\n// 工具输出的相对路径按 cwd、绝对路径按项目根转为仓库相对路径（AC-059-2）。only 不是声明的语言时返回错误。\nfunc Lint(s *workspace.Snapshot, only string) (*testreport.LintReport, error)\n```",
@@ -2695,7 +2695,7 @@
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-031": {
@@ -2731,7 +2731,7 @@
       }
     },
     "IF-034": {
-      "at": "2026-12-09T06:58:32Z",
+      "at": "2026-12-09T08:55:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:dbfec5b8d520d8fc2d340924ac043996bf99bbebede6b7b810cc58770ca7063c",
       "text": "### IF-034 Pack\n- Module: MOD-14\n- Covers: FR-014, FR-059, FR-061, FR-062, FR-063\n\n```go\n// IF-034\ntype Tool struct {\n\tCmd     string // 经 IF-061 在该语言的 cwd 下运行（IF-062）\n\tOutput  string // files：每行一个文件名；lines：文件:行[:列]: 消息\n\tInstall string // 安装命令提示\n}\ntype Pack struct {\n\tSourcePaths  []string\n\tTest         string // CI 中的测试命令\n\tFormat, Lint Tool\n\tMutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）\n\tRunner       string // CI 运行该语言任务的默认机器，空为 ubuntu-latest（AC-061-1）\n}\n// Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。\ntype Packer interface{ Pack() Pack }\nfunc PackFor(name string) (Pack, bool)\n```\n\n默认工具见 PRD FR-014 的表格。",
@@ -2739,12 +2739,12 @@
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-035": {
-      "at": "2026-12-09T06:58:32Z",
+      "at": "2026-12-09T08:55:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
       "text": "### IF-035 Analyzer\n- Module: MOD-14\n- Covers: FR-008, FR-009, FR-018, FR-050, FR-059, FR-062, FR-063\n\n```go\n// IF-035\ntype Import struct{ Path string; Line int }\ntype Decl struct {\n\tID        string // 锚点上的接口编号\n\tFile      string\n\tLine      int    // 锚点行\n\tEntryLine int    // 函数或方法体的第一行；类型声明与契约为 0\n\tSignature string // 去掉注释与函数体、空白规范化后的声明\n}\n// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019）。\ntype Analyzer interface {\n\tImports(src []byte) []Import\n\t// ModuleDecl 返回模块声明文件（如 go.mod）中的模块路径及其行号；不是该文件时 ok 为 false。\n\tModuleDecl(path string, src []byte) (mod string, line int, ok bool)\n\t// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。\n\tAnchors(path string, src []byte) []Decl\n\t// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。\n\t// 相对 import（如 ./a、../b）按 from 所在目录解析。\n\tResolve(root, from, importPath string) (target string, ok bool)\n}\nfunc AnalyzerFor(path string) (Analyzer, bool)\n```\n\n覆盖率采集在 IF-040 Coverer 中，语言可以只实现 Analyzer（静态提取）而不实现 Coverer。",
@@ -2754,8 +2754,8 @@
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-036": {
@@ -2800,7 +2800,7 @@
       }
     },
     "IF-040": {
-      "at": "2026-12-09T06:58:32Z",
+      "at": "2026-12-09T08:55:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:628dc51a1be483cf35542c85b5d56d4a3ac4f6d179a1f97efa52107d5a5ba09e",
       "text": "### IF-040 Coverer\n- Module: MOD-14\n- Covers: FR-021, FR-059, FR-061, FR-062, FR-063\n\n```go\n// IF-040\n// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go 与 Rust（Release 7，ADR-031）实现。\ntype Coverer interface {\n\t// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；\n\t// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。\n\t// root 为该语言的工作目录（IF-062 的 Cwd 对应的绝对路径），返回的文件路径相对 root（AC-061-2）。\n\tCoverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)\n}\nfunc CovererFor(path string) (Coverer, bool)\n```",
@@ -2808,8 +2808,8 @@
         "FR-021": "sha256:a0ffc5b3993708e89797e4da305aa5e7d353109eab8fe0a1544826a56e45194c",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-041": {
@@ -2859,15 +2859,15 @@
       }
     },
     "IF-046": {
-      "at": "2026-12-09T06:58:32Z",
+      "at": "2026-12-09T08:55:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6809c35f50f5e47d12a3d70f2f84c0fbea4521a012559d21eb3444f50b014168",
       "text": "### IF-046 Manifester\n- Module: MOD-14\n- Covers: FR-026, FR-059, FR-062, FR-063\n\n```go\n// IF-046\ntype Dependency struct {\n\tEcosystem, Name, Version string\n\tLine                     int\n\tIndirect                 bool // 如 go.mod 中标注 // indirect 的依赖，不检查（AC-026-1/B1）\n}\ntype PackageInfo struct {\n\tExists         bool\n\tFirstPublished time.Time // 零值：包仓库不提供发布时间（vcpkg、conan），冷却期不适用\n}\n// Fetch 取 url 的响应体；资源不存在（404、410）时 found 为 false，网络错误与其他状态返回错误。\n// 语言包只经它访问包仓库，不引入网络包（NFR-001）；实现在 MOD-20（IF-051），测试中替换为本地数据。\ntype Fetch func(ctx context.Context, url string) (body []byte, found bool, err error)\n// Manifester 是语言的可选接口：识别依赖清单文件、解析直接依赖、查询包仓库（ADR-025）。\ntype Manifester interface {\n\tManifests() []string  // 清单文件名模式，如 go.mod、package.json、requirements*.txt\n\tEcosystems() []string // 负责的生态，如 go、npm\n\tDependencies(path string, src []byte) []Dependency\n\tLookup(ctx context.Context, fetch Fetch, ecosystem, name string) (PackageInfo, error)\n}\nfunc ManifesterFor(path string) (Manifester, bool)\nfunc ManifesterForEcosystem(ecosystem string) (Manifester, bool)\n```\n\n| 语言 | 清单文件 | 生态 | 包仓库 |\n|---|---|---|---|\n| Go | go.mod | go | Go module proxy（`proxy.golang.org`，取最早版本的时间） |\n| TypeScript/JavaScript | package.json（dependencies、devDependencies） | npm | npm registry（`time.created`） |\n| Python | pyproject.toml、requirements*.txt | pypi | PyPI JSON API（最早发布文件的上传时间） |\n| Java/Kotlin | pom.xml、build.gradle、build.gradle.kts | maven | Maven Central 搜索接口（最早版本的时间） |\n| C/C++ | vcpkg.json、conanfile.txt、conanfile.py | vcpkg、conan | vcpkg 与 conan-center 仓库中是否存在该包，不取发布时间 |\n| Rust（Release 7） | Cargo.toml（dependencies、dev-dependencies、build-dependencies、workspace.dependencies） | crates | crates.io API（crate 的 `created_at`） |\n| Swift（Release 9） | Package.swift（`.package(url:)`，跳过 `.package(path:)`） | swiftpm | `git ls-remote` 校验仓库存在，冷却期不适用 |\n| C#（Release 9） | `*.csproj`（PackageReference）、Directory.Packages.props（PackageVersion） | nuget | NuGet v3 Registration API（最早版本的 `published`） |",
       "upstream": {
         "FR-026": "sha256:6aaefd0079f44c0918fe0c48edd112a51151b4ae13d5dafd6f4d1ccecdde4bb9",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "IF-047": {
@@ -3104,7 +3104,7 @@
       }
     },
     "MOD-05": {
-      "at": "2026-12-09T06:58:28Z",
+      "at": "2026-12-09T08:55:36Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3f75a23af394b5483a14d8195fd1805ca0e00b495458c7c929f0d52d28c2069c",
       "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061, FR-062, FR-063\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
@@ -3146,8 +3146,8 @@
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "FR-060": "sha256:82d00d5252fde529edfa97db38afff40f29b869372b53aed8d5297087906414f",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "MOD-06": {
@@ -3272,7 +3272,7 @@
       }
     },
     "MOD-14": {
-      "at": "2026-12-09T06:58:28Z",
+      "at": "2026-12-09T08:55:36Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a",
       "text": "### MOD-14 lang\n- Paths: internal/lang/**\n- Public: internal/lang/lang.go\n- Depends:\n- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046\n- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061, FR-062, FR-063\n- Core: false\n- Coverage: 85\n\n语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；Go 另有源码分析（import、接口锚点与签名、覆盖率）。",
@@ -3290,8 +3290,8 @@
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
@@ -3306,7 +3306,7 @@
       }
     },
     "MOD-16": {
-      "at": "2026-12-09T06:58:28Z",
+      "at": "2026-12-09T08:55:36Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1c52f1d1f134382a9a0fd534e04b5afe6f074220e0cfa7e8907491edcbeb9a89",
       "text": "### MOD-16 toolrun\n- Paths: internal/toolrun/**\n- Public: internal/toolrun/toolrun.go\n- Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06, MOD-23\n- Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048\n- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061, FR-063\n- Core: false\n- Coverage: 75\n\n运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试、变异测试、性能测量）并写报告，审计依赖白名单并写入锁文件；全量检查只读报告与锁文件（ADR-011、ADR-025、ADR-026）。",
@@ -3318,7 +3318,7 @@
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796"
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
       }
     },
     "MOD-17": {
@@ -5704,86 +5704,86 @@
       }
     },
     "T-171": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1de4b988fa001fd8a5d0d1efb6d4ac178083976b448db9f6f15fba7cfe437c8a",
       "text": "### T-171 toolrun 的 lines 输出支持 MSBuild 的文件(行,列)格式\n- Covers: AC-063-2\n- Design: MOD-16, IF-030, ADR-035\n- Scope: internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go\n- Depends:\n\n`parse` 的 `lines` 分支在 `文件:行[:列]: 消息` 之外另识别 MSBuild 的 `文件(行,列): 级别 代码: 消息` 格式（`dotnet format --verify-no-changes` 与 `dotnet build -warnaserror`），文件路径同样按 `cwd` 与 `root` 换算为仓库相对路径。单元测试覆盖相对路径、绝对路径与带 `cwd` 的 MSBuild 诊断输出。",
       "upstream": {
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-030": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
         "MOD-16": "sha256:1c52f1d1f134382a9a0fd534e04b5afe6f074220e0cfa7e8907491edcbeb9a89"
       }
     },
     "T-172": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6abd7a119645e81da33a2da2b7d082a3e8911599f035189de33e0e588ce854d9",
       "text": "### T-172 内置规则支持点分隔测试名与 Swift、C# 设计签名比较\n- Covers: AC-062-4, AC-062-5, AC-063-4, AC-063-5\n- Design: MOD-05, IF-003, IF-035, ADR-034, ADR-035\n- Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/testname_test.go, internal/rules/builtin/if_03.go\n- Depends:\n\n`moduleBase` 在 `::` 之外另剥离 `.` 分隔的前缀（以及尾部 `(...)` 参数），让 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应到源码中的测试函数名；`if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`）。单元测试覆盖 `::`、`.` 与带参数测试名。",
       "upstream": {
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-003": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
         "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
         "MOD-05": "sha256:3f75a23af394b5483a14d8195fd1805ca0e00b495458c7c929f0d52d28c2069c"
       }
     },
     "T-173": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:5ad1822b7f7f7f751aae363810f564b6e25de8c80ac39bb2bc7ad75dc19bd1ad",
       "text": "### T-173 Swift 语言识别与语言配置包\n- Covers: AC-062-2, AC-062-3, AC-062-4, AC-062-7\n- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-034\n- Extends: EXT-01\n- Scope: internal/lang/swift/swift.go, internal/lang/swift/scan.go, internal/lang/swift/swift_test.go, internal/lang/swift/scan_test.go\n- Depends: T-172\n\n新增 Swift 语言包（`swift`，扩展名 `.swift`）：自带扫描器识别 `//`、`///` 与可嵌套的 `/* */`，跳过普通字符串、`\"\"\"` 多行字符串与 `#` 个数配对的 `#\"…\"#` 原始字符串；TestKind 按 `Tests` 目录下测试目标目录名是否以 `IntegrationTests` 结尾区分集成测试与单元测试；TestNames 提取 `func test...` 与带 `@Test` 属性的函数名；Pack 声明 Sources/Tests 源码路径、Runner 为 `macos-latest`、Format 为 `swift format lint --strict --recursive .`、Lint 为 `swiftlint lint --strict`、Test 为 `mkdir -p .harness/reports && swift test --xunit-output .harness/reports/swift.xml`、Mutation 为空。语言注册表在 T-183 登记。",
       "upstream": {
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "IF-003": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
         "IF-034": "sha256:dbfec5b8d520d8fc2d340924ac043996bf99bbebede6b7b810cc58770ca7063c",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-174": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f0a22af567c5001251266feb3dff7b63647eff468bd2740bd6bf5e99654b2721",
       "text": "### T-174 Swift 的 init 模板\n- Covers: AC-062-1, AC-062-4\n- Design: MOD-13, EXT-01, ADR-034\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/swift/**\n- Depends: T-173\n\n提供 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档（docs/lang/swift.md：测试目标命名与 `@Test`/XCTest 约定、`swift test --xunit-output` 测试报告、Xcode 工程覆盖 `tools.swift.test` 的方式、Package.swift 解析限制与 TODO 注释要求）。",
       "upstream": {
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
       }
     },
     "T-175": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:cdf33240ef2c63df23896e4a76183e015204399339d049faf5d3d401db28bdd0",
       "text": "### T-175 Swift 的 import 与接口提取\n- Covers: AC-062-5\n- Design: MOD-14, IF-035, EXT-01, ADR-034\n- Extends: EXT-01\n- Scope: internal/lang/swift/analyzer.go, internal/lang/swift/analyzer_test.go\n- Depends: T-173\n\nImports 识别 `import X` 与 `@testable import X`；Resolve 解析所在包及 `.package(path:)` 本地包的 Package.swift，把同包 target（默认 `Sources/<target>`，支持显式 `path:`）与本地包 product 解析为源码目录，系统框架与远程包不解析；ModuleDecl 取 Package.swift 的包 `name`；Anchors 提取 `// harness:IF-n` 后的 `public` 或 `open` 的 `func`、`protocol`、`struct`、`class`、`enum` 声明到 `{` 为止，EntryLine 为函数体 `{` 后的第一行。",
       "upstream": {
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-176": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:5fc23b935322737d41c01160b70b0c7f9733d645622650cae4749c62eb009033",
       "text": "### T-176 Swift 的依赖清单与 git ls-remote 校验\n- Covers: AC-062-6\n- Design: MOD-14, IF-046, EXT-01, ADR-034\n- Extends: EXT-01\n- Scope: internal/lang/swift/manifest.go, internal/lang/swift/manifest_test.go\n- Depends: T-173\n\nManifester 识别 `Package.swift`，生态 `swiftpm`；Dependencies 提取 `.package(url: ...)` 并去掉协议与 `.git` 后缀作为包名，跳过 `.package(path: ...)`；Lookup 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，FirstPublished 保持零值（冷却期不适用）。单元测试替换执行函数覆盖存在、不存在与网络错误分支。",
       "upstream": {
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "IF-046": "sha256:6809c35f50f5e47d12a3d70f2f84c0fbea4521a012559d21eb3444f50b014168",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-177": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a8f2c0f4a71f0164ce5d42d049eb2bea88a7d8d7015617175e622ca0aa2549ae",
       "text": "### T-177 Swift 的覆盖率采集\n- Covers: AC-062-7\n- Design: MOD-14, IF-040, EXT-01, ADR-034, ADR-013\n- Extends: EXT-01\n- Scope: internal/lang/swift/cover.go, internal/lang/swift/cover_test.go\n- Depends: T-175\n\nCoverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter <pattern>`），读取 `swift test --show-codecov-path` 指向的 llvm-cov JSON 导出计算 statements 与 executed 行并转为相对 root 路径，测试名与通过结果取同一次运行的 JUnit 报告；未安装 `swift` 时返回带安装提示的错误。单元测试用样本 JSON、JUnit 与 PATH 上的替身脚本。",
@@ -5791,65 +5791,65 @@
         "ADR-013": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "IF-040": "sha256:628dc51a1be483cf35542c85b5d56d4a3ac4f6d179a1f97efa52107d5a5ba09e",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-178": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:cedd400aa53032fdff8df1500b129d74ebbc43ab11b5f97d144b7a7bf78d2d88",
       "text": "### T-178 C# 语言识别与语言配置包\n- Covers: AC-063-2, AC-063-3, AC-063-4, AC-063-7\n- Design: MOD-14, IF-003, IF-034, EXT-01, ADR-035\n- Extends: EXT-01\n- Scope: internal/lang/csharp/csharp.go, internal/lang/csharp/scan.go, internal/lang/csharp/csharp_test.go, internal/lang/csharp/scan_test.go\n- Depends: T-171, T-172\n\n新增 C# 语言包（`csharp`，扩展名 `.cs`、`.xaml`、`.csproj`）：`Comments` 按前导非空白字符是否 `<` 分派 XML 注释（`<!-- -->`）与 C# 注释（`//`、`///`、`/* */`，跳过普通、逐字 `@\"…\"`、插值与原始 `\"\"\"…\"\"\"` 字符串）；TestKind 按所在项目名是否以 `IntegrationTests` 结尾及是否引用测试 SDK 区分集成测试与单元测试；TestNames 提取带 `[Fact]`、`[Theory]`、`[TestMethod]` 的方法名；Pack 声明 `.cs`/`.xaml` 源码路径、Runner 为 `windows-latest`、Format 为 `dotnet format --verify-no-changes`、Lint 为 `dotnet build -warnaserror`、Test 为 `dotnet test --logger \"junit;LogFilePath=.harness/reports/csharp.xml\"`、Mutation 为 `dotnet-stryker $(printf -- '-m %s ' {files})`。",
       "upstream": {
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-003": "sha256:c31893c84a66052a8ffe59fd8ef5fc7f988a8b320f82e88aa3871547c5cdde6d",
         "IF-034": "sha256:dbfec5b8d520d8fc2d340924ac043996bf99bbebede6b7b810cc58770ca7063c",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-179": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c3a4276d693dd1ab8f5c02ff12df81bdf2537c6ffe4ce609fe543b1ffa7ad304",
       "text": "### T-179 C# 的 init 模板\n- Covers: AC-063-1, AC-063-4\n- Design: MOD-13, EXT-01, ADR-035\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/csharp/**\n- Depends: T-178\n\n提供 `.editorconfig` 与 C# 约定文档（docs/lang/csharp.md：测试项目命名与 `[Fact]`/`[Theory]`/`[TestMethod]` 约定、引用 `JunitXml.TestLogger` 与 `coverlet.collector` 的说明、`dotnet test --logger junit` 报告生成、`using`/`.csproj` 解析限制与 TODO 注释要求）。",
       "upstream": {
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
       }
     },
     "T-180": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b2183b55e032bbb4bda3d959661ad5968cecbf5733f368567513121ac882c306",
       "text": "### T-180 C# 的 import 与接口提取\n- Covers: AC-063-5\n- Design: MOD-14, IF-035, EXT-01, ADR-035\n- Extends: EXT-01\n- Scope: internal/lang/csharp/analyzer.go, internal/lang/csharp/analyzer_test.go\n- Depends: T-178\n\nImports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReference Include=\"...\">`；Resolve 扫描各 `.csproj` 的 `<RootNamespace>`（未设置时取项目名）按最长前缀把命名空间解析到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析；ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）；Anchors 提取 `// harness:IF-n` 后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。",
       "upstream": {
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-181": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ff347bbfa82ad6809bd387ac177aae14c35cb9fd390bb14561c5d8d259093403",
       "text": "### T-181 C# 的依赖清单与 NuGet 查询\n- Covers: AC-063-6\n- Design: MOD-14, IF-046, EXT-01, ADR-035\n- Extends: EXT-01\n- Scope: internal/lang/csharp/manifest.go, internal/lang/csharp/manifest_test.go\n- Depends: T-178\n\nManifester 识别 `*.csproj` 与 `Directory.Packages.props`，生态 `nuget`；Dependencies 解析 `<PackageReference>` 与 `<PackageVersion>` 及其行号；Lookup 经 Fetch 查询 NuGet v3 Registration API，404 为不存在，首次发布时间取最早版本的 `catalogEntry.published`（页内未展开时再拉首条页面）。单元测试用替换的 Fetch 覆盖存在、不存在、分页展开与网络错误。",
       "upstream": {
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-046": "sha256:6809c35f50f5e47d12a3d70f2f84c0fbea4521a012559d21eb3444f50b014168",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-182": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b849284e6be5960501c130e92c8a7d8e60869efd03e7ef3b95a13fa4dca7341a",
       "text": "### T-182 C# 的覆盖率采集\n- Covers: AC-063-7\n- Design: MOD-14, IF-040, EXT-01, ADR-035, ADR-013\n- Extends: EXT-01\n- Scope: internal/lang/csharp/cover.go, internal/lang/csharp/cover_test.go\n- Depends: T-180\n\nCoverage 运行 `dotnet test --collect:\"XPlat Code Coverage\" --results-directory <临时目录> --logger \"junit;LogFilePath=<临时目录>/junit.xml\"`，按接口运行时将 `pattern` 转为字面量传给 `--filter \"FullyQualifiedName~<token>\"` 并按原正则过滤 JUnit 测试名；用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行并转为相对 root 路径；未安装 `dotnet` 时返回带安装说明的错误。单元测试用样本 Cobertura XML、JUnit 与 PATH 上的替身脚本。",
@@ -5857,13 +5857,13 @@
         "ADR-013": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "IF-040": "sha256:628dc51a1be483cf35542c85b5d56d4a3ac4f6d179a1f97efa52107d5a5ba09e",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a"
       }
     },
     "T-183": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-09T08:56:37Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8008120ac73c5a899428b9dfe3a106815a6e63385dcb389c0845ec44beb89fc0",
       "text": "### T-183 Release 9 集成测试与收尾：登记 Swift、C# 并改 Current-Release 为 9\n- Covers: FR-062, FR-063\n- Design: MOD-02, MOD-14, MOD-16, ADR-034, ADR-035\n- Flow: FLOW-07\n- Scope: internal/lang/registry.go, internal/lang/lang_test.go, internal/app/init_integration_test.go, internal/app/swift_integration_test.go, internal/app/csharp_integration_test.go\n- Depends: T-174, T-176, T-177, T-179, T-181, T-182\n\n在语言注册表登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go` 中的支持语言列表。按 AC-062-1 ~ AC-062-7、AC-063-1 ~ AC-063-7 的全部用例写集成测试：`swift`、`swiftlint`、`dotnet`、`dotnet-stryker` 与 `git` 替身均通过 PATH 上的替身脚本构造，不依赖本机工具链。PRD 的 Current-Release 改为 9，全量检查通过后由人批准 PRD 并打 tag 发布。",
@@ -5871,8 +5871,8 @@
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "FLOW-07": "sha256:02fe7b0526ffff4978fee08b60dcfff7a28a0a83287b6167ab4ddb1f4ec23342",
-        "FR-062": "sha256:94aa38e086d1fb7829fca49d95835677837ca9daed1e44c1e0c6edc6622768c5",
-        "FR-063": "sha256:e328324f497b5f07f981c26f283738c518e6bfc905c176c996fde0e27c27a796",
+        "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
         "MOD-02": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5",
         "MOD-14": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a",
         "MOD-16": "sha256:1c52f1d1f134382a9a0fd534e04b5afe6f074220e0cfa7e8907491edcbeb9a89"
@@ -6110,10 +6110,10 @@
       "upstream": {}
     },
     "docs/PRD.md#正文": {
-      "at": "2026-12-09T06:39:19Z",
+      "at": "2026-12-09T08:55:33Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:3db01eafe38b79883a0f68ac20803af07e356a604eb5c34c72e5bef36b440b04",
-      "text": "# PRD: harness\n\n- Version: 1.0-rc3\n- Current-Release: 8\n- Updated: 2026-12-07\n\n> 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。\n\n## 1. 背景与目标\n\nAI 编程代理（Claude Code 等）在没有约束时会\"想到什么做什么\"：需求没澄清就写代码，设计和需求对不上，改动范围随意扩散，UI 随手写颜色。现有的 Spec-Driven 框架（spec-kit、Kiro、OpenSpec、BMAD）把需求→设计→任务的对应关系交给大模型判断，没有确定性校验，也没有模块依赖和接口变更约束（见 `docs/research/2026-11-25-landscape.md`）。\n\nharness 的目标：用一套 skill 引导流程，用一个确定性的检查工具和 hook 强制执行流程，让\"需求 → 架构 → 任务 → 代码 → UI\"每一步都有可机器校验的对应关系。\n\n## 2. 统一语言（Glossary）\n\n代码、文档、命令输出中只使用\"术语\"列的名称；\"禁用别名\"列出现在受检文档中视为违规。\n\n| ID | 术语 | 代码名 | 定义 | 禁用别名 |\n|---|---|---|---|---|\n\n## 3. 功能需求\n\n## 4. 非功能需求\n\nRelease 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。\n\n## 5. 不做的事\n\n- 不用大模型判断需求与设计的语义是否匹配；只校验显式声明的引用关系。\n- 不替代各语言的编译器和测试框架。\n- 不做需求管理 Web 界面。\n- 不做大模型驱动的定期文档清理代理和代码质量打分（由 FR-030、FR-031、FR-032 的确定性检查替代）。\n- 不做代理成本上限控制。\n- 不支持 Cursor（Release 5 曾接入，人决定不再支持后删除）。\n\n## 6. 待澄清项\n\n## 7. 澄清记录\n\n每轮一个标题（日期 + 轮次），每轮最多 5 个问题（AC-002-1）。\n\n### 2026-11-25 第 1 轮\n- Q: 检查工具用什么语言实现？ A: Go 单二进制。\n- Q: 需求变更怎么记录？ A: 直接改 PRD，并在变更日志登记；锁文件比对哈希。\n- Q: 第一版支持哪些项目语言？ A: TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。\n- Q: 编码阶段拦截强度？ A: 硬拦截，无逃生开关。\n\n### 2026-11-25 第 2 轮\n- Q: 接口签名的唯一来源（OQ-003）？ A: 设计手写和代码提取两者都要。\n- Q: 大项目 PRD 怎么组织（OQ-004）？ A: 允许按领域拆分，PRD.md 为索引。\n- Q: 平台和代理范围（OQ-001、OQ-002）？ A: macOS/Linux/Windows；Claude Code、Codex、Cursor。\n- Q: 分发方式（OQ-007）？ A: 二进制内嵌全部模板。\n\n### 2026-11-25 第 3 轮\n- Q: 接口变更的知情方式（OQ-005）？ A: 生成 CODEOWNERS。\n- Q: 提交粒度检查位置（OQ-006）？ A: 本地 git hook + CI。\n\n### 2026-11-25 第 4 轮\n- 用户补充：增加测试 harness，集成测试覆盖所有需求的正常与边界情况，单元测试覆盖对外接口和核心逻辑，尽量用规则保证。\n- Q: 补充哪些维度？ A: 会话交接、安全边界、依赖引入闸门、运行与观察应用、度量与自测、独立评审。\n- Q: 自举 PRD 的验收用例何时补？ A: 先定范围和分期，再按期补。\n\n### 2026-11-25 第 5 轮\n- Q: 文档清理和质量评级？ A: 改为文档引用与过期检查、技术债登记、模块健康报告，不做大模型清理代理和打分。\n\n### 2026-11-25 第 6 轮\n- Q: 可扩展性要不要硬检测？ A: 要：扩展场景 + 扩展点 + 开闭校验、模块封装、依赖稳定性与扇出。\n\n### 2026-11-25 第 7 轮\n- Q: 各期还有哪些升为硬约束？ A: 人工审批防伪造与失效、阶段门禁、任务完成定义、需求文本质量、任务重叠与粒度、架构变更引用 ADR、流程与依赖一致、配置与阈值锁定、抑制注释登记、双向依赖一致、WCAG 对比度、CI 必须运行检查。\n\n### 2026-11-25 第 8 轮\n- 用户批准 v0.8 需求内容和三期分期方案。用例补齐后需重新批准（FR-037）。\n\n### 2026-11-25 第 9 轮\n- Q: 会话结束检查反复失败如何防死循环？ A: 连续阻止 3 次后放行，未通过项写入进度文件。\n- Q: 是否 git init 并初始提交？ A: 是。\n\n### 2026-11-25 第 10 轮\n- 用户批准 PRD 1.0-rc1。`harness approve` 实现后由用户在终端补录批准哈希。\n\n### 2026-11-25 第 11 轮\n- 用户补充：架构需增加两个扩展点：新增流程阶段、在阶段中新增硬检测规则。\n- Q: 由谁扩展？ A: harness 开发者（内置）和使用项目（不重新编译）都要。\n- Q: 外部命令规则无法保证确定性怎么办？ A: 允许，但必须登记入锁文件并提供违规/合规样本自检。\n- Q: 架构产物格式？ A: Markdown 字段格式 + JSON 配置，零第三方依赖。\n- Q: Bash 写入判定？ A: 事前 shell 解析 + 事后快照比对回滚。\n### 2026-11-26 第 12 轮\n- 用户批准 PRD 1.0-rc2 与架构设计（总览、格式规范、14 个模块详细设计、调用流程、ADR-001 ~ ADR-007）。`harness approve` 实现后由用户在终端补录批准哈希。\n### 2026-11-26 第 13 轮\n- Q: 规划时发现，AC-039-1 要求任务完成时关联 FR 的全部用例通过，AC-011-6 又要求跨模块任务引用一个调用流程；跨多个流程的 FR 无法拆成多个任务。怎么处理？ A: 任务可关联到验收标准，完成定义只检查所关联 FR 或 AC 下的用例；FR 的每条 AC 都被关联也算覆盖。\n- Q: go.mod、发布配置和 `harness init` 写入的配置文件不在任何模块路径内，归到哪里？ A: go.mod、go.sum、发布配置归 MOD-01；`harness init` 写入的文件定义为生成文件，提交范围检查与产物文件一样豁免。\n### 2026-11-26 第 14 轮\n- 用户批准 PRD 1.0-rc3、架构修订（ADR-008、MOD-01 路径、FLOW-01 步骤）与 Release 1 任务列表，进入实现阶段。`harness approve` 实现后由用户在终端补录批准哈希。\n### 2026-11-26 第 15 轮\n- Q: 本仓库启用 hook 时，hook 调用哪个 harness 二进制？ A: 在本仓库执行 `go install ./cmd/harness` 安装到 PATH，hook 调用 `harness`，与 `harness init` 生成的内容一致。\n- Q: `harness init` 写入的 skill 不属于生成文件，提交时违反范围检查，怎么处理？ A: 把 skill 纳入生成文件（TERM-026），提交范围与行数检查豁免。\n### 2026-11-26 第 16 轮\n- Q: 实现阶段可以写 PRD、架构与任务，代理可能在没有退回需求的情况下随意加需求或改设计。怎么约束？ A: 取消阶段，改为按条目批准：下游只能建立在已批准的上游之上，改动上游让依赖它的下游失效（FR-047、FR-048）。\n- Q: 条目之外的文字（PRD 背景、架构说明段落）是否也要批准？ A: 要，每个产物文件的正文作为一个批准单位（TERM-027）。\n- Q: 项目自定义阶段的扩展点怎么处理？ A: 删除，改为项目可登记批准前检查规则，并入 FR-046（AC-046-7）。\n- Q: 澄清需求的提交还没有任务可引用，commit.01 要求 Task 尾注，怎么提交？ A: 只改产物与锁文件的提交可用 `Change: CHG-n` 尾注（AC-013-5），作为 Release 1 范围内的改动由 T-037 实现。\n### 2026-11-26 第 17 轮\n- Q: 新增的 FR-047、FR-048 与仍有效的 FR-038、FR-045 冲突，旧需求怎么处理？ A: 不直接改为 Removed（代码、架构仍在实现它们）；新需求用 `Replaces` 声明取代、旧需求用 `Replaced-By` 指回，Current-Release 达到新需求的 Release 时旧条目自动按 Removed 判定（AC-003-6，由 T-038 实现）。\n- Q: 何时把 Current-Release 改为 2？ A: Release 2 的全部需求澄清完毕后再改；批准 PRD 时会运行追溯检查，提前改会使尚无设计的 Release 2 需求阻止 PRD 批准。\n### 2026-11-26 第 18 轮\n- Q: 怎么确认当前使用的 harness 版本？ A: 新增 `harness version` 与 `--version`（FR-049，Release 2）。\n- Q: 代码对应不到设计或需求时怎么处理？ A: 已有 AC-008-2（不属于任何模块的源文件报告为未归属）与 AC-009-4、AC-009-5、FR-018（代码中的接口须与设计签名一致、锚点有效），均为 Release 2，澄清时补用例，不另加需求。删除阶段时 MOD-10 只覆盖已被取代的需求而被 trace.03 报告，删去 MOD-10 后 `internal/phase` 成为未归属文件，由 AC-008-2 要求删除代码。\n### 2026-11-26 第 19 轮\n- Q: 跨全部模块的机械改动（如模块改名）给什么合规通道？ A: 任务声明 `Kind: mechanical` 与 Rewrite，免于模块范围、调用流程与行数限制（FR-050，取代 AC-011-3、AC-011-6、AC-013-4 并重述其余约束）。\n- Q: 机械改动的提交允许改哪些行？ A: 只限 import 路径与模块声明行，且须符合声明的 Rewrite；import 语法由语言配置包提供，新语言随 NFR-006 的扩展场景加入，不另预留扩展。\n- Q: 用户项目的 CI 怎么安装 harness？ A: 下载生成时版本的发布包并用 checksums.txt 校验，不需要 Go 工具链（FR-051）。\n- Q: 生成 CI 的 harness 没有发布版本号时怎么办？ A: init 拒绝并提示改用发布版或 `--ci-version`；harness 自身仓库照旧从源码构建。\n### 2026-11-26 第 20 轮\n- Q: 各语言默认用哪些格式化与静态检查工具？ A: 每种语言一套主流默认（见 FR-014 表格），项目配置可按语言覆盖（AC-014-3）。\n- Q: init 是否生成这些工具的配置文件？ A: 只在缺失时生成，已有的不动；归项目所有，不是生成文件（AC-014-6）。\n- Q: lint 是否计入任务完成定义与会话结束检查？ A: 计入，与测试一样读报告：`harness check lint` 运行工具写报告，全量检查只读报告，报告用源码内容哈希判断是否过期（AC-014-4、AC-014-5）。\n- Q: 未来会增加哪些语言？ A: 新语言随 NFR-006 的扩展场景加入，不另预留扩展。FR-015（UI 设计规范）为 Release 3，本轮不澄清。\n### 2026-11-26 第 21 轮\n- Q: 代码解析类功能（依赖与未归属文件、接口签名、机械改动的 import 识别）在 Release 2 覆盖哪些语言？ A: 只做 Go；其他语言与 OpenAPI、protobuf 契约放 Release 3。FR-008、FR-018 改为 Release 3，由 Release 2 的 FR-053、FR-052 先实现 Go 部分，Release 3 时用 Replaces 取代。\n- Q: 模块负责人通知与 CODEOWNERS（AC-009-2、AC-009-6）需要模块负责人字段，怎么处理？ A: 放 Release 3，不改模块格式；Release 2 的通知清单只列下游模块（AC-052-4）。FR-009 改为 Release 3。\n- Q: 外部命令规则是否在会话结束检查中运行？ A: 外部命令规则放 Release 3（FR-046），Release 2 只做声明式规则与批准前检查（FR-054），全量检查不运行外部程序。\n### 2026-11-26 第 22 轮\n- Q: Release 2 中尚未澄清的 11 条需求怎么分？ A: 保留 FR-021、FR-030、FR-035、FR-042 与 FR-027 的启动、冒烟测试命令（拆为 FR-055）；FR-022、FR-026、FR-028、FR-032、FR-036、NFR-006 与 FR-027 的性能阈值、截图验收改为 Release 3。\n- Q: 按接口运行测试并采集覆盖率要运行外部程序，放在哪里？ A: 与 lint 一致，由 `harness check unit` 运行并写报告，全量检查只读报告；Release 2 只支持 Go（AC-021-2）。\n- Q: 文档引用检查哪些文件？ A: README、AGENTS.md、CLAUDE.md、skill 与 `docs/` 下的 Markdown，只查行内代码；进度文件与 PRD 的澄清记录、变更日志是历史记录，不检查（AC-030-1、AC-030-3）。\n- Q: 没有可启动应用的项目怎么声明？ A: 启动命令写 `none` 并写明原因；冒烟测试不计入全量检查（FR-055）。\n\n### 2026-11-28 第 23 轮\n- Q: 人批准时代理的命令正在执行，命令后恢复覆盖了锁文件，怎么处理？ A: `harness approve` 发现正在执行的代理命令时等待其结束；门禁恢复任何文件前另存被覆盖的内容。不按批准记录的时间放行锁文件的改动，否则代理可以伪造批准（FR-056）。\n- Q: \"未完成\"段到哪里结束？ A: 到下一个任意级别的标题；门禁写入的正文不含标题（FR-057）。\n- Q: 项目根怎么判定？ A: 最近的 `harness.json`，其次 git 仓库根，不再看 `docs/PRD.md`（FR-058）。\n- Q: 这三项登记在哪个 Release？ A: Release 2。Release 3 已有 16 条需求，Current-Release 改为 3 会把它们一并纳入范围；这三项修正的是 Release 2 已有的行为。\n\n### 2026-12-02 第 24 轮\n- Q: Release 4 的 9 条需求怎么分？ A: 保留 FR-046、FR-028、FR-032 与 FR-027、FR-026；FR-015、FR-029、FR-044、NFR-007 改为 Release 5。harness 没有界面，FR-015 无法自举验证；多代理需要先调研 Codex、Cursor 当前的 hook 接口。\n- Q: 外部命令规则在哪些场合运行？ A: 全量检查与批准前检查；写入门禁不运行，避免外部程序拖慢代理；超时默认 30 秒（AC-046-2）。\n- Q: 依赖白名单放在哪里？C/C++ 拿不到可靠的发布时间怎么办？ A: `docs/dependencies.md` 的表格，与其他产物一样可评审、可批准；允许的 license 列表放项目配置；vcpkg、conan 只校验包存在，冷却期记为不适用；只检查直接依赖（AC-026-1 ~ AC-026-3）。\n- Q: 性能阈值怎么声明和测量？ A: NFR 的 `Measure` 与 `Threshold` 字段；运行 3 次取中位数比较。截图验收脚本输出 JUnit 报告，按已有的测试报告读取（AC-027-2、AC-027-3）。\n- Q: 任务首次检查通过率怎么算？ A: 任务处于 InProgress 期间第一次提交前检查即通过的任务占比；事件日志放 `.harness/events.jsonl`，不提交，超过 10 MB 轮转一次（AC-028-2、AC-028-3）。\n\n### 2026-12-02 第 25 轮\n- Q: 未来哪些东西会变化？ A: 依赖清单解析与包仓库查询归入语言配置包，新增依赖生态按 NFR-006 扩展；其余不预留扩展。\n\n### 2026-12-03 第 26 轮\n- Q: Release 5 包含哪些需求？ A: FR-044、NFR-007、FR-029；FR-015 工作量最大且与门禁无关，移到 Release 6。\n- Q: Codex、Cursor 的门禁做到什么程度？ A: 对齐 Claude Code 的四个事件；缺少的事件用写入后恢复或结束时阻断代替，文档列出差异表（AC-044-2）。\n- Q: `harness init` 是否生成 Codex、Cursor 的 hook 配置？ A: 生成，列为保护文件并由 cfg.02 检查；可同时启用多个代理（AC-044-3）。\n- Q: NFR-007 的示例代理用什么？ A: 用 Cursor：先做 Codex 确定接口，Cursor 作为一次扩展验证开闭（AC-N007-1）。\n\n### 2026-12-03 第 27 轮\n- Q: 评审的问题清单放在哪里？ A: 只输出到对话，不写文件，规则不读取（AC-029-2）。\n- Q: 评审由谁触发？ A: 人随时可调用；implement skill 在标为 Done 前建议运行，不强制（AC-029-2）。\n- Q: 启用 Codex、Cursor 时是否分发 skill？ A: 分发到各代理的 skill 目录，内容相同，作为生成文件由 cfg.02 检查（AC-044-4）。\n- Q: 未来哪些东西会变化？ A: 新增编程代理按 NFR-007 扩展；评审 skill 不预留扩展。\n\n### 2026-12-04 第 28 轮\n- Q: Cursor 是否继续支持？ A: 不支持，Cursor 可能下线；删除 Cursor 适配器与模板，FR-044 只保留 Codex，NFR-007 的示例代理改为 Codex。\n- Q: 只为 Cursor 引入的写入后比对（拿不到写入路径时先放行、写入后恢复）是否保留？ A: 删除；Codex 的 apply_patch 能在写入前取得全部路径，shell 写入仍由命令执行后比对处理。\n\n### 2026-12-04 第 29 轮\n- Q: ui 检查对哪些项目生效？init 怎么配合？ A: 项目中存在 `design/tokens.json` 时才运行，没有界面的项目（包括 harness 自身）不受影响（AC-015-1/B1）；ui skill 总是生成，`harness init --ui` 才写 token 骨架（AC-015-4）。\n- Q: CSS 变量与 Tailwind 主题由谁生成？ A: `harness ui build` 生成，两者是生成文件，与重新生成的内容不一致时 `harness check ui` 失败（AC-015-1）。\n- Q: 规范外样式扫描哪些文件、怎么处理例外？ A: 样式文件与常见界面代码文件；`0`、`transparent` 等关键字不算违规；同一行 `harness:ignore-ui` 注释引用 Open 的技术债时豁免（AC-015-2）。\n- Q: 对比度组合在哪里声明？ A: token 文件的 `$extensions` 中显式列出，只检查列出的组合（AC-015-3）。\n- Q: 未来哪些东西会变化？ A: 新增 token 输出格式，登记为 NFR-010；新增扫描的文件类型不预留扩展。\n\n### 2026-12-05 第 30 轮\n- Q: 项目无法加载（如 harness.lock 冲突）时，会话结束怎么处理？ A: 同样计入连续阻止次数，上限取默认 3 次，达到后放行并把加载错误写入进度文件（AC-012-4/E2，DEBT-026）。\n- Q: 此时代理的读取怎么处理？ A: 只按默认敏感路径拒绝，其余放行；harness.json 中自定义的敏感路径此时不生效（AC-025-1/B2）。\n\n### 2026-12-05 第 31 轮\n- Q: Rust 要不要实现覆盖率采集？目前只有 Go 实现。 A: 实现，用 cargo-llvm-cov 配合 nextest（AC-059-7）。\n- Q: 用例编号按大写 AC_001_1_N1 识别，Rust 函数名带大写会触发 non_snake_case 警告，clippy 以 -D warnings 运行时失败，怎么处理？ A: 约定引用用例的测试函数加 `#[allow(non_snake_case)]`，不改用例编号的识别（AC-059-4）。\n- Q: CI 中的 Rust 工具链怎么安装？ A: 只改语言包：测试命令先安装 cargo-nextest 的预编译包，工具链用 CI 环境预装的版本；stable 版 cargo test 不能输出 JSON，测试报告用 nextest 的 JUnit 输出（AC-059-1）。\n- Q: Cargo workspace 有多个 crate 时 use 解析到什么程度？ A: 包括 Cargo.toml 中以 path 引入的 workspace 内其他 crate（AC-059-5）。\n- Q: 未来哪些东西会变化？ A: 手机与手表端若走原生开发，可能还要支持 Swift（Kotlin 已支持），经已有的 EXT-01 新增，不另立扩展场景。\n\n### 2026-12-07 第 32 轮\n- Q: 生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov，`harness check unit` 失败；GitLab 的镜像没有 cargo（DEBT-027）。怎么处理？ A: 仍只改语言包：测试命令在没有 cargo 时用 rustup 安装最小工具链，补装 llvm-tools-preview，并安装 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本在同一 shell 中运行，后续步骤可用（AC-059-1）。",
+      "hash": "sha256:b1c2deb52e520fbfe7d4af04414f3e3eb6ede24255dbd23e57d97855bd6d1634",
+      "text": "# PRD: harness\n\n- Version: 1.0-rc3\n- Current-Release: 9\n- Updated: 2026-12-07\n\n> 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。\n\n## 1. 背景与目标\n\nAI 编程代理（Claude Code 等）在没有约束时会\"想到什么做什么\"：需求没澄清就写代码，设计和需求对不上，改动范围随意扩散，UI 随手写颜色。现有的 Spec-Driven 框架（spec-kit、Kiro、OpenSpec、BMAD）把需求→设计→任务的对应关系交给大模型判断，没有确定性校验，也没有模块依赖和接口变更约束（见 `docs/research/2026-11-25-landscape.md`）。\n\nharness 的目标：用一套 skill 引导流程，用一个确定性的检查工具和 hook 强制执行流程，让\"需求 → 架构 → 任务 → 代码 → UI\"每一步都有可机器校验的对应关系。\n\n## 2. 统一语言（Glossary）\n\n代码、文档、命令输出中只使用\"术语\"列的名称；\"禁用别名\"列出现在受检文档中视为违规。\n\n| ID | 术语 | 代码名 | 定义 | 禁用别名 |\n|---|---|---|---|---|\n\n## 3. 功能需求\n\n## 4. 非功能需求\n\nRelease 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。\n\n## 5. 不做的事\n\n- 不用大模型判断需求与设计的语义是否匹配；只校验显式声明的引用关系。\n- 不替代各语言的编译器和测试框架。\n- 不做需求管理 Web 界面。\n- 不做大模型驱动的定期文档清理代理和代码质量打分（由 FR-030、FR-031、FR-032 的确定性检查替代）。\n- 不做代理成本上限控制。\n- 不支持 Cursor（Release 5 曾接入，人决定不再支持后删除）。\n\n## 6. 待澄清项\n\n## 7. 澄清记录\n\n每轮一个标题（日期 + 轮次），每轮最多 5 个问题（AC-002-1）。\n\n### 2026-11-25 第 1 轮\n- Q: 检查工具用什么语言实现？ A: Go 单二进制。\n- Q: 需求变更怎么记录？ A: 直接改 PRD，并在变更日志登记；锁文件比对哈希。\n- Q: 第一版支持哪些项目语言？ A: TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++。\n- Q: 编码阶段拦截强度？ A: 硬拦截，无逃生开关。\n\n### 2026-11-25 第 2 轮\n- Q: 接口签名的唯一来源（OQ-003）？ A: 设计手写和代码提取两者都要。\n- Q: 大项目 PRD 怎么组织（OQ-004）？ A: 允许按领域拆分，PRD.md 为索引。\n- Q: 平台和代理范围（OQ-001、OQ-002）？ A: macOS/Linux/Windows；Claude Code、Codex、Cursor。\n- Q: 分发方式（OQ-007）？ A: 二进制内嵌全部模板。\n\n### 2026-11-25 第 3 轮\n- Q: 接口变更的知情方式（OQ-005）？ A: 生成 CODEOWNERS。\n- Q: 提交粒度检查位置（OQ-006）？ A: 本地 git hook + CI。\n\n### 2026-11-25 第 4 轮\n- 用户补充：增加测试 harness，集成测试覆盖所有需求的正常与边界情况，单元测试覆盖对外接口和核心逻辑，尽量用规则保证。\n- Q: 补充哪些维度？ A: 会话交接、安全边界、依赖引入闸门、运行与观察应用、度量与自测、独立评审。\n- Q: 自举 PRD 的验收用例何时补？ A: 先定范围和分期，再按期补。\n\n### 2026-11-25 第 5 轮\n- Q: 文档清理和质量评级？ A: 改为文档引用与过期检查、技术债登记、模块健康报告，不做大模型清理代理和打分。\n\n### 2026-11-25 第 6 轮\n- Q: 可扩展性要不要硬检测？ A: 要：扩展场景 + 扩展点 + 开闭校验、模块封装、依赖稳定性与扇出。\n\n### 2026-11-25 第 7 轮\n- Q: 各期还有哪些升为硬约束？ A: 人工审批防伪造与失效、阶段门禁、任务完成定义、需求文本质量、任务重叠与粒度、架构变更引用 ADR、流程与依赖一致、配置与阈值锁定、抑制注释登记、双向依赖一致、WCAG 对比度、CI 必须运行检查。\n\n### 2026-11-25 第 8 轮\n- 用户批准 v0.8 需求内容和三期分期方案。用例补齐后需重新批准（FR-037）。\n\n### 2026-11-25 第 9 轮\n- Q: 会话结束检查反复失败如何防死循环？ A: 连续阻止 3 次后放行，未通过项写入进度文件。\n- Q: 是否 git init 并初始提交？ A: 是。\n\n### 2026-11-25 第 10 轮\n- 用户批准 PRD 1.0-rc1。`harness approve` 实现后由用户在终端补录批准哈希。\n\n### 2026-11-25 第 11 轮\n- 用户补充：架构需增加两个扩展点：新增流程阶段、在阶段中新增硬检测规则。\n- Q: 由谁扩展？ A: harness 开发者（内置）和使用项目（不重新编译）都要。\n- Q: 外部命令规则无法保证确定性怎么办？ A: 允许，但必须登记入锁文件并提供违规/合规样本自检。\n- Q: 架构产物格式？ A: Markdown 字段格式 + JSON 配置，零第三方依赖。\n- Q: Bash 写入判定？ A: 事前 shell 解析 + 事后快照比对回滚。\n### 2026-11-26 第 12 轮\n- 用户批准 PRD 1.0-rc2 与架构设计（总览、格式规范、14 个模块详细设计、调用流程、ADR-001 ~ ADR-007）。`harness approve` 实现后由用户在终端补录批准哈希。\n### 2026-11-26 第 13 轮\n- Q: 规划时发现，AC-039-1 要求任务完成时关联 FR 的全部用例通过，AC-011-6 又要求跨模块任务引用一个调用流程；跨多个流程的 FR 无法拆成多个任务。怎么处理？ A: 任务可关联到验收标准，完成定义只检查所关联 FR 或 AC 下的用例；FR 的每条 AC 都被关联也算覆盖。\n- Q: go.mod、发布配置和 `harness init` 写入的配置文件不在任何模块路径内，归到哪里？ A: go.mod、go.sum、发布配置归 MOD-01；`harness init` 写入的文件定义为生成文件，提交范围检查与产物文件一样豁免。\n### 2026-11-26 第 14 轮\n- 用户批准 PRD 1.0-rc3、架构修订（ADR-008、MOD-01 路径、FLOW-01 步骤）与 Release 1 任务列表，进入实现阶段。`harness approve` 实现后由用户在终端补录批准哈希。\n### 2026-11-26 第 15 轮\n- Q: 本仓库启用 hook 时，hook 调用哪个 harness 二进制？ A: 在本仓库执行 `go install ./cmd/harness` 安装到 PATH，hook 调用 `harness`，与 `harness init` 生成的内容一致。\n- Q: `harness init` 写入的 skill 不属于生成文件，提交时违反范围检查，怎么处理？ A: 把 skill 纳入生成文件（TERM-026），提交范围与行数检查豁免。\n### 2026-11-26 第 16 轮\n- Q: 实现阶段可以写 PRD、架构与任务，代理可能在没有退回需求的情况下随意加需求或改设计。怎么约束？ A: 取消阶段，改为按条目批准：下游只能建立在已批准的上游之上，改动上游让依赖它的下游失效（FR-047、FR-048）。\n- Q: 条目之外的文字（PRD 背景、架构说明段落）是否也要批准？ A: 要，每个产物文件的正文作为一个批准单位（TERM-027）。\n- Q: 项目自定义阶段的扩展点怎么处理？ A: 删除，改为项目可登记批准前检查规则，并入 FR-046（AC-046-7）。\n- Q: 澄清需求的提交还没有任务可引用，commit.01 要求 Task 尾注，怎么提交？ A: 只改产物与锁文件的提交可用 `Change: CHG-n` 尾注（AC-013-5），作为 Release 1 范围内的改动由 T-037 实现。\n### 2026-11-26 第 17 轮\n- Q: 新增的 FR-047、FR-048 与仍有效的 FR-038、FR-045 冲突，旧需求怎么处理？ A: 不直接改为 Removed（代码、架构仍在实现它们）；新需求用 `Replaces` 声明取代、旧需求用 `Replaced-By` 指回，Current-Release 达到新需求的 Release 时旧条目自动按 Removed 判定（AC-003-6，由 T-038 实现）。\n- Q: 何时把 Current-Release 改为 2？ A: Release 2 的全部需求澄清完毕后再改；批准 PRD 时会运行追溯检查，提前改会使尚无设计的 Release 2 需求阻止 PRD 批准。\n### 2026-11-26 第 18 轮\n- Q: 怎么确认当前使用的 harness 版本？ A: 新增 `harness version` 与 `--version`（FR-049，Release 2）。\n- Q: 代码对应不到设计或需求时怎么处理？ A: 已有 AC-008-2（不属于任何模块的源文件报告为未归属）与 AC-009-4、AC-009-5、FR-018（代码中的接口须与设计签名一致、锚点有效），均为 Release 2，澄清时补用例，不另加需求。删除阶段时 MOD-10 只覆盖已被取代的需求而被 trace.03 报告，删去 MOD-10 后 `internal/phase` 成为未归属文件，由 AC-008-2 要求删除代码。\n### 2026-11-26 第 19 轮\n- Q: 跨全部模块的机械改动（如模块改名）给什么合规通道？ A: 任务声明 `Kind: mechanical` 与 Rewrite，免于模块范围、调用流程与行数限制（FR-050，取代 AC-011-3、AC-011-6、AC-013-4 并重述其余约束）。\n- Q: 机械改动的提交允许改哪些行？ A: 只限 import 路径与模块声明行，且须符合声明的 Rewrite；import 语法由语言配置包提供，新语言随 NFR-006 的扩展场景加入，不另预留扩展。\n- Q: 用户项目的 CI 怎么安装 harness？ A: 下载生成时版本的发布包并用 checksums.txt 校验，不需要 Go 工具链（FR-051）。\n- Q: 生成 CI 的 harness 没有发布版本号时怎么办？ A: init 拒绝并提示改用发布版或 `--ci-version`；harness 自身仓库照旧从源码构建。\n### 2026-11-26 第 20 轮\n- Q: 各语言默认用哪些格式化与静态检查工具？ A: 每种语言一套主流默认（见 FR-014 表格），项目配置可按语言覆盖（AC-014-3）。\n- Q: init 是否生成这些工具的配置文件？ A: 只在缺失时生成，已有的不动；归项目所有，不是生成文件（AC-014-6）。\n- Q: lint 是否计入任务完成定义与会话结束检查？ A: 计入，与测试一样读报告：`harness check lint` 运行工具写报告，全量检查只读报告，报告用源码内容哈希判断是否过期（AC-014-4、AC-014-5）。\n- Q: 未来会增加哪些语言？ A: 新语言随 NFR-006 的扩展场景加入，不另预留扩展。FR-015（UI 设计规范）为 Release 3，本轮不澄清。\n### 2026-11-26 第 21 轮\n- Q: 代码解析类功能（依赖与未归属文件、接口签名、机械改动的 import 识别）在 Release 2 覆盖哪些语言？ A: 只做 Go；其他语言与 OpenAPI、protobuf 契约放 Release 3。FR-008、FR-018 改为 Release 3，由 Release 2 的 FR-053、FR-052 先实现 Go 部分，Release 3 时用 Replaces 取代。\n- Q: 模块负责人通知与 CODEOWNERS（AC-009-2、AC-009-6）需要模块负责人字段，怎么处理？ A: 放 Release 3，不改模块格式；Release 2 的通知清单只列下游模块（AC-052-4）。FR-009 改为 Release 3。\n- Q: 外部命令规则是否在会话结束检查中运行？ A: 外部命令规则放 Release 3（FR-046），Release 2 只做声明式规则与批准前检查（FR-054），全量检查不运行外部程序。\n### 2026-11-26 第 22 轮\n- Q: Release 2 中尚未澄清的 11 条需求怎么分？ A: 保留 FR-021、FR-030、FR-035、FR-042 与 FR-027 的启动、冒烟测试命令（拆为 FR-055）；FR-022、FR-026、FR-028、FR-032、FR-036、NFR-006 与 FR-027 的性能阈值、截图验收改为 Release 3。\n- Q: 按接口运行测试并采集覆盖率要运行外部程序，放在哪里？ A: 与 lint 一致，由 `harness check unit` 运行并写报告，全量检查只读报告；Release 2 只支持 Go（AC-021-2）。\n- Q: 文档引用检查哪些文件？ A: README、AGENTS.md、CLAUDE.md、skill 与 `docs/` 下的 Markdown，只查行内代码；进度文件与 PRD 的澄清记录、变更日志是历史记录，不检查（AC-030-1、AC-030-3）。\n- Q: 没有可启动应用的项目怎么声明？ A: 启动命令写 `none` 并写明原因；冒烟测试不计入全量检查（FR-055）。\n\n### 2026-11-28 第 23 轮\n- Q: 人批准时代理的命令正在执行，命令后恢复覆盖了锁文件，怎么处理？ A: `harness approve` 发现正在执行的代理命令时等待其结束；门禁恢复任何文件前另存被覆盖的内容。不按批准记录的时间放行锁文件的改动，否则代理可以伪造批准（FR-056）。\n- Q: \"未完成\"段到哪里结束？ A: 到下一个任意级别的标题；门禁写入的正文不含标题（FR-057）。\n- Q: 项目根怎么判定？ A: 最近的 `harness.json`，其次 git 仓库根，不再看 `docs/PRD.md`（FR-058）。\n- Q: 这三项登记在哪个 Release？ A: Release 2。Release 3 已有 16 条需求，Current-Release 改为 3 会把它们一并纳入范围；这三项修正的是 Release 2 已有的行为。\n\n### 2026-12-02 第 24 轮\n- Q: Release 4 的 9 条需求怎么分？ A: 保留 FR-046、FR-028、FR-032 与 FR-027、FR-026；FR-015、FR-029、FR-044、NFR-007 改为 Release 5。harness 没有界面，FR-015 无法自举验证；多代理需要先调研 Codex、Cursor 当前的 hook 接口。\n- Q: 外部命令规则在哪些场合运行？ A: 全量检查与批准前检查；写入门禁不运行，避免外部程序拖慢代理；超时默认 30 秒（AC-046-2）。\n- Q: 依赖白名单放在哪里？C/C++ 拿不到可靠的发布时间怎么办？ A: `docs/dependencies.md` 的表格，与其他产物一样可评审、可批准；允许的 license 列表放项目配置；vcpkg、conan 只校验包存在，冷却期记为不适用；只检查直接依赖（AC-026-1 ~ AC-026-3）。\n- Q: 性能阈值怎么声明和测量？ A: NFR 的 `Measure` 与 `Threshold` 字段；运行 3 次取中位数比较。截图验收脚本输出 JUnit 报告，按已有的测试报告读取（AC-027-2、AC-027-3）。\n- Q: 任务首次检查通过率怎么算？ A: 任务处于 InProgress 期间第一次提交前检查即通过的任务占比；事件日志放 `.harness/events.jsonl`，不提交，超过 10 MB 轮转一次（AC-028-2、AC-028-3）。\n\n### 2026-12-02 第 25 轮\n- Q: 未来哪些东西会变化？ A: 依赖清单解析与包仓库查询归入语言配置包，新增依赖生态按 NFR-006 扩展；其余不预留扩展。\n\n### 2026-12-03 第 26 轮\n- Q: Release 5 包含哪些需求？ A: FR-044、NFR-007、FR-029；FR-015 工作量最大且与门禁无关，移到 Release 6。\n- Q: Codex、Cursor 的门禁做到什么程度？ A: 对齐 Claude Code 的四个事件；缺少的事件用写入后恢复或结束时阻断代替，文档列出差异表（AC-044-2）。\n- Q: `harness init` 是否生成 Codex、Cursor 的 hook 配置？ A: 生成，列为保护文件并由 cfg.02 检查；可同时启用多个代理（AC-044-3）。\n- Q: NFR-007 的示例代理用什么？ A: 用 Cursor：先做 Codex 确定接口，Cursor 作为一次扩展验证开闭（AC-N007-1）。\n\n### 2026-12-03 第 27 轮\n- Q: 评审的问题清单放在哪里？ A: 只输出到对话，不写文件，规则不读取（AC-029-2）。\n- Q: 评审由谁触发？ A: 人随时可调用；implement skill 在标为 Done 前建议运行，不强制（AC-029-2）。\n- Q: 启用 Codex、Cursor 时是否分发 skill？ A: 分发到各代理的 skill 目录，内容相同，作为生成文件由 cfg.02 检查（AC-044-4）。\n- Q: 未来哪些东西会变化？ A: 新增编程代理按 NFR-007 扩展；评审 skill 不预留扩展。\n\n### 2026-12-04 第 28 轮\n- Q: Cursor 是否继续支持？ A: 不支持，Cursor 可能下线；删除 Cursor 适配器与模板，FR-044 只保留 Codex，NFR-007 的示例代理改为 Codex。\n- Q: 只为 Cursor 引入的写入后比对（拿不到写入路径时先放行、写入后恢复）是否保留？ A: 删除；Codex 的 apply_patch 能在写入前取得全部路径，shell 写入仍由命令执行后比对处理。\n\n### 2026-12-04 第 29 轮\n- Q: ui 检查对哪些项目生效？init 怎么配合？ A: 项目中存在 `design/tokens.json` 时才运行，没有界面的项目（包括 harness 自身）不受影响（AC-015-1/B1）；ui skill 总是生成，`harness init --ui` 才写 token 骨架（AC-015-4）。\n- Q: CSS 变量与 Tailwind 主题由谁生成？ A: `harness ui build` 生成，两者是生成文件，与重新生成的内容不一致时 `harness check ui` 失败（AC-015-1）。\n- Q: 规范外样式扫描哪些文件、怎么处理例外？ A: 样式文件与常见界面代码文件；`0`、`transparent` 等关键字不算违规；同一行 `harness:ignore-ui` 注释引用 Open 的技术债时豁免（AC-015-2）。\n- Q: 对比度组合在哪里声明？ A: token 文件的 `$extensions` 中显式列出，只检查列出的组合（AC-015-3）。\n- Q: 未来哪些东西会变化？ A: 新增 token 输出格式，登记为 NFR-010；新增扫描的文件类型不预留扩展。\n\n### 2026-12-05 第 30 轮\n- Q: 项目无法加载（如 harness.lock 冲突）时，会话结束怎么处理？ A: 同样计入连续阻止次数，上限取默认 3 次，达到后放行并把加载错误写入进度文件（AC-012-4/E2，DEBT-026）。\n- Q: 此时代理的读取怎么处理？ A: 只按默认敏感路径拒绝，其余放行；harness.json 中自定义的敏感路径此时不生效（AC-025-1/B2）。\n\n### 2026-12-05 第 31 轮\n- Q: Rust 要不要实现覆盖率采集？目前只有 Go 实现。 A: 实现，用 cargo-llvm-cov 配合 nextest（AC-059-7）。\n- Q: 用例编号按大写 AC_001_1_N1 识别，Rust 函数名带大写会触发 non_snake_case 警告，clippy 以 -D warnings 运行时失败，怎么处理？ A: 约定引用用例的测试函数加 `#[allow(non_snake_case)]`，不改用例编号的识别（AC-059-4）。\n- Q: CI 中的 Rust 工具链怎么安装？ A: 只改语言包：测试命令先安装 cargo-nextest 的预编译包，工具链用 CI 环境预装的版本；stable 版 cargo test 不能输出 JSON，测试报告用 nextest 的 JUnit 输出（AC-059-1）。\n- Q: Cargo workspace 有多个 crate 时 use 解析到什么程度？ A: 包括 Cargo.toml 中以 path 引入的 workspace 内其他 crate（AC-059-5）。\n- Q: 未来哪些东西会变化？ A: 手机与手表端若走原生开发，可能还要支持 Swift（Kotlin 已支持），经已有的 EXT-01 新增，不另立扩展场景。\n\n### 2026-12-07 第 32 轮\n- Q: 生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov，`harness check unit` 失败；GitLab 的镜像没有 cargo（DEBT-027）。怎么处理？ A: 仍只改语言包：测试命令在没有 cargo 时用 rustup 安装最小工具链，补装 llvm-tools-preview，并安装 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本在同一 shell 中运行，后续步骤可用（AC-059-1）。",
       "upstream": {}
     },
     "docs/architecture/flows.md#正文": {

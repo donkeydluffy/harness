@@ -780,3 +780,7 @@
 ### 2026-12-09 T-179
 - 结论：Done。新增 C# 的 `init` 模板：`internal/scaffold/templates/langs/csharp/files/` 下的 `.editorconfig` 与 `docs/lang/csharp.md`（说明测试项目命名、`JunitXml.TestLogger` 与 `coverlet.collector` 引用、`dotnet test` 报告、依赖解析限制及 `.cs`/`.xaml` TODO 要求）。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-180
+- 结论：Done。新增 `internal/lang/csharp/analyzer.go` 与单元测试：实现 `Imports`（提取 `.cs` 的 `using` 指令与 `.csproj` 的 `<ProjectReference>`）、`ModuleDecl`（取 `.csproj` 的 `AssemblyName` 或项目名）、`Resolve`（按各 `.csproj` 的 `RootNamespace` 最长前缀解析命名空间、按相对路径解析 `ProjectReference`，忽略系统与 NuGet 命名空间）与 `Anchors`（提取 `// harness:IF-n` 后的 `public` 类型与成员声明及 `{`/`=>` 入口行）。包覆盖率 88.5%，全量检查通过。
+- 遗留：无。

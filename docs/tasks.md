@@ -1755,7 +1755,7 @@ Coverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>
 提供 `.editorconfig` 与 C# 约定文档（docs/lang/csharp.md：测试项目命名与 `[Fact]`/`[Theory]`/`[TestMethod]` 约定、引用 `JunitXml.TestLogger` 与 `coverlet.collector` 的说明、`dotnet test --logger junit` 报告生成、`using`/`.csproj` 解析限制与 TODO 注释要求）。
 
 ### T-180 C# 的 import 与接口提取
-- Status: Todo
+- Status: Done
 - Covers: AC-063-5
 - Design: MOD-14, IF-035, EXT-01, ADR-035
 - Extends: EXT-01

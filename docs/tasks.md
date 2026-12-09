@@ -1646,7 +1646,7 @@ runSmoke 改用 shell.Command，超时与输出处理不变。
 command 规则改用 shell.Command 在项目根运行，超时、标准输入与输出解析不变。
 
 ### T-169 init 按语言生成 CI 任务
-- Status: Todo
+- Status: Done
 - Covers: AC-061-4, AC-061-1
 - Design: MOD-13, IF-020, IF-021, IF-062, ADR-033
 - Flow: FLOW-07

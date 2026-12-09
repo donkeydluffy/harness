@@ -736,3 +736,7 @@
 ### 2026-12-09 T-166
 - 结论：Done。`app.Run`（IF-038）增加 `lang` 参数：仅对 `lint`、`unit` 有效且须在 `languages` 中声明，传递给 `toolrun.Lint`/`toolrun.Unit` 并在重加载快照后设 `s.OnlyLang = lang` 让规则只检查该语言；`cli` 解析 `--lang <语言>`（含 `--lang=<语言>`）并更新帮助说明。更新接口快照与 `TestRun_IF_038`。全量检查通过。
 - 遗留：AC-061-3 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-169
+- 结论：Done。CI 渲染从 `scaffold.go` 移到 `ci.go`，统一经 `Config.Lang` 取 `test`、`cwd`、`runner`（`Generate` 在项目已有 `harness.json` 时沿用其中的配置，`Expected` 用快照配置，两者一致）。单语言保持单任务（`cwd != "."` 时 GitHub 加 `working-directory`，GitLab 加 `(cd <cwd> && ...)`）；多语言时 GitHub Actions 按语言生成任务（`defaults.run.shell: bash`、按 `runner` 平台下载 `linux_amd64`/`darwin_arm64`/`windows_amd64` 归档、运行测试与 `--lang` 检查并上传报告）再由汇总任务 `needs` 汇总，GitLab CI 按语言生成 `lang` 阶段任务与 `artifacts`，由 `check` 阶段汇总任务经 `needs` 汇总。新增 `ci_test.go`。全量检查通过。
+- 遗留：AC-061-4 的集成测试在 T-170 中编写。

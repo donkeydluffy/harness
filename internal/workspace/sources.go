@@ -126,16 +126,31 @@ func matchParts(pat, name []string) bool {
 	return len(name) == 0
 }
 
-// SourceHash 返回已加载源文件（按路径排序的路径与内容）的哈希，报告据此判断是否过期（IF-009）。
-// 需要以 LoadOptions.WithSources 加载快照。
-func (s *Snapshot) SourceHash() string {
-	files := append([]*SourceFile(nil), s.Sources...)
-	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+func hashFiles(files []*SourceFile) string {
+	sorted := append([]*SourceFile(nil), files...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Path < sorted[j].Path })
 	h := sha256.New()
-	for _, f := range files {
+	for _, f := range sorted {
 		b, _ := f.Content()
 		fmt.Fprintf(h, "%s\x00%d\x00", f.Path, len(b))
 		h.Write(b)
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+}
+
+// SourceHash 返回已加载源文件（按路径排序的路径与内容）的哈希，报告据此判断是否过期（IF-009）。
+// 需要以 LoadOptions.WithSources 加载快照。
+func (s *Snapshot) SourceHash() string {
+	return hashFiles(s.Sources)
+}
+
+// LangSourceHash 只对语言 name 的源文件计算哈希，分语言报告据此判断是否过期（IF-009，AC-061-3）。
+func (s *Snapshot) LangSourceHash(name string) string {
+	var files []*SourceFile
+	for _, f := range s.Sources {
+		if f.Lang != nil && f.Lang.Name() == name {
+			files = append(files, f)
+		}
+	}
+	return hashFiles(files)
 }

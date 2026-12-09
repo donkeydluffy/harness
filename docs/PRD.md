@@ -2051,3 +2051,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-063 | 2026-12-07 | 修改 | FR-026 | AC-026-1 的清单文件加入 Cargo.toml、Package.swift、.csproj；AC-026-3 加入 crates.io、NuGet 与 SwiftPM |
 | CHG-063 | 2026-12-07 | 修改 | FR-015 | AC-015-2 写明 Release 10 起另扫描原生界面的源文件 |
 | CHG-063 | 2026-12-07 | 修改 | NFR-010 | 取消"新增被扫描的文件类型不预留扩展"，改为扫描器登记（AC-064-3） |
+| CHG-063 | 2026-12-09 | 新增 | IF-063 | 新增报告视图接口 LintView 与 UnitView，合并分语言与全量报告（ADR-033） |

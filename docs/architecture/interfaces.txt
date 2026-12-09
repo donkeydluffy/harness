@@ -174,3 +174,9 @@ func DefaultBaseline(dir string) string
 
 IF-061
 func Command(ctx context.Context, dir, cmd string) *exec.Cmd
+
+IF-062
+func (c *Config) Lang(name string) LangSetting
+
+IF-063
+func (s *Snapshot) LintView() (*testreport.LintReport, []ReportGap)

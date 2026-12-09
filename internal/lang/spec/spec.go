@@ -42,7 +42,8 @@ type Pack struct {
 	SourcePaths  []string
 	Test         string // CI 中生成测试报告的命令；为空表示没有通用命令
 	Format, Lint Tool
-	Mutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）
+	Mutation     Tool   // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）
+	Runner       string // CI 运行该语言任务的机器（如 macos-latest、windows-latest）；为空时缺省 ubuntu-latest（ADR-033）
 }
 
 // Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。

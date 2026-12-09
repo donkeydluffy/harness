@@ -72,6 +72,7 @@ func Rules() []engine.Rule {
 		commit03{},
 		commit04{},
 		commit05{},
+		commit06{},
 		approve01{},
 		cfg01{},
 		cfg03{},

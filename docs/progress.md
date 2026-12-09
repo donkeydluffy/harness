@@ -796,3 +796,7 @@
 ### 2026-12-09 T-183
 - 结论：Done。在 `internal/lang/registry.go` 登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go`；新增 `internal/app/swift_integration_test.go`（AC-062-1 ~ AC-062-7 全部 18 条用例）与 `internal/app/csharp_integration_test.go`（AC-063-1 ~ AC-063-7 全部 18 条用例），工具链均通过 PATH 替身验证。PRD 的 `Current-Release` 改为 9 后，`prd.07` 检出 AC-062-4、AC-063-1、AC-063-4、AC-063-6 缺少边界/正常用例，经 CHG-064 补齐 4 条用例及对应集成测试；全量检查（84 条规则）、`harness check lint`、`harness check unit`、`harness check smoke` 均 0 违规通过。
 - 遗留：PRD 改动 `Current-Release: 9` 与 CHG-064 后，PRD 及下游受影响批准单位失效，需人在终端执行 `harness approve` 重新批准并提交更新后的 `harness.lock`，随后打 `v0.9.0` 标签发布。
+
+### 2026-12-09 T-184
+- 结论：Done。新增内置规则 `commit.06`（`internal/rules/builtin/commit_06.go`、`testdata/commit.06/` 并在 `registry.go` 注册）：仓库有第 2 版锁文件或 PRD 需求时，对带 `Task: T-n` 尾注的提交校验 `approval.Chain` 全部有效，任一单位未批准或已失效即阻断提交，`Change: CHG-n` 提交不阻断。扩展 `task.07`（实现 `Needs() InputGit`）：除 `InProgress` 任务外，在 git 仓库中对比 `HEAD` 拦截工作区新标为 `Done` 且批准链无效的任务，已在 `HEAD` 为 `Done` 的历史任务不受影响。新增 `internal/app/commit_approval_integration_test.go` 覆盖 AC-065-1 与 AC-065-2 全部 7 条用例，全量测试与检查通过。
+- 遗留：无。

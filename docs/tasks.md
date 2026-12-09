@@ -1795,7 +1795,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 在语言注册表登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go` 中的支持语言列表。按 AC-062-1 ~ AC-062-7、AC-063-1 ~ AC-063-7 的全部用例写集成测试：`swift`、`swiftlint`、`dotnet`、`dotnet-stryker` 与 `git` 替身均通过 PATH 上的替身脚本构造，不依赖本机工具链。PRD 的 Current-Release 改为 9，全量检查通过后由人批准 PRD 并打 tag 发布。
 
 ### T-184 批准链提交门禁 commit.06 与 task.07 拦截新标 Done 任务
-- Status: Todo
+- Status: Done
 - Covers: AC-065-1, AC-065-2
 - Design: MOD-05, MOD-02, IF-014, ADR-036
 - Flow: FLOW-01

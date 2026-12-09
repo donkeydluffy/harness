@@ -828,3 +828,7 @@
 ### 2026-12-09 T-190
 - 结论：Done。经 EXT-05 新增 `internal/tokenfmt/swift` 并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）及 `design/DesignTokens.swift` 常量文件。包覆盖率 83.8%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-191
+- 结论：Done。经 EXT-05 新增 `internal/tokenfmt/xaml` 并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色资源（`#AARRGGBB` 与 `SolidColorBrush`，无深色值时取浅色值）与尺寸/数值 `x:Double` 资源。包覆盖率 87.3%，全量检查通过。
+- 遗留：无。

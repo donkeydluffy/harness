@@ -1861,7 +1861,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `design/DesignTokens.swift`。补充单元测试。
 
 ### T-191 新增 XAML token 输出格式（EXT-05）
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1
 - Design: MOD-22, IF-056, EXT-05, ADR-037
 - Extends: EXT-05

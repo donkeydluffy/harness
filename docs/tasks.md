@@ -1725,7 +1725,7 @@ Imports 识别 `import X` 与 `@testable import X`；Resolve 解析所在包及 
 Manifester 识别 `Package.swift`，生态 `swiftpm`；Dependencies 提取 `.package(url: ...)` 并去掉协议与 `.git` 后缀作为包名，跳过 `.package(path: ...)`；Lookup 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，FirstPublished 保持零值（冷却期不适用）。单元测试替换执行函数覆盖存在、不存在与网络错误分支。
 
 ### T-177 Swift 的覆盖率采集
-- Status: Todo
+- Status: Done
 - Covers: AC-062-7
 - Design: MOD-14, IF-040, EXT-01, ADR-034, ADR-013
 - Extends: EXT-01

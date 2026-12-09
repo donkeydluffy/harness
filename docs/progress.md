@@ -768,3 +768,7 @@
 ### 2026-12-09 T-176
 - 结论：Done。新增 `internal/lang/swift/manifest.go` 与单元测试：`Manifests` 识别 `Package.swift`，`Dependencies` 提取 `.package(url: ...)` 并去掉协议与 `.git` 后缀、跳过 `.package(path: ...)`；`Lookup` 调用 `git ls-remote --heads`（设 `GIT_TERMINAL_PROMPT=0`）校验仓库存在，`FirstPublished` 为零值（冷却期不适用）。包覆盖率 90.9%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-177
+- 结论：Done。新增 `internal/lang/swift/cover.go` 与单元测试：`Coverage` 调用 `swift test --enable-code-coverage --xunit-output <临时 JUnit>`（按接口运行时加 `--filter`），从 `swift test --show-codecov-path` 指向的 llvm-cov JSON 解析 statements 与 executed 行并换算相对 `root` 路径，测试结果读同一次运行的 JUnit 报告；未安装 `swift` 时返回带安装提示的错误。包覆盖率 88.3%，全量检查通过。
+- 遗留：无。

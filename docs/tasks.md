@@ -1745,7 +1745,7 @@ Coverage 运行 `swift test --enable-code-coverage --xunit-output <临时 JUnit>
 新增 C# 语言包（`csharp`，扩展名 `.cs`、`.xaml`、`.csproj`）：`Comments` 按前导非空白字符是否 `<` 分派 XML 注释（`<!-- -->`）与 C# 注释（`//`、`///`、`/* */`，跳过普通、逐字 `@"…"`、插值与原始 `"""…"""` 字符串）；TestKind 按所在项目名是否以 `IntegrationTests` 结尾及是否引用测试 SDK 区分集成测试与单元测试；TestNames 提取带 `[Fact]`、`[Theory]`、`[TestMethod]` 的方法名；Pack 声明 `.cs`/`.xaml` 源码路径、Runner 为 `windows-latest`、Format 为 `dotnet format --verify-no-changes`、Lint 为 `dotnet build -warnaserror`、Test 为 `dotnet test --logger "junit;LogFilePath=.harness/reports/csharp.xml"`、Mutation 为 `dotnet-stryker $(printf -- '-m %s ' {files})`。
 
 ### T-179 C# 的 init 模板
-- Status: Todo
+- Status: Done
 - Covers: AC-063-1, AC-063-4
 - Design: MOD-13, EXT-01, ADR-035
 - Extends: EXT-01

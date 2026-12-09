@@ -776,3 +776,7 @@
 ### 2026-12-09 T-178
 - 结论：Done。新增 `internal/lang/csharp`（`csharp.go`、`scan.go` 与单元测试）：扩展名 `.cs`、`.xaml`、`.csproj`；`Comments` 按前导 `<` 分派 XML 注释（`<!-- -->`）与 C# 注释（`//`、`///`、`/* */`，跳过普通、逐字 `@"…"`、插值与原始 `"""…"""` 字符串）；`TestKind` 按 `IntegrationTests`/测试目录与属性分类；`TestNames` 提取 `[Fact]`、`[Theory]`、`[TestMethod]` 方法名；`Pack` 配置 `dotnet format --verify-no-changes`、`dotnet build -warnaserror`、`dotnet test --logger "junit;..."`、`dotnet-stryker`，Runner 为 `windows-latest`。覆盖率 85.3%，全量检查通过。
 - 遗留：注册表登记与 AC-063 集成测试在 T-183 中完成。
+
+### 2026-12-09 T-179
+- 结论：Done。新增 C# 的 `init` 模板：`internal/scaffold/templates/langs/csharp/files/` 下的 `.editorconfig` 与 `docs/lang/csharp.md`（说明测试项目命名、`JunitXml.TestLogger` 与 `coverlet.collector` 引用、`dotnet test` 报告、依赖解析限制及 `.cs`/`.xaml` TODO 要求）。全量检查通过。
+- 遗留：无。

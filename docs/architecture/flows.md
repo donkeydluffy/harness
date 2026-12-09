@@ -5,8 +5,8 @@
 每个流程的 Steps 按调用顺序列出"调用方模块 -> 被调用接口"（格式见 `docs/architecture/formats.md` 第 4 节）。
 
 ### FLOW-01 全量检查
-- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-046, FR-008, FR-046, FR-026, FR-028
-- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028, MOD-17 -> IF-050, MOD-05 -> IF-046, MOD-01 -> IF-044
+- Covers: FR-003, FR-007, FR-011, FR-017, FR-030, FR-035, FR-042, FR-046, FR-008, FR-046, FR-026, FR-028, FR-060, FR-061
+- Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-09 -> IF-010, MOD-09 -> IF-004, MOD-09 -> IF-001, MOD-09 -> IF-002, MOD-09 -> IF-006, MOD-09 -> IF-007, MOD-09 -> IF-008, MOD-09 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-013, MOD-02 -> IF-012, MOD-05 -> IF-003, MOD-05 -> IF-035, MOD-05 -> IF-028, MOD-17 -> IF-050, MOD-05 -> IF-046, MOD-01 -> IF-044, MOD-05 -> IF-063
 
 cli 调用 app.Check；app 加载快照（配置、语言注册表、产物、锁文件、git 仓库、测试报告），注册内置规则后运行引擎；规则通过语言接口提取注释和测试名；cli 按格式输出并设置退出码。
 
@@ -45,8 +45,8 @@ PostToolUse 写入产物文件后，gate 按文件类型选择规则前缀（如
 注入批准状态摘要（IF-028 Summarize）与建议的 skill，取代当前阶段。
 
 ### FLOW-07 初始化
-- Covers: FR-001, FR-013, FR-014, FR-016, FR-043, FR-051
-- Steps: MOD-01 -> IF-037, MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-13 -> IF-004, MOD-13 -> IF-034, MOD-13 -> IF-019, MOD-13 -> IF-037
+- Covers: FR-001, FR-013, FR-014, FR-016, FR-043, FR-051, FR-060, FR-061
+- Steps: MOD-01 -> IF-037, MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-13 -> IF-004, MOD-13 -> IF-034, MOD-13 -> IF-019, MOD-13 -> IF-037, MOD-13 -> IF-060, MOD-13 -> IF-062
 
 cli 取当前版本放入 InitOptions；scaffold 按语言配置包生成配置与缺失的工具配置文件，CI 固定版本不是发布版本号时拒绝。
 
@@ -69,8 +69,8 @@ git 的 commit-msg hook 调用 `harness check commit adr.03 --msg-file <信息�
 Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单位批准，并删除 phase 字段。
 
 ### FLOW-11 外部工具报告
-- Covers: FR-014, FR-021, FR-023, FR-027, FR-027
-- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012, MOD-02 -> IF-048
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-027, FR-061
+- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-030, MOD-02 -> IF-031, MOD-02 -> IF-032, MOD-02 -> IF-043, MOD-16 -> IF-034, MOD-16 -> IF-040, MOD-16 -> IF-007, MOD-16 -> IF-033, MOD-02 -> IF-014, MOD-02 -> IF-012, MOD-02 -> IF-048, MOD-16 -> IF-062, MOD-16 -> IF-061, MOD-05 -> IF-063
 
 `harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。
 

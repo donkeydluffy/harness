@@ -71,10 +71,10 @@ func Rules() []engine.Rule
 
 | 规则 | 检查 | 覆盖的验收标准 |
 |---|---|---|
-| cfg.03 | 项目配置 tools 中的语言都在 languages 中 | AC-014-3 |
-| lint.01 | lint 报告存在、源码哈希与当前一致、没有问题 | AC-014-5 |
+| cfg.03 | 项目配置 tools 中的语言都在 languages 中；Release 8 起 tools.<语言>.cwd 须为项目根下存在的目录，不含 `..` 段、不是绝对路径 | AC-014-3, AC-061-1 |
+| lint.01 | 经 IF-063 LintView 取各语言未过期的报告（全量或分语言），缺失或过期的语言按 gap 报告并提示对应的 harness check lint [--lang]；合并后没有问题 | AC-014-5, AC-061-3 |
 | unit.01 | 每个 Active 接口有测试名含其编号且通过的单元测试 | AC-021-1 |
-| unit.02 | unit 报告存在且未过期；每个接口的测试执行了锚点函数入口行；不支持的语言在输出中说明 | AC-021-2 |
+| unit.02 | 经 IF-063 UnitView 取各语言未过期的 unit 报告，缺失或过期的语言按 gap 报告；每个接口的测试执行了锚点函数入口行；不支持的语言在输出中说明 | AC-021-2, AC-061-3 |
 | unit.03 | 模块行覆盖率不低于 Coverage；Core 为 true 的模块必须设置 Coverage | AC-021-3 |
 | doc.02 | 受检 Markdown 行内代码中的仓库相对路径存在 | AC-030-1 |
 | doc.03 | 受检 Markdown 行内代码中的 `harness <子命令>` 存在 | AC-030-2 |
@@ -140,3 +140,9 @@ if.03 按接口签名代码块的语言选择规范化方式（AC-009-4）：`go
 | ui.02 | 每种输出格式（IF-056 All）的生成文件存在且与重新生成的内容一致，否则提示运行 harness ui build | AC-015-1 |
 | ui.03 | sourcePaths 内 StyleExts 文件（跳过生成文件）经 IF-055 Scan 的规范外样式值；同一行引用 Open 技术债的 harness:ignore-ui 豁免 | AC-015-2 |
 | ui.04 | 对比度组合经 IF-054 CheckContrast 不满足 AA 时报告组合与实际对比度 | AC-015-3 |
+
+Release 8：
+
+- pkg.01、test.06 调用 MergeBase 得到 vcs.ErrNoCommits 时输出一条告警（Warn），说明仓库还没有提交、跳过相对基线的比较，不再报告违规；其他错误照旧报告（AC-060-1，ADR-032）。会话结束检查只因违规阻止，告警不阻止。
+- lint.01、unit.01 ~ unit.03 不再直接读 Snapshot 的 Lint、Unit，统一经 IF-063 的视图读取，单语言项目只有全量报告时结果与之前相同（ADR-033）。
+- Run 带 lang 时（IF-038），app 只把该语言交给视图：其余语言的缺口不报告。

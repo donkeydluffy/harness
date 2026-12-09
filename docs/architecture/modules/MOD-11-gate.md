@@ -82,3 +82,5 @@ func Unloaded(root string, req Request, loadErr error) Decision
 `session_start` 注入 IF-028 Summarize 的批准状态摘要与建议的 skill（AC-048-3），取代当前阶段。
 
 `stop` 请求运行全量检查；同一会话连续拒绝次数存于 `.harness/session/<会话>.json`，达到 `stopMaxBlocks` 后放行，并把未通过项写入 `docs/progress.md` 的"未完成"段。项目无法加载时由 IF-059 判定：读不到配置，上限取默认值，计数与正常结束检查共用同一个会话状态文件（AC-012-4/E2）。
+
+Release 8：会话开始的冒烟命令经 IF-061 在项目根运行，Windows 上没有 sh 时用 cmd /C（AC-061-5，ADR-033）。

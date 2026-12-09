@@ -96,7 +96,7 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-023, FR-027
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061
 
 ```go
 // IF-038
@@ -105,7 +105,8 @@ type MissingTool = toolrun.MissingTool
 var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf"}
 // Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
 // 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果。
-func Run(root, kind string) (engine.Report, error)
+// lang 非空时只对该语言运行（只对 lint、unit 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
+func Run(root, kind, lang string) (engine.Report, error)
 ```
 
 ### IF-039 Snapshot

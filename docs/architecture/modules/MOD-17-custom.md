@@ -23,7 +23,7 @@ type Def struct {
 	Values     []string // enum 允许的取值
 	Pattern    string   // forbid 禁用的正则
 	Message    string
-	Command    string   // command：在项目根以 sh -c 运行
+	Command    string   // command：经 IF-061 在项目根运行（Windows 上无 sh 时为 cmd /C）
 	Files      []string // command：命令用到的脚本文件 glob，内容纳入锁文件（AC-046-3）
 	Timeout    int      // command：秒，默认 30
 	Samples    string   // 样本目录，含 violation/ 与 ok/ 两个子目录，各为一个最小项目

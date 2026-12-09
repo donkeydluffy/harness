@@ -3,7 +3,7 @@
 - Status: Approved
 - Version: 1.0-rc3
 - Current-Release: 7
-- Updated: 2026-11-26
+- Updated: 2026-12-07
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
 
@@ -462,15 +462,17 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | Kotlin | `ktlint` | `ktlint` |
 | C/C++ | `clang-format --dry-run -Werror` | `clang-tidy` |
 | Rust（Release 7） | `cargo fmt --check` | `cargo clippy` |
+| Swift（Release 9） | `swift format lint --strict` | `swiftlint lint --strict` |
+| C#（Release 9） | `dotnet format --verify-no-changes` | `dotnet build -warnaserror` |
 
-- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++，Release 7 起支持 Rust（FR-059）。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。
+- AC-014-1: 支持 TypeScript/JavaScript、Python、Go、Java/Kotlin、C/C++，Release 7 起支持 Rust（FR-059），Release 9 起支持 Swift（FR-062）与 C#（FR-063）。每种语言的配置包声明源码路径、测试命令、格式化检查与静态检查命令；各语言另提供 import 语句的识别，供 FR-050、FR-008 使用。
   - AC-014-1/N1: `harness init --lang go,python` 生成的项目配置包含两种语言的格式化与静态检查命令
   - AC-014-1/E1: `harness init --lang cobol`，退出码非 0 并列出支持的语言
 - AC-014-2: 语言工具缺失时给出安装提示并失败，不静默跳过。
   - AC-014-2/N1: 工具齐全且代码合规，`harness check lint` 通过
   - AC-014-2/E1: Python 项目未安装 ruff，`harness check lint` 失败并给出 ruff 的安装命令
   - AC-014-2/B1: 项目把 Python 的静态检查改为 `flake8` 且未安装，提示安装的是 flake8 而不是 ruff
-- AC-014-3: 项目配置可按语言覆盖格式化检查与静态检查命令；未覆盖的使用默认工具。
+- AC-014-3: 项目配置可按语言覆盖格式化检查与静态检查命令，Release 8 起还可设置测试命令、工作目录与 CI runner（AC-061-1）；未覆盖的使用默认工具。
   - AC-014-3/N1: Go 项目未覆盖时，`harness check lint` 运行 `gofmt -l` 与 `go vet ./...`
   - AC-014-3/N2: 项目把 Go 的静态检查改为 `staticcheck ./...`，lint 运行 staticcheck 而不运行 go vet
   - AC-014-3/E1: 覆盖配置中出现项目未声明的语言，`harness check` 失败
@@ -505,7 +507,7 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
   - AC-015-1/E2: 手改生成的 `design/tokens.css`，`harness check ui` 报告它与重新生成的内容不一致
   - AC-015-1/B1: 项目没有 `design/tokens.json`，ui 检查不运行，不报告任何违规
   - AC-015-1/B2: 别名 token 的 CSS 变量与 Tailwind 主题取被引用 token 的值
-- AC-015-2: 扫描 `.css`、`.scss`、`.less`、`.html`、`.jsx`、`.tsx`、`.vue`、`.svelte` 文件（不含生成文件）。样式值须引用设计 token（CSS 变量或 Tailwind 主题类）：出现颜色字面量（十六进制、颜色函数、CSS 颜色名）、字号、间距、圆角、阴影的长度值，或 Tailwind 任意值时报告违规，给出文件和行号；字面量等于某个 token 的值也报告。`0`、`transparent`、`currentColor`、`inherit` 等关键字不算违规。同一行有 `harness:ignore-ui` 注释并引用 Open 的 DEBT-n 时豁免。
+- AC-015-2: 扫描 `.css`、`.scss`、`.less`、`.html`、`.jsx`、`.tsx`、`.vue`、`.svelte` 文件（不含生成文件），Release 10 起另扫描 `.swift`、`.xaml`、`.cs`、`.kt`（AC-064-3）。样式值须引用设计 token（CSS 变量或 Tailwind 主题类）：出现颜色字面量（十六进制、颜色函数、CSS 颜色名）、字号、间距、圆角、阴影的长度值，或 Tailwind 任意值时报告违规，给出文件和行号；字面量等于某个 token 的值也报告。`0`、`transparent`、`currentColor`、`inherit` 等关键字不算违规。同一行有 `harness:ignore-ui` 注释并引用 Open 的 DEBT-n 时豁免。
   - AC-015-2/N1: 样式只用 `var(--color-primary)` 与 Tailwind 主题类，通过
   - AC-015-2/E1: `.css` 中写 `color: #ff0000`，报告文件与行号
   - AC-015-2/E2: `.tsx` 中写 `bg-[#123456]`，报告 Tailwind 任意值
@@ -607,7 +609,7 @@ harness 自身的开发受 harness 管理。
   - AC-021-1/N1: IF-002 有通过的单元测试 `TestSave_IF_002`，通过
   - AC-021-1/E1: IF-002 没有测试名含 IF-002 的单元测试，失败并列出 IF-002
   - AC-021-1/E2: `TestSave_IF_002` 在报告中为 failed，失败
-- AC-021-2: `harness check unit` 对每个接口单独运行其单元测试并采集覆盖率，结果写入 `.harness/reports/unit.json`；`harness:IF-n` 锚点所在函数的入口行未被执行时，判定该测试没有真正调用接口。全量检查只读取该报告，报告缺失或与当前源码不一致时失败。Release 2 的覆盖率采集只支持 Go，Release 7 起支持 Rust（AC-059-7）；其他语言的项目跳过本条与 AC-021-3，并在检查输出中说明。
+- AC-021-2: `harness check unit` 对每个接口单独运行其单元测试并采集覆盖率，结果写入 `.harness/reports/unit.json`；`harness:IF-n` 锚点所在函数的入口行未被执行时，判定该测试没有真正调用接口。全量检查只读取该报告，报告缺失或与当前源码不一致时失败。Release 2 的覆盖率采集只支持 Go，Release 7 起支持 Rust（AC-059-7），Release 9 起支持 Swift 与 C#（AC-062-7、AC-063-7）；其他语言的项目跳过本条与 AC-021-3，并在检查输出中说明。
   - AC-021-2/N1: `TestSave_IF_002` 调用了 IF-002 的实现，报告记录入口行已执行，通过
   - AC-021-2/E1: `TestSave_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002
   - AC-021-2/E2: 没有 unit 报告，全量检查失败并提示运行 `harness check unit`
@@ -641,7 +643,7 @@ harness 自身的开发受 harness 管理。
   - AC-022-3/E2: 删除被追溯测试，没有 CHG，失败
   - AC-022-3/E3: 给被追溯测试加上跳过标记，没有 CHG，失败
   - AC-022-3/N2: 断言减少，并新增一条说明中引用 AC-001-1/N1 的 CHG，通过
-  - AC-022-3/B1: 基线分支不存在，失败并提示配置 baseline
+  - AC-022-3/B1: 有提交但基线分支不存在，失败并提示配置 baseline；仓库没有任何提交时按 AC-060-1 跳过
 
 ### FR-023 变异测试
 - Status: Active
@@ -711,7 +713,7 @@ harness 自身的开发受 harness 管理。
 - Release: 4
 - Priority: P1
 
-- AC-026-1: 依赖清单文件（package.json、pyproject.toml/requirements*.txt、go.mod、pom.xml/build.gradle*、vcpkg.json/conanfile*）中相对基线合并基点新增的直接依赖，必须登记在依赖白名单 `docs/dependencies.md` 中，且该行引用一条存在的 ADR，否则失败，给出清单文件与行号。清单解析由语言配置包提供；go.mod 中标注 `// indirect` 的依赖不检查。
+- AC-026-1: 依赖清单文件（package.json、pyproject.toml/requirements*.txt、go.mod、pom.xml/build.gradle*、vcpkg.json/conanfile*、Cargo.toml、Package.swift、*.csproj/Directory.Packages.props）中相对基线合并基点新增的直接依赖，必须登记在依赖白名单 `docs/dependencies.md` 中，且该行引用一条存在的 ADR，否则失败，给出清单文件与行号。清单解析由语言配置包提供；go.mod 中标注 `// indirect` 的依赖不检查。
   - AC-026-1/N1: go.mod 新增 `github.com/x/y`，白名单中有该包并引用 ADR-003，通过
   - AC-026-1/E1: package.json 新增 `lodash`，白名单中没有，失败并给出 package.json 中该依赖的行号
   - AC-026-1/E2: 白名单中该包的行引用不存在的 ADR-099，失败
@@ -722,7 +724,7 @@ harness 自身的开发受 harness 管理。
   - AC-026-2/E1: 包的 license 为 GPL-3.0，允许列表只有 MIT、Apache-2.0，失败并给出白名单行号
   - AC-026-2/E2: 白名单中某行没有填写 license，失败
   - AC-026-2/B1: 项目配置没有 `licenses`，只要求填写 license，不比较
-- AC-026-3: `harness audit deps` 联网查询包仓库（npm、PyPI、Go module proxy、Maven Central、vcpkg、conan），校验白名单中的包存在、首次发布时间早于冷却期（默认 30 天，项目配置 `cooldownDays` 可改），结果写入锁文件；`harness check` 不联网，只读锁文件中的结果，白名单中有未审计或审计未通过的包时失败。vcpkg、conan 拿不到可靠的发布时间，只校验包存在，冷却期记为不适用。
+- AC-026-3: `harness audit deps` 联网查询包仓库（npm、PyPI、Go module proxy、Maven Central、vcpkg、conan、crates.io、NuGet；SwiftPM 包用 `git ls-remote` 查询其仓库），校验白名单中的包存在、首次发布时间早于冷却期（默认 30 天，项目配置 `cooldownDays` 可改），结果写入锁文件；`harness check` 不联网，只读锁文件中的结果，白名单中有未审计或审计未通过的包时失败。vcpkg、conan、SwiftPM 拿不到可靠的发布时间，只校验包存在，冷却期记为不适用。
   - AC-026-3/N1: 白名单中的包都已审计通过，`harness check` 通过
   - AC-026-3/E1: 包在仓库中不存在，`harness audit deps` 失败并列出该包
   - AC-026-3/E2: 包首次发布于 10 天前，`harness audit deps` 失败并给出发布日期与冷却期
@@ -1429,6 +1431,133 @@ harness 自身的开发受 harness 管理。
   - AC-059-8/N1: 改动一个 .rs 文件，mutation 只对该文件运行 cargo-mutants
   - AC-059-8/E1: 未安装 cargo-mutants，输出说明与安装命令并跳过，退出码 0
 
+### FR-060 新仓库的基线
+- Status: Active
+- Release: 8
+- Priority: P0
+
+刚 `git init` 的仓库还没有任何提交，基线分支无从配置；pkg.01 与 test.06 在这种仓库里不应阻断流程。
+
+- AC-060-1: 仓库还没有任何提交（HEAD 无法解析）时，pkg.01 与 test.06 跳过，检查输出说明"仓库还没有提交，跳过相对基线的比较"，不计为失败，会话结束检查不因它们阻止结束。有提交但基线分支不存在时仍按 AC-022-3/B1 失败。
+  - AC-060-1/N1: 刚 `git init` 并运行 `harness init` 的仓库，`harness check` 中 pkg.01 与 test.06 显示跳过及原因，退出码不受这两条影响
+  - AC-060-1/E1: 有一个提交、baseline 为不存在的 `origin/main`，pkg.01 失败并提示配置 baseline
+  - AC-060-1/B1: 没有提交的仓库，会话结束检查不因 pkg.01、test.06 阻止结束
+- AC-060-2: `harness init` 生成项目配置时按仓库状态写入 baseline：有名为 origin 的远端时取 `origin/<远端默认分支>`（取不到默认分支时用 `origin/main`）；没有远端时取本地当前分支名（尚无提交时取 git 配置的默认分支名，未配置时为 main）。项目配置中已有 baseline 时不改动。
+  - AC-060-2/N1: 有 origin 远端且默认分支为 main 的仓库，生成的 baseline 为 `origin/main`
+  - AC-060-2/N2: 没有远端、当前分支为 main 且已有提交的仓库，生成的 baseline 为 `main`，pkg.01 能求出合并基点
+  - AC-060-2/B1: 项目配置中 baseline 已是 `origin/develop`，重新运行 init 后不变
+
+### FR-061 多语言项目与子工程
+- Status: Active
+- Release: 8
+- Priority: P0
+
+支持"一个仓库多种语言、每种语言在自己的子目录"的项目，如 Rust 核心在 crates/、Swift 应用在 apps/apple/、C# 应用在 apps/windows/。
+
+- AC-061-1: 项目配置的 `tools.<语言>` 在 format、lint 之外增加 test（CI 中生成 JUnit 报告的测试命令）、cwd（相对项目根的工作目录）与 runner（CI 运行该语言任务的机器）；未设置的字段取语言配置包的默认值，cwd 默认为项目根，runner 默认 `ubuntu-latest`（语言配置包可声明自己的默认值）。cwd 指向不存在的目录、或含 `..` 越出项目根时 `harness check` 失败。
+  - AC-061-1/N1: `tools.rust.cwd` 为 `crates`，`harness check lint` 在 crates 目录运行 `cargo fmt --check`
+  - AC-061-1/N2: 项目设置 `tools.go.test`，生成的 CI 测试步骤运行该命令而不是默认命令
+  - AC-061-1/E1: `tools.swift.cwd` 为 `apps/missing`，`harness check` 失败并给出该字段
+  - AC-061-1/E2: `tools.rust.cwd` 为 `../core`，`harness check` 失败
+- AC-061-2: `harness check lint`、`harness check unit`、`harness check mutation` 与 CI 测试步骤对每种声明的语言分别在其 cwd 下运行该语言的工具；工具输出中的文件路径换算为相对项目根的路径后写入报告。`harness check unit` 使用语言配置包的覆盖率采集（需要按测试名过滤与固定的覆盖率格式），不使用 test 字段。
+  - AC-061-2/N1: Rust（cwd crates）与 Go（项目根）混合的项目，lint 报告中 crates 下未格式化文件的路径以 `crates/` 开头
+  - AC-061-2/N2: 同一项目的 unit 报告中，两种语言的接口入口行与模块覆盖率都被记录
+  - AC-061-2/B1: 声明了 Rust 但 cwd 下没有 .rs 源文件，不运行 Rust 工具，通过
+- AC-061-3: `harness check lint` 与 `harness check unit` 接受 `--lang <语言>`，只运行该语言并把报告写入 `.harness/reports/lint-<语言>.json` 与 `.harness/reports/unit-<语言>.json`；不带 `--lang` 时行为与报告路径不变。全量检查对每种有源文件的语言，接受覆盖它的全量报告或该语言的报告，二者都缺失或过期时失败（AC-014-5、AC-021-2）。
+  - AC-061-3/N1: CI 中 Swift 任务运行 `harness check lint --lang swift`，生成 lint-swift.json，只含 Swift 的问题
+  - AC-061-3/N2: 只有 lint-rust.json 与 lint-swift.json、没有 lint.json 的 Rust+Swift 项目，两份报告都最新且无问题，全量检查通过
+  - AC-061-3/E1: 缺少 lint-swift.json 也没有 lint.json，全量检查失败并提示运行 `harness check lint --lang swift`
+- AC-061-4: `harness init` 生成的 CI 配置按语言生成任务：每种语言一个任务，在该语言的 runner 上准备工具、运行测试、运行 `harness check lint --lang` 与 `harness check unit --lang`，并上传 `.harness/reports/`；最后一个任务在 `ubuntu-latest` 上汇总各语言任务的报告后运行 `harness check smoke`、`harness check` 与 `harness check commits`。只声明一种语言时保持单任务。GitHub Actions 用 runner 作为 runs-on；GitLab CI 同样按语言生成任务，runner 只用于 GitHub Actions。
+  - AC-061-4/N1: 声明 rust、swift、csharp 的项目，生成的 GitHub Actions 配置有 4 个任务，Swift 任务 runs-on 为 macos-latest，C# 任务为 windows-latest，汇总任务依赖前三个任务
+  - AC-061-4/N2: 生成的 GitLab CI 配置每种语言一个任务，汇总任务在其后运行 `harness check`
+  - AC-061-4/B1: 只声明 go 的项目，生成的 CI 配置仍为单个任务
+- AC-061-5: harness 运行项目配置中的命令（工具命令、冒烟与启动命令、自定义规则命令）时，Windows 上 PATH 中有 sh 则用 `sh -c`，没有则用 `cmd /C`；其他平台用 `sh -c`。工作目录通过进程的工作目录设置，不拼接 `cd`。
+  - AC-061-5/N1: Windows 上 PATH 中有 Git for Windows 的 sh，lint 用 `sh -c` 运行工具命令
+  - AC-061-5/B1: Windows 上 PATH 中没有 sh，lint 用 `cmd /C` 运行，不因找不到 sh 失败
+
+### FR-062 Swift 语言支持
+- Status: Active
+- Release: 9
+- Priority: P1
+
+经扩展点 EXT-01 新增 Swift（macOS、iOS、watchOS），以 SwiftPM 包为准。Xcode 工程用 `tools.swift.test` 覆盖为 xcodebuild 命令，只要它产出 JUnit 报告；不内置 xcresult 的转换。只新增 Swift 语言包目录、Swift 模板目录并在语言注册表中登记一行（NFR-006）。
+
+- AC-062-1: `harness init --lang swift` 生成的项目配置含 Swift 的源码路径（Sources、Tests 下的 .swift）与各工具命令，runner 默认 `macos-latest`；缺失时生成 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档，已有的不覆盖。生成的 CI 测试步骤运行 `swift test --xunit-output <testReports 下的路径>`。
+  - AC-062-1/N1: 空目录中 `harness init --lang swift` 生成 `.swift-format`、`.swiftlint.yml` 与约定文档，项目配置的 languages 含 swift
+  - AC-062-1/N2: 生成的 GitHub Actions 配置中 Swift 任务 runs-on 为 macos-latest，测试步骤运行 `swift test --xunit-output`
+  - AC-062-1/B1: 已有 `.swiftlint.yml` 时 init 不改动它
+- AC-062-2: `harness check lint` 对 Swift 运行 `swift format lint --strict --recursive`（格式化检查）与 `swiftlint lint --strict`（静态检查），问题带文件、行号写入 lint 报告；工具未安装时给出安装提示并失败。
+  - AC-062-2/N1: 一个未格式化的 .swift 文件，lint 报告列出该文件与工具 swift format
+  - AC-062-2/E1: 未安装 swiftlint，失败并给出安装命令
+- AC-062-3: .swift 的注释识别 `//`、`///`、可嵌套的块注释；字符串（含 `"""` 多行字符串与 `#"…"#` 原始字符串）中的内容不算注释。
+  - AC-062-3/N1: 嵌套块注释中的 TODO 未引用技术债，debt.02 报告该行
+  - AC-062-3/B1: 多行字符串与原始字符串中的 "// TODO" 不报告
+- AC-062-4: Tests 目录下名称以 IntegrationTests 结尾的测试目标为集成测试，其余测试目标为单元测试。XCTestCase 子类中以 test 开头的方法与带 `@Test` 的函数为测试；JUnit 报告中 模块.类.方法 形式的测试名按方法名中的用例或接口编号追溯。
+  - AC-062-4/N1: Tests/AppIntegrationTests 中的 `func test_AC_001_1_N1()` 通过，AC-001-1/N1 视为已覆盖
+  - AC-062-4/N2: Tests/CoreTests 中带 `@Test` 的 `save_IF_002()` 被识别为 IF-002 的单元测试
+- AC-062-5: import 提取识别 `import X`（含 `@testable import`）：X 为同一包内的 target 时解析为该 target 的源码目录（默认 Sources/X），为 Package.swift 中以 path 引入的本地包的 product 时解析为该包的源码目录；系统框架与远程包不解析。Package.swift 的 name 为模块声明；harness:IF-n 锚点后的 public 或 open 的 func、protocol、struct、class、enum 声明到 `{` 为止作为接口签名。
+  - AC-062-5/N1: Sources/App/View.swift 中 `import Core` 解析为 Sources/Core，App 所在模块依赖 Core 所在模块
+  - AC-062-5/E1: 依赖方向违反架构声明，deps.01 报告该 import 所在行
+  - AC-062-5/B1: `import SwiftUI` 与远程包不产生模块依赖
+- AC-062-6: Package.swift 中新增的 `.package(url:)` 依赖按 AC-026-1 检查白名单，包名为去掉协议与 .git 后缀的 URL（如 github.com/apple/swift-argument-parser）。`harness audit deps` 用 `git ls-remote` 校验仓库存在，冷却期记为不适用；`.package(path:)` 不检查。
+  - AC-062-6/E1: Package.swift 新增白名单中没有的包，失败并给出行号
+  - AC-062-6/B1: 新增 `.package(path: "../core")`，不检查
+  - AC-062-6/N1: 白名单中的 SwiftPM 包仓库存在，审计通过，冷却期为不适用
+- AC-062-7: `harness check unit` 对 Swift 用 `swift test --enable-code-coverage --filter` 按接口运行单元测试，从覆盖率导出（llvm-cov JSON）判定锚点入口行是否执行并计算模块行覆盖率。Swift 没有内置的变异测试工具，`harness check mutation` 按 AC-023-2 说明并跳过。
+  - AC-062-7/N1: `save_IF_002` 调用了锚点函数，unit 报告记录入口行已执行
+  - AC-062-7/B1: `harness check mutation` 对 Swift 输出没有可用工具的说明，退出码 0
+
+### FR-063 C# 语言支持
+- Status: Active
+- Release: 9
+- Priority: P1
+
+经扩展点 EXT-01 新增 C#（含 WinUI 3 的 .xaml）。只新增 C# 语言包目录、C# 模板目录并在语言注册表中登记一行（NFR-006）。
+
+- AC-063-1: `harness init --lang csharp` 生成的项目配置含 .cs 与 .xaml 源码路径与各工具命令，runner 默认 `windows-latest`；缺失时生成 `.editorconfig` 与 C# 约定文档（写明测试项目需引用 JunitXml.TestLogger 与 coverlet.collector），已有的不覆盖。生成的 CI 测试步骤运行 `dotnet test --logger "junit;LogFilePath=<testReports 下的路径>"`。
+  - AC-063-1/N1: 空目录中 `harness init --lang csharp` 生成 `.editorconfig` 与约定文档，languages 含 csharp
+  - AC-063-1/N2: 生成的 GitHub Actions 配置中 C# 任务 runs-on 为 windows-latest，测试步骤带 junit logger
+- AC-063-2: `harness check lint` 对 C# 运行 `dotnet format --verify-no-changes`（格式化检查）与 `dotnet build -warnaserror`（静态检查，分析器警告），`文件(行,列): 级别 代码: 消息` 形式的输出带文件、行号写入 lint 报告；未安装 dotnet 时给出安装提示并失败。
+  - AC-063-2/N1: 分析器警告带文件与行号写入 lint 报告
+  - AC-063-2/E1: 未安装 dotnet，失败并给出安装说明
+- AC-063-3: .cs 的注释识别 `//`、`///` 与块注释，普通、逐字（`@"…"`）、插值与原始（`"""…"""`）字符串中的内容不算注释；.xaml 的注释识别 `<!-- -->`。
+  - AC-063-3/N1: .xaml 注释中的 TODO 未引用技术债，debt.02 报告该行
+  - AC-063-3/B1: 逐字字符串 `@"// TODO"` 不报告
+- AC-063-4: 项目名以 IntegrationTests 结尾的测试项目为集成测试，其他引用测试 SDK 的项目为单元测试。带 `[Fact]`、`[Theory]`（xUnit）或 `[TestMethod]`（MSTest）的方法为测试；JUnit 报告中 命名空间.类.方法 形式的测试名按方法名中的编号追溯。
+  - AC-063-4/N1: App.IntegrationTests 中 `[Fact]` 的 `Init_AC_001_1_N1` 通过，AC-001-1/N1 视为已覆盖
+  - AC-063-4/N2: Core.Tests 中 `[TestMethod]` 的 `Save_IF_002` 被识别为 IF-002 的单元测试
+- AC-063-5: import 提取识别 `using` 指令：命名空间按各 .csproj 的 RootNamespace（未设置时取项目名）解析到项目目录；.csproj 的 ProjectReference 产生项目间依赖；系统与 NuGet 命名空间不解析。.csproj 为模块声明；harness:IF-n 锚点后的 public 类型或成员声明到 `{`、`=>` 或 `;` 为止作为接口签名。
+  - AC-063-5/N1: App 项目中 `using Core.Storage;` 解析为 Core 项目目录，App 所在模块依赖 Core 所在模块
+  - AC-063-5/E1: 依赖方向违反架构声明，deps.01 报告该 using 所在行
+  - AC-063-5/B1: `using System.Linq;` 不产生模块依赖
+- AC-063-6: .csproj（及 Directory.Packages.props）中新增的 PackageReference 按 AC-026-1 检查白名单；`harness audit deps` 查询 NuGet API，首次发布时间取最早版本的发布时间。
+  - AC-063-6/E1: .csproj 新增白名单中没有的 PackageReference，失败并给出行号
+  - AC-063-6/E2: 包在 NuGet 不存在，`harness audit deps` 失败并列出该包
+- AC-063-7: `harness check unit` 对 C# 用 `dotnet test --filter` 配合 coverlet（Cobertura 格式）按接口运行单元测试，判定锚点入口行并计算模块行覆盖率；`harness check mutation` 对改动的文件运行 Stryker.NET，未安装时按 AC-023-2 说明并跳过。
+  - AC-063-7/N1: `Save_IF_002` 调用了锚点方法，unit 报告记录入口行已执行
+  - AC-063-7/E1: 未安装 dotnet-stryker，mutation 输出说明与安装命令，退出码 0
+
+### FR-064 原生 UI 的设计 token
+- Status: Active
+- Release: 10
+- Priority: P2
+
+把 FR-015 扩展到原生界面：token 生成 Swift、XAML、Compose 可用的文件，ui 检查扫描原生界面的源文件。
+
+- AC-064-1: 颜色 token 可在 `$extensions` 中声明深色值（字面量或别名）。经 EXT-05 新增三种输出格式：Swift 资源目录（每个颜色一个 colorset，带深色外观变体）与尺寸常量的 Swift 文件、XAML ResourceDictionary（ThemeDictionaries 含 Light 与 Dark）、Compose 的 Kotlin 文件（浅色与深色两套颜色及尺寸常量）。项目配置声明要生成的格式，未声明的格式不生成；生成文件与重新生成的不一致时 ui.02 失败。
+  - AC-064-1/N1: 一个带深色值的颜色 token，Swift 资源目录中该 colorset 有浅色与深色两个外观
+  - AC-064-1/N2: XAML 输出的 ThemeDictionaries 中 Light 与 Dark 各有该颜色
+  - AC-064-1/E1: 手改生成的 Compose 文件，`harness check ui` 报告它不一致
+  - AC-064-1/B1: 没有深色值的 token，深色主题取浅色值
+- AC-064-2: 对比度组合在任一 token 有深色值时，分别按浅色与深色判定，失败时注明是哪种外观。
+  - AC-064-2/E1: 浅色达标、深色不足 4.5:1，失败并注明深色
+- AC-064-3: 样式扫描按文件扩展名登记扫描器，新增文件类型只新增扫描器并在登记表中加一行。新增 .swift、.xaml、.cs、.kt 的扫描器：报告写死的颜色（如 `Color(red:)`、`UIColor(…)`、XAML 属性中的 `#RRGGBB` 与颜色名、`Color.FromArgb`、`Color(0xFF…)`）与写死的间距、字号、圆角（如 `.padding(12)`、`Margin="12"`、`new Thickness(12)`、`12.dp`、`14.sp`）；引用生成的 token（资源目录颜色名、`{ThemeResource}`/`{StaticResource}`、生成的 Kotlin 常量）不报告。豁免规则同 AC-015-2。
+  - AC-064-3/E1: .swift 中 `.foregroundColor(Color(red: 1, green: 0, blue: 0))`，报告文件与行号
+  - AC-064-3/E2: .xaml 中 `Margin="12"`，报告
+  - AC-064-3/E3: .kt 中 `Color(0xFF123456)`，报告
+  - AC-064-3/B1: .xaml 中 `Background="{ThemeResource AccentBrush}"`、`Margin="0"` 不报告
+  - AC-064-3/B2: 生成的 token 文件本身不扫描
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1566,7 +1695,7 @@ Release 4 不预留扩展：外部命令规则的输入输出格式、事件日�
 - Allowed-Paths: 该格式的生成器、生成器注册表文件
 - Closed-Modules: token 解析、UI 检查规则
 
-新增一种设计 token 输出格式（如 iOS、Android 或其他 CSS 框架的主题）时，只新增该格式的生成器，并在生成器注册表中登记一行；不修改 token 解析与 UI 检查规则。新增被扫描的文件类型不预留扩展。
+新增一种设计 token 输出格式（如 iOS、Android 或其他 CSS 框架的主题）时，只新增该格式的生成器，并在生成器注册表中登记一行；不修改 token 解析与 UI 检查规则。Release 10 起被扫描的文件类型按扫描器登记（AC-064-3），新增文件类型只新增扫描器并登记一行。
 
 - AC-N010-1: 以 Tailwind 主题作为示例输出格式实现一次扩展：先实现 CSS 变量确定生成器接口，Tailwind 生成器的提交只涉及生成器文件与生成器注册表文件。
   - AC-N010-1/N1: 新增输出格式的提交只改动该格式的生成器与生成器注册表文件，扩展点范围检查通过
@@ -1910,3 +2039,15 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-062 | 2026-12-07 | 修改 | AC-059-1 | CI 测试步骤在没有 cargo 时用 rustup 安装工具链，补装 llvm-tools-preview 并安装 cargo-llvm-cov 的预编译包，不再依赖 CI 环境预装 |
 | CHG-062 | 2026-12-07 | 新增 | AC-059-1/N3 | GitLab CI 的测试步骤安装 Rust 工具链与 cargo-llvm-cov |
 | CHG-062 | 2026-12-07 | 修改 | FR-059 | AC-059-1 的 CI 测试步骤改为自行准备 Rust 工具链与 cargo-llvm-cov |
+| CHG-063 | 2026-12-07 | 新增 | FR-060 | 新仓库的基线：没有提交时 pkg.01、test.06 跳过，init 按远端情况写入 baseline（Release 8） |
+| CHG-063 | 2026-12-07 | 新增 | FR-061 | 多语言项目与子工程：tools 增加 test、cwd、runner，按语言分任务的 CI，--lang 分语言报告，Windows 无 sh 时用 cmd /C（Release 8） |
+| CHG-063 | 2026-12-07 | 新增 | FR-062 | Swift 语言支持，以 SwiftPM 为准（Release 9） |
+| CHG-063 | 2026-12-07 | 新增 | FR-063 | C# 语言支持，含 WinUI 3 的 .xaml（Release 9） |
+| CHG-063 | 2026-12-07 | 新增 | FR-064 | 原生 UI 的设计 token：Swift 资源目录、XAML、Compose 输出与深色值，原生源文件的样式扫描（Release 10） |
+| CHG-063 | 2026-12-07 | 修改 | FR-014 | 默认工具表加入 Swift、C#；AC-014-1 写明 Release 9 起支持；AC-014-3 指向 AC-061-1 的新字段 |
+| CHG-063 | 2026-12-07 | 修改 | FR-021 | AC-021-2 写明 Release 9 起覆盖率采集支持 Swift 与 C# |
+| CHG-063 | 2026-12-07 | 修改 | FR-022 | AC-022-3/B1 改为有提交但基线不存在时失败 |
+| CHG-063 | 2026-12-07 | 修改 | AC-022-3/B1 | 限定为有提交但基线分支不存在；没有提交时按 AC-060-1 跳过 |
+| CHG-063 | 2026-12-07 | 修改 | FR-026 | AC-026-1 的清单文件加入 Cargo.toml、Package.swift、.csproj；AC-026-3 加入 crates.io、NuGet 与 SwiftPM |
+| CHG-063 | 2026-12-07 | 修改 | FR-015 | AC-015-2 写明 Release 10 起另扫描原生界面的源文件 |
+| CHG-063 | 2026-12-07 | 修改 | NFR-010 | 取消"新增被扫描的文件类型不预留扩展"，改为扫描器登记（AC-064-3） |

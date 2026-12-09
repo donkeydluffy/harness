@@ -11,23 +11,23 @@
 ```
 L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit
 L3 编排   MOD-02 app
-L2 能力   MOD-13 scaffold ──▶ adapter, lang, version
-          MOD-11 gate ──────▶ approval, engine            MOD-12 adapter ──▶ gate ◀ EXT-02
-          MOD-16 toolrun ───▶ testreport, lang, lock, vcs
+L2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs
+          MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02
+          MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell
           MOD-19 metrics ───▶ engine                      （事件日志与统计）
           MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
           MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
-          MOD-17 custom ────▶ engine, model               （项目自定义规则）
+          MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）
           MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
           MOD-04 engine
           MOD-15 approval ──▶ workspace, lock, model
 L1 加载   MOD-09 workspace
-L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design
+L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell
 ```
 
 依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：
 
-- 叶子模块（model、lock、vcs、testreport、lang、version）不依赖任何模块。
+- 叶子模块（model、lock、vcs、testreport、lang、version、design、shell）不依赖任何模块。
 - workspace 只依赖叶子模块，负责一次性加载项目快照。
 - engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。
 - gate、scaffold、toolrun 依赖其下各层，不互相依赖。
@@ -41,7 +41,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Public: cmd/harness/main.go
 - Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061
 - Core: false
 - Coverage: 60
 
@@ -53,7 +53,7 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
 - Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061
 - Core: true
 - Coverage: 80
 
@@ -90,7 +90,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Public: internal/rules/builtin/registry.go
 - Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22
 - Interfaces: IF-014
-- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015
+- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061
 - Core: true
 - Coverage: 90
 
@@ -113,8 +113,8 @@ Markdown 字段格式的通用解析器，以及 PRD、架构、ADR、任务、�
 - Paths: internal/vcs/**
 - Public: internal/vcs/vcs.go
 - Depends:
-- Interfaces: IF-007
-- Covers: FR-010, FR-013, FR-034, FR-022, FR-023
+- Interfaces: IF-007, IF-060
+- Covers: FR-010, FR-013, FR-034, FR-022, FR-023, FR-060
 - Core: false
 - Coverage: 75
 
@@ -126,7 +126,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/testreport/testreport.go
 - Depends:
 - Interfaces: IF-008, IF-033
-- Covers: FR-014, FR-020, FR-021, FR-039, FR-023, FR-027
+- Covers: FR-014, FR-020, FR-021, FR-039, FR-023, FR-027, FR-061
 - Core: false
 - Coverage: 85
 
@@ -137,8 +137,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Paths: internal/workspace/**
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14
-- Interfaces: IF-009, IF-010, IF-052
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044
+- Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061
 - Core: false
 - Coverage: 80
 
@@ -160,9 +160,9 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/gate/**
 - Public: internal/gate/gate.go
-- Depends: MOD-03, MOD-04, MOD-09, MOD-15
+- Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23
 - Interfaces: IF-017, IF-018, IF-059
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061
 - Core: true
 - Coverage: 90
 
@@ -185,9 +185,9 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/scaffold/**
 - Public: internal/scaffold/scaffold.go
-- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18
+- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07
 - Interfaces: IF-020, IF-021, IF-058
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061
 - Core: false
 - Coverage: 80
 
@@ -199,7 +199,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/lang/lang.go
 - Depends:
 - Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046
-- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059
+- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061
 - Core: false
 - Coverage: 85
 
@@ -221,9 +221,9 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/toolrun/**
 - Public: internal/toolrun/toolrun.go
-- Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06
+- Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06, MOD-23
 - Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048
-- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059
+- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061
 - Core: false
 - Coverage: 75
 
@@ -233,9 +233,9 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Status: Active
 - Paths: internal/rules/custom/**
 - Public: internal/rules/custom/custom.go
-- Depends: MOD-04, MOD-09, MOD-03
+- Depends: MOD-04, MOD-09, MOD-03, MOD-23
 - Interfaces: IF-036
-- Covers: FR-046, FR-046
+- Covers: FR-046, FR-046, FR-061
 - Core: false
 - Coverage: 85
 
@@ -300,6 +300,18 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Coverage: 80
 
 token 输出格式：每种格式一个子包（css、tailwind），在 registry.go 登记（EXT-05，ADR-029）。
+
+### MOD-23 shell
+- Status: Active
+- Paths: internal/shell/**
+- Public: internal/shell/shell.go
+- Depends:
+- Interfaces: IF-061
+- Covers: FR-061
+- Core: false
+- Coverage: 80
+
+在指定目录以平台对应的 shell 运行项目配置中的命令：Windows 上 PATH 中有 sh 时用它，否则用 cmd /C（ADR-033）。
 
 ## 3. 扩展点
 

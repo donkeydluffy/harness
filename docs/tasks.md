@@ -1532,3 +1532,135 @@ if.03 只比较 blockLangs 中登记的代码块语言，其中没有 rust：详
 
 CHG-062：生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov 与 llvm-tools-preview，`harness check unit` 失败；GitLab 的镜像没有 cargo（DEBT-027）。Pack 的 Test 命令改为：没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并 source cargo 的环境文件，已有 rustup 时补装 llvm-tools-preview；再下载 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包，最后运行 `cargo nextest run --profile ci`。集成测试补 AC-059-1/N3（GitLab 配置），约定文档改写 CI 一节；DEBT-027 改为 Resolved。
 
+
+### T-157 shell 模块：按平台选择 shell 运行命令
+- Status: Todo
+- Covers: AC-061-5
+- Design: MOD-23, IF-061, ADR-033
+- Scope: internal/shell/**
+- Depends: 
+
+新增 internal/shell。Command 在 dir 中运行 cmd：非 Windows 用 sh -c；Windows 上 PATH 中有 sh 时用 sh -c，否则 cmd /C。选择 shell 的内部函数接收操作系统名与查找可执行文件的函数，单元测试在 macOS、Linux 上覆盖 Windows 的两条分支（AC-061-5/N1、B1）；Windows 上查找 sh 的结果每个进程缓存一次。
+
+### T-158 vcs：没有提交时的哨兵错误与 init 用的默认基线
+- Status: Todo
+- Covers: AC-060-1, AC-060-2
+- Design: MOD-07, IF-007, IF-060, ADR-032
+- Scope: internal/vcs/**
+- Depends: 
+
+MergeBase 先用 `git rev-parse --verify -q HEAD` 判断有无提交，没有时返回 ErrNoCommits。新增 DefaultBaseline：有 origin 远端取 `git symbolic-ref refs/remotes/origin/HEAD` 对应的 origin/<分支>，取不到为 origin/main；没有远端取 `git symbolic-ref --short HEAD`，取不到依次用 `git config init.defaultBranch` 与 main；不是 git 仓库返回 origin/main。单元测试在临时目录中建空仓库、有提交的本地仓库、带 origin 远端的克隆。
+
+### T-159 pkg.01 与 test.06 在没有提交的仓库中跳过
+- Status: Todo
+- Covers: AC-060-1
+- Design: MOD-05, IF-007, ADR-032
+- Scope: internal/rules/builtin/pkg_01.go, internal/rules/builtin/test_06.go, internal/rules/builtin/baseline_test.go, internal/rules/builtin/testdata/pkg.01/**, internal/rules/builtin/testdata/test.06/**
+- Depends: T-158
+
+MergeBase 返回 vcs.ErrNoCommits 时输出一条告警（Warn）"仓库还没有提交，跳过相对基线的比较"，不报告违规；其他错误照旧报告并提示配置 baseline（AC-022-3/B1）。
+
+### T-160 init 按仓库状态写入 baseline
+- Status: Todo
+- Covers: AC-060-2
+- Design: MOD-13, IF-020, IF-060, ADR-032
+- Flow: FLOW-07
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/scaffold_test.go
+- Depends: T-158
+
+生成的项目配置加入 `baseline`，取值为 DefaultBaseline(root)。harness.json 已存在且内容不同时照旧跳过，已有的 baseline 不变（AC-060-2/B1）。
+
+### T-161 testreport：分语言报告路径、模块行数与报告合并
+- Status: Todo
+- Covers: AC-061-3
+- Design: MOD-08, IF-033, ADR-033
+- Scope: internal/testreport/**
+- Depends: 
+
+UnitReport 新增 Lines（模块的命中与总行数）；新增 LintPath、UnitPath（lang 为空时为 lint.json、unit.json，否则为 lint-<lang>.json、unit-<lang>.json）、MergeLint、MergeUnit。MergeUnit 对同一接口取任一份通过且入口行已执行的结果，按 Lines 重算模块覆盖率；缺少 Lines 的旧报告直接取其 Modules 中的值。
+
+### T-162 workspace：语言设置、分语言报告的加载与报告视图
+- Status: Todo
+- Covers: AC-061-1, AC-061-3
+- Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033
+- Flow: FLOW-01
+- Scope: internal/workspace/**, internal/lang/lang.go
+- Depends: T-161
+
+lang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 "."，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。
+
+### T-163 cfg.03 检查语言的工作目录
+- Status: Todo
+- Covers: AC-061-1
+- Design: MOD-05, IF-062, ADR-033
+- Scope: internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/cfg.03/**
+- Depends: T-162
+
+tools.<语言>.cwd 为绝对路径、含 `..` 段或在项目根下不存在时报告，给出该字段（AC-061-1/E1、E2）。
+
+### T-164 toolrun：按语言在 cwd 下运行工具，支持只运行一种语言
+- Status: Todo
+- Covers: AC-061-2, AC-061-3
+- Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033
+- Flow: FLOW-11
+- Scope: internal/toolrun/**
+- Depends: T-157, T-161, T-162
+
+Lint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。
+
+### T-165 lint.01 与 unit.* 改读报告视图
+- Status: Todo
+- Covers: AC-061-3, AC-014-5, AC-021-2
+- Design: MOD-05, IF-063, ADR-033
+- Scope: internal/rules/builtin/lint_01.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/unit_02.go, internal/rules/builtin/unit_03.go, internal/rules/builtin/reportview_test.go
+- Depends: T-162
+
+lint.01、unit.01 ~ unit.03 改用 LintView、UnitView：每个 gap 报告一条，缺失时提示运行 `harness check lint --lang <语言>`（或 unit），过期时提示重新生成；只有全量报告的单语言项目结果与之前一致。
+
+### T-166 `harness check lint|unit --lang`
+- Status: Todo
+- Covers: AC-061-3
+- Design: MOD-01, MOD-02, IF-038, IF-030, IF-031, ADR-033
+- Flow: FLOW-11
+- Scope: internal/app/run.go, internal/app/run_test.go, internal/cli/cli.go
+- Depends: T-164, T-165
+
+Run 增加 lang 参数，只对 lint、unit 有效，其他 kind 给出时返回错误；lang 不在 languages 中时返回错误。cli 解析 `--lang <语言>`，用法说明写入帮助。
+
+### T-167 会话开始的冒烟命令经 shell 模块运行
+- Status: Todo
+- Covers: AC-061-5
+- Design: MOD-11, IF-061, ADR-033
+- Scope: internal/gate/session.go
+- Depends: T-157
+
+runSmoke 改用 shell.Command，超时与输出处理不变。
+
+### T-168 外部命令规则经 shell 模块运行
+- Status: Todo
+- Covers: AC-061-5
+- Design: MOD-17, IF-036, IF-061, ADR-033
+- Scope: internal/rules/custom/command.go
+- Depends: T-157
+
+command 规则改用 shell.Command 在项目根运行，超时、标准输入与输出解析不变。
+
+### T-169 init 按语言生成 CI 任务
+- Status: Todo
+- Covers: AC-061-4, AC-061-1
+- Design: MOD-13, IF-020, IF-021, IF-062, ADR-033
+- Flow: FLOW-07
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/ci/**
+- Depends: T-160, T-162
+
+CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 "." 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。
+
+### T-170 Release 8 集成测试与收尾：Current-Release 改为 8
+- Status: Todo
+- Covers: FR-060, FR-061
+- Design: MOD-02, MOD-05, MOD-13, MOD-16, ADR-032, ADR-033
+- Flow: FLOW-11
+- Scope: internal/app/baseline_integration_test.go, internal/app/multilang_integration_test.go, internal/app/testdata/multilang/**
+- Depends: T-159, T-163, T-166, T-167, T-168, T-169
+
+按 AC-060-1 ~ AC-060-2、AC-061-1 ~ AC-061-5 的用例写集成测试：没有提交的仓库与本地仓库、带远端的克隆在临时目录中构造；Rust（cwd crates）与 Go 混合的夹具中 cargo 用 PATH 上的替身脚本；Windows 的 shell 选择由 T-157 的单元测试覆盖，集成测试只验证非 Windows 平台。PRD 的 Current-Release 改为 8，全量检查通过后由人打 tag 发布。

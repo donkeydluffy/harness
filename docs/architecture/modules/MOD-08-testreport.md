@@ -20,7 +20,7 @@ func ParseFile(path string) ([]TestCase, error)  // 按扩展名分派：.xml / 
 
 ### IF-033 Reports
 - Module: MOD-08
-- Covers: FR-014, FR-021, FR-023, FR-027
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061
 
 ```go
 // IF-033
@@ -38,6 +38,7 @@ type UnitReport struct {
 	SourceHash string
 	Interfaces map[string]IFCoverage // 接口编号 -> 结果
 	Modules    map[string]float64    // 模块编号 -> 行覆盖率（0-100）
+	Lines      map[string]LineCount  // 模块编号 -> 命中与总行数，合并报告时按行数加权（ADR-033）
 	Skipped    []string              // 不支持覆盖率采集的语言
 }
 type MutationResult struct {
@@ -72,4 +73,12 @@ func (r *LintReport) Write(path string) error // 问题按文件、行号排序
 func (r *UnitReport) Write(path string) error
 func (r *MutationReport) Write(path string) error
 func (r *PerfReport) Write(path string) error
+type LineCount struct{ Hit, Total int }
+// LintPath、UnitPath 返回报告路径：lang 为空时为 lint.json、unit.json，否则为 lint-<lang>.json、unit-<lang>.json（AC-061-3）。
+func LintPath(root, lang string) string
+func UnitPath(root, lang string) string
+// MergeLint 合并问题列表；MergeUnit 合并接口结果（同一接口出现在多份报告时取任一份通过且入口行已执行的结果）、
+// 按 Lines 重算模块覆盖率、合并 Skipped。SourceHash 置空：合并后的报告只供规则读取，不写回。
+func MergeLint(reps ...*LintReport) *LintReport
+func MergeUnit(reps ...*UnitReport) *UnitReport
 ```

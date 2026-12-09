@@ -39,12 +39,12 @@ func All() []Language
 
 ### IF-034 Pack
 - Module: MOD-14
-- Covers: FR-014, FR-059
+- Covers: FR-014, FR-059, FR-061
 
 ```go
 // IF-034
 type Tool struct {
-	Cmd     string // 在项目根以 sh -c 运行
+	Cmd     string // 经 IF-061 在该语言的 cwd 下运行（IF-062）
 	Output  string // files：每行一个文件名；lines：文件:行[:列]: 消息
 	Install string // 安装命令提示
 }
@@ -53,6 +53,7 @@ type Pack struct {
 	Test         string // CI 中的测试命令
 	Format, Lint Tool
 	Mutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）
+	Runner       string // CI 运行该语言任务的默认机器，空为 ubuntu-latest（AC-061-1）
 }
 // Packer 是语言的可选接口；声明了语言配置包的语言才能在 init 与 lint 中使用。
 type Packer interface{ Pack() Pack }
@@ -131,7 +132,7 @@ func AnalyzerFor(path string) (Analyzer, bool)
 
 ### IF-040 Coverer
 - Module: MOD-14
-- Covers: FR-021, FR-059
+- Covers: FR-021, FR-059, FR-061
 
 ```go
 // IF-040
@@ -139,6 +140,7 @@ func AnalyzerFor(path string) (Analyzer, bool)
 type Coverer interface {
 	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；
 	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
+	// root 为该语言的工作目录（IF-062 的 Cwd 对应的绝对路径），返回的文件路径相对 root（AC-061-2）。
 	Coverage(root, pattern string) (passed bool, tests []string, executed, statements map[string][]int, err error)
 }
 func CovererFor(path string) (Coverer, bool)
@@ -207,4 +209,4 @@ func InspectorFor(path string) (Inspector, bool)
   - Analyzer：Imports 返回 `use` 路径（展开 `{}` 分组的第一级，取到最后一个 `::` 之前的模块路径）与 `mod x;`（记为 `mod:x`），`mod x { … }` 内联模块不产生 import；内联模块中的 use 路径开头的 super 先抵消内联层数，指向内联模块自身的路径记为 self（本文件）。Resolve：从 from 向上找最近的 Cargo.toml 定 crate 根，模块根为其 src；`crate::a::b` 依次尝试 src/a/b.rs、src/a/b/mod.rs、src/a.rs、src/a/mod.rs，取最长匹配；`self::`、`super::` 按 from 的模块路径（lib.rs、main.rs、mod.rs 为所在目录，其余为去掉扩展名的同名目录）换算；`mod:x` 解析为模块目录下的 x.rs 或 x/mod.rs；首段与该 crate 的 Cargo.toml 中带 path 的依赖名（`-` 换成 `_`，或 package 改名）一致时解析为该依赖目录的 src，再按其余路径查找；其余为标准库或第三方。没有匹配的子模块文件时解析为查找根对应的模块文件（crate 根为 lib.rs 或 main.rs，其他为同名 .rs 或 mod.rs），模块文件也不存在时为目录。ModuleDecl：Cargo.toml 的 [package] name。Anchors：锚点后的 `pub`（含 `pub(crate)`）fn、trait、struct、enum、type，签名到 `{` 或 `;` 为止，属性行不计入；EntryLine 为 fn 体 `{` 之后的第一行。
   - Manifester：按行扫描 TOML，不引入 TOML 库（ADR-019）。识别四个依赖段、`[dependencies.x]` 形式的子表与 `x = "1"`、`x = { version = "1" }` 形式；含 path、git 或 `workspace = true` 的不返回。Lookup 请求 crates.io 的 crates 接口，404 为不存在，首次发布时间取 `crate.created_at`；User-Agent 由 IF-051 设置。
   - Coverer：`cargo llvm-cov nextest --profile ci --json`，按接口运行时加 nextest 过滤表达式 `-E 'test(/<pattern>/)'`；从 llvm-cov JSON 导出的各文件 segments 取含计数的行为 statements、计数大于 0 的行为 executed，路径转为仓库相对路径；测试名与是否通过从同一次运行的 JUnit 报告读取，报告位置为 store 目录（默认工作区根下的 target/nextest，nextest 配置的 `[store] dir` 可改）下的 ci 目录拼上 `[profile.ci.junit]` 的 path。用了 `--ignore-run-fail`，测试失败时退出码仍为 0；退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误并附上输出的最后几行。cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
-
+- Release 8（ADR-033）：Pack 新增 Runner，现有语言都为空（ubuntu-latest）。Coverer 的 root 由 toolrun 传入该语言的 cwd；Go 与 Rust 的实现已按 root 计算相对路径，不需要改动。

@@ -6,7 +6,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061
 
 ```go
 // IF-020
@@ -37,7 +37,7 @@ func TokenSkeleton() []byte
 
 ### IF-021 Expected
 - Module: MOD-13
-- Covers: FR-041, FR-044
+- Covers: FR-041, FR-044, FR-061
 
 ```go
 // IF-021
@@ -64,3 +64,10 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 - `githooks/`：commit-msg、pre-commit，只调用不带规则列表的子命令（AC-013-3）。Generate 写 git hook 时，已有文件第二行以 `# 由 harness init 生成` 开头而内容不同的视为旧版生成文件，直接替换并列入写入；没有该标记的跳过。
 
 Release 6：ui skill 模板 `templates/skills/ui/SKILL.md` 随其他 skill 分发，frontmatter 声明 `check: harness check ui`（AC-015-4）；token 骨架模板为 `templates/ui/tokens.json`。
+
+Release 8：
+
+- 项目配置的 baseline 由 IF-060 DefaultBaseline(root) 给出（AC-060-2，ADR-032）。harness.json 已存在且内容不同时照旧跳过，已有的 baseline 不变。
+- 项目配置 tools.<语言> 照旧写出 format、lint，不写 test、cwd、runner（取语言配置包默认值时不必出现在配置里）。
+- CI 配置的测试步骤与任务划分从 IF-062 Config.Lang 取 test、cwd、runner：Generate 在项目已有 harness.json 时用其中的配置，否则用本次生成的配置；Expected 用快照的配置，两者生成的内容一致。
+- 只有一种语言时用现有的单任务模板，测试步骤在 cwd 不是 "." 时加 `working-directory`（GitHub）或在命令前 `cd`（GitLab）。多种语言时用多任务模板（ADR-033）：GitHub Actions 每种语言一个任务（`defaults.run.shell: bash`，runs-on 为 runner，按 runner 的系统选择发布归档：ubuntu-* 为 linux_amd64 的 tar.gz，macos-* 为 darwin_arm64 的 tar.gz，windows-* 为 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`（actions/upload-artifact，名称含语言）；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。

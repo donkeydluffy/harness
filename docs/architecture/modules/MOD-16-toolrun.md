@@ -10,28 +10,31 @@
 
 ### IF-030 Lint
 - Module: MOD-16
-- Covers: FR-014, FR-059
+- Covers: FR-014, FR-059, FR-061
 
 ```go
 // IF-030
 // MissingTool 是工具未安装时的错误；Hint 为安装命令，项目覆盖的命令没有内置提示时给出命令名（AC-014-2）。
 type MissingTool struct{ Language, Command, Hint string }
 
-// Lint 对项目声明且存在源文件的每种语言，运行格式化检查与静态检查（项目配置的 tools 优先，否则用语言配置包的默认值），
-// 把问题与源码哈希写入 .harness/reports/lint.json（AC-014-3、AC-014-4）。工具输出项目根下的绝对路径时转为仓库相对路径（AC-059-2）。
-func Lint(s *workspace.Snapshot) (*testreport.LintReport, error)
+// Lint 对项目声明且存在源文件的每种语言（only 非空时只对该语言），在该语言的 cwd（IF-062）下运行格式化检查与静态检查
+// （项目配置的 tools 优先，否则用语言配置包的默认值），把问题与源码哈希写入 lint.json；only 非空时写入 lint-<only>.json，
+// 源码哈希为该语言的 LangSourceHash（AC-014-3、AC-014-4、AC-061-2、AC-061-3）。
+// 工具输出的相对路径按 cwd、绝对路径按项目根转为仓库相对路径（AC-059-2）。only 不是声明的语言时返回错误。
+func Lint(s *workspace.Snapshot, only string) (*testreport.LintReport, error)
 ```
 
 ### IF-031 Unit
 - Module: MOD-16
-- Covers: FR-021
+- Covers: FR-021, FR-061
 
 ```go
 // IF-031
 // Unit 对每个带锚点的 Active 接口单独运行测试名含其编号的单元测试，记录锚点所在函数入口行是否执行；
 // 再全量运行一次测试（含集成测试与其子进程，ADR-014）统计各模块行覆盖率；结果与源码哈希写入 .harness/reports/unit.json（AC-021-2、AC-021-3）。
-// 项目没有支持覆盖率的语言时返回 Skipped 不为空的报告。
-func Unit(s *workspace.Snapshot) (*testreport.UnitReport, error)
+// 每种语言的 Coverer 以该语言的 cwd 为 root 运行，返回的路径加上 cwd 前缀（AC-061-2）。only 非空时只处理该语言、写入 unit-<only>.json，
+// 源码哈希为 LangSourceHash（AC-061-3）。项目没有支持覆盖率的语言时返回 Skipped 不为空的报告。
+func Unit(s *workspace.Snapshot, only string) (*testreport.UnitReport, error)
 ```
 
 ### IF-032 Smoke
@@ -52,6 +55,7 @@ func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error)
 // IF-043
 // Mutation 取 HEAD 与项目配置 baseline 的合并基点，对其后改动的非测试源文件按语言运行变异测试工具（IF-034 的 Mutation），
 // 结果写入 .harness/reports/mutation.json（AC-023-1）；语言没有工具或工具未安装时记入 Skipped，不返回错误（AC-023-2）。
+// 工具在该语言的 cwd 下运行，{files} 为相对 cwd 的路径（AC-061-2）；仓库还没有提交（vcs.ErrNoCommits）时按没有改动处理（ADR-032）。
 func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 ```
 
@@ -81,8 +85,9 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 
 - 工具输出解析由语言配置包声明（IF-034 的 `Tool.Output`）：`files` 每行一个文件名（如 `gofmt -l`），`lines` 为 `文件:行[:列]: 消息`。项目覆盖的命令按 `lines` 解析；命令退出码非 0 而没有解析出问题时，记一条不带文件的问题，消息为输出的最后 20 行。
 - 工具输出中 `.harness/` 下的文件（门禁快照等运行时副本）丢弃，不进入报告（AC-014-4）。
-- 命令通过 `sh -c` 在项目根运行；命令的第一个词在 PATH 中找不到时返回 MissingTool，不写报告。
+- 命令经 IF-061 在该语言的 cwd 下运行（Release 8 前为项目根的 `sh -c`）；命令的第一个词在 PATH 中找不到时返回 MissingTool，不写报告。
 - 源码哈希由 IF-009 的 `SourceHash` 计算，报告与当前源码的哈希不同即过期。
 - Mutation 经 IF-007 的 MergeBase、DiffFiles 取改动文件；没有改动的源文件时写入结果为空的报告。`{files}` 替换为按空格分隔、经 shell 转义的路径。
 - AuditDeps 只查询白名单中尚未审计、或审计结果早于白名单行改动的包；访问包仓库的 Fetch 由调用方传入（生产中为 IF-051），测试中替换为本地数据，本模块不引入网络包（NFR-001）。审计写锁文件，代理执行时被门禁的命令后比对恢复，因此实际由人执行（ADR-025）。
-- Perf 的命令与 Lint 一样在项目根以 `sh -c` 运行；单次失败记入 Error，不再运行余下的次数。
+- Perf 的命令经 IF-061 在项目根运行；单次失败记入 Error，不再运行余下的次数。
+- Release 8（ADR-033）：每种语言的工具设置取自 IF-062；cwd 下没有该语言源文件的语言不运行（AC-061-2/B1）。Unit 的模块覆盖率同时写入 Lines，供分语言报告合并。

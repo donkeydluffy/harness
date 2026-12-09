@@ -10,7 +10,7 @@
 
 ### IF-009 Load
 - Module: MOD-09
-- Covers: FR-003, FR-041
+- Covers: FR-003, FR-041, FR-061
 
 ```go
 // IF-009
@@ -24,6 +24,8 @@ type Snapshot struct {
 	Sources []SourceFile      // 按 sourcePaths 收集，惰性读取内容
 	Lint    *testreport.LintReport // WithTests 时读取，不存在为 nil
 	Unit    *testreport.UnitReport
+	LangLint map[string]*testreport.LintReport // 语言 -> lint-<语言>.json（AC-061-3），WithTests 时读取
+	LangUnit map[string]*testreport.UnitReport // 语言 -> unit-<语言>.json
 	Perf    *testreport.PerfReport
 	Commands []string         // cli 的子命令名，由 app 从 CheckOptions 填入
 	Diags   []model.Diagnostic
@@ -32,6 +34,8 @@ type LoadOptions struct{ WithTests, WithSources bool; CommitRange, Message strin
 
 // SourceHash 返回 sourcePaths 内全部源文件（按路径排序的路径与内容）的哈希，报告据此判断是否过期。
 func (s *Snapshot) SourceHash() string
+// LangSourceHash 只对语言 name 的源文件计算哈希，分语言报告据此判断是否过期（AC-061-3）。
+func (s *Snapshot) LangSourceHash(name string) string
 
 func Load(root string, opt LoadOptions) (*Snapshot, error)
 // 批准（FR-037）：可批准的产物、批准覆盖的文档、批准哈希（不含文件头 Status 行）。
@@ -60,12 +64,47 @@ func Agents() []AgentFiles
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-027, FR-026
+- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061
 
 ```go
 // IF-010
-type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays */ }
+type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
+```
+
+### IF-062 LangSetting
+- Module: MOD-09
+- Covers: FR-061
+
+```go
+// IF-062
+// LangSetting 是一种语言合并后的设置（AC-061-1，ADR-033）。
+type LangSetting struct {
+	Format, Lint, Test, Mutation string // 命令
+	Cwd    string // 相对项目根的工作目录，缺省为 "."
+	Runner string // CI 运行该语言任务的机器，缺省为语言配置包的 Runner，再缺省为 ubuntu-latest
+}
+// Lang 返回语言 name 的设置：项目配置 tools.<name> 中非空的字段优先，其余取语言配置包（IF-034）的默认值。
+// 不校验 Cwd，由规则 cfg.03 报告不存在或越出项目根的目录。
+func (c *Config) Lang(name string) LangSetting
+```
+
+### IF-063 ReportView
+- Module: MOD-09
+- Covers: FR-061, FR-014, FR-021
+
+```go
+// IF-063
+// ReportGap 是一种语言没有可用报告：Kind 为 lint 或 unit，Stale 为 true 表示有报告但已过期。
+type ReportGap struct {
+	Kind, Lang string
+	Stale      bool
+}
+// LintView、UnitView 对每种声明了、有语言配置包且有源文件的语言选一份未过期的报告：全量报告（源码哈希等于 SourceHash）优先，
+// 其次该语言的报告（源码哈希等于 LangSourceHash）；把选中的报告合并（IF-033 的 MergeLint、MergeUnit）后返回，
+// 选不到的语言列入 gaps（AC-061-3）。没有需要报告的语言时返回 nil 与空的 gaps。
+func (s *Snapshot) LintView() (*testreport.LintReport, []ReportGap)
+func (s *Snapshot) UnitView() (*testreport.UnitReport, []ReportGap)
 ```
 
 ## 内部设计
@@ -73,3 +112,5 @@ func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。
 
 Release 4：产物另含依赖白名单 `docs/dependencies.md`；WithTests 时另读 `.harness/reports/perf.json`；自定义规则 `rule:<编号>` 的锁文件哈希对 command 规则另含 Files 匹配的文件内容（AC-046-3）。
+
+Release 8（ADR-033）：WithTests 时另读 `.harness/reports/` 下的 lint-<语言>.json 与 unit-<语言>.json，语言名取文件名中的部分，不在 languages 中的忽略。LangSourceHash 与 SourceHash 用同一种哈希方式，只是文件集合为 SourceFile.Lang 等于该语言的源文件。全量报告只要对整个源码未过期就覆盖全部语言；它过期时逐语言回落到分语言报告。

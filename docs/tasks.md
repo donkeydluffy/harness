@@ -1552,7 +1552,7 @@ CHG-062：生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov 与 llvm-to
 MergeBase 先用 `git rev-parse --verify -q HEAD` 判断有无提交，没有时返回 ErrNoCommits。新增 DefaultBaseline：有 origin 远端取 `git symbolic-ref refs/remotes/origin/HEAD` 对应的 origin/<分支>，取不到为 origin/main；没有远端取 `git symbolic-ref --short HEAD`，取不到依次用 `git config init.defaultBranch` 与 main；不是 git 仓库返回 origin/main。单元测试在临时目录中建空仓库、有提交的本地仓库、带 origin 远端的克隆。
 
 ### T-159 pkg.01 与 test.06 在没有提交的仓库中跳过
-- Status: Todo
+- Status: Done
 - Covers: AC-060-1
 - Design: MOD-05, IF-007, ADR-032
 - Scope: internal/rules/builtin/pkg_01.go, internal/rules/builtin/test_06.go, internal/rules/builtin/baseline_test.go, internal/rules/builtin/testdata/pkg.01/**, internal/rules/builtin/testdata/test.06/**

@@ -696,3 +696,7 @@
 ### 2026-12-09 T-158
 - 结论：Done。`internal/vcs` 新增哨兵错误 `ErrNoCommits`，`MergeBase` 先用 `git rev-parse --verify -q HEAD` 判断有无提交，无提交时返回 `ErrNoCommits`。新增 `DefaultBaseline`（IF-060），按是否有 `origin` 远端与远端默认分支、本地当前分支、`init.defaultBranch` 及回退 `main`/`origin/main` 选择默认基线。单元测试覆盖非 git 目录、空仓库、有提交的本地仓库、游离 HEAD 回退、带 `origin` 远端无 HEAD 与克隆仓库。全量检查通过。
 - 遗留：AC-060-1、AC-060-2 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-159
+- 结论：Done。`pkg.01` 与 `test.06` 在 `MergeBase` 返回 `vcs.ErrNoCommits` 时输出告警（`Warn: true`）`"仓库还没有提交，跳过相对基线的比较"`，不再报告违规；其他基线错误仍报告违规并提示配置 `baseline`。新增 `internal/rules/builtin/baseline_test.go` 覆盖空仓库与缺基线分支两种场景。全量检查通过。
+- 遗留：AC-060-1 的集成测试在 T-170 中编写。

@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/donkeydluffy/harness/internal/lang"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/vcs"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -17,7 +19,7 @@ import (
 type test06 struct{}
 
 func (test06) ID() string          { return "test.06" }
-func (test06) Covers() []string    { return []string{"AC-022-3"} }
+func (test06) Covers() []string    { return []string{"AC-022-3", "AC-060-1"} }
 func (test06) Needs() engine.Input { return engine.InputSources }
 func (test06) Fix() string {
 	return "恢复被削弱的测试；确需削弱时在 PRD 变更日志新增一行 CHG，说明中写明对应的用例或接口编号及原因；基线分支不存在时在 harness.json 配置 baseline"
@@ -28,6 +30,9 @@ func (test06) Check(s *workspace.Snapshot) []engine.Violation {
 		return nil
 	}
 	base, err := s.Repo.MergeBase(s.Config.Baseline)
+	if errors.Is(err, vcs.ErrNoCommits) {
+		return []engine.Violation{{File: workspace.ConfigFile, Line: 1, Warn: true, Msg: "仓库还没有提交，跳过相对基线的比较"}}
+	}
 	if err != nil {
 		return []engine.Violation{{File: workspace.ConfigFile, Line: 1,
 			Msg: fmt.Sprintf("基线分支 %s 不存在或与 HEAD 没有合并基点，无法比较测试：在 harness.json 配置 baseline", s.Config.Baseline)}}

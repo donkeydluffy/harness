@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/lang"
 	"github.com/donkeydluffy/harness/internal/model"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/vcs"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -17,7 +19,7 @@ import (
 type pkg01 struct{}
 
 func (pkg01) ID() string       { return "pkg.01" }
-func (pkg01) Covers() []string { return []string{"AC-026-1"} }
+func (pkg01) Covers() []string { return []string{"AC-026-1", "AC-060-1"} }
 func (pkg01) Fix() string {
 	return "在 " + model.DependenciesFile + " 登记新增的依赖（包、生态、License、ADR），并新增或引用说明引入理由的 ADR；不需要该依赖时从清单中删除"
 }
@@ -27,6 +29,9 @@ func (pkg01) Check(s *workspace.Snapshot) []engine.Violation {
 		return nil
 	}
 	base, err := s.Repo.MergeBase(s.Config.Baseline)
+	if errors.Is(err, vcs.ErrNoCommits) {
+		return []engine.Violation{{File: workspace.ConfigFile, Line: 1, Warn: true, Msg: "仓库还没有提交，跳过相对基线的比较"}}
+	}
 	if err != nil {
 		return []engine.Violation{{File: workspace.ConfigFile, Line: 1,
 			Msg: fmt.Sprintf("基线分支 %s 不存在或与 HEAD 没有合并基点，无法找出新增的依赖：在 harness.json 配置 baseline", s.Config.Baseline)}}

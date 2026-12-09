@@ -387,11 +387,17 @@ func lineOf(src []byte, name string) int {
 	return strings.Count(string(src[:i]), "\n") + 1
 }
 
-// moduleBase 去掉测试名中 `::` 分隔的模块路径（nextest 报告中为 mod::path::函数名），只留函数名；
-// 不含 `::` 的测试名原样返回。
+// moduleBase 去掉测试名中 `::` 或 `.` 分隔的模块/命名空间/类路径以及尾部参数列表 `(...)`，只留函数或方法名；
+// 不含这些前缀或括号的测试名原样返回（AC-059-4、AC-062-4、AC-063-4）。
 func moduleBase(name string) string {
+	if i := strings.IndexByte(name, '('); i > 0 {
+		name = name[:i]
+	}
 	if i := strings.LastIndex(name, "::"); i >= 0 {
-		return name[i+2:]
+		name = name[i+2:]
+	}
+	if i := strings.LastIndexByte(name, '.'); i >= 0 {
+		name = name[i+1:]
 	}
 	return name
 }

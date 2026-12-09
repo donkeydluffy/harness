@@ -1676,7 +1676,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 `parse` 的 `lines` 分支在 `文件:行[:列]: 消息` 之外另识别 MSBuild 的 `文件(行,列): 级别 代码: 消息` 格式（`dotnet format --verify-no-changes` 与 `dotnet build -warnaserror`），文件路径同样按 `cwd` 与 `root` 换算为仓库相对路径。单元测试覆盖相对路径、绝对路径与带 `cwd` 的 MSBuild 诊断输出。
 
 ### T-172 内置规则支持点分隔测试名与 Swift、C# 设计签名比较
-- Status: Todo
+- Status: Done
 - Covers: AC-062-4, AC-062-5, AC-063-4, AC-063-5
 - Design: MOD-05, IF-003, IF-035, ADR-034, ADR-035
 - Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/testname_test.go, internal/rules/builtin/if_03.go

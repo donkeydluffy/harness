@@ -748,3 +748,7 @@
 ### 2026-12-09 T-171
 - 结论：Done。`internal/toolrun/toolrun.go` 的 `parse`（`lines` 分支）新增 `msbuildRe` 识别 `文件(行,列): 级别 代码: 消息` 格式，路径同样按 `cwd` 与 `root` 换算为仓库相对路径。`TestLint_IF_030` 补 MSBuild 相对路径、绝对路径与 `cwd` 换算用例。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-172
+- 结论：Done。`internal/rules/builtin/util.go` 的 `moduleBase` 扩展为去掉尾部 `(...)` 参数以及 `::` 和 `.` 分隔的模块/命名空间/类前缀，使 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应源码测试名；`if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`）。`testname_test.go` 补充点分隔与带参数测试名用例。全量检查通过。
+- 遗留：无。

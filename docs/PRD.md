@@ -2,7 +2,7 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 8
+- Current-Release: 9
 - Updated: 2026-12-07
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
@@ -1495,6 +1495,7 @@ harness 自身的开发受 harness 管理。
 - AC-062-4: Tests 目录下名称以 IntegrationTests 结尾的测试目标为集成测试，其余测试目标为单元测试。XCTestCase 子类中以 test 开头的方法与带 `@Test` 的函数为测试；JUnit 报告中 模块.类.方法 形式的测试名按方法名中的用例或接口编号追溯。
   - AC-062-4/N1: Tests/AppIntegrationTests 中的 `func test_AC_001_1_N1()` 通过，AC-001-1/N1 视为已覆盖
   - AC-062-4/N2: Tests/CoreTests 中带 `@Test` 的 `save_IF_002()` 被识别为 IF-002 的单元测试
+  - AC-062-4/B1: Tests/CoreTests（非 IntegrationTests 目标）中含用例编号的测试通过，不计为该用例的集成测试覆盖
 - AC-062-5: import 提取识别 `import X`（含 `@testable import`）：X 为同一包内的 target 时解析为该 target 的源码目录（默认 Sources/X），为 Package.swift 中以 path 引入的本地包的 product 时解析为该包的源码目录；系统框架与远程包不解析。Package.swift 的 name 为模块声明；harness:IF-n 锚点后的 public 或 open 的 func、protocol、struct、class、enum 声明到 `{` 为止作为接口签名。
   - AC-062-5/N1: Sources/App/View.swift 中 `import Core` 解析为 Sources/Core，App 所在模块依赖 Core 所在模块
   - AC-062-5/E1: 依赖方向违反架构声明，deps.01 报告该 import 所在行
@@ -1517,6 +1518,7 @@ harness 自身的开发受 harness 管理。
 - AC-063-1: `harness init --lang csharp` 生成的项目配置含 .cs 与 .xaml 源码路径与各工具命令，runner 默认 `windows-latest`；缺失时生成 `.editorconfig` 与 C# 约定文档（写明测试项目需引用 JunitXml.TestLogger 与 coverlet.collector），已有的不覆盖。生成的 CI 测试步骤运行 `dotnet test --logger "junit;LogFilePath=<testReports 下的路径>"`。
   - AC-063-1/N1: 空目录中 `harness init --lang csharp` 生成 `.editorconfig` 与约定文档，languages 含 csharp
   - AC-063-1/N2: 生成的 GitHub Actions 配置中 C# 任务 runs-on 为 windows-latest，测试步骤带 junit logger
+  - AC-063-1/B1: 已有 .editorconfig 时 init 不改动它
 - AC-063-2: `harness check lint` 对 C# 运行 `dotnet format --verify-no-changes`（格式化检查）与 `dotnet build -warnaserror`（静态检查，分析器警告），`文件(行,列): 级别 代码: 消息` 形式的输出带文件、行号写入 lint 报告；未安装 dotnet 时给出安装提示并失败。
   - AC-063-2/N1: 分析器警告带文件与行号写入 lint 报告
   - AC-063-2/E1: 未安装 dotnet，失败并给出安装说明
@@ -1526,6 +1528,7 @@ harness 自身的开发受 harness 管理。
 - AC-063-4: 项目名以 IntegrationTests 结尾的测试项目为集成测试，其他引用测试 SDK 的项目为单元测试。带 `[Fact]`、`[Theory]`（xUnit）或 `[TestMethod]`（MSTest）的方法为测试；JUnit 报告中 命名空间.类.方法 形式的测试名按方法名中的编号追溯。
   - AC-063-4/N1: App.IntegrationTests 中 `[Fact]` 的 `Init_AC_001_1_N1` 通过，AC-001-1/N1 视为已覆盖
   - AC-063-4/N2: Core.Tests 中 `[TestMethod]` 的 `Save_IF_002` 被识别为 IF-002 的单元测试
+  - AC-063-4/B1: Core.Tests（非 IntegrationTests 项目）中含用例编号的测试通过，不计为该用例的集成测试覆盖
 - AC-063-5: import 提取识别 `using` 指令：命名空间按各 .csproj 的 RootNamespace（未设置时取项目名）解析到项目目录；.csproj 的 ProjectReference 产生项目间依赖；系统与 NuGet 命名空间不解析。.csproj 为模块声明；harness:IF-n 锚点后的 public 类型或成员声明到 `{`、`=>` 或 `;` 为止作为接口签名。
   - AC-063-5/N1: App 项目中 `using Core.Storage;` 解析为 Core 项目目录，App 所在模块依赖 Core 所在模块
   - AC-063-5/E1: 依赖方向违反架构声明，deps.01 报告该 using 所在行
@@ -1533,6 +1536,7 @@ harness 自身的开发受 harness 管理。
 - AC-063-6: .csproj（及 Directory.Packages.props）中新增的 PackageReference 按 AC-026-1 检查白名单；`harness audit deps` 查询 NuGet API，首次发布时间取最早版本的发布时间。
   - AC-063-6/E1: .csproj 新增白名单中没有的 PackageReference，失败并给出行号
   - AC-063-6/E2: 包在 NuGet 不存在，`harness audit deps` 失败并列出该包
+  - AC-063-6/N1: 白名单中的 NuGet 包存在且首次发布早于冷却期，audit deps 通过
 - AC-063-7: `harness check unit` 对 C# 用 `dotnet test --filter` 配合 coverlet（Cobertura 格式）按接口运行单元测试，判定锚点入口行并计算模块行覆盖率；`harness check mutation` 对改动的文件运行 Stryker.NET，未安装时按 AC-023-2 说明并跳过。
   - AC-063-7/N1: `Save_IF_002` 调用了锚点方法，unit 报告记录入口行已执行
   - AC-063-7/E1: 未安装 dotnet-stryker，mutation 输出说明与安装命令，退出码 0
@@ -2052,3 +2056,7 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-063 | 2026-12-07 | 修改 | FR-015 | AC-015-2 写明 Release 10 起另扫描原生界面的源文件 |
 | CHG-063 | 2026-12-07 | 修改 | NFR-010 | 取消"新增被扫描的文件类型不预留扩展"，改为扫描器登记（AC-064-3） |
 | CHG-063 | 2026-12-09 | 新增 | IF-063 | 新增报告视图接口 LintView 与 UnitView，合并分语言与全量报告（ADR-033） |
+| CHG-064 | 2026-12-09 | 新增 | AC-062-4/B1 | 补齐 AC-062-4 的边界用例（prd.07 要求每条验收标准至少一个 N 和一个 B 或 E） |
+| CHG-064 | 2026-12-09 | 修改 | FR-062 | AC-062-4 新增用例 B1 |
+| CHG-064 | 2026-12-09 | 新增 | AC-063-1/B1, AC-063-4/B1, AC-063-6/N1 | 补齐 AC-063-1、AC-063-4、AC-063-6 缺失的边界/正常用例（prd.07） |
+| CHG-064 | 2026-12-09 | 修改 | FR-063 | AC-063-1、AC-063-4、AC-063-6 补齐用例 |

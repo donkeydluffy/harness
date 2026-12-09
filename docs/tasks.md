@@ -1785,7 +1785,7 @@ Manifester 识别 `*.csproj` 与 `Directory.Packages.props`，生态 `nuget`；D
 Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=<临时目录>/junit.xml"`，按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名；用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行并转为相对 root 路径；未安装 `dotnet` 时返回带安装说明的错误。单元测试用样本 Cobertura XML、JUnit 与 PATH 上的替身脚本。
 
 ### T-183 Release 9 集成测试与收尾：登记 Swift、C# 并改 Current-Release 为 9
-- Status: Todo
+- Status: Done
 - Covers: FR-062, FR-063
 - Design: MOD-02, MOD-14, MOD-16, ADR-034, ADR-035
 - Flow: FLOW-07

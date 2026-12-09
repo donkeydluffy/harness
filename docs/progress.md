@@ -792,3 +792,7 @@
 ### 2026-12-09 T-182
 - 结论：Done。新增 `internal/lang/csharp/cover.go` 与单元测试：`Coverage` 调用 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=..."`（按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名），用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行并换算相对 `root` 路径；未安装 `dotnet` 时返回带安装提示的错误。包覆盖率 85.9%，全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-183
+- 结论：Done。在 `internal/lang/registry.go` 登记 `swift` 与 `csharp`，同步更新 `lang_test.go` 与 `init_integration_test.go`；新增 `internal/app/swift_integration_test.go`（AC-062-1 ~ AC-062-7 全部 18 条用例）与 `internal/app/csharp_integration_test.go`（AC-063-1 ~ AC-063-7 全部 18 条用例），工具链均通过 PATH 替身验证。PRD 的 `Current-Release` 改为 9 后，`prd.07` 检出 AC-062-4、AC-063-1、AC-063-4、AC-063-6 缺少边界/正常用例，经 CHG-064 补齐 4 条用例及对应集成测试；全量检查（84 条规则）、`harness check lint`、`harness check unit`、`harness check smoke` 均 0 违规通过。
+- 遗留：PRD 改动 `Current-Release: 9` 与 CHG-064 后，PRD 及下游受影响批准单位失效，需人在终端执行 `harness approve` 重新批准并提交更新后的 `harness.lock`，随后打 `v0.9.0` 标签发布。

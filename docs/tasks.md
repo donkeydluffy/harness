@@ -1656,7 +1656,7 @@ command 规则改用 shell.Command 在项目根运行，超时、标准输入与
 CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 "." 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。
 
 ### T-170 Release 8 集成测试与收尾：Current-Release 改为 8
-- Status: Todo
+- Status: Done
 - Covers: FR-060, FR-061
 - Design: MOD-02, MOD-05, MOD-13, MOD-16, ADR-032, ADR-033
 - Flow: FLOW-11

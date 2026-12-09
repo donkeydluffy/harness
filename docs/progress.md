@@ -740,3 +740,7 @@
 ### 2026-12-09 T-169
 - 结论：Done。CI 渲染从 `scaffold.go` 移到 `ci.go`，统一经 `Config.Lang` 取 `test`、`cwd`、`runner`（`Generate` 在项目已有 `harness.json` 时沿用其中的配置，`Expected` 用快照配置，两者一致）。单语言保持单任务（`cwd != "."` 时 GitHub 加 `working-directory`，GitLab 加 `(cd <cwd> && ...)`）；多语言时 GitHub Actions 按语言生成任务（`defaults.run.shell: bash`、按 `runner` 平台下载 `linux_amd64`/`darwin_arm64`/`windows_amd64` 归档、运行测试与 `--lang` 检查并上传报告）再由汇总任务 `needs` 汇总，GitLab CI 按语言生成 `lang` 阶段任务与 `artifacts`，由 `check` 阶段汇总任务经 `needs` 汇总。新增 `ci_test.go`。全量检查通过。
 - 遗留：AC-061-4 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-170
+- 结论：Done。新增 `internal/app/baseline_integration_test.go` 与 `internal/app/multilang_integration_test.go`，覆盖 FR-060（AC-060-1/N1、E1、B1，AC-060-2/N1、N2、B1）与 FR-061（AC-061-1 ~ AC-061-5 全部 15 条用例）；Windows 的 `sh -c`/`cmd /C` 选择与缓存分支经 `internal/shell` 单元测试验证。PRD 的 `Current-Release` 改为 8，全量检查（84 条规则）0 违规通过。
+- 遗留：PRD 改动 `Current-Release: 8` 后批准失效，需人在终端执行 `harness approve prd`（并提交更新后的 `harness.lock`）；之后由人打 tag（如 `v0.8.0`）发布。

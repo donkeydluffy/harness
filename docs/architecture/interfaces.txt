@@ -155,7 +155,7 @@ IF-054
 type ContrastFailure struct { Pair ContrastPair; Mode string; Ratio, Need float64 }
 
 IF-055
-var StyleExts = []string { ".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte" }
+var StyleExts []string
 
 IF-056
 type TokenFormat interface { Name() string; Output() string; Generate(t *design.Tokens) ([]byte, error) }

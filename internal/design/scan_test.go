@@ -74,3 +74,59 @@ func TestCheckContrast_IF_054(t *testing.T) {
 		t.Errorf("对比度组合中带透明度的颜色应报错：%v", errs)
 	}
 }
+
+func TestScan_Native_IF_055(t *testing.T) {
+	cases := []struct {
+		ext, src string
+		want     []string
+	}{
+		// Swift
+		{".swift", `Text("hi").foregroundColor(Color(red: 1, green: 0, blue: 0)).padding(12)`, []string{"1:color:Color(red: 1, green: 0, blue: 0)", "1:length:12"}},
+		{".swift", `let c = UIColor(red: 1, green: 0, blue: 0, alpha: 1); let d = Color.red`, []string{"1:color:UIColor(red: 1, green: 0, blue: 0, alpha: 1)", "1:color:Color.red"}},
+		{".swift", `Text("hi").foregroundColor(Color("ColorPrimary")).padding(DesignTokens.spacingMd).padding(0)`, nil},
+		{".swift", `let c = Color(red: 1, green: 0, blue: 0) // harness:ignore-ui DEBT-12`, []string{"1:color:Color(red: 1, green: 0, blue: 0):DEBT-12"}},
+		// XAML
+		{".xaml", `<Border Background="#FF0000" Foreground="Red" Margin="12" Padding="8,4" />`, []string{"1:color:#FF0000", "1:color:Red", "1:length:12", "1:length:8,4"}},
+		{".xaml", `<Border Background="{ThemeResource AccentBrush}" Foreground="{StaticResource TextBrush}" Margin="0" Padding="0,0" BorderBrush="Transparent" />`, nil},
+		// C#
+		{".cs", `b.Margin = new Thickness(12); b.Color = Color.FromArgb(255, 255, 0, 0); var x = Colors.Red; b.FontSize = 14;`, []string{"1:length:new Thickness(12)", "1:color:Color.FromArgb(255, 255, 0, 0)", "1:color:Colors.Red", "1:length:14"}},
+		{".cs", `b.Margin = new Thickness(0); b.Color = Colors.Transparent; b.FontSize = 0;`, nil},
+		// Kotlin / Compose
+		{".kt", `Box(Modifier.background(Color(0xFF123456)).padding(12.dp)) { Text(fontSize = 14.sp, color = Color.Red) }`, []string{"1:color:Color(0xFF123456)", "1:length:12.dp", "1:length:14.sp", "1:color:Color.Red"}},
+		{".kt", `Box(Modifier.background(DesignTokens.LightColors.colorPrimary).padding(DesignTokens.Dimensions.spacingMd).padding(0.dp)) { Text(color = Color.Transparent) }`, nil},
+		// 未知扩展名与注释
+		{".unknown", `color: #ff0000`, nil},
+		{".swift", "// Color(red: 1, green: 0, blue: 0)\n", nil},
+	}
+	for i, c := range cases {
+		t.Run(fmt.Sprintf("%s_%d", c.ext, i), func(t *testing.T) {
+			var got []string
+			for _, f := range Scan(c.ext, []byte(c.src)) {
+				s := fmt.Sprintf("%d:%s:%s", f.Line, f.Kind, f.Text)
+				if f.Debt != "" {
+					s += ":" + f.Debt
+				}
+				got = append(got, s)
+			}
+			if fmt.Sprint(got) != fmt.Sprint(c.want) {
+				t.Errorf("Scan(%s, %q)\n got %v\nwant %v", c.ext, c.src, got, c.want)
+			}
+		})
+	}
+	// 确认 StyleExts 包含全部原生扩展名，且重复登记会 panic。
+	has := map[string]bool{}
+	for _, e := range StyleExts {
+		has[e] = true
+	}
+	for _, want := range []string{".css", ".tsx", ".swift", ".xaml", ".cs", ".kt"} {
+		if !has[want] {
+			t.Errorf("StyleExts 缺少 %s：%v", want, StyleExts)
+		}
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("重复登记扩展名应 panic")
+		}
+	}()
+	RegisterScanner(swiftScanner{})
+}

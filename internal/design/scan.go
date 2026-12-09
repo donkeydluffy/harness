@@ -7,10 +7,6 @@ import (
 	"strings"
 )
 
-// StyleExts 是被扫描的文件扩展名（AC-015-2）。
-// harness:IF-055
-var StyleExts = []string{".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte"}
-
 // Finding 是一处规范外样式值。
 type Finding struct {
 	Line int
@@ -35,8 +31,14 @@ var (
 	colorProp   = regexp.MustCompile(`^(color|background(-color)?|border(-\w+)*(-color)?|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule-color|box-shadow|text-shadow)$`)
 )
 
-// Scan 按行扫描一个文件的内容，ext 取 StyleExts 之一，返回按行排序的规范外样式值。
-func Scan(ext string, src []byte) []Finding {
+type webScanner struct{}
+
+func (webScanner) Exts() []string {
+	return []string{".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte"}
+}
+
+// Scan 按行扫描 Web 样式与界面代码文件，返回按行排序的规范外样式值。
+func (webScanner) Scan(ext string, src []byte) []Finding {
 	jsx := ext == ".jsx" || ext == ".tsx"
 	var out []Finding
 	for i, line := range strings.Split(string(src), "\n") {

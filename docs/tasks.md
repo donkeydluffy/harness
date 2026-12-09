@@ -1824,7 +1824,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 扩展 `DesignToken` 新增 `Dark` 字段与 `DarkValue()`（无深色值时取浅色 `Value`）；`Parse` 支持颜色 token 的 `$extensions.harness.dark`（字面量、别名与沿别名链继承）并校验非法深色值与深色透明度。扩展 `ContrastFailure` 新增 `Mode` 字段，`CheckContrast` 在任一 token 有深色值时分别按 `"light"` 与 `"dark"` 判定 WCAG 2.2 AA 对比度。补充单元测试并更新接口快照。
 
 ### T-187 可扩展样式扫描器登记表与原生扫描器（.swift、.xaml、.cs、.kt）
-- Status: Todo
+- Status: Done
 - Covers: AC-064-3
 - Design: MOD-21, IF-055, ADR-037
 - Scope: internal/design/scan.go, internal/design/scanner.go, internal/design/native_scan.go, internal/design/scan_test.go

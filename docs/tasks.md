@@ -1543,7 +1543,7 @@ CHG-062：生成的 CI 中，GitHub 的 runner 没有 cargo-llvm-cov 与 llvm-to
 新增 internal/shell。Command 在 dir 中运行 cmd：非 Windows 用 sh -c；Windows 上 PATH 中有 sh 时用 sh -c，否则 cmd /C。选择 shell 的内部函数接收操作系统名与查找可执行文件的函数，单元测试在 macOS、Linux 上覆盖 Windows 的两条分支（AC-061-5/N1、B1）；Windows 上查找 sh 的结果每个进程缓存一次。
 
 ### T-158 vcs：没有提交时的哨兵错误与 init 用的默认基线
-- Status: Todo
+- Status: Done
 - Covers: AC-060-1, AC-060-2
 - Design: MOD-07, IF-007, IF-060, ADR-032
 - Scope: internal/vcs/**

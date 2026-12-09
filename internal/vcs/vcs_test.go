@@ -1,6 +1,7 @@
 package vcs
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -129,5 +130,75 @@ func TestRepoBaseline_IF_007(t *testing.T) {
 		if c != want[c.Path] {
 			t.Fatalf("diff files: %+v", got)
 		}
+	}
+}
+
+func TestMergeBaseNoCommits_IF_007(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	r, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.MergeBase("main"); !errors.Is(err, ErrNoCommits) {
+		t.Fatalf("want ErrNoCommits, got %v", err)
+	}
+}
+
+func TestDefaultBaseline_IF_060(t *testing.T) {
+	// 非 git 目录
+	nonGit := t.TempDir()
+	if got := DefaultBaseline(nonGit); got != "origin/main" {
+		t.Fatalf("non-git: got %q, want origin/main", got)
+	}
+
+	// 空仓库（无提交、无远端）
+	empty := t.TempDir()
+	git(t, empty, "init", "-q", "-b", "trunk")
+	if got := DefaultBaseline(empty); got != "trunk" {
+		t.Fatalf("empty repo: got %q, want trunk", got)
+	}
+
+	// 有提交的本地仓库
+	local := t.TempDir()
+	git(t, local, "init", "-q", "-b", "main")
+	os.WriteFile(filepath.Join(local, "a.txt"), []byte("1\n"), 0o644)
+	git(t, local, "add", ".")
+	git(t, local, "commit", "-q", "-m", "init")
+	if got := DefaultBaseline(local); got != "main" {
+		t.Fatalf("local repo: got %q, want main", got)
+	}
+
+	// 游离 HEAD：回退 init.defaultBranch，再回退 main
+	git(t, local, "checkout", "-q", "--detach", "HEAD")
+	git(t, local, "config", "init.defaultBranch", "develop")
+	if got := DefaultBaseline(local); got != "develop" {
+		t.Fatalf("detached with defaultBranch: got %q, want develop", got)
+	}
+	git(t, local, "config", "--unset", "init.defaultBranch")
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	if got := DefaultBaseline(local); got != "main" {
+		t.Fatalf("detached fallback: got %q, want main", got)
+	}
+
+	// 带 origin 远端但无 origin/HEAD
+	withOrigin := t.TempDir()
+	git(t, withOrigin, "init", "-q", "-b", "main")
+	git(t, withOrigin, "remote", "add", "origin", local)
+	if got := DefaultBaseline(withOrigin); got != "origin/main" {
+		t.Fatalf("origin without HEAD: got %q, want origin/main", got)
+	}
+
+	// 从远端克隆（有 refs/remotes/origin/HEAD）
+	upstream := t.TempDir()
+	git(t, upstream, "init", "-q", "-b", "develop")
+	os.WriteFile(filepath.Join(upstream, "a.txt"), []byte("1\n"), 0o644)
+	git(t, upstream, "add", ".")
+	git(t, upstream, "commit", "-q", "-m", "init")
+	cloneDir := filepath.Join(t.TempDir(), "clone")
+	git(t, t.TempDir(), "clone", "-q", upstream, cloneDir)
+	if got := DefaultBaseline(cloneDir); got != "origin/develop" {
+		t.Fatalf("cloned repo: got %q, want origin/develop", got)
 	}
 }

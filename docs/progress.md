@@ -692,3 +692,7 @@
 ### 2026-12-09 T-157
 - 结论：Done。新增 `internal/shell` 模块（IF-061）：`Command` 在 `dir` 中按平台选择 shell 运行命令（非 Windows 用 `sh -c`，Windows 上 PATH 中有 `sh` 用 `sh -c` 否则 `cmd /C`，Windows 查找结果按进程缓存一次）。`pickShell` 与 `lookupCached` 经单元测试覆盖非 Windows、Windows 有/无 `sh` 与缓存行为，`TestCommand_IF_061` 验证实际在指定目录运行命令。全量检查通过。
 - 遗留：AC-061-5 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-158
+- 结论：Done。`internal/vcs` 新增哨兵错误 `ErrNoCommits`，`MergeBase` 先用 `git rev-parse --verify -q HEAD` 判断有无提交，无提交时返回 `ErrNoCommits`。新增 `DefaultBaseline`（IF-060），按是否有 `origin` 远端与远端默认分支、本地当前分支、`init.defaultBranch` 及回退 `main`/`origin/main` 选择默认基线。单元测试覆盖非 git 目录、空仓库、有提交的本地仓库、游离 HEAD 回退、带 `origin` 远端无 HEAD 与克隆仓库。全量检查通过。
+- 遗留：AC-060-1、AC-060-2 的集成测试在 T-170 中编写。

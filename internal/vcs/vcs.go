@@ -16,6 +16,9 @@ import (
 // ErrNotRepo 表示目录不在 git 仓库中。
 var ErrNotRepo = errors.New("不是 git 仓库")
 
+// ErrNoCommits 表示仓库还没有任何提交，无从求合并基点（ADR-032）。
+var ErrNoCommits = errors.New("仓库还没有提交")
+
 // Repo 是 git 仓库的只读访问（IF-007）。
 //
 // harness:IF-007
@@ -177,11 +180,46 @@ func (r *repo) LastCommit(paths []string) (string, error) {
 }
 
 func (r *repo) MergeBase(ref string) (string, error) {
+	if _, err := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
+		return "", ErrNoCommits
+	}
 	out, err := run(r.root, "merge-base", "HEAD", ref)
 	if err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// DefaultBaseline 返回 init 写入项目配置的 baseline（AC-060-2，ADR-032）：有 origin 远端时为 origin/<远端默认分支>，
+// 取不到默认分支时为 origin/main；没有远端时为本地当前分支名（尚无提交也能取到），取不到时依次用 git 配置的
+// init.defaultBranch 与 main。dir 不是 git 仓库时返回 origin/main。
+//
+// harness:IF-060
+func DefaultBaseline(dir string) string {
+	out, err := run(dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "origin/main"
+	}
+	root := strings.TrimSpace(string(out))
+	if _, err := run(root, "remote", "get-url", "origin"); err == nil {
+		if ref, err := run(root, "symbolic-ref", "refs/remotes/origin/HEAD"); err == nil {
+			if branch, ok := strings.CutPrefix(strings.TrimSpace(string(ref)), "refs/remotes/origin/"); ok && branch != "" {
+				return "origin/" + branch
+			}
+		}
+		return "origin/main"
+	}
+	if ref, err := run(root, "symbolic-ref", "--short", "HEAD"); err == nil {
+		if branch := strings.TrimSpace(string(ref)); branch != "" {
+			return branch
+		}
+	}
+	if cfg, err := run(root, "config", "init.defaultBranch"); err == nil {
+		if branch := strings.TrimSpace(string(cfg)); branch != "" {
+			return branch
+		}
+	}
+	return "main"
 }
 
 // DiffFiles 返回 rev 与工作区（含暂存区）之间改动的文件；未跟踪的文件按新增计，行数为文件行数。

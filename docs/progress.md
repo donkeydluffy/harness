@@ -752,3 +752,7 @@
 ### 2026-12-09 T-172
 - 结论：Done。`internal/rules/builtin/util.go` 的 `moduleBase` 扩展为去掉尾部 `(...)` 参数以及 `::` 和 `.` 分隔的模块/命名空间/类前缀，使 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应源码测试名；`if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`）。`testname_test.go` 补充点分隔与带参数测试名用例。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-173
+- 结论：Done。新增 `internal/lang/swift`（`swift.go`、`scan.go` 与单元测试）：自带扫描器识别 `//`、`///`、可嵌套 `/* */`，跳过普通、`"""` 多行与 `#"…"#` 原始字符串；`TestKind` 按 `Tests/*IntegrationTests` 区分集成测试与单元测试；`TestNames` 识别 `@Test` 与 `func test...`；`Pack` 配置 `Sources/**`/`Tests/**`、`swift format`、`swiftlint`、`swift test --xunit-output`、Runner 为 `macos-latest`，无变异测试工具。覆盖率 92.1%，全量检查通过。
+- 遗留：注册表登记与 AC-062 集成测试在 T-183 中完成。

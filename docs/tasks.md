@@ -1685,7 +1685,7 @@ CI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 
 `moduleBase` 在 `::` 之外另剥离 `.` 分隔的前缀（以及尾部 `(...)` 参数），让 Swift 的 `模块.类.方法` 与 C# 的 `命名空间.类.方法` 对应到源码中的测试函数名；`if.03` 的 `blockLangs` 加入 `swift`（`.swift`）与 `csharp`、`cs`、`c#`（`.cs`）。单元测试覆盖 `::`、`.` 与带参数测试名。
 
 ### T-173 Swift 语言识别与语言配置包
-- Status: Todo
+- Status: Done
 - Covers: AC-062-2, AC-062-3, AC-062-4, AC-062-7
 - Design: MOD-14, IF-003, IF-034, EXT-01, ADR-034
 - Extends: EXT-01

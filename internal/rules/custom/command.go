@@ -12,6 +12,7 @@ import (
 
 	"github.com/donkeydluffy/harness/internal/model"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/shell"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -43,8 +44,8 @@ func (r *Rule) command(s *workspace.Snapshot) []engine.Violation {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sh", "-c", r.Def.Command)
-	cmd.Dir, cmd.Stdin = r.root, bytes.NewReader(in)
+	cmd := shell.Command(ctx, r.root, r.Def.Command)
+	cmd.Stdin = bytes.NewReader(in)
 	cmd.WaitDelay = time.Second
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb

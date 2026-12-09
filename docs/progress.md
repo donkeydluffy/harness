@@ -712,3 +712,7 @@
 ### 2026-12-09 T-167
 - 结论：Done。`internal/gate/session.go` 的 `runSmoke` 改用 `shell.Command(ctx, root, cmd)` 运行冒烟命令，超时与输出截断逻辑保持不变。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-168
+- 结论：Done。`internal/rules/custom/command.go` 改用 `shell.Command(ctx, r.root, r.Def.Command)` 在项目根运行外部命令规则，超时、标准输入输出与 JSON 解析保持不变。全量检查通过。
+- 遗留：无。

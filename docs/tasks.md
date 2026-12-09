@@ -1637,7 +1637,7 @@ Run 增加 lang 参数，只对 lint、unit 有效，其他 kind 给出时返回
 runSmoke 改用 shell.Command，超时与输出处理不变。
 
 ### T-168 外部命令规则经 shell 模块运行
-- Status: Todo
+- Status: Done
 - Covers: AC-061-5
 - Design: MOD-17, IF-036, IF-061, ADR-033
 - Scope: internal/rules/custom/command.go

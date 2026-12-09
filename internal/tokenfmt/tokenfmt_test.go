@@ -39,3 +39,31 @@ func TestRegistry_IF_056(t *testing.T) {
 		}()
 	}
 }
+
+type multiFake struct{ fake }
+
+func (m multiFake) GenerateFiles(*design.Tokens) (map[string][]byte, error) {
+	return map[string][]byte{m.out: []byte("main"), "x/extra": []byte("extra")}, nil
+}
+
+func TestMultiFormatAndSelect_IF_056(t *testing.T) {
+	saved := formats
+	defer func() { formats = saved }()
+	formats = map[string]TokenFormat{}
+	Register(fake{"css", "design/tokens.css"})
+	Register(fake{"tailwind", "design/tailwind.theme.js"})
+	Register(multiFake{fake{"multi", "x/main"}})
+
+	if !Known("multi") || Known("unknown") {
+		t.Fatalf("Known 判定错误")
+	}
+	if got, err := BuildFor(&design.Tokens{}, nil); err != nil || len(got) != 2 || got["x/main"] != nil {
+		t.Fatalf("缺省 BuildFor 应只生成 css 与 tailwind：%v %v", got, err)
+	}
+	if got, err := BuildFor(&design.Tokens{}, []string{"multi", "multi"}); err != nil || len(got) != 2 || string(got["x/extra"]) != "extra" {
+		t.Fatalf("多文件 BuildFor = %v, %v", got, err)
+	}
+	if _, err := BuildFor(&design.Tokens{}, []string{"bogus"}); err == nil {
+		t.Fatal("未知格式应返回错误")
+	}
+}

@@ -816,3 +816,7 @@
 ### 2026-12-09 T-188
 - 结论：Done。`internal/workspace/workspace.go` 的 `Config` 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省为空；在 `workspace_test.go` 补充 `TestLoadConfig_UIFormats_IF_010`。全量检查通过。
 - 遗留：无。
+
+### 2026-12-09 T-189
+- 结论：Done。`internal/tokenfmt/tokenfmt.go` 保持 `TokenFormat`（IF-056）不变，新增可选 `MultiFormat` 接口、`DefaultFormats`（`css`、`tailwind`）、`Known`、`Names`、`Files`、`Select` 与 `BuildFor`，统一支持多文件格式与按配置筛选格式。包覆盖率 94.9%，全量检查通过。
+- 遗留：无。

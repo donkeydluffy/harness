@@ -1842,7 +1842,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 在 `workspace.Config` 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省为空由上层按默认格式处理；补充配置读取单元测试。
 
 ### T-189 tokenfmt 支持多文件格式与按配置筛选格式
-- Status: Todo
+- Status: Done
 - Covers: AC-064-1
 - Design: MOD-22, IF-056, ADR-037
 - Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go

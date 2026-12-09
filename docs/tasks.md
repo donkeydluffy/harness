@@ -1561,7 +1561,7 @@ MergeBase 先用 `git rev-parse --verify -q HEAD` 判断有无提交，没有时
 MergeBase 返回 vcs.ErrNoCommits 时输出一条告警（Warn）"仓库还没有提交，跳过相对基线的比较"，不报告违规；其他错误照旧报告并提示配置 baseline（AC-022-3/B1）。
 
 ### T-160 init 按仓库状态写入 baseline
-- Status: Todo
+- Status: Done
 - Covers: AC-060-2
 - Design: MOD-13, IF-020, IF-060, ADR-032
 - Flow: FLOW-07

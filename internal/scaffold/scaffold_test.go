@@ -3,6 +3,7 @@ package scaffold_test
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -130,5 +131,57 @@ func TestExpected_Agents_IF_021(t *testing.T) {
 	_, want = expected()
 	if want[".claude/settings.json"] == nil || want[".codex/hooks.json"] != nil || want[".claude/skills/plan/SKILL.md"] != nil {
 		t.Error("没有任何 hook 配置时要求 claudecode 的 hook 配置；不存在的 skill 不比对")
+	}
+}
+
+func runGit(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func TestGenerate_Baseline_IF_020(t *testing.T) {
+	opt := scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.0"}
+
+	// 非 git 目录：baseline 为 origin/main
+	nonGit := t.TempDir()
+	if _, err := scaffold.Generate(nonGit, opt); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := workspace.LoadConfig(filepath.Join(nonGit, workspace.ConfigFile))
+	if err != nil || cfg.Baseline != "origin/main" {
+		t.Fatalf("non-git baseline: %q %v", cfg.Baseline, err)
+	}
+
+	// 本地无远端 git 仓库：baseline 为当前分支名
+	local := t.TempDir()
+	runGit(t, local, "init", "-q", "-b", "main")
+	if _, err := scaffold.Generate(local, opt); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = workspace.LoadConfig(filepath.Join(local, workspace.ConfigFile))
+	if err != nil || cfg.Baseline != "main" {
+		t.Fatalf("local baseline: %q %v", cfg.Baseline, err)
+	}
+
+	// 已有 baseline 时重新 init 跳过不覆盖（AC-060-2/B1）
+	custom := `{"languages":["go"],"baseline":"origin/develop"}`
+	if err := os.WriteFile(filepath.Join(local, workspace.ConfigFile), []byte(custom), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := scaffold.Generate(local, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(res.Skipped, workspace.ConfigFile) {
+		t.Fatalf("existing harness.json should be skipped: %+v", res)
+	}
+	cfg, err = workspace.LoadConfig(filepath.Join(local, workspace.ConfigFile))
+	if err != nil || cfg.Baseline != "origin/develop" {
+		t.Fatalf("existing baseline overwritten: %q %v", cfg.Baseline, err)
 	}
 }

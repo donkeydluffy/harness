@@ -700,3 +700,7 @@
 ### 2026-12-09 T-159
 - 结论：Done。`pkg.01` 与 `test.06` 在 `MergeBase` 返回 `vcs.ErrNoCommits` 时输出告警（`Warn: true`）`"仓库还没有提交，跳过相对基线的比较"`，不再报告违规；其他基线错误仍报告违规并提示配置 `baseline`。新增 `internal/rules/builtin/baseline_test.go` 覆盖空仓库与缺基线分支两种场景。全量检查通过。
 - 遗留：AC-060-1 的集成测试在 T-170 中编写。
+
+### 2026-12-09 T-160
+- 结论：Done。`scaffold.Generate` 生成项目配置时调用 `vcs.DefaultBaseline(root)` 写入 `baseline`（无 `root` 时 `Files` 缺省为 `origin/main`）；已存在且内容不同的 `harness.json` 照旧跳过，不覆盖已有的 `baseline`。新增 `TestGenerate_Baseline_IF_020` 覆盖非 git 目录、本地无远端仓库与已有配置保留。全量检查通过。
+- 遗留：AC-060-2 的集成测试在 T-170 中编写。

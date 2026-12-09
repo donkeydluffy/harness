@@ -17,6 +17,7 @@ import (
 
 	"github.com/donkeydluffy/harness/internal/adapter"
 	"github.com/donkeydluffy/harness/internal/lang"
+	"github.com/donkeydluffy/harness/internal/vcs"
 	"github.com/donkeydluffy/harness/internal/version"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -130,7 +131,7 @@ func Generate(root string, opt InitOptions) (Result, error) {
 	if !opt.SelfHosted && !version.Release(opt.pin()) {
 		return Result{}, &VersionError{Version: opt.pin()}
 	}
-	files, err := Files(opt)
+	files, err := filesFor(root, opt)
 	if err != nil {
 		return Result{}, err
 	}
@@ -180,6 +181,10 @@ func Generate(root string, opt InitOptions) (Result, error) {
 
 // Files 返回 init 生成的全部文件（仓库相对路径 → 内容）。
 func Files(opt InitOptions) (map[string][]byte, error) {
+	return filesFor("", opt)
+}
+
+func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 	supported := Languages()
 	if len(opt.Languages) == 0 {
 		return nil, &UnsupportedError{"语言", "", supported}
@@ -199,11 +204,16 @@ func Files(opt InitOptions) (map[string][]byte, error) {
 	if err := copyTree(out, "templates/artifacts"); err != nil {
 		return nil, err
 	}
+	baseline := "origin/main"
+	if root != "" {
+		baseline = vcs.DefaultBaseline(root)
+	}
 	cfg := struct {
 		Languages   []string                     `json:"languages"`
 		SourcePaths []string                     `json:"sourcePaths"`
+		Baseline    string                       `json:"baseline"`
 		Tools       map[string]map[string]string `json:"tools"`
-	}{Languages: []string{}, SourcePaths: []string{}, Tools: map[string]map[string]string{}}
+	}{Languages: []string{}, SourcePaths: []string{}, Baseline: baseline, Tools: map[string]map[string]string{}}
 	var tests []langTest
 	for _, name := range opt.Languages {
 		if !contains(supported, name) {

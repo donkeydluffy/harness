@@ -1928,3 +1928,12 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Depends: T-195, T-197
 
 新增 agy 集成测试文件覆盖 `FR-066`（`AC-066-1 ~ AC-066-4` 全部用例，含缺 `harness` 时的真实 shell 执行验证与 `commit.04` 扩展点开闭校验）；将 PRD 的 `Current-Release` 改为 11 并为本仓库启用 `agy`（生成 `.agents/hooks.json`、`.agents/skills/` 与 `docs/agents/<代理>.md`），全量检查与测试通过后收尾。
+
+### T-198 deps.04 识别解析为文件的 import 目标
+- Status: Done
+- Covers: AC-035-2, AC-059-5
+- Design: MOD-05, IF-014, IF-035
+- Scope: internal/rules/builtin/deps_04.go, internal/rules/builtin/deps_04_test.go
+- Depends: T-151
+
+IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回具体文件路径），而 deps.04 的 publicDir 只按目录比对，导致解析为文件时即使在 Public 内也误报 deps.04。与 deps.01 的 dirOwner 对齐：目标是源文件时按该文件自身匹配 Public（同目录下未声明在 Public 中的文件仍报告违规），是目录时保持原逻辑；补充 Rust 跨 crate 与目录目标的单元测试。

@@ -32,10 +32,18 @@ func (deps04) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// publicDir 判断目录中是否有匹配 Public 的非测试源文件。
+// publicDir 判断目标（文件或目录，IF-035 的 Resolve 返回目录或文件）是否在 Public 内：
+// 目标是非测试源文件时，该文件自身须匹配 Public；
+// 目标是目录时，目录中须有匹配 Public 的非测试源文件。
 func publicDir(s *workspace.Snapshot, public []string, dir string) bool {
+	target := path.Clean(dir)
 	for _, f := range s.Sources {
-		if f.Kind == lang.NotTest && path.Dir(f.Path) == path.Clean(dir) && workspace.MatchAny(public, f.Path) {
+		if f.Kind == lang.NotTest && f.Path == target {
+			return workspace.MatchAny(public, f.Path)
+		}
+	}
+	for _, f := range s.Sources {
+		if f.Kind == lang.NotTest && path.Dir(f.Path) == target && workspace.MatchAny(public, f.Path) {
 			return true
 		}
 	}

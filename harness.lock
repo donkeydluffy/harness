@@ -6187,6 +6187,19 @@
         "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
       }
     },
+    "T-198": {
+      "at": "2026-12-10T07:31:01Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:acb7b48db39510d5eb4c2788b1cf4475dfa30750bf225e4e58c2ba1cdba5aad7",
+      "text": "### T-198 deps.04 识别解析为文件的 import 目标\n- Covers: AC-035-2, AC-059-5\n- Design: MOD-05, IF-014, IF-035\n- Scope: internal/rules/builtin/deps_04.go, internal/rules/builtin/deps_04_test.go\n- Depends: T-151\n\nIF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回具体文件路径），而 deps.04 的 publicDir 只按目录比对，导致解析为文件时即使在 Public 内也误报 deps.04。与 deps.01 的 dirOwner 对齐：目标是源文件时按该文件自身匹配 Public（同目录下未声明在 Public 中的文件仍报告违规），是目录时保持原逻辑；补充 Rust 跨 crate 与目录目标的单元测试。",
+      "upstream": {
+        "FR-035": "sha256:eee98e32fcdfa39df20063924de8ea6930e4db644d7d742aa644beaa5f8e3b7e",
+        "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
+        "MOD-05": "sha256:3f75a23af394b5483a14d8195fd1805ca0e00b495458c7c929f0d52d28c2069c"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

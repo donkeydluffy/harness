@@ -852,3 +852,7 @@
 ### 2026-12-10 T-196
 - 结论：Done。新增 `internal/app/agy_integration_test.go` 覆盖 `FR-066`（`AC-066-1 ~ AC-066-4` 全部 15 条用例，含新旧工具名、`PreToolUse` 放行 `decision=allow`、失败即阻断、四个事件对齐、多代理共存与 `commit.04` 扩展点开闭校验）；PRD 的 `Current-Release` 改为 11，已为本仓库执行 `harness init --lang go --agent claudecode,agy` 生成 `.agents/hooks.json`、`.agents/skills/` 与 `docs/agents/agy.md`；全量测试、`harness check lint`、`harness check unit`、`harness check smoke` 与全量 `harness check`（85 条规则）均 0 违规通过。
 - 遗留：PRD 改为 `Current-Release: 11` 后 `docs/PRD.md#正文` 待人在终端重新执行 `harness approve docs/PRD.md#正文`。
+
+### 2026-12-10 T-198
+- 结论：Done。修正 `internal/rules/builtin/deps_04.go` 的 `publicDir` 与 `deps_01.go` 的 `dirOwner` 对齐：当 `IF-035` 的 `Resolve` 返回具体非测试源文件路径（如 Rust 跨 crate `use` 返回 `crates/<crate>/src/lib.rs`）时按该文件自身匹配 `Public`（同目录下不在 `Public` 中的私有文件仍报违规），返回目录时保持原目录匹配逻辑。新增 `internal/rules/builtin/deps_04_test.go` 覆盖 Rust 跨 crate 公开/私有引用及目录目标，全量测试、`harness check lint`、`harness check unit` 与全量 `harness check`（85 条规则）均 0 违规通过。
+- 遗留：无。

@@ -844,3 +844,7 @@
 ### 2026-12-10 T-195
 - 结论：Done。经 EXT-02 新增 `internal/adapter/agy` 适配器并在 `internal/adapter/registry.go` 登记，补充说明模板 `internal/scaffold/templates/agents/agy/README.md` 与单元测试：覆盖 camelCase 输入解码、当前 CLI/App 与 IDE/旧版工具名、编辑后完整内容计算、protojson 编码（`SessionStart` `injectSteps`、`PreToolUse` `{}`/`deny`、`PostToolUse` `overwriteResult`、`Stop` `continue`，退出码恒为 0）与 `.agents/hooks.json` 缺 `harness` 时的失败即阻断兜底。包覆盖率 99.2%，`harness check lint`、`harness check unit` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无。
+
+### 2026-12-10 T-197
+- 结论：Done。根据真实 `agy` 会话实测结果，修正 `internal/adapter/agy/agy.go` 的 `Encode` 在 `PreToolUse` 放行时输出 `{"decision":"allow"}`（而非省略 `decision` 的 `{}`），同步更新 `agy_test.go` 与说明模板 `internal/scaffold/templates/agents/agy/README.md`。包覆盖率 99.2%，`harness check lint`、`harness check unit` 与全量测试均 0 违规通过。
+- 遗留：无。

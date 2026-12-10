@@ -127,7 +127,7 @@ func TestDecodeEvents_IF_019(t *testing.T) {
 
 func TestEncode_IF_019(t *testing.T) {
 	a := Adapter{}
-	if out, code := a.Encode("PreToolUse", gate.Decision{Allow: true}); code != 0 || string(out) != "{}\n" {
+	if out, code := a.Encode("PreToolUse", gate.Decision{Allow: true}); code != 0 || string(out) != "{\"decision\":\"allow\"}\n" {
 		t.Fatalf("PreToolUse allow: %d %q", code, out)
 	}
 	if out, code := a.Encode("PreToolUse", gate.Decision{Rule: "gate.write", Reason: "不在范围内"}); code != 0 ||

@@ -1910,7 +1910,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 经 EXT-02 新增 agy 适配器目录并在 `internal/adapter/registry.go` 登记，在代理模板目录补充 agy 说明模板与单元测试：`Decode` 支持 camelCase 输入、当前 CLI/App 工具名与 IDE/旧版工具名、编辑后内容计算与项目根查找；`Encode` 按 protojson 输出（`SessionStart` 用 `injectSteps`、`PreToolUse` 放行 `{}`/拒绝 `deny`、`PostToolUse` 用 `overwriteResult`、`Stop` 用 `continue`）；`HookConfig` 生成 `.agents/hooks.json`（含找不到 `harness` 时的 `deny` 退出码 0 兜底）；`SkillDir` 返回 `.agents/skills`。提交只涉及 EXT-02 允许路径，不修改 MOD-11。
 
 ### T-197 修正 agy 适配器 PreToolUse 放行输出为 decision=allow（EXT-02 扩展）
-- Status: Todo
+- Status: Done
 - Covers: AC-066-1
 - Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-038
 - Extends: EXT-02

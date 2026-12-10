@@ -200,7 +200,9 @@ func (Adapter) Encode(event string, d gate.Decision) ([]byte, int) {
 	out := map[string]any{}
 	switch event {
 	case "PreToolUse":
-		if !d.Allow {
+		if d.Allow {
+			out["decision"] = "allow"
+		} else {
 			out["decision"], out["reason"] = "deny", reason
 		}
 	case "SessionStart":

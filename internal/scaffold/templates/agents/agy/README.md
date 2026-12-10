@@ -7,7 +7,7 @@
 | 门禁事件 | Antigravity 的 hook | 支持方式 |
 |---|---|---|
 | 会话开始 | SessionStart | 通过 `injectSteps` 的 `systemMessage` 注入批准状态、可开工任务与上次会话遗留 |
-| 写入前拦截 | PreToolUse（`read_file`/`view_file`、`write_file`/`write_to_file`、`edit_file`/`replace_file_content`/`multi_replace_file_content`、`run_command`） | 写入前拒绝输出 `{"decision":"deny","reason":...}`（退出码 0）；放行输出 `{}` 保留代理自身权限询问；`run_command` 放行前记录命令前快照 |
+| 写入前拦截 | PreToolUse（`read_file`/`view_file`、`write_file`/`write_to_file`、`edit_file`/`replace_file_content`/`multi_replace_file_content`、`run_command`） | 写入前拒绝输出 `{"decision":"deny","reason":...}`（退出码 0）；放行输出 `{"decision":"allow"}`；`run_command` 放行前记录命令前快照 |
 | 命令执行后比对 | PostToolUse（写入工具与 `run_command`，含失败场景） | 按实际改动恢复范围外的文件并说明原因；有反馈时通过 `overwriteResult` 输出（替换该次工具结果），无反馈时输出 `{}` 不影响原始结果 |
 | 结束时检查 | Stop | 有失败检查时输出 `{"decision":"continue","reason":...}` 阻断结束，连续阻断达到上限后放行 |
 

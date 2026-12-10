@@ -1,0 +1,38 @@
+{
+  "harness": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "command -v harness >/dev/null 2>&1 || { printf '%s\\n' '{}'; exit 0; }; exec harness gate agy PostToolUse",
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command)$"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "command -v harness >/dev/null 2>&1 || { printf '%s\\n' '{\"decision\":\"deny\",\"reason\":\"harness 未安装或不在 Antigravity 的 PATH 中，门禁无法运行，写操作一律拒绝。安装 harness 并把它所在目录加入 PATH 后重启会话。\"}'; exit 0; }; exec harness gate agy PreToolUse",
+            "type": "command"
+          }
+        ],
+        "matcher": "^(read_file|view_file|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command)$"
+      }
+    ],
+    "SessionStart": [
+      {
+        "command": "command -v harness >/dev/null 2>&1 || { printf '%s\\n' '{\"injectSteps\":[{\"systemMessage\":{\"systemMessage\":\"harness 未安装或不在 Antigravity 的 PATH 中，门禁无法运行，写操作一律拒绝。安装 harness 并把它所在目录加入 PATH 后重启会话。\"}}]}'; exit 0; }; exec harness gate agy SessionStart",
+        "type": "command"
+      }
+    ],
+    "Stop": [
+      {
+        "command": "command -v harness >/dev/null 2>&1 || { printf '%s\\n' '{}'; exit 0; }; exec harness gate agy Stop",
+        "type": "command"
+      }
+    ]
+  }
+}

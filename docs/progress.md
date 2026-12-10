@@ -848,3 +848,7 @@
 ### 2026-12-10 T-197
 - 结论：Done。根据真实 `agy` 会话实测结果，修正 `internal/adapter/agy/agy.go` 的 `Encode` 在 `PreToolUse` 放行时输出 `{"decision":"allow"}`（而非省略 `decision` 的 `{}`），同步更新 `agy_test.go` 与说明模板 `internal/scaffold/templates/agents/agy/README.md`。包覆盖率 99.2%，`harness check lint`、`harness check unit` 与全量测试均 0 违规通过。
 - 遗留：无。
+
+### 2026-12-10 T-196
+- 结论：Done。新增 `internal/app/agy_integration_test.go` 覆盖 `FR-066`（`AC-066-1 ~ AC-066-4` 全部 15 条用例，含新旧工具名、`PreToolUse` 放行 `decision=allow`、失败即阻断、四个事件对齐、多代理共存与 `commit.04` 扩展点开闭校验）；PRD 的 `Current-Release` 改为 11，已为本仓库执行 `harness init --lang go --agent claudecode,agy` 生成 `.agents/hooks.json`、`.agents/skills/` 与 `docs/agents/agy.md`；全量测试、`harness check lint`、`harness check unit`、`harness check smoke` 与全量 `harness check`（85 条规则）均 0 违规通过。
+- 遗留：PRD 改为 `Current-Release: 11` 后 `docs/PRD.md#正文` 待人在终端重新执行 `harness approve docs/PRD.md#正文`。

@@ -1921,7 +1921,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 按真实 `agy` 会话实测结果，`Encode` 在 `PreToolUse` 放行时改为输出 `{"decision":"allow"}`（而非省略 `decision` 的 `{}`），同步更新适配器单元测试与 agy 代理说明模板。
 
 ### T-196 Release 11 集成测试、收尾与本仓库启用 agy
-- Status: Todo
+- Status: Done
 - Covers: FR-066
 - Design: MOD-02, IF-025, IF-020, FLOW-02, FLOW-07, ADR-038
 - Scope: internal/app/agy_integration_test.go

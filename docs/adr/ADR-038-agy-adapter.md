@@ -11,7 +11,7 @@ Release 11 经 EXT-02 新增 Google Antigravity（`agy`）的门禁支持（FR-0
 
 - 配置文件顶层是具名 hook 映射（如 `{"harness": {...}}`），其中 `SessionStart` 与 `Stop` 为扁平处理器数组，而 `PreToolUse` 与 `PostToolUse` 为带 `matcher` 与 `hooks` 的分组数组。
 - 输入输出使用严格 protojson 的 camelCase 字段（如 `conversationId`、`workspacePaths`、`toolCall.name`、`toolCall.args`），出现未知键或非零退出码时工作区 hook 会记录错误并 fail-open；唯有退出码 0 且输出合法 `{"decision":"deny","reason":...}` 才会硬阻断工具调用。
-- `PreToolUse` 输出 `{"decision":"allow"}` 会自动放行并绕过用户原本的交互式权限询问；省略 `decision` 输出 `{}` 时保留代理自身的权限评估。
+- `PreToolUse` 的 `decision` 为必填字段（实测真实 `agy` 会话确认：省略 `decision` 输出 `{}` 时，代理不会透传，而是以空原因直接拒绝该次工具调用）；放行须显式输出 `{"decision":"allow"}`。
 - `PostToolUse` 覆盖工具成功与失败（失败时输入带 `error` 字段），但输出协议仅提供 `overwriteResult`（替换工具返回结果），没有附加的 `additionalContext` 字段。
 - `Stop` 阻断结束使用 `{"decision":"continue","reason":...}`，`reason` 作为系统消息注入继续执行。
 - 活跃工具名为 `read_file`、`write_file`、`edit_file`、`run_command`，IDE 与旧版工具名为 `view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`，`matcher` 按原样匹配不做别名重写。
@@ -22,7 +22,7 @@ Release 11 经 EXT-02 新增 Google Antigravity（`agy`）的门禁支持（FR-0
 - **双代工具名兼容**：`PreToolUse` / `PostToolUse` 的 `matcher` 与 `Decode` 同时识别当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`）。编辑类工具在 `PreToolUse` 读取当前文件计算写入后完整内容（含 `write_file` 的 `Append` 与 `edit_file` 的全量替换/`Edits` 列表），读取失败时退回新增片段，与 Claude Code 适配器保持一致。
 - **按 protojson 严格编码且退出码恒为 0**：
   - `SessionStart`：有反馈时输出 `{"injectSteps":[{"systemMessage":{"systemMessage":...}}]}`，无反馈时输出 `{}`。
-  - `PreToolUse`：放行输出 `{}`（不绕过 `agy` 自身权限询问）；拒绝输出 `{"decision":"deny","reason":...}`。
+  - `PreToolUse`：放行输出 `{"decision":"allow"}`；拒绝输出 `{"decision":"deny","reason":...}`。
   - `PostToolUse`：仅在有门禁反馈（产物写后检查结果或命令改动恢复报告）或拒绝原因时输出 `{"overwriteResult":...}`；无反馈时输出 `{}`，保持原始工具输出完整。
   - `Stop`：阻断结束时输出 `{"decision":"continue","reason":...}`；放行时输出 `{}`。
 - **失败即阻断的 shell 兜底**：`.agents/hooks.json` 中的命令先检查 `command -v <binary>`；找不到 `harness` 时，`PreToolUse` 输出 `{"decision":"deny","reason":...}` 并以退出码 0 结束（避开工作区 hook 非零退出 fail-open 的行为），`SessionStart` 通过 `injectSteps` 注入安装提示，`PostToolUse` 与 `Stop` 输出 `{}` 并退出码 0。
@@ -30,7 +30,8 @@ Release 11 经 EXT-02 新增 Google Antigravity（`agy`）的门禁支持（FR-0
 
 被否决的方案：
 
-- `PreToolUse` 放行时输出 `{"decision":"allow"}`：会导致门禁放行后直接跳过 `agy` 自身的权限提示（如沙箱外命令确认），扩大了门禁职责并削弱代理自身安全边界。
+- `PreToolUse` 放行时输出 `{}`（省略 `decision`）：在真实 `agy` 会话中实测会导致所有放行的工具调用（含 `read_file`、`run_command`）被直接拒绝且无原因。
+- `PreToolUse` 放行时输出 `{"decision":"ask"}`：会导致每次读取和范围内编辑都弹出人工确认，无法正常使用。
 - 仅支持 CLI 新工具名而不兼容旧版/IDE 工具名：Antigravity IDE 或旧版本仍可能发出 `view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`，不兼容会造成写操作静默落入默认只读分支而绕过门禁。
 - 依赖非零退出码表达失败即阻断：Antigravity 对用户/工作区级 hook 的非零退出码一律按 fail-open 处理，必须显式输出合法 JSON 的 `deny` 并返回退出码 0。
 

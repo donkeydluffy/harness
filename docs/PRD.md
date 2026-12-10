@@ -1593,9 +1593,9 @@ harness 自身的开发受 harness 管理。
 
 经 EXT-02 新增 Antigravity（`agy`）代理适配器与模板，支持 `agy` 的生命周期 hook 与 skill 目录。
 
-- AC-066-1: 提供 `agy` 适配器：`harness gate agy <事件>` 读取 Antigravity camelCase hook 输入，识别当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`），按与 Claude Code 相同的门禁判定放行或拒绝；`PreToolUse` 放行输出 `{}`（保留 `agy` 自身权限评估），拒绝输出 `{"decision":"deny","reason":...}` 且退出码 0；输入无法解析时判定为拒绝。
-  - AC-066-1/N1: `agy` 用 `write_file` 或 `edit_file` 修改 InProgress 任务范围内的源文件，门禁放行并输出 `{}`
-  - AC-066-1/N2: `agy` 用旧版工具 `replace_file_content` 修改任务范围内的源文件，门禁放行并输出 `{}`
+- AC-066-1: 提供 `agy` 适配器：`harness gate agy <事件>` 读取 Antigravity camelCase hook 输入，识别当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`），按与 Claude Code 相同的门禁判定放行或拒绝；`PreToolUse` 放行输出 `{"decision":"allow"}`（`decision` 为必填字段，省略会导致代理拒绝），拒绝输出 `{"decision":"deny","reason":...}` 且退出码 0；输入无法解析时判定为拒绝。
+  - AC-066-1/N1: `agy` 用 `write_file` 或 `edit_file` 修改 InProgress 任务范围内的源文件，门禁放行并输出 `decision: "allow"`
+  - AC-066-1/N2: `agy` 用旧版工具 `replace_file_content` 修改任务范围内的源文件，门禁放行并输出 `decision: "allow"`
   - AC-066-1/E1: `agy` 用 `edit_file` 修改任务范围外的源文件，门禁返回 `decision: "deny"` 并给出任务文件范围
   - AC-066-1/E2: `agy` 用 `write_file` 修改 `harness.lock` 或 `.agents/hooks.json`，门禁返回 `decision: "deny"`（`gate.protect`）
   - AC-066-1/E3: `agy` 用 `read_file` 或 `view_file` 读取敏感路径，门禁返回 `decision: "deny"`（`gate.sensitive`）
@@ -1955,6 +1955,9 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: `agy` hook 协议的放行、写后反馈与结束阻断输出如何处理？ A: `PreToolUse` 放行输出 `{}`（保留 `agy` 自身权限询问）、拒绝输出 `deny`；`PostToolUse` 仅在有门禁反馈时通过 `overwriteResult` 输出，正常输出 `{}`；`Stop` 阻断输出 `continue`；`SessionStart` 通过 `injectSteps` 注入 `systemMessage`。
 - Q: 完成后是否为本仓库自身启用 `agy` 门禁？ A: 是，实现完成后为本仓库生成 `.agents/hooks.json`、`.agents/skills` 与 `docs/agents/agy.md`（保留 `claudecode`）。
 
+### 2026-12-10 第 34 轮
+- Q: 本仓库真实 `agy` 会话实测发现 `PreToolUse` 放行输出 `{}`（省略 `decision`）会被 `agy` 直接判为拒绝（空原因），如何处理？ A: `PreToolUse` 的 `decision` 为必填字段，放行改为显式输出 `{"decision":"allow"}`（AC-066-1、ADR-038）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2121,3 +2124,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-066 | 2026-12-09 | 新增 | AC-064-2/N1, AC-064-3/N1, AC-064-3/E4 | 补齐 Release 10 FR-064 的正常用例与 C# 原生扫描用例（满足 prd.07 与 AC-065-3） |
 | CHG-066 | 2026-12-09 | 修改 | FR-064 | AC-064-2 与 AC-064-3 补齐用例 |
 | CHG-067 | 2026-12-09 | 新增 | FR-066 | 经 EXT-02 新增 Antigravity（agy）代理适配器与模板（Release 11） |
+| CHG-068 | 2026-12-10 | 修改 | AC-066-1, AC-066-1/N1, AC-066-1/N2 | 实测确认 Antigravity `PreToolUse` 要求必填 `decision` 字段，放行输出由 `{}` 改为 `{"decision":"allow"}` |
+| CHG-068 | 2026-12-10 | 修改 | FR-066 | 同步 `AC-066-1` 放行输出约定 |

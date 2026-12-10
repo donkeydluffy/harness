@@ -61,7 +61,7 @@ Antigravity（`agy`）的 hook 配置为 `.agents/hooks.json`（顶层按具名 
 | 事件 | 请求 | 输出 |
 |---|---|---|
 | SessionStart | session_start | `injectSteps` 注入 `systemMessage`；无反馈时 `{}` |
-| PreToolUse（`read_file`/`view_file`、`write_file`/`write_to_file`、`edit_file`/`replace_file_content`/`multi_replace_file_content`、`run_command`） | read / write / command；编辑工具读取当前文件计算写入后内容，读取失败退回新增片段 | 放行输出 `{}`（保留 `agy` 自身权限评估）；拒绝输出 `{"decision":"deny","reason":...}` |
+| PreToolUse（`read_file`/`view_file`、`write_file`/`write_to_file`、`edit_file`/`replace_file_content`/`multi_replace_file_content`、`run_command`） | read / write / command；编辑工具读取当前文件计算写入后内容，读取失败退回新增片段 | 放行输出 `{"decision":"allow"}`；拒绝输出 `{"decision":"deny","reason":...}` |
 | PostToolUse（写入工具与 `run_command`） | post_write；`run_command` 后执行 IF-018 After（含工具失败时的错误场景） | 有门禁反馈或拒绝原因时通过 `overwriteResult` 输出；无反馈时 `{}` |
 | Stop | stop | 拒绝时 `{"decision":"continue","reason":...}`；放行时 `{}` |
 

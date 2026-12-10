@@ -1909,11 +1909,22 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 
 经 EXT-02 新增 agy 适配器目录并在 `internal/adapter/registry.go` 登记，在代理模板目录补充 agy 说明模板与单元测试：`Decode` 支持 camelCase 输入、当前 CLI/App 工具名与 IDE/旧版工具名、编辑后内容计算与项目根查找；`Encode` 按 protojson 输出（`SessionStart` 用 `injectSteps`、`PreToolUse` 放行 `{}`/拒绝 `deny`、`PostToolUse` 用 `overwriteResult`、`Stop` 用 `continue`）；`HookConfig` 生成 `.agents/hooks.json`（含找不到 `harness` 时的 `deny` 退出码 0 兜底）；`SkillDir` 返回 `.agents/skills`。提交只涉及 EXT-02 允许路径，不修改 MOD-11。
 
+### T-197 修正 agy 适配器 PreToolUse 放行输出为 decision=allow（EXT-02 扩展）
+- Status: Todo
+- Covers: AC-066-1
+- Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-038
+- Extends: EXT-02
+- Flow: FLOW-07
+- Scope: internal/adapter/agy/**, internal/scaffold/templates/agents/agy/**
+- Depends: T-195
+
+按真实 `agy` 会话实测结果，`Encode` 在 `PreToolUse` 放行时改为输出 `{"decision":"allow"}`（而非省略 `decision` 的 `{}`），同步更新适配器单元测试与 agy 代理说明模板。
+
 ### T-196 Release 11 集成测试、收尾与本仓库启用 agy
 - Status: Todo
 - Covers: FR-066
 - Design: MOD-02, IF-025, IF-020, FLOW-02, FLOW-07, ADR-038
 - Scope: internal/app/agy_integration_test.go
-- Depends: T-195
+- Depends: T-195, T-197
 
 新增 agy 集成测试文件覆盖 `FR-066`（`AC-066-1 ~ AC-066-4` 全部用例，含缺 `harness` 时的真实 shell 执行验证与 `commit.04` 扩展点开闭校验）；将 PRD 的 `Current-Release` 改为 11 并为本仓库启用 `agy`（生成 `.agents/hooks.json`、`.agents/skills/` 与 `docs/agents/<代理>.md`），全量检查与测试通过后收尾。

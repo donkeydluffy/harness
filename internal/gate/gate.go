@@ -115,11 +115,19 @@ func decideWrite(s *workspace.Snapshot, p, content string) Decision {
 		return allow()
 	case strings.HasPrefix(p, ".harness/"):
 		return allow() // 测试报告等运行产物
-	case strings.HasPrefix(p, "docs/"):
-		return allow() // 产物任何时候可写，批准状态由批准链体现（AC-048-2）
-	default:
-		return decideSource(s, p)
 	}
+	if d := checkStageCommitGate(s, p); d != nil {
+		return *d
+	}
+	if p == "docs/tasks.md" {
+		if d := checkTasksWriteGate(s, content); d != nil {
+			return *d
+		}
+	}
+	if strings.HasPrefix(p, "docs/") {
+		return allow() // 产物在通过阶段与任务门禁后可写，批准状态由批准链体现（AC-048-2）
+	}
+	return decideSource(s, p)
 }
 
 // approvesStatus 判断写入后文件头状态变为批准状态，而写入前不是。
@@ -148,6 +156,9 @@ func decideSource(s *workspace.Snapshot, p string) Decision {
 		}
 		bad := brokenChain(s, t.ID)
 		if len(bad) == 0 {
+			if d := checkTaskCommitGate(s, tasks(s), t); d != nil {
+				return *d
+			}
 			return allow()
 		}
 		if broken == nil {

@@ -856,3 +856,7 @@
 ### 2026-12-10 T-198
 - 结论：Done。修正 `internal/rules/builtin/deps_04.go` 的 `publicDir` 与 `deps_01.go` 的 `dirOwner` 对齐：当 `IF-035` 的 `Resolve` 返回具体非测试源文件路径（如 Rust 跨 crate `use` 返回 `crates/<crate>/src/lib.rs`）时按该文件自身匹配 `Public`（同目录下不在 `Public` 中的私有文件仍报违规），返回目录时保持原目录匹配逻辑。新增 `internal/rules/builtin/deps_04_test.go` 覆盖 Rust 跨 crate 公开/私有引用及目录目标，全量测试、`harness check lint`、`harness check unit` 与全量 `harness check`（85 条规则）均 0 违规通过。
 - 遗留：无。
+
+### 2026-12-11 T-199
+- 结论：Done。在 `internal/gate/stage.go` 与 `internal/gate/gate.go` 实现阶段提交门禁（`AC-067-1`）与任务提交门禁（`AC-067-2`）：git 仓库中上游 PRD 或架构/ADR 文档存在未提交改动时阻断下游阶段与源码写入（`docs/architecture/interfaces.txt` 不阻断）；把新任务设为 `InProgress` 或写源码时，若工作区存在相对 `HEAD` 新标为 Done 的未提交任务或范围外未提交源码改动则拒绝并提示先提交上一任务。新增 `internal/gate/stage_test.go` 覆盖全部正常、错误与边界用例，单元测试与 lint 通过。
+- 遗留：`if.01` 未来版本豁免在 T-200，端到端集成测试在 T-201。

@@ -1939,7 +1939,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回具体文件路径），而 deps.04 的 publicDir 只按目录比对，导致解析为文件时即使在 Public 内也误报 deps.04。与 deps.01 的 dirOwner 对齐：目标是源文件时按该文件自身匹配 Public（同目录下未声明在 Public 中的文件仍报告违规），是目录时保持原逻辑；补充 Rust 跨 crate 与目录目标的单元测试。
 
 ### T-199 门禁实现阶段提交门禁与任务提交门禁
-- Status: Todo
+- Status: Done
 - Covers: AC-067-1, AC-067-2
 - Design: MOD-11, IF-017, ADR-039
 - Scope: internal/gate/**

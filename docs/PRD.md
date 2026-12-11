@@ -1613,6 +1613,24 @@ harness 自身的开发受 harness 管理。
   - AC-066-4/N1: 新增 `agy` 的扩展提交只改动允许路径，`commit.04` 检查通过
   - AC-066-4/E1: 新增 `agy` 的扩展提交同时改动 `internal/gate/gate.go`，`commit.04` 失败
 
+### FR-067 阶段提交与任务提交门禁
+- Status: Active
+- Release: 12
+- Priority: P0
+
+强制每个治理阶段（PRD → 架构 → 任务 → 实现）在上游阶段批准并提交后才可进入下一阶段，且每个任务完成并提交后才可启动下一任务，防止一次性跨阶段连做或多任务改动混杂在同一工作区。
+
+- AC-067-1: 阶段提交门禁（`gate.write` 与 `if.01`）：在 git 仓库中，上游阶段产物相对 `HEAD` 存在未提交改动时，阻断下游阶段写入——`docs/PRD.md` 或 `docs/prd/**` 有未提交改动时拒绝写入 `docs/architecture/**`、`docs/adr/**`、`docs/tasks.md` 与源码；`docs/architecture/**/*.md` 或 `docs/adr/**/*.md` 有未提交改动时拒绝写入 `docs/tasks.md` 与源码（`docs/architecture/` 与 `docs/adr/` 同属架构阶段可同批提交，`docs/architecture/interfaces.txt` 属快照产物不触发阻断）。同时 `if.01` 对 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口跳过锚点检查，使架构阶段可在拆分任务前独立通过检查并提交。
+  - AC-067-1/N1: PRD 修改批准并提交后，写入 `docs/architecture/overview.md` 与 `docs/adr/` 均放行；架构提交后再写入 `docs/tasks.md` 放行
+  - AC-067-1/E1: `docs/PRD.md` 存在未提交改动时，写入 `docs/architecture/overview.md` 或 `docs/tasks.md` 被 `gate.write` 拒绝
+  - AC-067-1/E2: `docs/architecture/overview.md` 存在未提交改动时，写入 `docs/tasks.md` 被 `gate.write` 拒绝
+  - AC-067-1/B1: 非 git 仓库或仅有 `docs/architecture/interfaces.txt` 变动时不阻断；未来版本新接口在尚未拆任务时 `if.01` 跳过
+- AC-067-2: 任务提交门禁（`gate.write`）：在 git 仓库中，把新任务设为 `InProgress` 或写入该任务范围源码前校验工作区：若工作区存在相对 `HEAD` 新标为 Done 但尚未提交的任务，或存在不属于该新任务文件范围的未提交源码改动（排除 `docs/`、`.harness/`、锁文件与生成文件），`gate.write` 拒绝并要求先提交上一任务的改动。
+  - AC-067-2/N1: 上一任务改动已提交且工作区干净，把下一任务改为 `InProgress` 并写入其范围源码，门禁放行
+  - AC-067-2/E1: 工作区存在上一任务未提交的范围外源码改动，把下一任务改为 `InProgress` 时被 `gate.write` 拒绝
+  - AC-067-2/E2: 工作区存在相对 `HEAD` 新标为 Done 的任务尚未提交，把另一任务改为 `InProgress` 时被 `gate.write` 拒绝
+  - AC-067-2/B1: 非 git 仓库或工作区仅有当前 `InProgress` 任务自身范围内的改动时正常放行
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2126,3 +2144,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-067 | 2026-12-09 | 新增 | FR-066 | 经 EXT-02 新增 Antigravity（agy）代理适配器与模板（Release 11） |
 | CHG-068 | 2026-12-10 | 修改 | AC-066-1, AC-066-1/N1, AC-066-1/N2 | 实测确认 Antigravity `PreToolUse` 要求必填 `decision` 字段，放行输出由 `{}` 改为 `{"decision":"allow"}` |
 | CHG-068 | 2026-12-10 | 修改 | FR-066 | 同步 `AC-066-1` 放行输出约定 |
+| CHG-069 | 2026-12-11 | 新增 | FR-067 | 阶段提交门禁与任务提交门禁（Release 12）：上游文档未提交时阻断下游阶段写入，上一任务未提交时阻断开启下一任务 |

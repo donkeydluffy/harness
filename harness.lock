@@ -932,6 +932,7 @@
     "ADR-036": "sha256:a73c69ac44305d188913c93d19a3a8dd6119850699c84dd24c85039046cd1d3c",
     "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
     "ADR-038": "sha256:e96b10afae5a772f8b42e092846b02c643c6b898a08f289b63bb341a78f2ffe7",
+    "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
     "CHG-003": "sha256:0ce85cdae4b10648ac115017008f04197561a5e1b9fcf4de1b4164dd08bf4f80",
@@ -1779,6 +1780,22 @@
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
         "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
+      }
+    },
+    "ADR-039": {
+      "at": "2026-12-11T14:16:30Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+      "text": "# ADR-039 阶段提交与任务提交门禁\n\n- Status: Proposed\n- Relates: FR-067, FR-012, FR-013, FR-047, MOD-05, MOD-11, IF-014, IF-017\n\n## 背景\n\n实战中发现两处流程门控缺失：\n\n1. **跨阶段未提交连做**：`gate.write` 对 `docs/**` 无条件放行，代理可以在 PRD 尚未批准提交时直接修改 `docs/architecture/`、`docs/adr/` 与 `docs/tasks.md`，把原本分阶段评审的流程压缩为一次性大改，绕过阶段评审边界。\n2. **跨任务未提交连做**：`gate.write` 只校验当前写入路径是否落在当前 `InProgress` 任务范围内，不检查工作区是否残留上一个任务的未提交源码或新标 Done 任务。代理可以在未提交上一任务的情况下直接把下一任务改为 `InProgress` 并继续改源码，导致多个任务的改动混杂在同一工作区。\n\n## 决策\n\n- **阶段提交门禁（MOD-11，IF-017）**：在 git 仓库中，`gate.write` 通过 `s.Repo.DiffFiles(\"HEAD\")` 检查工作区相对 `HEAD` 的未提交改动（无 `HEAD` 或非 git 仓库时安全跳过）：\n  - 若 `docs/PRD.md` 或 `docs/prd/**` 存在未提交改动，拒绝写入 `docs/architecture/**`、`docs/adr/**`、`docs/tasks.md` 与源码；\n  - 若 `docs/architecture/**/*.md` 或 `docs/adr/**/*.md` 存在未提交改动，拒绝写入 `docs/tasks.md` 与源码；`docs/architecture/` 与 `docs/adr/` 同属架构阶段允许同批修改并提交（满足 `adr.03`）；`docs/architecture/interfaces.txt` 属接口快照产物不触发阶段阻断。\n- **未来版本接口在拆任务前豁免 `if.01`（MOD-05，IF-014）**：`if.01` 跳过 `Covers` 全部属于 `Release > Current-Release` 的接口，使架构阶段可在尚未拆分任务时独立通过 `harness check` 并提交。\n- **任务提交门禁（MOD-11，IF-017）**：在 git 仓库中，写入 `docs/tasks.md` 将某任务新设为 `InProgress` 或写入源码路径前：\n  - 对照 `HEAD` 中的 `docs/tasks.md`，若工作区存在相对 `HEAD` 新标为 `Done` 且尚未提交的任务，拒绝启动另一任务；\n  - 通过 `s.Repo.DiffFiles(\"HEAD\")` 过滤掉 `docs/`、`.harness/`、`harness.lock`、生成文件（`workspace.RegeneratedFiles` 及代理配置文件）后，若仍存在不属于目标 `InProgress` 任务 `Scope` 的未提交源码文件，拒绝启动或写入目标任务。\n\n被否决的方案：\n\n- 用本地状态文件记录当前所处阶段：违背 ADR-017（阶段状态易与 git 真实工作区脱节）；直接以 git 相对 `HEAD` 的工作区差异作为唯一真相更简洁可靠。\n- 禁止 `docs/architecture/` 与 `docs/adr/` 同批修改：会与 `adr.03`（架构结构变更与 ADR 须在同一提交）冲突。\n\n## 后果\n\n- 代理无法跳过“改 PRD → 批准提交 → 改架构/ADR → 批准提交 → 拆任务 → 批准提交 → 逐任务实现并提交”的顺序。\n- 每个任务实现完毕必须独立提交后才能启动下一个任务，保证提交粒度与任务范围严格对齐。\n- 复用已有的 `IF-007`（`DiffFiles(\"HEAD\")` 与 `FileAt(\"HEAD\", ...)`），不新增模块依赖或外部接口。",
+      "upstream": {
+        "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-05": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333",
+        "MOD-11": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65"
       }
     },
     "EXT-01": {
@@ -3244,10 +3261,10 @@
       }
     },
     "MOD-05": {
-      "at": "2026-12-09T08:55:36Z",
+      "at": "2026-12-11T14:14:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:3f75a23af394b5483a14d8195fd1805ca0e00b495458c7c929f0d52d28c2069c",
-      "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061, FR-062, FR-063\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
+      "hash": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333",
+      "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061, FR-062, FR-063, FR-067\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
       "upstream": {
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
@@ -3287,7 +3304,8 @@
         "FR-060": "sha256:82d00d5252fde529edfa97db38afff40f29b869372b53aed8d5297087906414f",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
         "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
-        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff"
+        "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545"
       }
     },
     "MOD-06": {
@@ -3360,10 +3378,10 @@
       }
     },
     "MOD-11": {
-      "at": "2026-12-08T02:36:51Z",
+      "at": "2026-12-11T14:14:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:51d7c520a0a9043ecfdd50cbe0123f64737157c0a12643a726b7d2ebc80b6501",
-      "text": "### MOD-11 gate\n- Paths: internal/gate/**\n- Public: internal/gate/gate.go\n- Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23\n- Interfaces: IF-017, IF-018, IF-059\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061\n- Core: true\n- Coverage: 90\n\n与代理无关的门禁判定：读写、命令、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。",
+      "hash": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65",
+      "text": "### MOD-11 gate\n- Paths: internal/gate/**\n- Public: internal/gate/gate.go\n- Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23\n- Interfaces: IF-017, IF-018, IF-059\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061, FR-067\n- Core: true\n- Coverage: 90\n\n与代理无关的门禁判定：读写、命令、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。",
       "upstream": {
         "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
@@ -3374,7 +3392,8 @@
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
         "FR-057": "sha256:a0fe8262237f6edb4ebd8a2a8027140a4b4416fc6c1b9476735203ab5dca2546",
-        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
+        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545"
       }
     },
     "MOD-12": {

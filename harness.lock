@@ -6236,6 +6236,42 @@
         "MOD-05": "sha256:3f75a23af394b5483a14d8195fd1805ca0e00b495458c7c929f0d52d28c2069c"
       }
     },
+    "T-199": {
+      "at": "2026-12-11T14:18:08Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:5b559db2c5062cb6ce178bb540e86c2197e34e81330022f077a4d586f7c662a2",
+      "text": "### T-199 门禁实现阶段提交门禁与任务提交门禁\n- Covers: AC-067-1, AC-067-2\n- Design: MOD-11, IF-017, ADR-039\n- Scope: internal/gate/**\n- Depends: T-198\n\n在 `internal/gate` 中实现：(1) 阶段提交门禁：git 仓库中 `docs/PRD.md` 或 `docs/prd/**` 有未提交改动时拒绝写入 `docs/architecture/**`、`docs/adr/**`、`docs/tasks.md` 与源码；`docs/architecture/**/*.md` 或 `docs/adr/**/*.md` 有未提交改动时拒绝写入 `docs/tasks.md` 与源码（`docs/architecture/interfaces.txt` 不阻断）；(2) 任务提交门禁：写入 `docs/tasks.md` 把新任务置为 `InProgress` 或写源码时，若工作区存在相对 `HEAD` 新标为 Done 的未提交任务或范围外未提交源码改动，拒绝并要求先提交上一任务；补齐单元测试。",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-11": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65"
+      }
+    },
+    "T-200": {
+      "at": "2026-12-11T14:18:30Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:622151f81eb8406e297b34c4dc8c6dda5338ec0ebd934f5dcb2d79fe9c2ffdf1",
+      "text": "### T-200 if.01 跳过未来版本接口以支持架构阶段独立提交\n- Covers: AC-067-1\n- Design: MOD-05, IF-014, ADR-039\n- Scope: internal/rules/builtin/if_01.go, internal/rules/builtin/testdata/if.01/**\n- Depends: T-199\n\n`if.01` 对 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口跳过锚点检查，使架构阶段可在拆分任务前独立通过检查并提交；补充正反样本与单元测试。",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333"
+      }
+    },
+    "T-201": {
+      "at": "2026-12-11T14:18:38Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:71a7bc5f55597bf53f9f2056c61aef0959595a9d128fc5068e9748ec73df58a8",
+      "text": "### T-201 FR-067 端到端集成测试与 Release 12 收尾\n- Covers: FR-067\n- Design: MOD-02, IF-025, ADR-039\n- Scope: internal/app/stage_gate_integration_test.go\n- Depends: T-200\n\n新增端到端集成测试覆盖 `AC-067-1` 与 `AC-067-2` 全部正常、边界与错误用例；将 PRD 的 `Current-Release` 改为 12 并全量检查通过。",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-025": "sha256:bfd9e18f422d995313f650080ac5c6216f0a7180bcb9d58e2d48090c73a28a18",
+        "MOD-02": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

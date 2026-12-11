@@ -1937,3 +1937,30 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Depends: T-151
 
 IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回具体文件路径），而 deps.04 的 publicDir 只按目录比对，导致解析为文件时即使在 Public 内也误报 deps.04。与 deps.01 的 dirOwner 对齐：目标是源文件时按该文件自身匹配 Public（同目录下未声明在 Public 中的文件仍报告违规），是目录时保持原逻辑；补充 Rust 跨 crate 与目录目标的单元测试。
+
+### T-199 门禁实现阶段提交门禁与任务提交门禁
+- Status: Todo
+- Covers: AC-067-1, AC-067-2
+- Design: MOD-11, IF-017, ADR-039
+- Scope: internal/gate/**
+- Depends: T-198
+
+在 `internal/gate` 中实现：(1) 阶段提交门禁：git 仓库中 `docs/PRD.md` 或 `docs/prd/**` 有未提交改动时拒绝写入 `docs/architecture/**`、`docs/adr/**`、`docs/tasks.md` 与源码；`docs/architecture/**/*.md` 或 `docs/adr/**/*.md` 有未提交改动时拒绝写入 `docs/tasks.md` 与源码（`docs/architecture/interfaces.txt` 不阻断）；(2) 任务提交门禁：写入 `docs/tasks.md` 把新任务置为 `InProgress` 或写源码时，若工作区存在相对 `HEAD` 新标为 Done 的未提交任务或范围外未提交源码改动，拒绝并要求先提交上一任务；补齐单元测试。
+
+### T-200 if.01 跳过未来版本接口以支持架构阶段独立提交
+- Status: Todo
+- Covers: AC-067-1
+- Design: MOD-05, IF-014, ADR-039
+- Scope: internal/rules/builtin/if_01.go, internal/rules/builtin/testdata/if.01/**
+- Depends: T-199
+
+`if.01` 对 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口跳过锚点检查，使架构阶段可在拆分任务前独立通过检查并提交；补充正反样本与单元测试。
+
+### T-201 FR-067 端到端集成测试与 Release 12 收尾
+- Status: Todo
+- Covers: FR-067
+- Design: MOD-02, IF-025, ADR-039
+- Scope: internal/app/stage_gate_integration_test.go
+- Depends: T-200
+
+新增端到端集成测试覆盖 `AC-067-1` 与 `AC-067-2` 全部正常、边界与错误用例；将 PRD 的 `Current-Release` 改为 12 并全量检查通过。

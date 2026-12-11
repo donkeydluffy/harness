@@ -1957,7 +1957,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 `if.01` 对 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口跳过锚点检查，使架构阶段可在拆分任务前独立通过检查并提交；补充正反样本与单元测试。
 
 ### T-201 FR-067 端到端集成测试与 Release 12 收尾
-- Status: Todo
+- Status: Done
 - Covers: FR-067
 - Design: MOD-02, IF-025, ADR-039
 - Scope: internal/app/stage_gate_integration_test.go

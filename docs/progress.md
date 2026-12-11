@@ -864,3 +864,8 @@
 ### 2026-12-11 T-200
 - 结论：Done。在 `internal/rules/builtin/if_01.go` 新增 `futureReleaseOnly`，当接口 `Covers` 指向的需求全部属于未来版本（`Release > Current-Release`）时跳过锚点检查，使架构阶段可在拆分任务前独立通过 `harness check` 并提交；新增样本 `internal/rules/builtin/testdata/if.01/ok-future-release/`，样本测试与 lint 通过。
 - 遗留：端到端集成测试在 T-201。
+
+### 2026-12-11 T-201
+- 结论：Done。新增 `internal/app/stage_gate_integration_test.go` 覆盖 `FR-067`（`AC-067-1/N1,E1,E2,B1` 与 `AC-067-2/N1,E1,E2,B1` 全部 8 条用例）；将 PRD 的 `Current-Release` 切换为 12，刷新测试报告、`lint` 与 `unit` 报告并全量检查通过。
+- 遗留：PRD 改为 `Current-Release: 12` 后 `docs/PRD.md#正文` 待人在终端执行 `harness approve docs/PRD.md#正文`；请执行 `go install ./cmd/harness` 使本机 `harness` 立即启用阶段提交门禁与任务提交门禁。
+

@@ -860,3 +860,7 @@
 ### 2026-12-11 T-199
 - 结论：Done。在 `internal/gate/stage.go` 与 `internal/gate/gate.go` 实现阶段提交门禁（`AC-067-1`）与任务提交门禁（`AC-067-2`）：git 仓库中上游 PRD 或架构/ADR 文档存在未提交改动时阻断下游阶段与源码写入（`docs/architecture/interfaces.txt` 不阻断）；把新任务设为 `InProgress` 或写源码时，若工作区存在相对 `HEAD` 新标为 Done 的未提交任务或范围外未提交源码改动则拒绝并提示先提交上一任务。新增 `internal/gate/stage_test.go` 覆盖全部正常、错误与边界用例，单元测试与 lint 通过。
 - 遗留：`if.01` 未来版本豁免在 T-200，端到端集成测试在 T-201。
+
+### 2026-12-11 T-200
+- 结论：Done。在 `internal/rules/builtin/if_01.go` 新增 `futureReleaseOnly`，当接口 `Covers` 指向的需求全部属于未来版本（`Release > Current-Release`）时跳过锚点检查，使架构阶段可在拆分任务前独立通过 `harness check` 并提交；新增样本 `internal/rules/builtin/testdata/if.01/ok-future-release/`，样本测试与 lint 通过。
+- 遗留：端到端集成测试在 T-201。

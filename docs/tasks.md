@@ -1948,7 +1948,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/gate` 中实现：(1) 阶段提交门禁：git 仓库中 `docs/PRD.md` 或 `docs/prd/**` 有未提交改动时拒绝写入 `docs/architecture/**`、`docs/adr/**`、`docs/tasks.md` 与源码；`docs/architecture/**/*.md` 或 `docs/adr/**/*.md` 有未提交改动时拒绝写入 `docs/tasks.md` 与源码（`docs/architecture/interfaces.txt` 不阻断）；(2) 任务提交门禁：写入 `docs/tasks.md` 把新任务置为 `InProgress` 或写源码时，若工作区存在相对 `HEAD` 新标为 Done 的未提交任务或范围外未提交源码改动，拒绝并要求先提交上一任务；补齐单元测试。
 
 ### T-200 if.01 跳过未来版本接口以支持架构阶段独立提交
-- Status: Todo
+- Status: Done
 - Covers: AC-067-1
 - Design: MOD-05, IF-014, ADR-039
 - Scope: internal/rules/builtin/if_01.go, internal/rules/builtin/testdata/if.01/**

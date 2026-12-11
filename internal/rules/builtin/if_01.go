@@ -35,7 +35,7 @@ func (if01) Check(s *workspace.Snapshot) []engine.Violation {
 	for _, e := range archEntities(s, "IF") {
 		design[e.ID] = true
 		mod := s.Project.ByID[e.Fields["Module"]]
-		if mod == nil || !effective(mod) || !analyzable(s, mod) || plan[e.ID] {
+		if mod == nil || !effective(mod) || !analyzable(s, mod) || plan[e.ID] || futureReleaseOnly(s, e) {
 			continue
 		}
 		ds := anchors[e.ID]
@@ -80,6 +80,21 @@ func analyzable(s *workspace.Snapshot, mod *model.Entity) bool {
 		}
 	}
 	return false
+}
+
+// futureReleaseOnly 判断接口覆盖的需求是否全部属于未来版本（Release > Current-Release，AC-067-1）。
+func futureReleaseOnly(s *workspace.Snapshot, e *model.Entity) bool {
+	covers := e.List("Covers")
+	if len(covers) == 0 {
+		return false
+	}
+	for _, ref := range covers {
+		req := s.Project.ByID[coveredRequirement(s, ref)]
+		if req == nil || (req.Kind != "FR" && req.Kind != "NFR") || inScope(s, req) {
+			return false
+		}
+	}
+	return true
 }
 
 // snapshotLine 返回接口在快照文件中的行号；找不到时为 1。

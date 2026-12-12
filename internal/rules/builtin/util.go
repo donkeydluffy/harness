@@ -793,9 +793,10 @@ func changeTask(s *workspace.Snapshot, cs changeSet) *model.Entity {
 // （接口同时带上所属模块），在 Covers 中引用的尚未被 Done 任务覆盖的需求与验收标准。实现类规则跳过这些元素。
 func planned(s *workspace.Snapshot) map[string]bool {
 	allTasks := tasks(s)
+	headDone := doneInHead(s)
 	doneCovers := map[string]bool{}
 	for _, t := range allTasks {
-		if t.Fields["Status"] != "Done" {
+		if t.Fields["Status"] != "Done" || !headDone[t.ID] {
 			continue
 		}
 		for _, id := range t.List("Covers") {
@@ -836,9 +837,10 @@ func planned(s *workspace.Snapshot) map[string]bool {
 	return out
 }
 
-// adrApproved 判断 ADR 在第 2 版锁文件下是否处于有效批准状态；第 1 版锁文件或无锁文件项目保持向后兼容返回 true（AC-068-6）。
+// adrApproved 判断 ADR 在第 2 版锁文件（且已启用单位批准记录）下是否处于有效批准状态；
+// 第 1 版锁文件、无锁文件或尚未有任何单位批准记录的项目保持向后兼容返回 true（AC-068-6）。
 func adrApproved(s *workspace.Snapshot, id string) bool {
-	if !s.Lock.ByUnit() {
+	if !s.Lock.ByUnit() || len(s.Lock.Units) == 0 {
 		return true
 	}
 	st, ok := approval.Evaluate(s)[strings.TrimSpace(id)]

@@ -6465,6 +6465,18 @@
         "MOD-02": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae"
       }
     },
+    "T-213": {
+      "at": "2026-12-12T05:06:45Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:d49bacd187ccc559fc405715ba3d5d554cc5cef256bed1f548bf29cfd1e4606a",
+      "text": "### T-213 兼容未启用单位批准的锁文件与同批计划任务\n- Covers: AC-068-4, AC-068-6\n- Design: MOD-05, IF-014, ADR-040\n- Scope: internal/rules/builtin/util.go\n- Depends: T-211\n\n修复 `internal/rules/builtin/util.go` 中两处向后兼容边界：(1) `adrApproved` 在第 2 版锁文件尚未记录任何单位批准（`len(s.Lock.Units) == 0`）时保持向后兼容返回 true，修复仅执行 `harness lock` 未启用批准流的既有测试（`TestCheck_ConfigChangeWithADR`、`TestCheck_AC_009_1_B1`）；(2) `planned` 仅对 `HEAD` 中已提交为 `Done` 的历史任务（`headDone[t.ID]`）收窄 `Covers` 豁免，保持同批拆分任务（`TestCheck_AC_011_7_N2`）向后兼容。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

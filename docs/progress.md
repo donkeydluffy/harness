@@ -909,3 +909,6 @@
 - 结论：Done。在 `internal/approval/approval.go` 中将任务 `Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入 `Unit.Upstream`，补充 `TestUnits_ADRUpstream_AC_068_6`；在 `internal/rules/builtin/util.go` 新增 `adrApproved`（第 2 版锁文件校验 ADR 有效批准，第 1 版与无锁文件保持向后兼容），接入 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09`；全量 approval/builtin 测试、lint 与 unit 报告均通过。
 - 遗留：端到端集成测试与 Release 13 切换在 T-212 完成。
 
+### 2026-12-12 T-213
+- 结论：Done。修复 `internal/rules/builtin/util.go` 两处兼容边界：`adrApproved` 在第 2 版锁文件尚无任何单位批准记录（`len(s.Lock.Units) == 0`）时保持向后兼容返回 true；`planned` 仅对 `HEAD` 中已提交为 `Done` 的历史任务收窄 `Covers` 豁免。`TestCheck_ConfigChangeWithADR`、`TestCheck_AC_009_1_B1`、`TestCheck_AC_011_7_N2` 与全量测试、lint、unit 报告均通过。
+- 遗留：无。

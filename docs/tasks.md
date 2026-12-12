@@ -2066,3 +2066,12 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-211
 
 新增端到端集成测试覆盖 `FR-068`（`AC-068-1` ~ `AC-068-9` 全部正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 13，刷新全部测试与覆盖率报告并通过全量 `harness check`。
+
+### T-213 兼容未启用单位批准的锁文件与同批计划任务
+- Status: Done
+- Covers: AC-068-4, AC-068-6
+- Design: MOD-05, IF-014, ADR-040
+- Scope: internal/rules/builtin/util.go
+- Depends: T-211
+
+修复 `internal/rules/builtin/util.go` 中两处向后兼容边界：(1) `adrApproved` 在第 2 版锁文件尚未记录任何单位批准（`len(s.Lock.Units) == 0`）时保持向后兼容返回 true，修复仅执行 `harness lock` 未启用批准流的既有测试（`TestCheck_ConfigChangeWithADR`、`TestCheck_AC_009_1_B1`）；(2) `planned` 仅对 `HEAD` 中已提交为 `Done` 的历史任务（`headDone[t.ID]`）收窄 `Covers` 豁免，保持同批拆分任务（`TestCheck_AC_011_7_N2`）向后兼容。

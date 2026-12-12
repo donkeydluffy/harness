@@ -968,3 +968,7 @@
 ### 2026-12-12 T-226
 - 结论：Done。重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`），统一采用结果契约、前置检查、分步工作流、硬规则与自动验证交接结构；收口确定性 `harness` 命令（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）为 skill 自动执行并严守人工批准红线；在 `architect` 中落地 C4 分层映射（L1–L4）与 SOLID 五项可核查清单；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_StructureAndArchitectC4SOLID`；同步更新本仓库 `.agents/skills/` 与 `.claude/skills/`，全量测试、lint、smoke、unit 覆盖率报告与全量 `harness check` 均 0 违规通过。
 - 遗留：请在终端执行 `go install ./cmd/harness` 更新本机二进制，使 hook 使用的新模板与本仓库同步后的 `.agents/skills/`、`.claude/skills/` 一致；随后按阶段 B 规划推进批准网页图文评审（`harness preview` / `harness approve --view`）。
+
+### 2026-12-12 T-227
+- 结论：Done。实现 `internal/preview` 核心骨架与 `IF-068 Build`（`preview.go`、`arch.go`、`svg.go`）：完成目标与级联范围解析、C4 分层摘要提取、模块依赖拓扑（含扇出/稳定性指标与新增/删除边 diff）、接口签名与 Breaking 标识、调用流程链路、扩展点与封闭模块、ADR 决策卡以及纯 Go 自绘分层 SVG 渲染；`TestBuild_IF_068` 与空骨架测试通过（覆盖率 81.7%），已更新 `docs/architecture/interfaces.txt` 且 `harness check lint --lang go` 0 违规。
+- 遗留：无。

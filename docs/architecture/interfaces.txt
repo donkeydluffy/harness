@@ -192,3 +192,6 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
 
 IF-067
 func LoadIgnore(root string) *IgnoreMatcher
+
+IF-068
+func Build(root string, opt Options) (Result, error)

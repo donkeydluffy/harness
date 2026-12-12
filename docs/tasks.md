@@ -2196,3 +2196,50 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-225
 
 吸收 `tw93/Waza`（结果契约、硬规则/硬停、无证据不宣称、反空心绿灯、先定因再改与举一反三）、`mattpocock/skills`（决策树追问、深模块设计、垂直切片、严格红-绿-重构 TDD、双轴独立评审）与 `jimliu/baoyu-skills`（前置阻断检查、结构化分步流程、带推荐默认的交互确认）的设计模式，重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`）：收口确定性 `harness` 命令为 skill 自动执行（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）并守住人工批准红线；在 `architect` 中落地 C4 分层映射（L1-L4）与 SOLID 五项可核查原则；补齐对单位级批准与 `--cascade`、`Replaces`/`Replaced-By`、`Kind: fix`/`mechanical`、多端 UI token 等能力的衔接；保持全部 skill 契约测试与 `doc.02`~`doc.04` 静态检查通过。
+
+### T-227 实现 MOD-24 preview 目标解析与架构视图 SVG 渲染
+- Status: Done
+- Covers: AC-070-1, AC-070-2
+- Design: MOD-24, IF-068, ADR-042
+- Scope: internal/preview/**
+- Depends: T-226
+
+实现 preview 模块核心骨架与架构图文数据层：定义 `Options`、`Result` 与 `Build`（`// harness:IF-068`），支持 `Target` 与 `Cascade` 范围解析（目标不存在时返回错误且不写文件）；提取 C4 分层说明、模块依赖拓扑（含批准状态徽章、扇出与稳定性方向提示、新增/删除/既有依赖边对比）、接口签名代码块与 Breaking 标识、调用流程链路、扩展点与封闭模块、ADR 决策卡；实现纯 Go 分层拓扑自绘 SVG 渲染与 `TestBuild_IF_068` 单元测试。
+
+### T-228 补齐任务 DAG、需求影响面、UI Token 与离线交互 HTML 模板
+- Status: Todo
+- Covers: AC-070-1, AC-070-2, AC-070-3, AC-070-4
+- Design: MOD-24, IF-068, ADR-042
+- Scope: internal/preview/**
+- Depends: T-227
+
+在 preview 模块补齐任务依赖 DAG（自绘 SVG，含状态/Kind/Scope/Covers）、需求变更影响面追溯图与 UI Token（色板、字号/间距/圆角阶梯及对比度预览卡片）三类视图渲染；完善单文件自包含 HTML 模板（零外部 CDN、按目标自动聚焦主视图标签页、点击节点展开右侧详情抽屉、批准状态筛选、底部只读待批准清单与精确 `harness approve` 命令复制）及跨平台系统浏览器打开（失败时写入 `Result.OpenErr` 降级）；补充单元测试覆盖全部视图与空状态。
+
+### T-229 CLI 接入 preview 子命令与 harness approve --view 联动
+- Status: Todo
+- Covers: AC-070-1, AC-070-4
+- Design: MOD-01, MOD-24, IF-068, IF-024, FLOW-18, ADR-042
+- Flow: FLOW-18
+- Scope: internal/cli/**
+- Depends: T-228
+
+在 `internal/cli/cli.go` 注册 `preview` 子命令（支持可选 `<target>` 与 `--open`）并更新 `commands` 列表与帮助文本；在 `approveCmd` 增加 `--view` 选项（支持与 `--cascade` 组合）：先验证交互终端，再调用 `preview.Build` 生成并打开评审页，最终确认与写入锁文件仍由 `app.Approve` / `app.ApproveCascade` 在交互终端完成；补充 CLI 测试验证退出码与降级提示。
+
+### T-230 产物阶段 skill 模板接入 preview 联动指引
+- Status: Todo
+- Covers: AC-070-5
+- Design: MOD-13, IF-020, ADR-042
+- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go
+- Depends: T-229
+
+在 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的交接步骤中加入在人工批准前自动运行 preview 子命令（带 `--open`）生成并展示图文评审页的指引；在 `internal/scaffold/skills_integration_test.go` 新增 `AC-070-5/N1` 与 `AC-070-5/E1` 集成测试。
+
+### T-231 FR-070 端到端集成测试与 Release 15 收尾
+- Status: Todo
+- Covers: FR-070
+- Design: MOD-01, MOD-24, IF-068, FLOW-18, ADR-042
+- Flow: FLOW-18
+- Scope: internal/cli/preview_integration_test.go
+- Depends: T-229, T-230
+
+新增 CLI 端到端集成测试覆盖 `AC-070-1` ~ `AC-070-4` 全部正常、错误与边界验收用例（配合 `T-230` 覆盖 `FR-070` 全部 14 条用例）；将 `docs/PRD.md` 的 `Current-Release` 切换为 15，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。

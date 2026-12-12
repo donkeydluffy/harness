@@ -1,0 +1,79 @@
+package preview
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func writeFiles(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for rel, content := range files {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestBuild_IF_068(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                              "# PRD\n- Status: Draft\n- Current-Release: 1\n\n## 3. 功能需求\n### FR-001 示例\n- Status: Active\n- Release: 1\n- Priority: P0\n\n## 8. 变更日志\n| ID | 日期 | 动作 | 对象 | 说明 |\n|---|---|---|---|---|\n| CHG-001 | 2026-12-12 | 修改 | IF-001 | Breaking: 签名变更 |\n",
+		"docs/architecture/overview.md":            "# 架构总览\n- Status: Draft\n\n- **C4 L1 系统上下文**：用户通过 CLI 调用。\n- **C4 L2 容器边界**：单二进制进程。\n\n### MOD-01 cli\n- Status: Active\n- Paths: cmd/**\n- Public: cmd/main.go\n- Depends: MOD-02\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n\n### MOD-02 core\n- Status: Active\n- Paths: internal/core/**\n- Public: internal/core/core.go\n- Depends:\n- Interfaces: IF-001\n- Covers: FR-001\n- Core: true\n- Coverage: 85\n\n### EXT-01 扩展\n- Status: Active\n- Interface: IF-001\n- Paths: internal/ext/**\n- Closed: MOD-02\n- Relates: NFR-001\n",
+		"docs/architecture/modules/MOD-02-core.md": "# MOD-02\n- Status: Draft\n\n### IF-001 Run\n- Module: MOD-02\n- Covers: FR-001\n\n```go\n// IF-001\nfunc Run() error\n```\n",
+		"docs/architecture/flows.md":               "# Flows\n- Status: Draft\n\n### FLOW-01 主流程\n- Covers: FR-001\n- Steps: MOD-01 -> IF-001\n",
+		"docs/adr/ADR-001-init.md":                 "# ADR-001 初始化\n- Status: Proposed\n- Relates: FR-001\n\n## 背景\nx\n## 决策\ny\n## 后果\nz\n",
+	})
+
+	res, err := Build(dir, Options{})
+	if err != nil {
+		t.Fatalf("Build 失败：%v", err)
+	}
+	if !strings.HasSuffix(res.Path, filepath.Join(".harness", "preview", "all.html")) {
+		t.Fatalf("输出路径不对：%s", res.Path)
+	}
+	raw, err := os.ReadFile(res.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	htmlStr := string(raw)
+	for _, want := range []string{"<svg", `data-node-id="MOD-01"`, `data-node-id="MOD-02"`, `data-from="MOD-01" data-to="MOD-02"`, "badge-breaking", "func Run() error", "FLOW-01", "EXT-01", "ADR-001", "C4 L1"} {
+		if !strings.Contains(htmlStr, want) {
+			t.Errorf("HTML 缺少 %q", want)
+		}
+	}
+	if strings.Contains(htmlStr, "http://") || strings.Contains(htmlStr, "https://") {
+		t.Errorf("离线 HTML 不应含外部链接")
+	}
+
+	// 目标不存在时报错且不生成文件
+	if _, err := Build(dir, Options{Target: "MOD-999"}); err == nil {
+		t.Fatal("不存在的目标应报错")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".harness", "preview", "MOD-999.html")); err == nil {
+		t.Fatal("非法目标不应写出文件")
+	}
+}
+
+func TestBuild_EmptyOverviewSkeleton(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/architecture/overview.md": "# 架构总览\n- Status: Draft\n",
+	})
+	res, err := Build(dir, Options{Target: "docs/architecture/overview.md"})
+	if err != nil {
+		t.Fatalf("骨架 overview 应正常渲染：%v", err)
+	}
+	raw, err := os.ReadFile(res.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "暂无模块依赖") {
+		t.Fatal("空模块时应显示空状态占位")
+	}
+}

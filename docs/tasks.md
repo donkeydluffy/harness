@@ -2012,7 +2012,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/lang/spec` 与 `internal/lang` 新增 `Export`、`Exporter`（`// harness:IF-064`）与 `ExporterFor`；在 Go、Rust、TypeScript/JavaScript、Swift 语言包中实现 `Exports(path, src)` 提取公开导出声明及紧邻上方的 `harness:IF-n` 锚点，更新接口快照并补充单元测试。
 
 ### T-207 新增 if.05 公开导出面守卫并支持 Kind: fix
-- Status: Todo
+- Status: Done
 - Covers: AC-068-1
 - Design: MOD-05, IF-014, IF-064, ADR-040
 - Scope: internal/rules/builtin/if_05.go, internal/rules/builtin/if_05_test.go, internal/rules/builtin/testdata/if.05/**, internal/rules/builtin/task_09.go, internal/rules/builtin/registry.go

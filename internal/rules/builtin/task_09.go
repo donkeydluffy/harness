@@ -23,8 +23,12 @@ func (task09) Check(s *workspace.Snapshot) []engine.Violation {
 		if !ok {
 			continue
 		}
-		if strings.TrimSpace(kind) != "mechanical" {
-			out = append(out, at(t, "%s 的 Kind 取值 %q 不合法，只能为 mechanical", t.ID, kind))
+		switch strings.TrimSpace(kind) {
+		case "fix":
+			continue
+		case "mechanical":
+		default:
+			out = append(out, at(t, "%s 的 Kind 取值 %q 不合法，只能为 mechanical 或 fix", t.ID, kind))
 			continue
 		}
 		rs, bad := rewrites(t)

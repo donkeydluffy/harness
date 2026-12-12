@@ -94,3 +94,34 @@ func TestSnapshotRestore_IF_018(t *testing.T) {
 		t.Errorf("恢复内容：%q", b)
 	}
 }
+
+func TestGitHookBypass_AC_068_5(t *testing.T) {
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`}))
+	denied := []string{
+		`git commit --no-verify -m "x"`,
+		`git commit -n -m "x"`,
+		`git commit -anm "x"`,
+		`git commit -am "x" -n`,
+		`git -c core.hooksPath=/tmp commit -m "x"`,
+		`git -c core.hooksPath=/dev/null commit -m "x"`,
+		`git -C sub commit --no-verify -m "x"`,
+	}
+	for _, cmd := range denied {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if d.Allow || d.Rule != "gate.command" {
+			t.Errorf("应拒绝 %q，实际：%+v", cmd, d)
+		}
+	}
+	allowed := []string{
+		`git commit -m "feat: add rule"`,
+		`git commit -m "docs: explain --no-verify guard"`,
+		`git commit -am "fix -n flag docs"`,
+		`git status -s`,
+	}
+	for _, cmd := range allowed {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if !d.Allow {
+			t.Errorf("应放行 %q，实际拒绝：%+v", cmd, d)
+		}
+	}
+}

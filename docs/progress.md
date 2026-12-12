@@ -897,3 +897,7 @@
 - 结论：Done。新增内置规则 `task.10`（`internal/rules/builtin/task_10.go`）并在 `registry.go` 登记：拒绝非 `Done` 且未声明 `Kind: fix`/`mechanical`、未引用 `Open` 技术债却仅覆盖已被 `Done` 任务覆盖且内容未变更需求的任务；在 `internal/app/approveunit.go` 新增 `reusedCoversHint`，展示待批准任务时提示已被 `Done` 任务覆盖的 `Covers` 项；补充 `testdata/task.10/` 4 组样本，测试、lint 与 unit 报告均 0 违规通过。
 - 遗留：无。
 
+### 2026-12-12 T-209
+- 结论：Done。在 `internal/gate/stage.go` 的 `checkTasksWriteGate` 中拦截将 `HEAD` 已为 `Done` 的任务改回 `InProgress`/`Todo`；在 `internal/gate/command.go` 新增 `gitHookBypass` 通过 shell AST 参数解析拦截 `git commit --no-verify`、`-n`（含 `-anm` 合并短选项）与 `git -c core.hooksPath=...` 且不误拦 `-m` 提交消息正文；补充 `stage_test.go` 与 `command_test.go` 单元测试，测试、lint 与 unit 报告均 0 违规通过。
+- 遗留：规则层（`task.07`、`commit.06`）防重开在 T-210 实现。
+

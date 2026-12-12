@@ -2031,7 +2031,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增内置规则 `task.10` 并在 `registry.go` 登记：对非 `Done` 且未声明 `Kind: fix` / `Kind: mechanical`、未引用 `Open` 技术债的任务，若其 `Covers` 全部已被现有 `Done` 任务覆盖且需求内容哈希与覆盖它的 `Done` 任务批准时一致则拒绝；`approveunit.go` 展示待批准任务时提示已被 `Done` 任务覆盖的 `Covers` 项；补充样本测试。
 
 ### T-209 门禁禁止重开 HEAD Done 任务与拦截绕过 git 钩子
-- Status: Todo
+- Status: Done
 - Covers: AC-068-3, AC-068-5
 - Design: MOD-11, IF-017, ADR-040
 - Scope: internal/gate/stage.go, internal/gate/stage_test.go, internal/gate/command.go, internal/gate/command_test.go

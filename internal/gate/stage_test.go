@@ -160,3 +160,27 @@ func TestTaskCommitGate_AC_067_2(t *testing.T) {
 		t.Fatalf("T-001 提交后开启 T-002 应放行：%s", d.Reason)
 	}
 }
+
+func TestReopenHeadDoneTask_AC_068_3(t *testing.T) {
+	tasksDone := "# 任务列表\n\n- Status: Approved\n\n### T-001 已完成任务\n- Status: Done\n- Covers: FR-001\n- Design: MOD-01\n- Scope: a/**\n\n说明。\n"
+	dir := initStageRepo(t, map[string]string{
+		"docs/PRD.md":   "# PRD\n\n- Status: Approved\n- Current-Release: 1\n",
+		"docs/tasks.md": tasksDone,
+	})
+	s, err := workspace.Load(dir, workspace.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopenInProg := strings.Replace(tasksDone, "- Status: Done", "- Status: InProgress", 1)
+	if d := Decide(s, Request{Kind: Write, Root: dir, Paths: []string{"docs/tasks.md"}, Content: reopenInProg}); d.Allow || d.Rule != "gate.write" || !strings.Contains(d.Reason, "T-001") {
+		t.Fatalf("将 HEAD Done 任务改回 InProgress 应被拒绝：%+v", d)
+	}
+	reopenTodo := strings.Replace(tasksDone, "- Status: Done", "- Status: Todo", 1)
+	if d := Decide(s, Request{Kind: Write, Root: dir, Paths: []string{"docs/tasks.md"}, Content: reopenTodo}); d.Allow || d.Rule != "gate.write" {
+		t.Fatalf("将 HEAD Done 任务改回 Todo 应被拒绝：%+v", d)
+	}
+	editTextOnly := strings.Replace(tasksDone, "说明。", "补充说明。", 1)
+	if d := Decide(s, Request{Kind: Write, Root: dir, Paths: []string{"docs/tasks.md"}, Content: editTextOnly}); !d.Allow {
+		t.Fatalf("不改变 Done 状态仅补充说明应放行：%s", d.Reason)
+	}
+}

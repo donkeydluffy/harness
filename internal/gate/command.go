@@ -68,6 +68,10 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 				d = deny("gate.protect", "harness approve 只能由人在终端执行")
 				return false
 			}
+			if reason := gitHookBypass(args); reason != "" {
+				d = deny("gate.command", "禁止绕过本地 git 钩子：%s", reason)
+				return false
+			}
 			if what, ok := recursiveRemoveOutside(s.Root, wd, n); ok {
 				d = deny("gate.command", "递归删除仓库外或无法静态判定的路径：%s", what)
 				return false
@@ -190,6 +194,83 @@ func humanOnly(args []string) bool {
 		if args[i+1] == "approve" {
 			return true
 		}
+	}
+	return false
+}
+
+// gitHookBypass 检测绕过本地 git 钩子的命令：git commit --no-verify / -n（含合并短选项）与 git -c core.hooksPath=...（AC-068-5）。
+func gitHookBypass(args []string) string {
+	if len(args) < 2 || filepath.Base(args[0]) != "git" {
+		return ""
+	}
+	i := 1
+	for i < len(args) {
+		a := args[i]
+		switch {
+		case a == "-c":
+			if i+1 < len(args) && isHooksPathConfig(args[i+1]) {
+				return "git -c core.hooksPath"
+			}
+			i += 2
+		case strings.HasPrefix(a, "-c"):
+			if isHooksPathConfig(a[2:]) {
+				return "git -c core.hooksPath"
+			}
+			i++
+		case a == "-C" || a == "--git-dir" || a == "--work-tree" || a == "--namespace" || a == "--config-env":
+			i += 2
+		case strings.HasPrefix(a, "-"):
+			i++
+		default:
+			goto subcmd
+		}
+	}
+	return ""
+subcmd:
+	if i >= len(args) || args[i] != "commit" {
+		return ""
+	}
+	for j := i + 1; j < len(args); j++ {
+		a := args[j]
+		if a == "--" {
+			break
+		}
+		if a == "--no-verify" {
+			return "git commit --no-verify"
+		}
+		if commitOptTakesValue(a) {
+			j++
+			continue
+		}
+		if strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && len(a) > 1 {
+			for k := 1; k < len(a); k++ {
+				ch := a[k]
+				if ch == 'n' {
+					return "git commit -n"
+				}
+				if ch == 'm' || ch == 'F' || ch == 'C' || ch == 'c' || ch == 't' || ch == 'u' || ch == 'S' {
+					if k == len(a)-1 {
+						j++ // 短选项值在下一个参数
+					}
+					break // 后续字符属于该短选项的值，不再按标志解析
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func isHooksPathConfig(kv string) bool {
+	k, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(kv)), "=")
+	return strings.TrimSpace(k) == "core.hookspath"
+}
+
+func commitOptTakesValue(a string) bool {
+	switch a {
+	case "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+		"--fixup", "--squash", "--author", "--date", "-t", "--template", "-u", "--untracked-files",
+		"--cleanup", "-S", "--gpg-sign", "--trailer", "--pathspec-from-file":
+		return true
 	}
 	return false
 }

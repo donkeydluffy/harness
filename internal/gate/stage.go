@@ -110,6 +110,13 @@ func checkTasksWriteGate(s *workspace.Snapshot, content string) *Decision {
 			newTasks = append(newTasks, e)
 		}
 	}
+	headDone := headDoneTasks(s)
+	for _, t := range newTasks {
+		if headDone[t.ID] && t.Fields["Status"] != "Done" {
+			d := deny("gate.write", "任务 %s 在 HEAD 中已为 Done，禁止改回 %s；如需后续修正请新建任务（如 Kind: fix）", t.ID, t.Fields["Status"])
+			return &d
+		}
+	}
 	for _, t := range newTasks {
 		if t.Fields["Status"] == "InProgress" && !wasInProgress[t.ID] {
 			if d := checkTaskCommitGate(s, newTasks, t); d != nil {

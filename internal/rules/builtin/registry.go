@@ -67,6 +67,7 @@ func Rules() []engine.Rule {
 		task07{},
 		task08{},
 		task09{},
+		task10{},
 		commit01{},
 		commit02{},
 		commit03{},

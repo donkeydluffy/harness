@@ -2021,7 +2021,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `task.09` 中允许任务声明 `Kind: fix`；新增内置规则 `if.05` 并在 `registry.go` 登记：在 git 仓库中对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出，`Kind: fix` 禁止新增公开导出，普通任务新增公开导出须带架构中存在的 `harness:IF-n` 锚点，存量与非 `Public` 路径不报告；补充规则样本与单元测试。
 
 ### T-208 新增 task.10 防搭便车与 approve 重复覆盖提示
-- Status: Todo
+- Status: Done
 - Covers: AC-068-2
 - Design: MOD-02, MOD-05, IF-014, IF-024, ADR-040
 - Flow: FLOW-08

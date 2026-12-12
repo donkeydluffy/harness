@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/approval"
@@ -58,6 +59,9 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 		}
 		for _, l := range lineDiff(p.Before, p.Unit.Text) {
 			b.WriteString("    " + l + "\n")
+		}
+		if hint := reusedCoversHint(s, p.Unit); hint != "" {
+			b.WriteString("    " + hint + "\n")
 		}
 	}
 	fmt.Fprintf(&b, "批准以上 %d 个单位？输入 y 确认：", len(units))
@@ -215,4 +219,57 @@ func split(s string) []string {
 		return nil
 	}
 	return strings.Split(s, "\n")
+}
+
+// reusedCoversHint 在展示待批准任务时提示其 Covers 中已被 Done 任务覆盖的条目（AC-068-2）。
+func reusedCoversHint(s *workspace.Snapshot, u approval.Unit) string {
+	if u.Kind != approval.Task {
+		return ""
+	}
+	t := s.Project.ByID[u.ID]
+	if t == nil {
+		return ""
+	}
+	d := s.Doc("docs/tasks.md")
+	if d == nil {
+		return ""
+	}
+	coveredBy := map[string][]string{}
+	for _, e := range d.Entities {
+		if e.Kind != "T" || e.ID == t.ID || e.Fields["Status"] != "Done" {
+			continue
+		}
+		for _, c := range e.List("Covers") {
+			coveredBy[c] = append(coveredBy[c], e.ID)
+		}
+	}
+	var dupRefs []string
+	doneSet := map[string]bool{}
+	for _, ref := range t.List("Covers") {
+		ids := coveredBy[ref]
+		if len(ids) == 0 && strings.HasPrefix(ref, "AC-") {
+			for _, req := range s.Project.ByKind["FR"] {
+				for _, it := range req.Items {
+					if it.ID == ref {
+						ids = coveredBy[req.ID]
+					}
+				}
+			}
+		}
+		if len(ids) > 0 {
+			dupRefs = append(dupRefs, ref)
+			for _, id := range ids {
+				doneSet[id] = true
+			}
+		}
+	}
+	if len(dupRefs) == 0 {
+		return ""
+	}
+	var doneIDs []string
+	for id := range doneSet {
+		doneIDs = append(doneIDs, id)
+	}
+	sort.Strings(doneIDs)
+	return fmt.Sprintf("提示：Covers 中的 %s 已被已完成任务（%s）覆盖", strings.Join(dupRefs, ", "), strings.Join(doneIDs, ", "))
 }

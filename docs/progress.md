@@ -893,3 +893,7 @@
 - 结论：Done。在 `internal/rules/builtin/task_09.go` 允许任务声明 `Kind: fix`；新增内置规则 `if.05`（`internal/rules/builtin/if_05.go`）并在 `registry.go` 登记：对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出，`Kind: fix` 禁止新增公开导出，普通任务须带有效 `harness:IF-n` 锚点，存量与非 `Public` 路径不受影响；补充 `if_05_test.go` 与 `testdata/if.05/` 样本，测试、lint 与 unit 报告均 0 违规通过。
 - 遗留：无。
 
+### 2026-12-12 T-208
+- 结论：Done。新增内置规则 `task.10`（`internal/rules/builtin/task_10.go`）并在 `registry.go` 登记：拒绝非 `Done` 且未声明 `Kind: fix`/`mechanical`、未引用 `Open` 技术债却仅覆盖已被 `Done` 任务覆盖且内容未变更需求的任务；在 `internal/app/approveunit.go` 新增 `reusedCoversHint`，展示待批准任务时提示已被 `Done` 任务覆盖的 `Covers` 项；补充 `testdata/task.10/` 4 组样本，测试、lint 与 unit 报告均 0 违规通过。
+- 遗留：无。
+

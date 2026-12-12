@@ -2059,7 +2059,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `approval.Units` 中将 `Task.Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入对应单位的 `Upstream`；在第 2 版锁文件下，让 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09` 校验豁免引用的 ADR 处于有效批准状态（第 1 版锁文件与无锁文件保持向后兼容）；补充单元测试。
 
 ### T-212 FR-068 端到端集成测试与 Release 13 收尾
-- Status: Todo
+- Status: Done
 - Covers: FR-068
 - Design: MOD-02, IF-024, IF-025, ADR-040
 - Scope: internal/app/defense_integration_test.go, internal/app/cascade_approve_integration_test.go

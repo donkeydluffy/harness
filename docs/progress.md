@@ -912,3 +912,7 @@
 ### 2026-12-12 T-213
 - 结论：Done。修复 `internal/rules/builtin/util.go` 两处兼容边界：`adrApproved` 在第 2 版锁文件尚无任何单位批准记录（`len(s.Lock.Units) == 0`）时保持向后兼容返回 true；`planned` 仅对 `HEAD` 中已提交为 `Done` 的历史任务收窄 `Covers` 豁免。`TestCheck_ConfigChangeWithADR`、`TestCheck_AC_009_1_B1`、`TestCheck_AC_011_7_N2` 与全量测试、lint、unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-212
+- 结论：Done。新增 `internal/app/cascade_approve_integration_test.go` 与 `internal/app/defense_integration_test.go` 覆盖 `FR-068`（`AC-068-1` ~ `AC-068-9` 全部 29 条正常、错误与边界用例）；将 PRD 的 `Current-Release` 切换为 13，刷新全量测试、lint 与 unit 覆盖率报告，全量 `harness check` 0 违规通过。
+- 遗留：PRD 改为 `Current-Release: 13` 后请人在终端执行 `go install ./cmd/harness` 与 `harness approve docs/PRD.md#正文` 并提交 `harness.lock`。

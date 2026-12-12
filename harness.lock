@@ -6291,6 +6291,17 @@
         "MOD-05": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333"
       }
     },
+    "T-203": {
+      "at": "2026-12-12T00:58:05Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:360d2b7b06acda51630a1d4bcaf6eb0d737dddd3012daddc7722d260a6b425af",
+      "text": "### T-203 修复 Stop 钩子无“未完成”段时误改写 docs/progress.md\n- Covers: AC-057-1\n- Design: MOD-11, IF-017\n- Scope: internal/gate/session.go, internal/gate/gate_test.go\n- Depends: T-202\n\n修复 `internal/gate/session.go` 中 `writeUnfinished(root, \"\")` 在 `docs/progress.md` 本身不含 `## 未完成` 段时仍执行首尾换行规范化并回写文件、导致每次会话结束出现无意义 `git diff` 的问题；无 `## 未完成` 段且 `text == \"\"` 时直接返回不修改文件，并补充单元测试。",
+      "upstream": {
+        "FR-057": "sha256:a0fe8262237f6edb4ebd8a2a8027140a4b4416fc6c1b9476735203ab5dca2546",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-11": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

@@ -1973,3 +1973,12 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-200
 
 修复在架构阶段新增未来版本接口（`Release > Current-Release`）尚未拆分任务时 `unit.01` 误报缺少单元测试的问题：复用 `futureReleaseOnly(s, e)` 跳过未来版本接口，补充回归样本测试。
+
+### T-203 修复 Stop 钩子无“未完成”段时误改写 docs/progress.md
+- Status: Todo
+- Covers: AC-057-1
+- Design: MOD-11, IF-017
+- Scope: internal/gate/session.go, internal/gate/gate_test.go
+- Depends: T-202
+
+修复 `internal/gate/session.go` 中 `writeUnfinished(root, "")` 在 `docs/progress.md` 本身不含 `## 未完成` 段时仍执行首尾换行规范化并回写文件、导致每次会话结束出现无意义 `git diff` 的问题；无 `## 未完成` 段且 `text == ""` 时直接返回不修改文件，并补充单元测试。

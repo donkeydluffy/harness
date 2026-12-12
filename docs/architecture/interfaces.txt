@@ -188,4 +188,4 @@ IF-065
 func AllBuildDirs() []string
 
 IF-066
-func ReportMatcherFor(p string) (ReportMatcher, bool)
+func ReportMatcherFor(path string) (ReportMatcher, bool)

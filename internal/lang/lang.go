@@ -194,8 +194,8 @@ func IsLockfile(p string) bool {
 // ReportMatcherFor 返回文件所属语言的测试报告匹配器；语言未注册或未实现时 ok 为 false（IF-066）。
 //
 // harness:IF-066
-func ReportMatcherFor(p string) (ReportMatcher, bool) {
-	l, ok := ForPath(p)
+func ReportMatcherFor(path string) (ReportMatcher, bool) {
+	l, ok := ForPath(path)
 	if !ok {
 		return nil, false
 	}

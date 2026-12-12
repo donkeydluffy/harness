@@ -62,17 +62,31 @@ func TestJUnitCases_IF_040(t *testing.T) {
 	}
 }
 
-// 用 PATH 上的替身 cargo 与 cargo-llvm-cov 验证命令参数、JUnit 路径与结果组装。JUnit 报告按 nextest 的 store 目录
-// （工作区根下的 target/nextest）定位，设置了 CARGO_TARGET_DIR 与 CARGO_LLVM_COV_TARGET_DIR 时也不变（T-155）。
+// 用 PATH 上的替身 cargo 与 cargo-llvm-cov 验证命令参数、临时 JUnit 隔离与结果组装：
+// Coverage 通过 --config-file 将 JUnit 写入临时目录，不覆盖或清空正式 .harness/reports/rust.xml（AC-069-2）。
 func TestCoverage_IF_040(t *testing.T) {
 	root, bin := t.TempDir(), t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".config"), 0o755)
 	os.WriteFile(filepath.Join(root, ".config", "nextest.toml"), []byte("[profile.ci.junit]\npath = \"../../../.harness/reports/rust.xml\"\n"), 0o644)
-	junit := filepath.Join(root, ".harness", "reports", "rust.xml")
-	os.MkdirAll(filepath.Dir(junit), 0o755)
+	formalJUnit := filepath.Join(root, ".harness", "reports", "rust.xml")
+	os.MkdirAll(filepath.Dir(formalJUnit), 0o755)
+	const formalContent = `<testsuites><testsuite name="full"><testcase name="test_AC_001_1_N1"/><testcase name="test_EXT_01"/></testsuite></testsuites>`
+	os.WriteFile(formalJUnit, []byte(formalContent), 0o644)
 	os.WriteFile(filepath.Join(root, "llvm.json"), []byte(strings.ReplaceAll(llvmJSON, "ROOT", root)), 0o644)
 	os.WriteFile(filepath.Join(root, "junit.xml"), []byte(junitXML), 0o644)
-	script := "#!/bin/sh\necho \"$@\" > args.txt\ncp junit.xml '" + junit + "'\ncat llvm.json\n"
+	script := `#!/bin/sh
+echo "$@" > args.txt
+cfg=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "--config-file" ]; then cfg="$a"; fi
+  prev="$a"
+done
+store=$(sed -n 's/^dir = "\(.*\)"$/\1/p' "$cfg")
+mkdir -p "$store/ci"
+cp junit.xml "$store/ci/junit.xml"
+cat llvm.json
+`
 	os.WriteFile(filepath.Join(bin, "cargo"), []byte(script), 0o755)
 	os.WriteFile(filepath.Join(bin, "cargo-llvm-cov"), []byte("#!/bin/sh\n"), 0o755)
 	t.Setenv("PATH", bin+":/bin:/usr/bin")
@@ -87,8 +101,14 @@ func TestCoverage_IF_040(t *testing.T) {
 		t.Errorf("覆盖率：%v %v", executed, statements)
 	}
 	args, _ := os.ReadFile(filepath.Join(root, "args.txt"))
-	if want := "llvm-cov nextest --profile ci --json --ignore-run-fail -E test(/IF_002([^0-9]|$)/)\n"; string(args) != want {
-		t.Errorf("参数 = %q, want %q", args, want)
+	if !strings.Contains(string(args), "llvm-cov nextest --config-file ") ||
+		!strings.Contains(string(args), "--profile ci --json --ignore-run-fail -E test(/IF_002([^0-9]|$)/)") {
+		t.Errorf("参数 = %q", args)
+	}
+	// 正式报告文件必须保持完整，不得被覆盖或删除（AC-069-2）
+	gotFormal, err := os.ReadFile(formalJUnit)
+	if err != nil || string(gotFormal) != formalContent {
+		t.Fatalf("正式测试报告被破坏：err=%v got=%q", err, gotFormal)
 	}
 
 	os.WriteFile(filepath.Join(root, "junit.xml"), []byte(`<testsuites><testsuite name="a"><testcase name="save_IF_002"/></testsuite></testsuites>`), 0o644)

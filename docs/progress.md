@@ -928,3 +928,7 @@
 ### 2026-12-12 T-215
 - 结论：Done。在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `IF-065 Artifacts`（`AllBuildDirs`、`IsLockfile`）与 `IF-066 ReportMatcher`（`ReportMatcherFor`）；在 Go、Rust、TypeScript、Swift、C#、Python、Java、C/C++ 语言包实现 `BuildDirs()`/`Lockfiles()`，并在 Go、Rust、TypeScript、Swift、C# 实现 `ReportMatcher`；更新 `docs/architecture/interfaces.txt`，补充 `TestArtifacts_IF_065` 与 `TestReportMatcher_IF_066`，测试、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-216
+- 结论：Done。修改 `internal/lang/rust/cover.go`，在 `Coverage` 中创建临时目录与临时 `nextest.toml` 并通过 `--config-file` 将 JUnit 输出隔离到临时路径，不再删除或覆盖项目 `.harness/reports/rust.xml` 等正式测试报告；更新 `internal/lang/rust/cover_test.go` 校验原有正式报告保持完整；同步将 `internal/lang/lang.go` 中 `ReportMatcherFor` 参数名对齐 `IF-066` 设计签名，测试、lint 与 unit 报告均通过。
+- 遗留：无。

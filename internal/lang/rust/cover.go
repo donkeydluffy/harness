@@ -14,17 +14,27 @@ import (
 // LLVMCovInstall 是 cargo-llvm-cov 的安装命令（AC-059-7/E2）。
 const LLVMCovInstall = "cargo install --locked cargo-llvm-cov（另需 rustup component add llvm-tools-preview）"
 
-// Coverage 用 cargo-llvm-cov 配合 nextest 运行测试并采集行覆盖率（IF-040，ADR-031）：pattern 非空时加 nextest
-// 过滤表达式 test(/pattern/)；--ignore-run-fail 让测试失败时也生成覆盖率报告并以 0 退出，是否通过与测试名取同一次
-// 运行的 JUnit 报告；退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误。
-// cargo-llvm-cov 自动收集测试启动的同一工作区二进制的覆盖率，不需要 HARNESS_COVERDIR。
+// Coverage 用 cargo-llvm-cov 配合 nextest 运行测试并采集行覆盖率（IF-040，ADR-031、ADR-041）：
+// 通过 --config-file 使用独立临时 nextest 配置，将 JUnit 报告输出到临时目录，不覆盖项目正式 testReports 文件（AC-069-2）；
+// pattern 非空时加 nextest 过滤表达式 test(/pattern/)；--ignore-run-fail 让测试失败时也生成覆盖率报告并以 0 退出，
+// 退出码非 0 表示 cargo-llvm-cov 本身失败（如缺少 llvm-tools），返回错误。
 func (Lang) Coverage(root, pattern string) (bool, []string, map[string][]int, map[string][]int, error) {
 	if _, err := exec.LookPath("cargo-llvm-cov"); err != nil {
 		return false, nil, nil, nil, fmt.Errorf("未安装 cargo-llvm-cov，无法采集 Rust 覆盖率；安装：%s", LLVMCovInstall)
 	}
-	junit := junitPath(root)
-	os.Remove(junit) // 避免读到上一次运行的报告
-	args := []string{"llvm-cov", "nextest", "--profile", "ci", "--json", "--ignore-run-fail"}
+	tmpDir, err := os.MkdirTemp("", "harness-rust-cov-*")
+	if err != nil {
+		return false, nil, nil, nil, fmt.Errorf("创建临时目录失败：%w", err)
+	}
+	defer os.RemoveAll(tmpDir)
+	storeDir := filepath.Join(tmpDir, "nextest")
+	cfgPath := filepath.Join(tmpDir, "nextest.toml")
+	cfg := fmt.Sprintf("[store]\ndir = %q\n\n[profile.ci.junit]\npath = \"junit.xml\"\n", filepath.ToSlash(storeDir))
+	if err := os.WriteFile(cfgPath, []byte(cfg), 0o644); err != nil {
+		return false, nil, nil, nil, fmt.Errorf("写入临时 nextest 配置失败：%w", err)
+	}
+	junit := filepath.Join(storeDir, "ci", "junit.xml")
+	args := []string{"llvm-cov", "nextest", "--config-file", cfgPath, "--profile", "ci", "--json", "--ignore-run-fail"}
 	if pattern != "" {
 		args = append(args, "-E", "test(/"+pattern+"/)")
 	}

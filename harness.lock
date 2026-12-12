@@ -6565,14 +6565,15 @@
       }
     },
     "T-216": {
-      "at": "2026-12-12T06:08:55Z",
+      "at": "2026-12-12T06:39:30Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:e712fe4d315fc354a67fbd31331401e714552758cccbf56da3330cb2a9b12669",
-      "text": "### T-216 Rust 覆盖率采集隔离正式测试报告\n- Covers: AC-069-2\n- Design: MOD-14, IF-040, ADR-041\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/rust_test.go\n- Depends: T-215\n\n修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件；补充单元测试验证原有正式报告内容在覆盖率采集后保持完整。",
+      "hash": "sha256:8046a1f95f276e2e47c2d6c38c02c30d97974005a862ca2462c07c59330d02f0",
+      "text": "### T-216 Rust 覆盖率采集隔离正式测试报告\n- Covers: AC-069-2\n- Design: MOD-14, IF-040, IF-066, ADR-041\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go, internal/lang/lang.go\n- Depends: T-215\n\n修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件，并在 `internal/lang/rust/cover_test.go` 补充单元测试验证原有正式报告内容保持完整；同步修正 `internal/lang/lang.go` 中 `ReportMatcherFor` 的参数名以与 `IF-066` 设计签名一致。",
       "upstream": {
         "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
         "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
         "IF-040": "sha256:628dc51a1be483cf35542c85b5d56d4a3ac4f6d179a1f97efa52107d5a5ba09e",
+        "IF-066": "sha256:15921d1631771e9422087b078898f4ea911378bcbd42fc366ebca3146b03a758",
         "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778"
       }
     },

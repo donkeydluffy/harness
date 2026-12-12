@@ -2095,13 +2095,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `IF-065 Artifacts`（`AllBuildDirs`、`IsLockfile`）与 `IF-066 ReportMatcher`（`ReportMatcherFor`）；在各语言配置包实现 `BuildDirs()` 与 `Lockfiles()`，并在 Go、TypeScript、Rust、Swift、C# 实现 `ReportMatcher`（Go 保留 `/` 子测试切分，TS 裁剪 ` > ` 套件前缀且不切分 `/` ，Swift 支持顶层目标名与套件名匹配）；更新 `docs/architecture/interfaces.txt` 并补充 `IF_065`、`IF_066` 单元测试。
 
 ### T-216 Rust 覆盖率采集隔离正式测试报告
-- Status: Todo
+- Status: Done
 - Covers: AC-069-2
-- Design: MOD-14, IF-040, ADR-041
-- Scope: internal/lang/rust/cover.go, internal/lang/rust/rust_test.go
+- Design: MOD-14, IF-040, IF-066, ADR-041
+- Scope: internal/lang/rust/cover.go, internal/lang/rust/cover_test.go, internal/lang/lang.go
 - Depends: T-215
 
-修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件；补充单元测试验证原有正式报告内容在覆盖率采集后保持完整。
+修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件，并在 `internal/lang/rust/cover_test.go` 补充单元测试验证原有正式报告内容保持完整；同步修正 `internal/lang/lang.go` 中 `ReportMatcherFor` 的参数名以与 `IF-066` 设计签名一致。
 
 ### T-217 实现统一忽略器 IF-067 Ignore 并接入 workspace 源码扫描
 - Status: Todo

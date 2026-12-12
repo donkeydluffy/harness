@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/app"
+	"github.com/donkeydluffy/harness/internal/preview"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/version"
 )
@@ -39,7 +40,10 @@ const usage = `用法：harness <命令> [参数]
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
-  approve [--cascade] <产物或单位> 由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游
+  approve [--cascade] [--view] <产物或单位>
+                                   由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游，--view 批准前生成并打开图文评审页
+  preview [目标] [--open] [--cascade]
+                                   生成离线单文件 HTML 图文评审页至 .harness/preview/，--open 尝试用系统浏览器打开
   trace [--format md|json]         输出需求 × 设计元素覆盖矩阵
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
                                    生成项目骨架；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
@@ -53,7 +57,7 @@ const usage = `用法：harness <命令> [参数]
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preview", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -82,6 +86,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return codeownersCmd(root, stdout, stderr)
 	case "approve":
 		return approveCmd(root, args[1:], stdout, stderr)
+	case "preview":
+		return previewCmd(root, args[1:], stdout, stderr)
 	case "phase":
 		return phaseCmd(stderr)
 	case "trace":
@@ -249,28 +255,48 @@ func printReport(rep engine.Report, asJSON bool, stdout, stderr io.Writer) int {
 }
 
 func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
-	var cascade bool
+	var cascade, view bool
 	var targets []string
 	for _, a := range args {
-		if a == "--cascade" {
+		switch a {
+		case "--cascade":
 			cascade = true
+			continue
+		case "--view":
+			view = true
 			continue
 		}
 		if strings.HasPrefix(a, "-") {
-			fmt.Fprintln(stderr, "用法：harness approve [--cascade] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+			fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
 			return ExitInternal
 		}
 		targets = append(targets, a)
 	}
 	if len(targets) != 1 {
-		fmt.Fprintln(stderr, "用法：harness approve [--cascade] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+		fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
 		return ExitInternal
+	}
+	term := makeTerminal(stdout)
+	if view {
+		if !term.IsInteractive() {
+			fmt.Fprintln(stderr, "harness approve:", app.ErrNotInteractive)
+			return ExitViolated
+		}
+		res, perr := buildPreview(root, preview.Options{Target: targets[0], Cascade: cascade, Open: true})
+		if perr != nil {
+			fmt.Fprintln(stderr, "harness approve: 生成评审页失败：", perr)
+			return ExitViolated
+		}
+		fmt.Fprintln(stdout, "已生成评审页：", res.Path)
+		if res.OpenErr != nil {
+			fmt.Fprintf(stderr, "harness approve: 无法自动打开浏览器（%v），请手动打开：%s\n", res.OpenErr, res.Path)
+		}
 	}
 	var err error
 	if cascade {
-		err = app.ApproveCascade(root, targets[0], newTerminal(stdout))
+		err = app.ApproveCascade(root, targets[0], term)
 	} else {
-		err = app.Approve(root, targets[0], newTerminal(stdout))
+		err = app.Approve(root, targets[0], term)
 	}
 	var ve *app.ViolationsError
 	switch {

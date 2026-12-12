@@ -2216,7 +2216,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 preview 模块补齐任务依赖 DAG（自绘 SVG，含状态/Kind/Scope/Covers）、需求变更影响面追溯图与 UI Token（色板、字号/间距/圆角阶梯及对比度预览卡片）三类视图渲染；完善单文件自包含 HTML 模板（零外部 CDN、按目标自动聚焦主视图标签页、点击节点展开右侧详情抽屉、批准状态筛选、底部只读待批准清单与精确 `harness approve` 命令复制）及跨平台系统浏览器打开（失败时写入 `Result.OpenErr` 降级）；补充单元测试覆盖全部视图与空状态。
 
 ### T-229 CLI 接入 preview 子命令与 harness approve --view 联动
-- Status: Todo
+- Status: Done
 - Covers: AC-070-1, AC-070-4
 - Design: MOD-01, MOD-24, IF-068, IF-024, FLOW-18, ADR-042
 - Flow: FLOW-18

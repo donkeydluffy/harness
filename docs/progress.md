@@ -976,3 +976,7 @@
 ### 2026-12-12 T-228
 - 结论：Done。补齐 `internal/preview` 的任务 DAG、需求变更影响面追溯图、UI Token 色板/阶梯/WCAG 对比度预览（`views.go`）、跨平台系统浏览器打开与降级容错（`open.go`）以及离线单文件交互式 HTML 模板（`template.go`，含四标签页自动聚焦、右侧详情抽屉、批准状态筛选、底部只读精确批准命令复制）；单测覆盖率 84.5%，`lint` 与 `unit` 报告通过。
 - 遗留：无。
+
+### 2026-12-12 T-229
+- 结论：Done。在 `internal/cli` 新增 `preview.go` 并在 `cli.go` 注册 `preview` 子命令（`harness preview [目标] [--open] [--cascade]`）与 `approve --view`（可与 `--cascade` 组合）终端联动；补充 `TestPreviewCmd_Args` 单元测试，已在当前仓库实测生成 `.harness/preview/all.html`，`lint` 与 `unit` 报告通过。
+- 遗留：无。

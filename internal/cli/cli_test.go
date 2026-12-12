@@ -31,3 +31,21 @@ func TestApproveCmd_CascadeArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestPreviewCmd_Args(t *testing.T) {
+	dir := t.TempDir()
+	var out, errBuf bytes.Buffer
+	if code := previewCmd(dir, []string{"--bad"}, &out, &errBuf); code != ExitInternal {
+		t.Fatalf("未知选项应返回 ExitInternal，实际 %d", code)
+	}
+	out.Reset()
+	errBuf.Reset()
+	if code := previewCmd(dir, []string{"a", "b"}, &out, &errBuf); code != ExitInternal {
+		t.Fatalf("多余目标应返回 ExitInternal，实际 %d", code)
+	}
+	out.Reset()
+	errBuf.Reset()
+	if code := approveCmd(dir, []string{"--view", "MOD-01"}, &out, &errBuf); code != ExitViolated || !strings.Contains(errBuf.String(), "交互式终端") {
+		t.Fatalf("非交互终端 --view 应拒绝：%d %s", code, errBuf.String())
+	}
+}

@@ -920,3 +920,7 @@
 ### 2026-12-12 T-214
 - 结论：Done。在 `internal/app/approveunit.go` 新增 `provisionalSnapshot`，在 `unitViolations` 运行文档规则时于锁文件副本中临时视同批待批准单位已批准，消除 `MOD`（`Exempt-Stability` 引用 `ADR`）与 `ADR`（`Relates` 引用 `MOD`）互引时的级联批准死锁；在 `internal/app/cascade_approve_integration_test.go` 补充 `TestCascadeApprove_MutualExemptADR` 回归测试，测试、lint 与 unit 报告均通过。
 - 遗留：请在终端执行 `go install ./cmd/harness` 并运行 `harness approve --cascade ADR-022` 更新锁文件。
+
+### 2026-12-12 T-223
+- 结论：Done。修复 `internal/rules/builtin/task_10.go`：跳过已在 `harness.lock` 中获得批准且自身内容哈希未变化的同批拆分任务，避免同一验收标准拆分为多个单模块任务时首个任务完成后误拦其余已批准任务；`TestRulesSamples_IF_014`、`TestDefense_AC_068_2` 与 lint 均通过。
+- 遗留：请执行 `go install ./cmd/harness` 更新本机二进制后继续完成 `T-215` ~ `T-222`。

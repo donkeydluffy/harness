@@ -2158,7 +2158,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。
 
 ### T-223 修复 task.10 误拦同批已批准的多模块拆分任务
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-068-2
 - Design: MOD-05, IF-014, ADR-040

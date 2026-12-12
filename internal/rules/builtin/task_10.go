@@ -42,6 +42,11 @@ func (task10) Check(s *workspace.Snapshot) []engine.Violation {
 		if t.Fields["Status"] == "Done" {
 			continue
 		}
+		if s.Lock.ByUnit() {
+			if rec, ok := s.Lock.Units[t.ID]; ok && unitHash[t.ID] != "" && rec.Hash == unitHash[t.ID] {
+				continue // 同批已批准且内容未变更的拆分任务不误判为搭便车
+			}
+		}
 		kind := strings.TrimSpace(t.Fields["Kind"])
 		if kind == "fix" || kind == "mechanical" || refsOpenDebt(s, t) {
 			continue

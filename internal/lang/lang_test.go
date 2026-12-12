@@ -166,3 +166,59 @@ func TestManifesterFor_IF_046(t *testing.T) {
 		t.Error("cargo 没有语言负责")
 	}
 }
+
+func TestExporterFor_IF_064(t *testing.T) {
+	if _, ok := ExporterFor("a.py"); ok {
+		t.Error("Python 暂未实现 Exporter，应返回 false")
+	}
+	cases := []struct {
+		file   string
+		src    string
+		expect []Export
+	}{
+		{
+			file: "a.go",
+			src:  "package p\n\n// harness:IF-001\nfunc Serve() {}\nfunc helper() {}\ntype Box struct{}\nfunc (b *Box) Open() {}\nfunc (b *box) Closed() {}\ntype box struct{}\nconst Max = 1\n",
+			expect: []Export{
+				{Name: "Serve", Kind: "fn", Line: 4, Anchor: "IF-001"},
+				{Name: "Box", Kind: "type", Line: 6, Anchor: ""},
+				{Name: "Box.Open", Kind: "fn", Line: 7, Anchor: ""},
+				{Name: "Max", Kind: "const", Line: 10, Anchor: ""},
+			},
+		},
+		{
+			file: "lib.rs",
+			src:  "// harness:IF-002\n#[inline]\npub fn run() {}\npub(crate) fn internal() {}\npub struct Store {}\n",
+			expect: []Export{
+				{Name: "run", Kind: "fn", Line: 3, Anchor: "IF-002"},
+				{Name: "Store", Kind: "struct", Line: 5, Anchor: ""},
+			},
+		},
+		{
+			file: "api.ts",
+			src:  "// harness:IF-003\nexport async function fetchData() {}\nfunction local() {}\nexport interface Client {}\n",
+			expect: []Export{
+				{Name: "fetchData", Kind: "function", Line: 2, Anchor: "IF-003"},
+				{Name: "Client", Kind: "interface", Line: 4, Anchor: ""},
+			},
+		},
+		{
+			file: "API.swift",
+			src:  "// harness:IF-004\n@MainActor\npublic func start() {}\ninternal func hidden() {}\nopen class Service {}\n",
+			expect: []Export{
+				{Name: "start", Kind: "func", Line: 3, Anchor: "IF-004"},
+				{Name: "Service", Kind: "class", Line: 5, Anchor: ""},
+			},
+		},
+	}
+	for _, tc := range cases {
+		exp, ok := ExporterFor(tc.file)
+		if !ok {
+			t.Fatalf("%s 应实现 Exporter", tc.file)
+		}
+		got := exp.Exports(tc.file, []byte(tc.src))
+		if fmt.Sprint(got) != fmt.Sprint(tc.expect) {
+			t.Errorf("%s 导出提取不符：\ngot =%+v\nwant=%+v", tc.file, got, tc.expect)
+		}
+	}
+}

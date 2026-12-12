@@ -113,3 +113,18 @@ type TestFunc struct {
 type Inspector interface {
 	Tests(path string, src []byte) []TestFunc
 }
+
+// Export 是源文件中对外公开的导出声明（IF-064）。
+type Export struct {
+	Name   string // 导出符号名
+	Kind   string // 声明类别：fn / type / const / var 等
+	Line   int    // 声明所在行号
+	Anchor string // 紧邻上方注释中的 harness:IF-n 编号，无则为空
+}
+
+// Exporter 是语言的可选接口：提取源文件对外公开的导出声明及其接口锚点（ADR-040）。
+//
+// harness:IF-064
+type Exporter interface {
+	Exports(path string, src []byte) []Export
+}

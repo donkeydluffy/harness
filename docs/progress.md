@@ -885,3 +885,7 @@
 - 结论：Done。新增 `internal/approval/cascade.go`（`CascadePendingIn` 反向遍历 `Unit.Upstream` 并按先上游后下游拓扑序返回待批准/失效下游），在 `internal/app/approve.go` 与 `approveunit.go` 新增 `ApproveCascade`，在 `internal/cli/cli.go` 支持 `harness approve --cascade <产物或单位>`；补充 `cascade_test.go` 与 `cli_test.go`，单元测试、lint 与 unit 报告均通过。
 - 遗留：可在终端执行 `go install ./cmd/harness` 并运行 `harness approve --cascade docs/architecture/overview.md` 一次性清除历史级联告警。
 
+### 2026-12-12 T-206
+- 结论：Done。在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `Export`、`Exporter`（`// harness:IF-064`）与 `ExporterFor`；在 Go、Rust、TypeScript/JavaScript、Swift 语言包中分别新增 `exporter.go` 提取顶层公开导出声明与紧邻上方的 `harness:IF-n` 锚点；更新 `docs/architecture/interfaces.txt`，新增 `TestExporterFor_IF_064` 单元测试，`if.*`、lint 与 unit 报告均 0 违规通过。
+- 遗留：`if.05` 规则与 `Kind: fix` 在 T-207 实现。
+

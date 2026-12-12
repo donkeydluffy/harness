@@ -26,6 +26,8 @@ type (
 	Assertion = spec.Assertion
 	Import    = spec.Import
 	Decl      = spec.Decl
+	Export    = spec.Export
+	Exporter  = spec.Exporter
 
 	Manifester  = spec.Manifester
 	Dependency  = spec.Dependency
@@ -136,6 +138,16 @@ func InspectorFor(p string) (Inspector, bool) {
 	}
 	i, ok := l.(Inspector)
 	return i, ok
+}
+
+// ExporterFor 返回文件所属语言的导出提取器；语言未注册或未实现时 ok 为 false（IF-064）。
+func ExporterFor(p string) (Exporter, bool) {
+	l, ok := ForPath(p)
+	if !ok {
+		return nil, false
+	}
+	e, ok := l.(Exporter)
+	return e, ok
 }
 
 // ManifesterFor 返回能解析该依赖清单文件的语言（IF-046）：按文件名匹配语言的 Manifests 模式。

@@ -2003,7 +2003,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/approval` 中新增 `CascadePendingIn(s, target)` 反向遍历 `Unit.Upstream` 收集目标单位（若非 Approved）及所有直接/传递依赖它的非 Approved 下游单位（按先上游后下游拓扑序）；在 `internal/app` 新增 `ApproveCascade` 复用 `unitViolations` 与单次终端确认完成批量批准；`internal/cli` 的 `approveCmd` 支持 `--cascade` 标志；补充单元测试。
 
 ### T-206 语言包新增可选导出提取接口 IF-064 Exporter
-- Status: Todo
+- Status: Done
 - Covers: AC-068-1
 - Design: MOD-14, IF-064, ADR-040
 - Scope: internal/lang/spec/spec.go, internal/lang/lang.go, internal/lang/lang_test.go, internal/lang/golang/**, internal/lang/rust/**, internal/lang/typescript/**, internal/lang/swift/**

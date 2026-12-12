@@ -4023,7 +4023,7 @@
       }
     },
     "T-018": {
-      "at": "2026-12-05T12:24:19Z",
+      "at": "2026-12-12T06:08:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fa0d816e93be4ce70693e87bd870fabe10fdae4b86d528d68ef06dca1d18a688",
       "text": "### T-018 写后检查、会话结束检查与会话开始注入\n- Covers: AC-012-3, AC-012-4, AC-024-1, AC-024-3\n- Design: FLOW-04, FLOW-05, FLOW-06, IF-012, IF-017, IF-019, IF-025\n- Flow: FLOW-05\n- Scope: internal/gate/**, internal/adapter/**, internal/cli/**, internal/rules/engine/engine.go, internal/app/gate.go, internal/app/session_integration_test.go, internal/app/testdata/session/**\n- Depends: T-017\n\nPostToolUse 写产物后按类型运行规则并反馈；Stop 全量检查，连续阻止 3 次后放行并写进度文件；SessionStart 注入阶段、InProgress 任务、未通过检查、Open 待澄清项、冒烟测试结果。",
@@ -4035,7 +4035,7 @@
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
         "IF-012": "sha256:6b426da2e8952ab0bac7a32251fbacc949a11d37dc3437805c1004945d8cd09b",
         "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
-        "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f",
+        "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "IF-025": "sha256:bfd9e18f422d995313f650080ac5c6216f0a7180bcb9d58e2d48090c73a28a18"
       }
     },
@@ -4175,14 +4175,14 @@
       }
     },
     "T-030": {
-      "at": "2026-12-05T12:24:19Z",
+      "at": "2026-12-12T06:08:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3c446c87a65af0b30f58fb24e7791e9a445a5e050cc87e108eea902707d77715",
       "text": "### T-030 找不到 harness 二进制时 hook 失败即阻断（DEBT-004）\n- Covers: AC-012-5\n- Design: IF-019, FLOW-02\n- Flow: FLOW-02\n- Scope: internal/adapter/**, internal/app/hookcmd_integration_test.go\n- Depends: T-029\n\n生成的 hook 命令先检查 harness 是否可执行：PreToolUse 找不到时输出拒绝，SessionStart 注入\"harness 未安装\"，PostToolUse 与 Stop 不阻止。",
       "upstream": {
         "FLOW-02": "sha256:b1e7e807de09c202e8dfbf76bc19b760b02ae11357a2965e9ed3607089dee696",
         "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
-        "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f"
+        "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458"
       }
     },
     "T-031": {
@@ -4271,7 +4271,7 @@
       }
     },
     "T-039": {
-      "at": "2026-12-05T12:24:19Z",
+      "at": "2026-12-12T06:08:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:60244ec1fca9eca76c8eb0b4f85402a041dd779d25756e4f9d641073dd75ff1b",
       "text": "### T-039 门禁以项目根判定，命令从代理的当前目录解析（DEBT-015）\n- Covers: AC-012-2, AC-025-4\n- Design: FLOW-02, FLOW-03, IF-017, IF-018, IF-019\n- Flow: FLOW-02\n- Scope: internal/cli/gate.go, internal/app/gate.go, internal/gate/**, internal/adapter/**, internal/app/gate_integration_test.go\n- Depends: T-037\n\n适配器在 Request 中填写 Root（从 hook 输入的 cwd 向上查找的项目根）与 Cwd；`harness gate` 以 Root 加载快照、保存命令前快照与会话状态，Root 为空时退回进程当前目录；命令中的相对路径从 Cwd 开始解析。回归测试：shell 停在子目录时，写 `../harness.lock` 被拒绝，命令前快照建在仓库根的 `.harness/` 下。",
@@ -4282,7 +4282,7 @@
         "FR-025": "sha256:e36356939ca670e4d6a9f843d60e6fcf8f7d5ab522f51a4a9d059c5776278b27",
         "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
         "IF-018": "sha256:9507d66a51ee723d21d3a6af615640a616e0df90d454e8b84696b843e6fff539",
-        "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f"
+        "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458"
       }
     },
     "T-040": {
@@ -4696,14 +4696,14 @@
       }
     },
     "T-073": {
-      "at": "2026-12-05T12:24:19Z",
+      "at": "2026-12-12T06:08:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2ae779ac4bbcff24cfa140ee05fcae3be8521c3ece9958140765364acc2ce57d",
       "text": "### T-073 门禁以最近的 harness.json 判定项目根\n- Covers: AC-058-1\n- Design: IF-019, FLOW-02\n- Flow: FLOW-02\n- Scope: internal/adapter/**, internal/app/gate_integration_test.go\n- Depends: T-072\n\n适配器的项目根取最近的含 harness.json 的目录，其次 git 仓库根，不再看 docs/PRD.md（DEBT-019）。",
       "upstream": {
         "FLOW-02": "sha256:b1e7e807de09c202e8dfbf76bc19b760b02ae11357a2965e9ed3607089dee696",
         "FR-058": "sha256:575a9dba9e7d098cf163dd9552593659d58f4386c74fede2a2e1ccb20ce7a989",
-        "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f"
+        "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458"
       }
     },
     "T-074": {
@@ -4812,7 +4812,7 @@
       }
     },
     "T-083": {
-      "at": "2026-12-05T12:24:19Z",
+      "at": "2026-12-12T06:08:55Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:97af2be0c965e0512d88d0eb952aa70bbf4dcacde62da328731bf47fee24aa44",
       "text": "### T-083 Bash 命令失败时同样做命令后比对\n- Covers: AC-056-1, AC-012-5\n- Design: IF-019, FLOW-03\n- Flow: FLOW-03\n- Scope: internal/adapter/**, internal/app/gate_integration_test.go, internal/app/approve_integration_test.go\n- Depends: T-082\n\nclaudecode 适配器把 PostToolUseFailure 按 PostToolUse 处理：命令后比对并清除命令前快照，失败命令的写入同样受检；生成的 hook 配置增加 PostToolUseFailure（DEBT-024）。本仓库的 `.claude/settings.json` 由人删除后重新运行 harness init 生成。",
@@ -4820,7 +4820,7 @@
         "FLOW-03": "sha256:d7192a6766669e53e2d92fafbac3641594180d89a6c1300295a9e80ded19fce5",
         "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
-        "IF-019": "sha256:43140636fd09029c5b03fe10b144100f0d20966eb0dda26329ebf65fc60cae8f"
+        "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458"
       }
     },
     "T-084": {
@@ -6548,6 +6548,108 @@
         "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
         "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
         "IF-025": "sha256:bfd9e18f422d995313f650080ac5c6216f0a7180bcb9d58e2d48090c73a28a18",
+        "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
+      }
+    },
+    "T-215": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:d87ce35049dfaa9a73b45a2d29db0eca2341403aefa839662bb1b0766db12e53",
+      "text": "### T-215 实现语言产物接口 IF-065 Artifacts 与报告匹配接口 IF-066 ReportMatcher\n- Covers: AC-069-1, AC-069-3, AC-069-4\n- Design: MOD-14, IF-065, IF-066, ADR-041\n- Scope: internal/lang/**\n- Depends: T-214\n\n在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `IF-065 Artifacts`（`AllBuildDirs`、`IsLockfile`）与 `IF-066 ReportMatcher`（`ReportMatcherFor`）；在各语言配置包实现 `BuildDirs()` 与 `Lockfiles()`，并在 Go、TypeScript、Rust、Swift、C# 实现 `ReportMatcher`（Go 保留 `/` 子测试切分，TS 裁剪 ` > ` 套件前缀且不切分 `/` ，Swift 支持顶层目标名与套件名匹配）；更新 `docs/architecture/interfaces.txt` 并补充 `IF_065`、`IF_066` 单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-065": "sha256:2a3c4da18ce11e520ec8f70281535dd5774138117cfb5e1b57c42efa4410ff35",
+        "IF-066": "sha256:15921d1631771e9422087b078898f4ea911378bcbd42fc366ebca3146b03a758",
+        "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778"
+      }
+    },
+    "T-216": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e712fe4d315fc354a67fbd31331401e714552758cccbf56da3330cb2a9b12669",
+      "text": "### T-216 Rust 覆盖率采集隔离正式测试报告\n- Covers: AC-069-2\n- Design: MOD-14, IF-040, ADR-041\n- Scope: internal/lang/rust/cover.go, internal/lang/rust/rust_test.go\n- Depends: T-215\n\n修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件；补充单元测试验证原有正式报告内容在覆盖率采集后保持完整。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-040": "sha256:628dc51a1be483cf35542c85b5d56d4a3ac4f6d179a1f97efa52107d5a5ba09e",
+        "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778"
+      }
+    },
+    "T-217": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:6a3d376ead7793a7fe75ad6a7450576a952225b570223640f74d7f51f59fce5f",
+      "text": "### T-217 实现统一忽略器 IF-067 Ignore 并接入 workspace 源码扫描\n- Covers: AC-069-1\n- Design: MOD-09, IF-067, IF-009, ADR-041\n- Scope: internal/workspace/ignore.go, internal/workspace/ignore_test.go, internal/workspace/sources.go, internal/workspace/workspace.go\n- Depends: T-215\n\n新增统一忽略器实现 `IF-067 Ignore`（`LoadIgnore`、`IgnoreMatcher.Ignored`，解析根目录与嵌套 `.gitignore` 及 `.git/info/exclude`，合并 `lang.AllBuildDirs()` 与 `.git`/`.harness`）；在 `Snapshot` 中挂载 `Ignore` 字段；`sources.go` 改用 `IgnoreMatcher` 替代硬编码 `skipDirs`；更新 `docs/architecture/interfaces.txt` 并补充 `IF_067` 单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-009": "sha256:862a783595793175b2b67de5ee5650582890445361e42ca71715040a3ac5f96b",
+        "IF-067": "sha256:ead13b4c78bc8e8fb29b3cb5eeb42408e02e0feef2488a223312c6a342ef4770",
+        "MOD-09": "sha256:78763f3b43486c8efaa4404133e04f5e492671275f9b3f2be2ba9950fa971dbd"
+      }
+    },
+    "T-218": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:233d5bfa7ae91e683a6c72742c329e9b6f06b5323e314717c9e4cb629a3b1fef",
+      "text": "### T-218 gate 接入统一忽略器与 secret.entropy 标识符上下文防误报\n- Covers: AC-069-1, AC-069-6\n- Design: MOD-11, IF-017, IF-067, ADR-041\n- Scope: internal/gate/gate.go, internal/gate/snapshot.go, internal/gate/security.go, internal/gate/gate_test.go\n- Depends: T-217\n\n在 `internal/gate/gate.go` 与 `internal/gate/snapshot.go` 中复用 `IgnoreMatcher` 替代硬编码 `snapSkip`，使静态路径校验与命令前后快照回滚统一跳过 `.gitignore` 与语言构建/缓存目录；在 `internal/gate/security.go` 中优化 `secret.entropy`，区分源码声明标识符（跨语言声明关键字后标识符及含 `_AC_`/`_IF_`/`_EXT_` 测试标识符）与值上下文，避免长函数名误报并保持测试文件字符串字面量中真实密钥检出；补充单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "IF-067": "sha256:ead13b4c78bc8e8fb29b3cb5eeb42408e02e0feef2488a223312c6a342ef4770",
+        "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8"
+      }
+    },
+    "T-219": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:9a59c0f8afc60f0ac154a4b608e625fa0ec28558c1c10fb2a968a02eca1bc6ba",
+      "text": "### T-219 builtin 规则接入 IF-066 ReportMatcher 与 IF-067 Ignore\n- Covers: AC-069-1, AC-069-3\n- Design: MOD-05, IF-014, IF-066, IF-067, ADR-041\n- Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/test_02_test.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/pkg_01.go\n- Depends: T-217\n\n重构 `internal/rules/builtin/util.go` 的 `reportKind` 与 `test_01.go` 改为委托 `lang.ReportMatcherFor`（清除通用层语言分隔符硬编码，完整支持 Vitest `describe > test`、测试名含 `/` 及 Swift Testing 顶层 `@Test` 目标名匹配）；`ui_tokens.go` 与 `pkg_01.go` 改用 `s.Ignore.Ignored` 替代分散硬编码的 `uiSkipDirs` 与 `thirdParty`；补充单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-066": "sha256:15921d1631771e9422087b078898f4ea911378bcbd42fc366ebca3146b03a758",
+        "IF-067": "sha256:ead13b4c78bc8e8fb29b3cb5eeb42408e02e0feef2488a223312c6a342ef4770",
+        "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7"
+      }
+    },
+    "T-220": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:ee30e92d7af6e95aa11575f20d47dad71d6cacd56cf5e567df08d3084ca095e2",
+      "text": "### T-220 commit.03 豁免语言依赖锁文件与标准自动生成文件\n- Covers: AC-069-4\n- Design: MOD-05, IF-014, IF-065, ADR-041\n- Scope: internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_03_test.go\n- Depends: T-215\n\n修改 `internal/rules/builtin/commit_03.go`，在统计 400 行提交上限时自动排除 `lang.IsLockfile` 匹配的依赖锁文件以及文件首行含 `@generated`、`DO NOT EDIT` 或 `Code generated` 的自动生成文件（正文非首行出现不豁免）；补充单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-065": "sha256:2a3c4da18ce11e520ec8f70281535dd5774138117cfb5e1b57c42efa4410ff35",
+        "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7"
+      }
+    },
+    "T-221": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:2b78305d518f3991912c8ed5ad5b94bb7d1b6235b3895a466b21e43852fbc3b9",
+      "text": "### T-221 smoke 自动管理常驻 start 进程组生命周期\n- Covers: AC-069-5\n- Design: MOD-16, IF-032, ADR-041\n- Scope: internal/toolrun/toolrun.go, internal/toolrun/smoke.go, internal/toolrun/smoke_unix.go, internal/toolrun/smoke_windows.go, internal/toolrun/toolrun_test.go\n- Depends: T-214\n\n扩展 `internal/toolrun` 的 `Smoke`（`IF-032`）：当 `s.Config.Start` 非空且不以 `none:` 开头时，在独立进程组后台启动 `start`，按重试间隔循环执行 `smoke` 直到成功或超时（默认 15s），退出前先发 SIGTERM 宽限再 SIGKILL 终止整个进程组；`start` 为 `none: ...` 或为空时直接执行 `smoke`；补充单元测试。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-032": "sha256:f080be5fc904197c5dcc9463e3c1c0dfae0047304c45b616cd06c6169720c34a",
+        "MOD-16": "sha256:dcd6cd5358185b82785215b529e1c15cda29a84c73c68b10dae279f42f8e25bf"
+      }
+    },
+    "T-222": {
+      "at": "2026-12-12T06:08:55Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:c00e01a00be3b479cce31e5c004c780eedbc86fce149596cdd81be0941ba7321",
+      "text": "### T-222 FR-069 端到端集成测试与 Release 14 收尾\n- Covers: FR-069\n- Design: MOD-02, IF-024, ADR-041\n- Scope: internal/app/monorepo_gov_integration_test.go\n- Depends: T-216, T-218, T-219, T-220, T-221\n\n新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
       }
     },

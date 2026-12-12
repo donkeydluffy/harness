@@ -2084,3 +2084,75 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-212
 
 修复 `internal/app/approveunit.go` 的 `unitViolations`：对同批待批准单位运行文档规则（如 `deps.05`、`if.04`、`adr.03`、`task.09`）时，在快照副本的锁文件中临时填入本批待批准单位的批准记录，使“同一批中一起批准的上游视为已批准”同时对依赖 ADR 批准状态的豁免规则生效，避免 `MOD`（`Exempt-Stability` 引用 `ADR`）与 `ADR`（`Relates` 引用 `MOD`）互引时级联批准死锁；补充回归测试。
+
+### T-215 实现语言产物接口 IF-065 Artifacts 与报告匹配接口 IF-066 ReportMatcher
+- Status: Todo
+- Covers: AC-069-1, AC-069-3, AC-069-4
+- Design: MOD-14, IF-065, IF-066, ADR-041
+- Scope: internal/lang/**
+- Depends: T-214
+
+在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `IF-065 Artifacts`（`AllBuildDirs`、`IsLockfile`）与 `IF-066 ReportMatcher`（`ReportMatcherFor`）；在各语言配置包实现 `BuildDirs()` 与 `Lockfiles()`，并在 Go、TypeScript、Rust、Swift、C# 实现 `ReportMatcher`（Go 保留 `/` 子测试切分，TS 裁剪 ` > ` 套件前缀且不切分 `/` ，Swift 支持顶层目标名与套件名匹配）；更新 `docs/architecture/interfaces.txt` 并补充 `IF_065`、`IF_066` 单元测试。
+
+### T-216 Rust 覆盖率采集隔离正式测试报告
+- Status: Todo
+- Covers: AC-069-2
+- Design: MOD-14, IF-040, ADR-041
+- Scope: internal/lang/rust/cover.go, internal/lang/rust/rust_test.go
+- Depends: T-215
+
+修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件；补充单元测试验证原有正式报告内容在覆盖率采集后保持完整。
+
+### T-217 实现统一忽略器 IF-067 Ignore 并接入 workspace 源码扫描
+- Status: Todo
+- Covers: AC-069-1
+- Design: MOD-09, IF-067, IF-009, ADR-041
+- Scope: internal/workspace/ignore.go, internal/workspace/ignore_test.go, internal/workspace/sources.go, internal/workspace/workspace.go
+- Depends: T-215
+
+新增统一忽略器实现 `IF-067 Ignore`（`LoadIgnore`、`IgnoreMatcher.Ignored`，解析根目录与嵌套 `.gitignore` 及 `.git/info/exclude`，合并 `lang.AllBuildDirs()` 与 `.git`/`.harness`）；在 `Snapshot` 中挂载 `Ignore` 字段；`sources.go` 改用 `IgnoreMatcher` 替代硬编码 `skipDirs`；更新 `docs/architecture/interfaces.txt` 并补充 `IF_067` 单元测试。
+
+### T-218 gate 接入统一忽略器与 secret.entropy 标识符上下文防误报
+- Status: Todo
+- Covers: AC-069-1, AC-069-6
+- Design: MOD-11, IF-017, IF-067, ADR-041
+- Scope: internal/gate/gate.go, internal/gate/snapshot.go, internal/gate/security.go, internal/gate/gate_test.go
+- Depends: T-217
+
+在 `internal/gate/gate.go` 与 `internal/gate/snapshot.go` 中复用 `IgnoreMatcher` 替代硬编码 `snapSkip`，使静态路径校验与命令前后快照回滚统一跳过 `.gitignore` 与语言构建/缓存目录；在 `internal/gate/security.go` 中优化 `secret.entropy`，区分源码声明标识符（跨语言声明关键字后标识符及含 `_AC_`/`_IF_`/`_EXT_` 测试标识符）与值上下文，避免长函数名误报并保持测试文件字符串字面量中真实密钥检出；补充单元测试。
+
+### T-219 builtin 规则接入 IF-066 ReportMatcher 与 IF-067 Ignore
+- Status: Todo
+- Covers: AC-069-1, AC-069-3
+- Design: MOD-05, IF-014, IF-066, IF-067, ADR-041
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/test_02_test.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/pkg_01.go
+- Depends: T-217
+
+重构 `internal/rules/builtin/util.go` 的 `reportKind` 与 `test_01.go` 改为委托 `lang.ReportMatcherFor`（清除通用层语言分隔符硬编码，完整支持 Vitest `describe > test`、测试名含 `/` 及 Swift Testing 顶层 `@Test` 目标名匹配）；`ui_tokens.go` 与 `pkg_01.go` 改用 `s.Ignore.Ignored` 替代分散硬编码的 `uiSkipDirs` 与 `thirdParty`；补充单元测试。
+
+### T-220 commit.03 豁免语言依赖锁文件与标准自动生成文件
+- Status: Todo
+- Covers: AC-069-4
+- Design: MOD-05, IF-014, IF-065, ADR-041
+- Scope: internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_03_test.go
+- Depends: T-215
+
+修改 `internal/rules/builtin/commit_03.go`，在统计 400 行提交上限时自动排除 `lang.IsLockfile` 匹配的依赖锁文件以及文件首行含 `@generated`、`DO NOT EDIT` 或 `Code generated` 的自动生成文件（正文非首行出现不豁免）；补充单元测试。
+
+### T-221 smoke 自动管理常驻 start 进程组生命周期
+- Status: Todo
+- Covers: AC-069-5
+- Design: MOD-16, IF-032, ADR-041
+- Scope: internal/toolrun/toolrun.go, internal/toolrun/smoke.go, internal/toolrun/smoke_unix.go, internal/toolrun/smoke_windows.go, internal/toolrun/toolrun_test.go
+- Depends: T-214
+
+扩展 `internal/toolrun` 的 `Smoke`（`IF-032`）：当 `s.Config.Start` 非空且不以 `none:` 开头时，在独立进程组后台启动 `start`，按重试间隔循环执行 `smoke` 直到成功或超时（默认 15s），退出前先发 SIGTERM 宽限再 SIGKILL 终止整个进程组；`start` 为 `none: ...` 或为空时直接执行 `smoke`；补充单元测试。
+
+### T-222 FR-069 端到端集成测试与 Release 14 收尾
+- Status: Todo
+- Covers: FR-069
+- Design: MOD-02, IF-024, ADR-041
+- Scope: internal/app/monorepo_gov_integration_test.go
+- Depends: T-216, T-218, T-219, T-220, T-221
+
+新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。

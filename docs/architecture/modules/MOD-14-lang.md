@@ -195,6 +195,39 @@ func ExporterFor(path string) (Exporter, bool)
 
 Go（`go/parser` 提取导出的函数、类型、常量与变量声明及文档注释）、Rust（顶层 `pub` 声明，不含 `pub(crate)`/`pub(super)`）、TypeScript/JavaScript（顶层 `export` 声明）与 Swift（顶层 `public`/`open` 声明）实现该接口；其余语言暂不实现，`if.05` 自动跳过。
 
+### IF-065 Artifacts
+- Module: MOD-14
+- Covers: FR-069
+
+```go
+// IF-065
+// Artifacts 是语言的可选接口：声明该语言生态的构建/依赖缓存目录与依赖锁文件名（ADR-041）。
+type Artifacts interface {
+	BuildDirs() []string // 构建或依赖缓存目录名（如 target、.build、node_modules、dist、vendor、__pycache__、bin、obj）
+	Lockfiles() []string // 依赖锁文件名（如 go.sum、Cargo.lock、package-lock.json、pnpm-lock.yaml、yarn.lock、Package.resolved、packages.lock.json）
+}
+func AllBuildDirs() []string
+func IsLockfile(path string) bool
+```
+
+### IF-066 ReportMatcher
+- Module: MOD-14
+- Covers: FR-069
+
+```go
+// IF-066
+// ReportMatcher 是语言的可选接口：封装各语言测试框架的报告名归一化与集成测试/套件匹配规则（ADR-041）。
+type ReportMatcher interface {
+	// NormalizeReportName 将测试报告中的测试名归一化为可与源码 TestNames 匹配的候选名列表（按优先级排序）。
+	NormalizeReportName(name string) []string
+	// MatchReportSuite 判断报告中的 suite/classname 是否对应静态测试文件 file。
+	MatchReportSuite(suite, file string) bool
+}
+func ReportMatcherFor(path string) (ReportMatcher, bool)
+```
+
+各语言封装自己的报告匹配规则：Go 负责 `/` 子测试切分与包路径匹配；TypeScript/JavaScript 负责 ` > ` 套件前缀裁剪且不按 `/` 误切分测试名；Rust 负责 `::` 路径裁剪；Swift 负责顶层目标名（`TargetName`）与套件名（`TargetName.SuiteName`）按 `Tests/<TargetName>/` 匹配；C# 负责 `.` 命名空间与参数裁剪。未实现该接口的语言使用通用的括号/分隔符裁剪回退。
+
 ## 内部设计
 
 - `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。

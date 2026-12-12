@@ -39,11 +39,13 @@ func Unit(s *workspace.Snapshot, only string) (*testreport.UnitReport, error)
 
 ### IF-032 Smoke
 - Module: MOD-16
-- Covers: FR-027
+- Covers: FR-027, FR-069
 
 ```go
 // IF-032
 // Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-027-4）。
+// 当 harness.json 的 start 非空且不以 none: 开头时，在独立进程组中后台启动 start，
+// 按重试间隔循环执行 smoke 直到成功或超时（默认 15s），退出前可靠终止整个 start 进程组（AC-069-5，ADR-041）。
 func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error)
 ```
 

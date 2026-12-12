@@ -107,6 +107,21 @@ func (s *Snapshot) LintView() (*testreport.LintReport, []ReportGap)
 func (s *Snapshot) UnitView() (*testreport.UnitReport, []ReportGap)
 ```
 
+### IF-067 Ignore
+- Module: MOD-09
+- Covers: FR-069
+
+```go
+// IF-067
+// IgnoreMatcher 统一封装仓库 .gitignore（含嵌套 .gitignore 与 .git/info/exclude）、
+// 语言配置包声明的构建/依赖缓存目录（IF-065）与工具元数据目录（.git、.harness）的忽略判定（ADR-041）。
+type IgnoreMatcher struct { /* 内部保存解析后的忽略规则集与目录集合 */ }
+func LoadIgnore(root string) *IgnoreMatcher
+func (m *IgnoreMatcher) Ignored(rel string, isDir bool) bool
+```
+
+`Snapshot` 增加 `Ignore *IgnoreMatcher` 字段，供 `workspace` 源码收集、`gate.write` 与命令前后快照、`ui.03` 与 `pkg.01` 统一复用，消除分散在各处的硬编码目录表。
+
 ## 内部设计
 
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。

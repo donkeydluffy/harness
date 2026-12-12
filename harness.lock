@@ -6279,6 +6279,18 @@
         "MOD-02": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5"
       }
     },
+    "T-202": {
+      "at": "2026-12-12T00:44:40Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:983223602abe8c4e8911cf57afc8daec32be416d38f3b13471128de606af8be0",
+      "text": "### T-202 unit.01 同步跳过未来版本接口以支持架构阶段独立提交\n- Covers: AC-067-1\n- Design: MOD-05, IF-014, ADR-039\n- Scope: internal/rules/builtin/unit_01.go, internal/rules/builtin/testdata/unit.01/**\n- Depends: T-200\n\n修复在架构阶段新增未来版本接口（`Release > Current-Release`）尚未拆分任务时 `unit.01` 误报缺少单元测试的问题：复用 `futureReleaseOnly(s, e)` 跳过未来版本接口，补充回归样本测试。",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

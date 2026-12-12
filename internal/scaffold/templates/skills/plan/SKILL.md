@@ -57,4 +57,5 @@ check: harness check task
 ## 验证与交接（自动执行）
 
 1. 自动运行 `harness check task`，修复全部违规直到 0 违规。
-2. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，提示人评审并在终端执行批准命令（如 `harness approve docs/tasks.md` 或 `harness approve <T-n>`）。
+2. 自动运行 `harness preview docs/tasks.md --open` 生成并展示任务依赖 DAG 图文评审页（浏览器不可用时给出本地路径）。
+3. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，提示人评审并在终端执行批准命令（如 `harness approve docs/tasks.md` 或 `harness approve <T-n>`，也可加 `--view` 再次打开评审页）。

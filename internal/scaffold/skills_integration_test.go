@@ -281,3 +281,39 @@ func TestSkills_StructureAndArchitectC4SOLID(t *testing.T) {
 		}
 	}
 }
+
+// ---- AC-070-5 产物阶段 skill 接入 preview 联动 ----
+
+func previewSkillProblems(fsys fs.FS) []string {
+	var out []string
+	for _, name := range []string{"clarify", "change", "architect", "plan"} {
+		b, err := fs.ReadFile(fsys, name+"/SKILL.md")
+		if err != nil {
+			out = append(out, name+"：缺少 SKILL.md")
+			continue
+		}
+		if !strings.Contains(string(b), "harness preview") || !strings.Contains(string(b), "--open") {
+			out = append(out, name+"/SKILL.md：缺少自动运行 harness preview --open 的指引")
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_070_5_N1(t *testing.T) {
+	if p := previewSkillProblems(skillsFS(t)); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_070_5_E1(t *testing.T) {
+	fsys := fstest.MapFS{
+		"clarify/SKILL.md":   {Data: []byte("harness preview prd --open")},
+		"change/SKILL.md":    {Data: []byte("harness preview prd --open")},
+		"architect/SKILL.md": {Data: []byte("无预览指引")},
+		"plan/SKILL.md":      {Data: []byte("harness preview docs/tasks.md --open")},
+	}
+	p := strings.Join(previewSkillProblems(fsys), "\n")
+	if !strings.Contains(p, "architect/SKILL.md：缺少自动运行 harness preview --open") {
+		t.Fatalf("缺少 preview 指引时应报告问题，实际：%s", p)
+	}
+}

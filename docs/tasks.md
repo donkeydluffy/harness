@@ -2226,7 +2226,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/cli/cli.go` 注册 `preview` 子命令（支持可选 `<target>` 与 `--open`）并更新 `commands` 列表与帮助文本；在 `approveCmd` 增加 `--view` 选项（支持与 `--cascade` 组合）：先验证交互终端，再调用 `preview.Build` 生成并打开评审页，最终确认与写入锁文件仍由 `app.Approve` / `app.ApproveCascade` 在交互终端完成；补充 CLI 测试验证退出码与降级提示。
 
 ### T-230 产物阶段 skill 模板接入 preview 联动指引
-- Status: Todo
+- Status: Done
 - Covers: AC-070-5
 - Design: MOD-13, IF-020, ADR-042
 - Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go

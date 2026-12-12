@@ -980,3 +980,7 @@
 ### 2026-12-12 T-229
 - 结论：Done。在 `internal/cli` 新增 `preview.go` 并在 `cli.go` 注册 `preview` 子命令（`harness preview [目标] [--open] [--cascade]`）与 `approve --view`（可与 `--cascade` 组合）终端联动；补充 `TestPreviewCmd_Args` 单元测试，已在当前仓库实测生成 `.harness/preview/all.html`，`lint` 与 `unit` 报告通过。
 - 遗留：无。
+
+### 2026-12-12 T-230
+- 结论：Done。在 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的验证与交接步骤中加入自动运行 `harness preview <目标> --open` 的指引；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_AC_070_5_N1` 与 `TestSkills_AC_070_5_E1` 集成测试并通过，`lint` 与 `unit` 报告通过。
+- 遗留：全部任务完成后同步更新本仓库 `.agents/skills/`、`.claude/skills/` 与 `go install ./cmd/harness`。

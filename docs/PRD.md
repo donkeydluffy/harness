@@ -1631,6 +1631,43 @@ harness 自身的开发受 harness 管理。
   - AC-067-2/E2: 工作区存在相对 `HEAD` 新标为 Done 的任务尚未提交，把另一任务改为 `InProgress` 时被 `gate.write` 拒绝
   - AC-067-2/B1: 非 git 仓库或工作区仅有当前 `InProgress` 任务自身范围内的改动时正常放行
 
+### FR-068 治理流程防线加固
+- Status: Active
+- Release: 13
+- Priority: P0
+
+补齐需求、架构、任务与提交全链路上的 7 处治理防线，防止跳过设计新增公开导出、复用已满足需求搭便车、重开已完成任务、滥用计划中豁免、绕过本地 git 钩子、使用未批准 ADR 豁免以及复用旧变更编号修改 PRD。
+
+- AC-068-1: 模块对外导出面守卫（`if.05`）：语言包通过可选导出提取能力识别源文件中的公开导出声明（未实现的语言跳过）；在 git 仓库中，`if.05` 对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出：`Kind: fix` 任务禁止向 `MOD.Public` 新增公开导出；普通任务向 `MOD.Public` 新增公开导出时必须带 `harness:IF-n` 锚点且 `IF-n` 在架构设计中存在；`HEAD` 中已存在的存量导出不受影响。
+  - AC-068-1/N1: 普通任务向 `MOD.Public` 路径新增带有效 `harness:IF-n` 锚点的公开导出，`if.05` 通过
+  - AC-068-1/E1: 普通任务向 `MOD.Public` 路径新增无锚点的公开导出，`if.05` 失败并给出文件与行号
+  - AC-068-1/E2: `Kind: fix` 任务向 `MOD.Public` 路径新增公开导出（即使带锚点），`if.05` 失败
+  - AC-068-1/B1: `HEAD` 中已存在的存量无锚点导出或非 `MOD.Public` 路径下的公开导出，`if.05` 不报告
+- AC-068-2: 禁止复用已满足需求搭便车（`task.10`）：对非 `Done` 任务，若其 `Covers` 列表中全部需求或验收标准均已被现有 `Done` 任务覆盖、且任务未声明 `Kind: fix` 或 `Kind: mechanical` 且未引用 `Open` 技术债，同时这些需求的当前内容哈希与覆盖它们的 `Done` 任务批准时一致（需求未变更），`task.10` 拒绝该任务并提示先经需求变更更新 PRD 或标注 `Kind: fix`；`harness approve` 展示待批准任务时同步提示被 `Done` 任务已覆盖的 `Covers` 项。
+  - AC-068-2/N1: 新建任务覆盖尚未被 `Done` 任务覆盖的需求，或覆盖内容已变更的需求，`task.10` 通过
+  - AC-068-2/E1: 新建普通任务只覆盖已被 `Done` 任务覆盖且内容未变更的需求，`task.10` 失败并列出重复覆盖的需求
+  - AC-068-2/B1: 新建任务覆盖已满足需求但声明 `Kind: fix` 或引用 `Open` 技术债，`task.10` 放行
+- AC-068-3: 禁止重开已提交的 `Done` 任务：在 git 仓库中，`HEAD` 中状态已是 `Done` 的任务禁止改回 `InProgress` 或 `Todo`；`gate.write` 在写入 `docs/tasks.md` 时拦截该修改，`task.07` 与 `commit.06` 在静态检查与提交门禁中同样拦截并提示新建任务处理后续修正。
+  - AC-068-3/N1: 新建任务按 `Todo` → `InProgress` → `Done` 推进，`gate.write`、`task.07` 与 `commit.06` 均放行
+  - AC-068-3/E1: 将 `HEAD` 中已为 `Done` 的任务改回 `InProgress`，`gate.write` 拒绝；绕过写入后 `task.07` 与 `commit.06` 均失败
+  - AC-068-3/B1: 仅补充 `HEAD` 中已为 `Done` 任务的说明文本而不改变其状态，不触发重开拦截
+- AC-068-4: 收窄 `planned` 规则豁免范围：`Todo` 任务引用的接口、模块或用例仅在目标尚未在源码中实现或尚未被已有 `Done` 任务覆盖时才计入计划中豁免；已被现有 `Done` 任务覆盖的用例或已在 `HEAD` 源码中存在锚点的接口，不再因新 `Todo` 任务引用而跳过 `if.01` 或 `test.02` 检查。
+  - AC-068-4/N1: 尚未实现的新接口被 `Todo` 任务引用时，`if.01` 按计划中跳过
+  - AC-068-4/E1: 已被 `Done` 任务覆盖的用例再次被新 `Todo` 任务引用且对应集成测试被删除，`test.02` 仍报告缺失
+  - AC-068-4/B1: `HEAD` 源码中已有锚点的接口被新 `Todo` 任务引用且锚点被删除，`if.01` 仍报告缺失
+- AC-068-5: 拦截绕过 git 钩子的命令：默认危险命令列表与 `gate.command` 拒绝执行 `git commit --no-verify`、`git commit -n`（含短选项合并如 `-an`）与 `git -c core.hooksPath=...` 等绕过本地 git 钩子的命令；仅在提交消息参数中出现 `--no-verify` 字样时不误拦。
+  - AC-068-5/N1: 正常执行 `git commit -m "feat: add rule"`，`gate.command` 放行
+  - AC-068-5/E1: 执行 `git commit --no-verify -m "x"`、`git commit -n -m "x"`、`git commit -anm "x"` 或 `git -c core.hooksPath=/tmp commit -m "x"`，`gate.command` 均拒绝
+  - AC-068-5/B1: 执行 `git commit -m "docs: explain --no-verify guard"`，`gate.command` 放行
+- AC-068-6: ADR 批准纳入上游链与豁免生效前提：任务的 `Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入对应批准单位的上游批准链；启用第 2 版锁文件时，依赖 ADR 作为豁免依据的规则（`pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09`）要求该 ADR 处于有效批准状态，未批准或已失效的 ADR 不产生豁免效果；第 1 版锁文件或无锁文件项目保持向后兼容。
+  - AC-068-6/N1: 任务 `Relates` 与 `pkg.01` 白名单引用的 ADR 均已有效批准，批准链与 `pkg.01` 均通过
+  - AC-068-6/E1: 第 2 版锁文件下，`pkg.01` 白名单或 `cfg.01` 引用的 ADR 未批准或批准已失效，规则拒绝豁免并提示先批准该 ADR
+  - AC-068-6/B1: 第 1 版锁文件或无锁文件项目中，豁免规则保持向后兼容不因缺少单位批准而失败
+- AC-068-7: `Change: CHG-n` 变更日志联动校验（`commit.01`）：存在父提交且本次提交修改了 `docs/PRD.md` 或 `docs/prd/**` 时，`commit.01` 要求提交尾注引用的 `Change: CHG-n` 必须在本提交的 PRD 变更日志中新增或修改，禁止复用历史 `CHG-n` 修改 PRD；未修改 PRD 文件的架构、任务或 `harness.lock` 提交沿用对应 `Change: CHG-n` 时不受此限。
+  - AC-068-7/N1: 本次提交修改 `docs/PRD.md` 并在变更日志新增 `CHG-070`，带 `Change: CHG-070` 尾注，`commit.01` 通过
+  - AC-068-7/E1: 本次提交修改 `docs/PRD.md` 却复用历史已提交的 `CHG-001` 且未在本次变更日志改动该条目，`commit.01` 失败
+  - AC-068-7/B1: 本次提交仅修改 `docs/architecture/overview.md` 或 `harness.lock`（未改动 PRD）并沿用已存在的 `Change: CHG-070` 尾注，`commit.01` 放行
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2145,3 +2182,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-068 | 2026-12-10 | 修改 | AC-066-1, AC-066-1/N1, AC-066-1/N2 | 实测确认 Antigravity `PreToolUse` 要求必填 `decision` 字段，放行输出由 `{}` 改为 `{"decision":"allow"}` |
 | CHG-068 | 2026-12-10 | 修改 | FR-066 | 同步 `AC-066-1` 放行输出约定 |
 | CHG-069 | 2026-12-11 | 新增 | FR-067 | 阶段提交门禁与任务提交门禁（Release 12）：上游文档未提交时阻断下游阶段写入，上一任务未提交时阻断开启下一任务 |
+| CHG-070 | 2026-12-12 | 新增 | FR-068 | 治理流程防线加固（Release 13）：MOD.Public 导出面守卫（if.05）、防搭便车（task.10）、禁止重开 Done 任务、收窄 planned 豁免、拦截 git hook 绕过、ADR 批准纳入上游链与豁免前提、Change 尾注变更日志联动 |

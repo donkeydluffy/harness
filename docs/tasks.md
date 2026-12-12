@@ -2166,3 +2166,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-214
 
 修复 `internal/rules/builtin/task_10.go`：已在 `harness.lock` 中获得批准且自身内容未变化的同批拆分任务（如同一验收标准拆分为多个单模块任务，首个任务完成后其余已批准的下游任务）不应被 `task.10` 误判为搭便车；未批准或内容发生变更的新任务仍按 `AC-068-2` 严格拦截；补充样本测试。
+
+### T-224 清理 IF-065/IF-066 重复锚点并切换 Current-Release 为 14
+- Status: Done
+- Kind: fix
+- Covers: FR-069
+- Design: MOD-14, IF-065, IF-066, ADR-041
+- Scope: internal/lang/lang.go
+- Depends: T-222
+
+移除 `internal/lang/lang.go` 中 `IF-065`（`IsLockfile`、`type Artifacts`）与 `IF-066`（`type ReportMatcher`）的重复 `// harness:IF-n` 锚点注释，每个接口仅在主入口函数保留唯一锚点以满足 `if.01`；同步将 `docs/PRD.md` 的 `Current-Release` 切换为 14 并通过全量 `harness check`。

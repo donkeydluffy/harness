@@ -956,3 +956,7 @@
 ### 2026-12-12 T-222
 - 结论：Done。新增 `internal/app/monorepo_gov_integration_test.go` 覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例）；同步更新 `internal/app/rust_integration_test.go` 的 `cargo` 替身适配 `T-216` 的 `--config-file` 临时 JUnit 隔离参数；刷新全量测试报告、lint 与 unit 覆盖率报告，全量 `harness check` 0 违规通过。
 - 遗留：切换 `Current-Release: 14` 时发现 `internal/lang/lang.go` 中 `IF-065`/`IF-066` 存在重复锚点注释，将在 `T-224` 清理并同步切换 `Current-Release: 14`。
+
+### 2026-12-12 T-224
+- 结论：Done。移除 `internal/lang/lang.go` 中 `IF-065`/`IF-066` 的重复 `// harness:IF-n` 锚点注释（每个接口仅在主入口函数保留唯一锚点），将 `docs/PRD.md` 的 `Current-Release` 切换为 14，刷新 `lint` 与 `unit` 覆盖率报告，全量 `harness check`（87 条规则）0 违规通过。
+- 遗留：PRD 改为 `Current-Release: 14` 后请人在终端执行 `go install ./cmd/harness` 与 `harness approve docs/PRD.md#正文` 并提交 `harness.lock`。

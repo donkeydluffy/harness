@@ -6666,6 +6666,19 @@
         "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7"
       }
     },
+    "T-224": {
+      "at": "2026-12-12T07:35:10Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:a5a28243925b0c772ba998e69c44d767f0802e82c3c33eb43877108455a1e800",
+      "text": "### T-224 清理 IF-065/IF-066 重复锚点并切换 Current-Release 为 14\n- Kind: fix\n- Covers: FR-069\n- Design: MOD-14, IF-065, IF-066, ADR-041\n- Scope: internal/lang/lang.go\n- Depends: T-222\n\n移除 `internal/lang/lang.go` 中 `IF-065`（`IsLockfile`、`type Artifacts`）与 `IF-066`（`type ReportMatcher`）的重复 `// harness:IF-n` 锚点注释，每个接口仅在主入口函数保留唯一锚点以满足 `if.01`；同步将 `docs/PRD.md` 的 `Current-Release` 切换为 14 并通过全量 `harness check`。",
+      "upstream": {
+        "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
+        "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
+        "IF-065": "sha256:2a3c4da18ce11e520ec8f70281535dd5774138117cfb5e1b57c42efa4410ff35",
+        "IF-066": "sha256:15921d1631771e9422087b078898f4ea911378bcbd42fc366ebca3146b03a758",
+        "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

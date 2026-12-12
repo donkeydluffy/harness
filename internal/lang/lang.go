@@ -173,8 +173,6 @@ func AllBuildDirs() []string {
 }
 
 // IsLockfile 判断路径是否为任一已注册语言声明的依赖锁文件（IF-065）。
-//
-// harness:IF-065
 func IsLockfile(p string) bool {
 	base := path.Base(strings.ReplaceAll(p, "\\", "/"))
 	for _, l := range All() {
@@ -232,8 +230,6 @@ func ManifesterForEcosystem(ecosystem string) (Manifester, bool) {
 	return nil, false
 }
 
-// harness:IF-065
 type Artifacts = spec.Artifacts
 
-// harness:IF-066
 type ReportMatcher = spec.ReportMatcher

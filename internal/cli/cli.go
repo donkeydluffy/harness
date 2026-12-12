@@ -39,7 +39,7 @@ const usage = `用法：harness <命令> [参数]
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
-  approve <产物或单位>             由人在终端批准（prd、产物路径或单位编号），写入批准记录
+  approve [--cascade] <产物或单位> 由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游
   trace [--format md|json]         输出需求 × 设计元素覆盖矩阵
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
                                    生成项目骨架；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
@@ -253,11 +253,29 @@ func printReport(rep engine.Report, asJSON bool, stdout, stderr io.Writer) int {
 }
 
 func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
-	if len(args) != 1 {
-		fmt.Fprintln(stderr, "用法：harness approve <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+	var cascade bool
+	var targets []string
+	for _, a := range args {
+		if a == "--cascade" {
+			cascade = true
+			continue
+		}
+		if strings.HasPrefix(a, "-") {
+			fmt.Fprintln(stderr, "用法：harness approve [--cascade] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+			return ExitInternal
+		}
+		targets = append(targets, a)
+	}
+	if len(targets) != 1 {
+		fmt.Fprintln(stderr, "用法：harness approve [--cascade] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
 		return ExitInternal
 	}
-	err := app.Approve(root, args[0], newTerminal(stdout))
+	var err error
+	if cascade {
+		err = app.ApproveCascade(root, targets[0], newTerminal(stdout))
+	} else {
+		err = app.Approve(root, targets[0], newTerminal(stdout))
+	}
 	var ve *app.ViolationsError
 	switch {
 	case err == nil:

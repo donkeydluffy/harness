@@ -881,3 +881,7 @@
 - 结论：Done。在 `internal/rules/builtin/approve_01.go` 中实现 `AC-068-8`：第 2 版锁文件下，已为 `Done`（在 git 仓库中且 `HEAD` 也已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务不再输出上游演进导致的级联失效告警；在 `internal/rules/builtin/approve_01_test.go` 补充单元测试，lint 与 unit 报告通过。
 - 遗留：待 T-205 实现 `harness approve --cascade` 后一并 `go install` 生效。
 
+### 2026-12-12 T-205
+- 结论：Done。新增 `internal/approval/cascade.go`（`CascadePendingIn` 反向遍历 `Unit.Upstream` 并按先上游后下游拓扑序返回待批准/失效下游），在 `internal/app/approve.go` 与 `approveunit.go` 新增 `ApproveCascade`，在 `internal/cli/cli.go` 支持 `harness approve --cascade <产物或单位>`；补充 `cascade_test.go` 与 `cli_test.go`，单元测试、lint 与 unit 报告均通过。
+- 遗留：可在终端执行 `go install ./cmd/harness` 并运行 `harness approve --cascade docs/architecture/overview.md` 一次性清除历史级联告警。
+

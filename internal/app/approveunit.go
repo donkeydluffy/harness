@@ -23,8 +23,16 @@ var downstreamRules = []string{"trace.01", "task.02", "if.03", "task.07"}
 // approveUnits 按批准单位批准（锁文件第 2 版，ADR-009）：列出 target 范围内待批准的单位与差异，
 // 运行这些单位自身的检查并要求上游已批准，确认后写入批准记录。不修改产物文件。
 // 确认之后 busy 报告有代理命令开始执行时不写锁文件，返回 errAgentStarted。
-func approveUnits(root string, s *workspace.Snapshot, target string, t Terminal, busy func() bool) error {
-	pending, err := approval.PendingIn(s, target)
+func approveUnits(root string, s *workspace.Snapshot, target string, cascade bool, t Terminal, busy func() bool) error {
+	var (
+		pending []approval.Pending
+		err     error
+	)
+	if cascade {
+		pending, err = approval.CascadePendingIn(s, target)
+	} else {
+		pending, err = approval.PendingIn(s, target)
+	}
 	if err != nil {
 		return err
 	}

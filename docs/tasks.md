@@ -1993,7 +1993,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 第 2 版锁文件下，`approve.01`（实现 `Needs() InputGit`）对状态为 `Done`（在 git 仓库中且 `HEAD` 已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务不再输出上游演进引起的级联失效告警；未批准、自身变化与非 `Done` 任务仍正常告警；补充单元测试。
 
 ### T-205 实现 harness approve --cascade 级联批准
-- Status: Todo
+- Status: Done
 - Covers: AC-068-9
 - Design: MOD-01, MOD-02, MOD-15, IF-024, IF-029, ADR-040
 - Flow: FLOW-08

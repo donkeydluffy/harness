@@ -42,6 +42,15 @@ var errAgentStarted = errors.New("代理命令开始执行")
 //
 // harness:IF-024
 func Approve(root, target string, t Terminal) error {
+	return approve(root, target, false, t)
+}
+
+// ApproveCascade 由人级联批准 target 及其全部受影响的待批准/失效下游单位（AC-068-9，ADR-040）。
+func ApproveCascade(root, target string, t Terminal) error {
+	return approve(root, target, true, t)
+}
+
+func approve(root, target string, cascade bool, t Terminal) error {
 	if !t.IsInteractive() {
 		return ErrNotInteractive
 	}
@@ -62,7 +71,7 @@ func Approve(root, target string, t Terminal) error {
 			s.Lock.Version, s.Lock.Units = lock.UnitVersion, map[string]lock.UnitApproval{}
 		}
 		busy := func() bool { since, ok := gate.Running(root); return ok && since.After(accepted) }
-		err = approveUnits(root, s, target, t, busy)
+		err = approveUnits(root, s, target, cascade, t, busy)
 		if !errors.Is(err, errAgentStarted) {
 			return err
 		}

@@ -2122,7 +2122,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/gate/gate.go` 与 `internal/gate/snapshot.go` 中复用 `IgnoreMatcher` 替代硬编码 `snapSkip`，使静态路径校验与命令前后快照回滚统一跳过 `.gitignore` 与语言构建/缓存目录；在 `internal/gate/security.go` 中优化 `secret.entropy`，区分源码声明标识符（跨语言声明关键字后标识符及含 `_AC_`/`_IF_`/`_EXT_` 测试标识符）与值上下文，避免长函数名误报并保持测试文件字符串字面量中真实密钥检出；补充单元测试。
 
 ### T-219 builtin 规则接入 IF-066 ReportMatcher 与 IF-067 Ignore
-- Status: Todo
+- Status: Done
 - Covers: AC-069-1, AC-069-3
 - Design: MOD-05, IF-014, IF-066, IF-067, ADR-041
 - Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_01.go, internal/rules/builtin/test_02_test.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/pkg_01.go

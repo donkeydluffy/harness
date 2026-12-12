@@ -19,8 +19,9 @@ func (test01) Fix() string {
 
 func (test01) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
+	statics := staticTests(s)
 	reported := map[string]bool{}
-	for _, st := range staticTests(s) {
+	for _, st := range statics {
 		for _, c := range caseRefs(st.Name) {
 			if _, ok := s.Project.Cases[c]; !ok {
 				out = append(out, engine.Violation{File: st.File, Line: st.Line,
@@ -30,8 +31,9 @@ func (test01) Check(s *workspace.Snapshot) []engine.Violation {
 		reported[st.Name] = true
 	}
 	for _, tc := range s.Tests {
+		_, matched := reportKind(tc, statics)
 		for _, c := range caseRefs(tc.Name) {
-			if _, ok := s.Project.Cases[c]; !ok && !reported[moduleBase(tc.Name)] {
+			if _, ok := s.Project.Cases[c]; !ok && !matched && !reported[moduleBase(tc.Name)] {
 				out = append(out, engine.Violation{File: s.Reports[0], Line: 1,
 					Msg: fmt.Sprintf("测试报告中的 %s 引用的用例 %s 不存在", tc.Name, c)})
 			}

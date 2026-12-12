@@ -389,8 +389,7 @@ func lineOf(src []byte, name string) int {
 	return strings.Count(string(src[:i]), "\n") + 1
 }
 
-// moduleBase 去掉测试名中 `::` 或 `.` 分隔的模块/命名空间/类路径以及尾部参数列表 `(...)`，只留函数或方法名；
-// 不含这些前缀或括号的测试名原样返回（AC-059-4、AC-062-4、AC-063-4）。
+// moduleBase 是未实现 IF-066 ReportMatcher 的语言的通用回退：去掉参数括号与 ::/. 前缀（不按 / 切分）。
 func moduleBase(name string) string {
 	if i := strings.IndexByte(name, '('); i > 0 {
 		name = name[:i]
@@ -404,14 +403,35 @@ func moduleBase(name string) string {
 	return name
 }
 
-// reportKind 判断报告中的测试属于哪类测试文件：按顶层测试名（去掉 `::` 模块路径）匹配静态声明，
-// 同名声明有多个时用报告中的包路径（Suite）与文件目录比对。找不到时为 NotTest。
+// reportNameCandidates 委托文件所属语言的 IF-066 ReportMatcher 归一化报告测试名（ADR-041）。
+func reportNameCandidates(file, reportName string) []string {
+	if rm, ok := lang.ReportMatcherFor(file); ok {
+		return rm.NormalizeReportName(reportName)
+	}
+	if b := moduleBase(reportName); b != "" {
+		return []string{b}
+	}
+	return nil
+}
+
+// reportSuiteMatch 委托文件所属语言的 IF-066 ReportMatcher 判定报告 suite/classname 是否对应测试文件（ADR-041）。
+func reportSuiteMatch(file, suite string) bool {
+	if rm, ok := lang.ReportMatcherFor(file); ok {
+		return rm.MatchReportSuite(suite, file)
+	}
+	dir := path.Dir(file)
+	return suite == dir || strings.HasSuffix(suite, "/"+dir)
+}
+
+// reportKind 判断报告中的测试属于哪类测试文件：按所属语言的 ReportMatcher 归一化测试名并匹配静态声明，
+// 同名声明有多个时由语言的 MatchReportSuite 按 suite/classname 消歧。找不到时 ok 为 false。
 func reportKind(tc testreport.TestCase, tests []staticTest) (staticTest, bool) {
-	top, _, _ := strings.Cut(tc.Name, "/")
-	top = moduleBase(top)
 	var cands []staticTest
 	for _, st := range tests {
-		if st.Name == top && (tc.File == "" || tc.File == st.File) {
+		if tc.File != "" && tc.File != st.File {
+			continue
+		}
+		if contains(reportNameCandidates(st.File, tc.Name), st.Name) {
 			cands = append(cands, st)
 		}
 	}
@@ -419,8 +439,7 @@ func reportKind(tc testreport.TestCase, tests []staticTest) (staticTest, bool) {
 		return cands[0], true
 	}
 	for _, c := range cands {
-		dir := path.Dir(c.File)
-		if tc.Suite == dir || strings.HasSuffix(tc.Suite, "/"+dir) {
+		if reportSuiteMatch(c.File, tc.Suite) {
 			return c, true
 		}
 	}

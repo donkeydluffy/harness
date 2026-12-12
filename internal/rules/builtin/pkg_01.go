@@ -48,7 +48,7 @@ func (pkg01) Check(s *workspace.Snapshot) []engine.Violation {
 	reported := map[string]bool{} // 白名单行的 ADR 问题只报告一次
 	for _, fc := range changed {
 		m, ok := lang.ManifesterFor(fc.Path)
-		if !ok || fc.Status == "D" || thirdParty(fc.Path) {
+		if !ok || fc.Status == "D" || thirdParty(s, fc.Path) {
 			continue
 		}
 		src, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(fc.Path)))
@@ -95,10 +95,13 @@ func isADR(s *workspace.Snapshot, id string) bool {
 	return e != nil && e.Kind == "ADR"
 }
 
-// thirdParty 判断路径是否在 testdata、vendor 或 node_modules 目录下。
-func thirdParty(p string) bool {
+// thirdParty 判断路径是否在 testdata 或统一忽略器（IF-067，含语言依赖/构建缓存目录与 .gitignore）范围内。
+func thirdParty(s *workspace.Snapshot, p string) bool {
+	if s.Ignore != nil && s.Ignore.Ignored(p, false) {
+		return true
+	}
 	for _, seg := range strings.Split(p, "/") {
-		if seg == "testdata" || seg == "vendor" || seg == "node_modules" {
+		if seg == "testdata" {
 			return true
 		}
 	}

@@ -33,10 +33,7 @@ func tokenLine(data []byte, path string) int {
 	return 1
 }
 
-// 未配置 sourcePaths 时遍历项目，跳过这些目录（与源码加载相同，ADR-029）。
-var uiSkipDirs = map[string]bool{".git": true, ".harness": true, "node_modules": true, "vendor": true, "testdata": true}
-
-// styleFiles 返回 sourcePaths 内扩展名属于 StyleExts 的文件，跳过 skip 中的生成文件，按路径排序。
+// styleFiles 返回 sourcePaths 内扩展名属于 StyleExts 的文件，跳过 skip 中的生成文件与忽略目录，按路径排序。
 func styleFiles(s *workspace.Snapshot, skip map[string]bool) ([]string, error) {
 	exts := map[string]bool{}
 	for _, e := range design.StyleExts {
@@ -50,12 +47,12 @@ func styleFiles(s *workspace.Snapshot, skip map[string]bool) ([]string, error) {
 		rel, _ := filepath.Rel(s.Root, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if rel != "." && uiSkipDirs[d.Name()] {
+			if rel != "." && (d.Name() == "testdata" || s.Ignore.Ignored(rel, true)) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !exts[filepath.Ext(rel)] || skip[rel] || len(s.Config.SourcePaths) > 0 && !workspace.MatchAny(s.Config.SourcePaths, rel) {
+		if s.Ignore.Ignored(rel, false) || !exts[filepath.Ext(rel)] || skip[rel] || len(s.Config.SourcePaths) > 0 && !workspace.MatchAny(s.Config.SourcePaths, rel) {
 			return nil
 		}
 		out = append(out, rel)

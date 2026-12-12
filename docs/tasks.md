@@ -2149,13 +2149,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 `internal/toolrun` 的 `Smoke`（`IF-032`）：当 `s.Config.Start` 非空且不以 `none:` 开头时，在独立进程组后台启动 `start`，按重试间隔循环执行 `smoke` 直到成功或超时（默认 15s），退出前先发 SIGTERM 宽限再 SIGKILL 终止整个进程组；`start` 为 `none: ...` 或为空时直接执行 `smoke`；补充单元测试。
 
 ### T-222 FR-069 端到端集成测试与 Release 14 收尾
-- Status: Todo
+- Status: Done
 - Covers: FR-069
 - Design: MOD-02, IF-024, ADR-041
-- Scope: internal/app/monorepo_gov_integration_test.go
+- Scope: internal/app/monorepo_gov_integration_test.go, internal/app/rust_integration_test.go
 - Depends: T-216, T-218, T-219, T-220, T-221
 
-新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。
+新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），同步更新 `internal/app/rust_integration_test.go` 的 `cargo` 替身适配 `T-216` 的 `--config-file` 临时 JUnit 隔离参数，将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。
 
 ### T-223 修复 task.10 误拦同批已批准的多模块拆分任务
 - Status: Done

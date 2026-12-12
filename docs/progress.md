@@ -952,3 +952,7 @@
 ### 2026-12-12 T-221
 - 结论：Done。扩展 `internal/toolrun` 的 `Smoke`（`IF-032`），新增 `smoke.go`、`smoke_unix.go` 与 `smoke_windows.go`：当 `start` 非空且不以 `none:` 开头时在独立进程组中后台启动 `start`，按重试间隔循环执行 `smoke` 直到成功或超时（默认 15s），退出前先发 SIGTERM 宽限再 SIGKILL（Windows 经 `taskkill /T /F`）终止整个进程组；`start` 为 `none:` 或为空时直接执行 `smoke`；补充 `TestSmoke_IF_032` 单元测试，Windows 交叉编译、测试、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-222
+- 结论：Done。新增 `internal/app/monorepo_gov_integration_test.go` 覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例）；同步更新 `internal/app/rust_integration_test.go` 的 `cargo` 替身适配 `T-216` 的 `--config-file` 临时 JUnit 隔离参数；刷新全量测试报告、lint 与 unit 覆盖率报告，全量 `harness check` 0 违规通过。
+- 遗留：切换 `Current-Release: 14` 时发现 `internal/lang/lang.go` 中 `IF-065`/`IF-066` 存在重复锚点注释，将在 `T-224` 清理并同步切换 `Current-Release: 14`。

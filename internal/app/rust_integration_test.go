@@ -388,8 +388,21 @@ func rustUnitRepo(t *testing.T, count string) string {
 
 // rustCovPath 返回含 cargo、cargo-llvm-cov 替身与 go 的 PATH；llvmCov 为 false 时不放 cargo-llvm-cov。
 func rustCovPath(t *testing.T, llvmCov bool) string {
-	stubs := map[string]string{"cargo": `out="$PWD/target/nextest/ci"
-mkdir -p "$out" && cp .stub/junit.xml "$out/junit.xml"
+	stubs := map[string]string{"cargo": `cfg=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--config-file" ]; then cfg="$arg"; fi
+  prev="$arg"
+done
+if [ -n "$cfg" ] && [ -f "$cfg" ]; then
+  sdir=$(sed -n 's/^dir = "\(.*\)"/\1/p' "$cfg" | head -n 1)
+  if [ -n "$sdir" ]; then
+    mkdir -p "$sdir/ci" && cp .stub/junit.xml "$sdir/ci/junit.xml"
+  fi
+else
+  out="$PWD/target/nextest/ci"
+  mkdir -p "$out" && cp .stub/junit.xml "$out/junit.xml"
+fi
 sed "s#ROOT#$PWD#" .stub/llvm.json
 `}
 	if llvmCov {

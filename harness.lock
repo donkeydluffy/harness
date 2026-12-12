@@ -6643,10 +6643,10 @@
       }
     },
     "T-222": {
-      "at": "2026-12-12T06:08:55Z",
+      "at": "2026-12-12T07:24:41Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:c00e01a00be3b479cce31e5c004c780eedbc86fce149596cdd81be0941ba7321",
-      "text": "### T-222 FR-069 端到端集成测试与 Release 14 收尾\n- Covers: FR-069\n- Design: MOD-02, IF-024, ADR-041\n- Scope: internal/app/monorepo_gov_integration_test.go\n- Depends: T-216, T-218, T-219, T-220, T-221\n\n新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。",
+      "hash": "sha256:6fb966d22c502c7b777e8ad9dd282e876af9654f91b8d2e0a82ed9a1028dc540",
+      "text": "### T-222 FR-069 端到端集成测试与 Release 14 收尾\n- Covers: FR-069\n- Design: MOD-02, IF-024, ADR-041\n- Scope: internal/app/monorepo_gov_integration_test.go, internal/app/rust_integration_test.go\n- Depends: T-216, T-218, T-219, T-220, T-221\n\n新增端到端集成测试覆盖 `FR-069`（`AC-069-1` ~ `AC-069-6` 全部 20 条正常、错误与边界用例），同步更新 `internal/app/rust_integration_test.go` 的 `cargo` 替身适配 `T-216` 的 `--config-file` 临时 JUnit 隔离参数，将 PRD 的 `Current-Release` 切换为 14，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。",
       "upstream": {
         "ADR-041": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
         "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",

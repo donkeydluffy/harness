@@ -257,3 +257,27 @@ func TestSkills_AC_015_4_N2(t *testing.T) {
 		}
 	}
 }
+
+func TestSkills_StructureAndArchitectC4SOLID(t *testing.T) {
+	fsys := skillsFS(t)
+	matches, err := fs.Glob(fsys, "*/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range matches {
+		b, err := fs.ReadFile(fsys, m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src := string(b)
+		if !strings.Contains(src, "## 结果契约") {
+			t.Errorf("%s 缺少 ## 结果契约", m)
+		}
+	}
+	arch := skill(t, "architect")
+	for _, want := range []string{"C4", "L1 System Context", "L2 Container", "L3 Component", "L4 Code", "SOLID", "单一职责", "开闭原则", "里氏替换", "接口隔离", "依赖倒置"} {
+		if !strings.Contains(arch, want) {
+			t.Errorf("architect skill 应包含 %s", want)
+		}
+	}
+}

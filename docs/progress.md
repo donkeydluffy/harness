@@ -964,3 +964,7 @@
 ### 2026-12-12 T-225
 - 结论：Done。将 `pre-commit` 规则展开下沉至 `internal/app/check.go` 的 `expandPreCommit`/`preCommitRulesFor`，按 git 暂存区所处治理阶段收敛 `pre-commit` 规则集（仅暂存 Stage 1 PRD+lock 时只跑 `prd`/`term`/`approve`，仅暂存 Stage 2 架构/ADR+lock 时只跑 `prd`/`term`/`arch.01..04`/`trace`/`adr`/`approve`，仅暂存 `harness.lock` 时只跑 `approve`，暂存区为空或含 `docs/tasks.md`/源码时保持全套规则），解除同版本新增需求时与 `AC-067-1` 阶段提交门禁的死锁；补充 `TestPreCommitStageDeadlock_AC_067_1` 回归测试，测试、lint 与 unit 报告均通过。
 - 遗留：请在终端执行 `go install ./cmd/harness` 更新本机二进制并按需发布 `v0.14.1`。
+
+### 2026-12-12 T-226
+- 结论：Done。重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`），统一采用结果契约、前置检查、分步工作流、硬规则与自动验证交接结构；收口确定性 `harness` 命令（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）为 skill 自动执行并严守人工批准红线；在 `architect` 中落地 C4 分层映射（L1–L4）与 SOLID 五项可核查清单；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_StructureAndArchitectC4SOLID`；同步更新本仓库 `.agents/skills/` 与 `.claude/skills/`，全量测试、lint、smoke、unit 覆盖率报告与全量 `harness check` 均 0 违规通过。
+- 遗留：请在终端执行 `go install ./cmd/harness` 更新本机二进制，使 hook 使用的新模板与本仓库同步后的 `.agents/skills/`、`.claude/skills/` 一致；随后按阶段 B 规划推进批准网页图文评审（`harness preview` / `harness approve --view`）。

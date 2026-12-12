@@ -1798,6 +1798,33 @@
         "MOD-11": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65"
       }
     },
+    "ADR-040": {
+      "at": "2026-12-12T04:08:09Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+      "text": "# ADR-040 治理流程防线加固\n\n- Status: Proposed\n- Relates: FR-068, FR-011, FR-012, FR-013, FR-025, FR-047, MOD-01, MOD-02, MOD-05, MOD-09, MOD-11, MOD-14, MOD-15, IF-014, IF-017, IF-024, IF-027, IF-029, IF-064\n\n## 背景\n\n在全流程审计中发现 7 处可绕过或削弱治理防线的薄弱点：\n\n1. **跳过设计直接扩充模块公开导出面**：现有 `if.01`~`if.04` 只校验已有 `IF-n` 锚点，若某任务在 `MOD.Public` 路径下新增不带 `harness:IF-n` 锚点的公开导出，`if.*` 不会阻断。\n2. **复用已满足需求搭便车**：新建普通任务只需在 `Covers` 填上历史已由 `Done` 任务满足的需求编号，即可绕过“改需求 → 审设计 → 拆任务”的流程。\n3. **重开已提交的 `Done` 任务**：把 `HEAD` 中已为 `Done` 的任务改回 `InProgress` 即可复用旧任务范围继续写代码。\n4. **`planned()` 豁免过宽**：新建 `Todo` 任务只要引用已有 `IF-n` 或已由 `Done` 任务覆盖的用例，就可能让原本受保护的接口或用例重新进入 `planned` 跳过列表。\n5. **绕过本地 git 钩子**：`gate.command` 默认危险命令未拦截 `git commit --no-verify` / `-n` / `git -c core.hooksPath=...`。\n6. **ADR 审批与豁免脱节**：任务 `Relates` 与模块 `Exempt-Stability` 引用的 ADR 未纳入上游批准链，且 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09` 仅检查 ADR 是否存在而未校验其是否已有效批准。\n7. **`Change: CHG-n` 可复用历史编号修改 PRD**：修改 `docs/PRD.md` 时只需在提交尾注写上历史已提交的 `Change: CHG-001`，即可绕过变更日志联动校验。\n\n## 决策\n\n- **H-1 公开导出面守卫（MOD-14 `IF-064 Exporter` + MOD-05 `if.05`）**：\n  - 将各语言识别公开导出与锚点的语法细节完全封装在 `MOD-14` 的可选接口 `IF-064 Exporter` 中，不向 `MOD-05` 扩散。\n  - `if.05` 在 git 仓库中对比 `HEAD` 增量检查模块 `Public` 路径下新增的导出（存量导出不受影响）：当前 `InProgress` 或本次提交任务为 `Kind: fix` 时禁止新增任何公开导出；普通任务新增公开导出必须带有效 `harness:IF-n` 锚点。\n- **H-2 防搭便车（MOD-05 `task.10` + MOD-02 `approve` 提示）**：\n  - `task.10` 对非 `Done` 且未声明 `Kind: fix` / `Kind: mechanical`、未引用 `Open` 技术债的任务，检查其 `Covers` 是否全部已被现有 `Done` 任务覆盖且需求内容哈希相对覆盖它的 `Done` 任务批准时未变化；全部重复且未变更时拒绝。\n  - `harness approve` 展示待批准任务时，对已被 `Done` 任务覆盖的 `Covers` 项输出显式提示。\n- **H-3 禁止重开 `HEAD` `Done` 任务（MOD-11 `gate.write` + MOD-05 `task.07` / `commit.06`）**：\n  - 对照 `HEAD` 中的 `docs/tasks.md`，凡在 `HEAD` 已为 `Done` 的任务在工作区被改为非 `Done`（`InProgress` 或 `Todo`），分别在写入门禁、静态规则与提交门禁三层拦截。\n- **H-4 收窄 `planned()`（MOD-05 `util.go`）**：\n  - 已被已有 `Done` 任务覆盖的用例不再因新 `Todo` 任务引用而计入计划中豁免；在 `HEAD` 源码中已存在锚点的接口同样不再因新 `Todo` 任务引用而跳过 `if.01`。\n- **H-5 拦截绕过 git 钩子（MOD-09 默认配置 + MOD-11 `gate.command`）**：\n  - `DefaultConfig().DangerousCommands` 增加拦截项，同时 `gate.command` 通过 shell AST 参数词法解析（`mvdan.cc/sh`）识别 `git commit` 的 `--no-verify`、`-n`（含合并短选项如 `-an`）及 `git -c core.hooksPath=...`，跳过 `-m` 等提交消息参数值以避免误报。\n- **M-1 ADR 批准纳入上游链与豁免前提（MOD-15 `approval` + MOD-05 规则）**：\n  - `approval.Units` 将 `Task.Relates` 中的 ADR 与 `MOD.Exempt-Stability` 中的 ADR 纳入对应单位的 `Upstream`。\n  - 第 2 版锁文件启用时，`pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09` 通过统一辅助函数校验豁免引用的 ADR 处于有效批准状态；第 1 版锁文件或无锁文件项目保持向后兼容。\n- **M-2 `Change: CHG-n` 变更日志联动（MOD-05 `commit.01`）**：\n  - 当提交存在父提交且本次提交修改了 `docs/PRD.md` 或 `docs/prd/**` 时，`commit.01` 校验 `Change: CHG-n` 对应条目在本次提交相对父提交的 PRD 变更日志中实际新增或修改；仅修改架构、任务或 `harness.lock` 的提交沿用对应 `Change: CHG-n` 时放行。\n- **告警收敛与级联批准（AC-068-8、AC-068-9，MOD-01 / MOD-02 / MOD-05 / MOD-15）**：\n  - `approve.01`（实现 `Needs() InputGit`）在第 2 版锁文件下与 `task.07`（AC-065-2/B1）对齐：对状态为 `Done`（在 git 仓库中且 `HEAD` 已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务，不再输出上游演进导致的级联失效告警；未批准、自身变化及非 `Done` 任务照常告警。\n  - `MOD-15` 新增 `CascadePendingIn(s, target)`：从 `target` 出发反向遍历 `Unit.Upstream` 依赖图，收集 `target` 自身（若非 Approved）及所有直接或传递依赖它的非 Approved 下游单位，按先上游后下游的拓扑顺序返回；`MOD-02` 新增 `ApproveCascade(root, target, t)` 复用 `unitViolations` 与单次终端确认完成批量批准；`MOD-01` 的 `harness approve` 支持 `--cascade` 标志。\n\n被否决的方案：\n\n- 在 `MOD-05` 用正则直接扫描各语言的导出声明：违背语言能力收敛到 `MOD-14` 的原则（EXT-01）。\n- 对所有 `Change: CHG-n` 提交一律要求修改 `docs/PRD.md`：会与分阶段提交冲突（架构阶段与任务规划阶段提交只改架构/任务而不改 PRD，需沿用同一 `CHG-n`）。\n\n## 后果\n\n- 新增接口 `IF-064 Exporter` 与两条内置规则 `if.05`、`task.10`，不新增模块间依赖。\n- 存量代码与第 1 版锁文件项目完全向后兼容。",
+      "upstream": {
+        "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
+        "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
+        "FR-025": "sha256:e36356939ca670e4d6a9f843d60e6fcf8f7d5ab522f51a4a9d059c5776278b27",
+        "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
+        "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
+        "IF-029": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380",
+        "IF-064": "sha256:a662ba3d17a4a47871e5962c944ebeb39c8b9ed9bfdb4e167cb037a01b966935",
+        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-02": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab",
+        "MOD-09": "sha256:59f36f00f0e8cc48a0f7dd5918652a4d865a902d97013fe0b3ed85b9e1daaa43",
+        "MOD-11": "sha256:7d430f0acff8c5e920754a319115477918ac3d629f3fe4a3ee213e8da16c11c3",
+        "MOD-14": "sha256:63fa5fb80b3ecb72d2ec663db2f6b82136c8bd290ca178db06af4cf7d08eadbf",
+        "MOD-15": "sha256:b1d43bf630db08b81e7b452d524da802d46fee53b82c1d034e127201263604f3"
+      }
+    },
     "EXT-01": {
       "at": "2026-11-30T12:00:40Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
@@ -3191,11 +3218,20 @@
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
       }
     },
-    "MOD-01": {
-      "at": "2026-12-08T02:36:51Z",
+    "IF-064": {
+      "at": "2026-12-12T04:08:07Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1ee69f3ca395aaccf623b12bade1805fd4647fcc6bf4235c164f9a7fde1c7419",
-      "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
+      "hash": "sha256:a662ba3d17a4a47871e5962c944ebeb39c8b9ed9bfdb4e167cb037a01b966935",
+      "text": "### IF-064 Exporter\n- Module: MOD-14\n- Covers: FR-068\n\n```go\n// IF-064\ntype Export struct {\n\tName   string // 导出符号名\n\tKind   string // 声明类别：fn / type / const / var 等\n\tLine   int    // 声明所在行号\n\tAnchor string // 紧邻上方注释中的 harness:IF-n 编号，无则为空\n}\n// Exporter 是语言的可选接口：提取源文件对外公开的导出声明及其接口锚点（ADR-040）。\ntype Exporter interface {\n\tExports(path string, src []byte) []Export\n}\nfunc ExporterFor(path string) (Exporter, bool)\n```\n\nGo（`go/parser` 提取导出的函数、类型、常量与变量声明及文档注释）、Rust（顶层 `pub` 声明，不含 `pub(crate)`/`pub(super)`）、TypeScript/JavaScript（顶层 `export` 声明）与 Swift（顶层 `public`/`open` 声明）实现该接口；其余语言暂不实现，`if.05` 自动跳过。",
+      "upstream": {
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
+      }
+    },
+    "MOD-01": {
+      "at": "2026-12-12T04:08:05Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+      "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
@@ -3210,14 +3246,15 @@
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-049": "sha256:765e0b6f3b403387ff75dcd60bef7dab96da73b623194fe1dbf91e23f6e7c367",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
         "NFR-002": "sha256:1b9aa8ae4773d700beffc7653f801c01e1099f0b972001acfd7cc51db2976598"
       }
     },
     "MOD-02": {
-      "at": "2026-12-08T02:36:51Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:a5ccefe3345c3d568d06e3ffef7e33f641fff772fe1fc22bc5c57a290346c9e5",
-      "text": "### MOD-02 app\n- Paths: internal/app/**\n- Public: internal/app/app.go\n- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22\n- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057\n- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061\n- Core: true\n- Coverage: 80\n\n用例编排：check、trace、lock、approve、门禁、init、外部工具报告（lint、unit、smoke）、接口快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求。",
+      "hash": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae",
+      "text": "### MOD-02 app\n- Paths: internal/app/**\n- Public: internal/app/app.go\n- Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22\n- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057\n- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068\n- Core: true\n- Coverage: 80\n\n用例编排：check、trace、lock、approve、门禁、init、外部工具报告（lint、unit、smoke）、接口快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
@@ -3236,7 +3273,8 @@
         "FR-046": "sha256:a638ef0be477704c5d999302434c969fc4e7fddbb40a90ecb694d9bb50b0d5b5",
         "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
-        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
+        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
       }
     },
     "MOD-03": {
@@ -3268,10 +3306,10 @@
       }
     },
     "MOD-05": {
-      "at": "2026-12-11T14:14:55Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:cacab8e035fdd97c44057c7fbd27d4c6fa7d2b4581437b53fcf9888c9255d333",
-      "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061, FR-062, FR-063, FR-067\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
+      "hash": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab",
+      "text": "### MOD-05 builtin\n- Paths: internal/rules/builtin/**\n- Public: internal/rules/builtin/registry.go\n- Depends: MOD-03, MOD-04, MOD-06, MOD-07, MOD-08, MOD-09, MOD-14, MOD-15, MOD-21, MOD-22\n- Interfaces: IF-014\n- Covers: FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-010, FR-011, FR-013, FR-014, FR-019, FR-020, FR-021, FR-024, FR-030, FR-031, FR-033, FR-034, FR-035, FR-037, FR-039, FR-040, FR-041, FR-042, FR-043, FR-047, FR-050, FR-027, FR-008, FR-009, FR-022, FR-036, FR-026, FR-027, FR-028, FR-015, FR-060, FR-061, FR-062, FR-063, FR-067, FR-068\n- Core: true\n- Coverage: 90\n\n全部内置规则，每条规则一个文件，样本在 `testdata/<规则编号>/`。",
       "upstream": {
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
@@ -3312,7 +3350,8 @@
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
         "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
-        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545"
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
       }
     },
     "MOD-06": {
@@ -3359,10 +3398,10 @@
       }
     },
     "MOD-09": {
-      "at": "2026-12-08T02:36:51Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:ba6072ec2361d91e7f35953efc5d7a8cc597ca18f3eb87e068549275d8f3dbcf",
-      "text": "### MOD-09 workspace\n- Paths: internal/workspace/**\n- Public: internal/workspace/workspace.go\n- Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14\n- Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063\n- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061\n- Core: false\n- Coverage: 80\n\n加载项目快照：配置（`harness.json`）、产物模型、锁文件、git 仓库、测试报告、语言注册表。代理文件登记表（IF-052）记录各代理的 hook 配置与 skill 目录，供门禁、规则与 init 取路径（ADR-027）。",
+      "hash": "sha256:59f36f00f0e8cc48a0f7dd5918652a4d865a902d97013fe0b3ed85b9e1daaa43",
+      "text": "### MOD-09 workspace\n- Paths: internal/workspace/**\n- Public: internal/workspace/workspace.go\n- Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14\n- Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063\n- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068\n- Core: false\n- Coverage: 80\n\n加载项目快照：配置（`harness.json`）、产物模型、锁文件、git 仓库、测试报告、语言注册表。代理文件登记表（IF-052）记录各代理的 hook 配置与 skill 目录，供门禁、规则与 init 取路径（ADR-027）。",
       "upstream": {
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
@@ -3371,7 +3410,8 @@
         "FR-030": "sha256:d93505480e0cf463dc76177dfdb3dd2349e604839ebecc2d1d6e8cf62c537cca",
         "FR-041": "sha256:51935bf747b7003193c3bdc724a937f5484497e43b871522104ad8db2d9b3385",
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
-        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
+        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
       }
     },
     "MOD-10": {
@@ -3385,10 +3425,10 @@
       }
     },
     "MOD-11": {
-      "at": "2026-12-11T14:14:57Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65",
-      "text": "### MOD-11 gate\n- Paths: internal/gate/**\n- Public: internal/gate/gate.go\n- Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23\n- Interfaces: IF-017, IF-018, IF-059\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061, FR-067\n- Core: true\n- Coverage: 90\n\n与代理无关的门禁判定：读写、命令、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。",
+      "hash": "sha256:7d430f0acff8c5e920754a319115477918ac3d629f3fe4a3ee213e8da16c11c3",
+      "text": "### MOD-11 gate\n- Paths: internal/gate/**\n- Public: internal/gate/gate.go\n- Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23\n- Interfaces: IF-017, IF-018, IF-059\n- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061, FR-067, FR-068\n- Core: true\n- Coverage: 90\n\n与代理无关的门禁判定：读写、命令、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。",
       "upstream": {
         "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
         "FR-024": "sha256:f14699ad8abf11030b45096ee05d39780bf6dfa2b53194c0fe3013ffcabe4a27",
@@ -3400,7 +3440,8 @@
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
         "FR-057": "sha256:a0fe8262237f6edb4ebd8a2a8027140a4b4416fc6c1b9476735203ab5dca2546",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
-        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545"
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
       }
     },
     "MOD-12": {
@@ -3439,10 +3480,10 @@
       }
     },
     "MOD-14": {
-      "at": "2026-12-09T08:55:36Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:d343682b48ad06a3a5618b6aff6e3196c32fb812d13fd6533b524fd3deec7e9a",
-      "text": "### MOD-14 lang\n- Paths: internal/lang/**\n- Public: internal/lang/lang.go\n- Depends:\n- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046\n- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061, FR-062, FR-063\n- Core: false\n- Coverage: 85\n\n语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；Go 另有源码分析（import、接口锚点与签名、覆盖率）。",
+      "hash": "sha256:63fa5fb80b3ecb72d2ec663db2f6b82136c8bd290ca178db06af4cf7d08eadbf",
+      "text": "### MOD-14 lang\n- Paths: internal/lang/**\n- Public: internal/lang/lang.go\n- Depends:\n- Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046, IF-064\n- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061, FR-062, FR-063, FR-068\n- Core: false\n- Coverage: 85\n\n语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；Go 另有源码分析（import、接口锚点与签名、覆盖率）。",
       "upstream": {
         "FR-008": "sha256:a2d49d65083d400347135c8041cd920a1f160d38c763a95b9a079ca699462e68",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
@@ -3459,17 +3500,19 @@
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
         "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
         "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
     "MOD-15": {
-      "at": "2026-12-03T08:22:18Z",
+      "at": "2026-12-12T04:08:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:8bc0da94a3e7e2d34d921e892f98a12151cbb525917c198a769472b28cd3b25e",
-      "text": "### MOD-15 approval\n- Paths: internal/approval/**\n- Public: internal/approval/approval.go\n- Depends: MOD-03, MOD-06, MOD-09\n- Interfaces: IF-027, IF-028, IF-029\n- Covers: FR-047, FR-048\n- Core: true\n- Coverage: 85\n\n批准单位、内容哈希、批准链与批准状态、批准记录与 Release 1 锁文件迁移（ADR-009）。",
+      "hash": "sha256:b1d43bf630db08b81e7b452d524da802d46fee53b82c1d034e127201263604f3",
+      "text": "### MOD-15 approval\n- Paths: internal/approval/**\n- Public: internal/approval/approval.go\n- Depends: MOD-03, MOD-06, MOD-09\n- Interfaces: IF-027, IF-028, IF-029\n- Covers: FR-047, FR-048, FR-068\n- Core: true\n- Coverage: 85\n\n批准单位、内容哈希、批准链与批准状态、批准记录与 Release 1 锁文件迁移（ADR-009）。",
       "upstream": {
         "FR-047": "sha256:bd25f63f93b81e83d683e600ac26e2c437f73a88a5b6a5b91cab38d1b53200cd",
-        "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189"
+        "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be"
       }
     },
     "MOD-16": {

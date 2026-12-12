@@ -174,6 +174,27 @@ type Inspector interface {
 func InspectorFor(path string) (Inspector, bool)
 ```
 
+### IF-064 Exporter
+- Module: MOD-14
+- Covers: FR-068
+
+```go
+// IF-064
+type Export struct {
+	Name   string // 导出符号名
+	Kind   string // 声明类别：fn / type / const / var 等
+	Line   int    // 声明所在行号
+	Anchor string // 紧邻上方注释中的 harness:IF-n 编号，无则为空
+}
+// Exporter 是语言的可选接口：提取源文件对外公开的导出声明及其接口锚点（ADR-040）。
+type Exporter interface {
+	Exports(path string, src []byte) []Export
+}
+func ExporterFor(path string) (Exporter, bool)
+```
+
+Go（`go/parser` 提取导出的函数、类型、常量与变量声明及文档注释）、Rust（顶层 `pub` 声明，不含 `pub(crate)`/`pub(super)`）、TypeScript/JavaScript（顶层 `export` 声明）与 Swift（顶层 `public`/`open` 声明）实现该接口；其余语言暂不实现，`if.05` 自动跳过。
+
 ## 内部设计
 
 - `internal/lang/registry.go` 只包含各语言包的注册调用，每种语言一行。

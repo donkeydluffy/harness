@@ -150,6 +150,59 @@ func ExporterFor(p string) (Exporter, bool) {
 	return e, ok
 }
 
+// AllBuildDirs 汇总所有已注册语言声明的构建/依赖缓存目录名（去重排序，IF-065）。
+//
+// harness:IF-065
+func AllBuildDirs() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, l := range All() {
+		a, ok := l.(Artifacts)
+		if !ok {
+			continue
+		}
+		for _, d := range a.BuildDirs() {
+			if d != "" && !seen[d] {
+				seen[d] = true
+				out = append(out, d)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// IsLockfile 判断路径是否为任一已注册语言声明的依赖锁文件（IF-065）。
+//
+// harness:IF-065
+func IsLockfile(p string) bool {
+	base := path.Base(strings.ReplaceAll(p, "\\", "/"))
+	for _, l := range All() {
+		a, ok := l.(Artifacts)
+		if !ok {
+			continue
+		}
+		for _, lf := range a.Lockfiles() {
+			if lf == base {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// ReportMatcherFor 返回文件所属语言的测试报告匹配器；语言未注册或未实现时 ok 为 false（IF-066）。
+//
+// harness:IF-066
+func ReportMatcherFor(p string) (ReportMatcher, bool) {
+	l, ok := ForPath(p)
+	if !ok {
+		return nil, false
+	}
+	rm, ok := l.(ReportMatcher)
+	return rm, ok
+}
+
 // ManifesterFor 返回能解析该依赖清单文件的语言（IF-046）：按文件名匹配语言的 Manifests 模式。
 func ManifesterFor(p string) (Manifester, bool) {
 	base := path.Base(p)
@@ -178,3 +231,9 @@ func ManifesterForEcosystem(ecosystem string) (Manifester, bool) {
 	}
 	return nil, false
 }
+
+// harness:IF-065
+type Artifacts = spec.Artifacts
+
+// harness:IF-066
+type ReportMatcher = spec.ReportMatcher

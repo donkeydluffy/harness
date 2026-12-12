@@ -128,3 +128,15 @@ type Export struct {
 type Exporter interface {
 	Exports(path string, src []byte) []Export
 }
+
+// Artifacts 是语言的可选接口：声明该语言生态的构建/依赖缓存目录与依赖锁文件名（IF-065，ADR-041）。
+type Artifacts interface {
+	BuildDirs() []string
+	Lockfiles() []string
+}
+
+// ReportMatcher 是语言的可选接口：封装各语言测试框架的报告名归一化与集成测试/套件匹配规则（IF-066，ADR-041）。
+type ReportMatcher interface {
+	NormalizeReportName(name string) []string
+	MatchReportSuite(suite, file string) bool
+}

@@ -222,3 +222,76 @@ func TestExporterFor_IF_064(t *testing.T) {
 		}
 	}
 }
+
+func TestArtifacts_IF_065(t *testing.T) {
+	dirs := AllBuildDirs()
+	dirSet := map[string]bool{}
+	for _, d := range dirs {
+		dirSet[d] = true
+	}
+	for _, want := range []string{"target", ".build", "node_modules", "dist", "vendor", "bin", "obj", "__pycache__"} {
+		if !dirSet[want] {
+			t.Errorf("AllBuildDirs 应包含 %s，实际：%v", want, dirs)
+		}
+	}
+	for _, lf := range []string{"go.sum", "crates/Cargo.lock", "web/pnpm-lock.yaml", "package-lock.json", "yarn.lock", "apps/macos/Package.resolved"} {
+		if !IsLockfile(lf) {
+			t.Errorf("%s 应识别为依赖锁文件", lf)
+		}
+	}
+	for _, non := range []string{"main.go", "Cargo.toml", "package.json", "docs/PRD.md"} {
+		if IsLockfile(non) {
+			t.Errorf("%s 不应识别为依赖锁文件", non)
+		}
+	}
+}
+
+func TestReportMatcher_IF_066(t *testing.T) {
+	if _, ok := ReportMatcherFor("a.py"); ok {
+		t.Error("Python 暂未实现 ReportMatcher，应返回 false")
+	}
+	// Go：按 / 切分子测试
+	goM, ok := ReportMatcherFor("internal/app/app_test.go")
+	if !ok {
+		t.Fatal("Go 应实现 ReportMatcher")
+	}
+	if got := goM.NormalizeReportName("TestFoo/AC_001_1_N1"); fmt.Sprint(got) != "[TestFoo]" {
+		t.Errorf("Go 归一化：%v", got)
+	}
+	if !goM.MatchReportSuite("example.com/p/internal/app", "internal/app/app_test.go") {
+		t.Error("Go suite 应匹配目录后缀")
+	}
+	// TypeScript/Vitest：裁剪 " > " 前缀，不切分 "/"
+	tsM, ok := ReportMatcherFor("web/app.integration.test.ts")
+	if !ok {
+		t.Fatal("TypeScript 应实现 ReportMatcher")
+	}
+	if got := tsM.NormalizeReportName("PWA > AC_001_1_N1 manifest/sw"); fmt.Sprint(got) != "[AC_001_1_N1 manifest/sw PWA > AC_001_1_N1 manifest/sw]" {
+		t.Errorf("TS 归一化：%v", got)
+	}
+	if !tsM.MatchReportSuite("web/app.integration.test.ts", "web/app.integration.test.ts") {
+		t.Error("TS suite 应匹配测试文件")
+	}
+	// Swift Testing：顶层 @Test 的 classname 仅为目标名（不含 "."）
+	swM, ok := ReportMatcherFor("apps/macos/Tests/AppIntegrationTests/MainTests.swift")
+	if !ok {
+		t.Fatal("Swift 应实现 ReportMatcher")
+	}
+	if got := swM.NormalizeReportName("verify_AC_001_1_N1()"); fmt.Sprint(got) != "[verify_AC_001_1_N1]" {
+		t.Errorf("Swift 归一化：%v", got)
+	}
+	if !swM.MatchReportSuite("AppIntegrationTests", "apps/macos/Tests/AppIntegrationTests/MainTests.swift") {
+		t.Error("Swift 顶层目标名 classname 应匹配对应 Tests/<Target>/ 目录")
+	}
+	if swM.MatchReportSuite("AppTests", "apps/macos/Tests/AppIntegrationTests/MainTests.swift") {
+		t.Error("Swift 非匹配目标名不应匹配")
+	}
+	// Rust：裁剪 "::"
+	rsM, ok := ReportMatcherFor("tests/api.rs")
+	if !ok {
+		t.Fatal("Rust 应实现 ReportMatcher")
+	}
+	if got := rsM.NormalizeReportName("api::mod_a::test_AC_001_1_N1"); fmt.Sprint(got) != "[test_AC_001_1_N1]" {
+		t.Errorf("Rust 归一化：%v", got)
+	}
+}

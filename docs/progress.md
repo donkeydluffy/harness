@@ -924,3 +924,7 @@
 ### 2026-12-12 T-223
 - 结论：Done。修复 `internal/rules/builtin/task_10.go`：跳过已在 `harness.lock` 中获得批准且自身内容哈希未变化的同批拆分任务，避免同一验收标准拆分为多个单模块任务时首个任务完成后误拦其余已批准任务；`TestRulesSamples_IF_014`、`TestDefense_AC_068_2` 与 lint 均通过。
 - 遗留：请执行 `go install ./cmd/harness` 更新本机二进制后继续完成 `T-215` ~ `T-222`。
+
+### 2026-12-12 T-215
+- 结论：Done。在 `internal/lang/spec/spec.go` 与 `internal/lang/lang.go` 新增 `IF-065 Artifacts`（`AllBuildDirs`、`IsLockfile`）与 `IF-066 ReportMatcher`（`ReportMatcherFor`）；在 Go、Rust、TypeScript、Swift、C#、Python、Java、C/C++ 语言包实现 `BuildDirs()`/`Lockfiles()`，并在 Go、Rust、TypeScript、Swift、C# 实现 `ReportMatcher`；更新 `docs/architecture/interfaces.txt`，补充 `TestArtifacts_IF_065` 与 `TestReportMatcher_IF_066`，测试、lint 与 unit 报告均通过。
+- 遗留：无。

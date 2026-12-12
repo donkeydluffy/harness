@@ -2086,7 +2086,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修复 `internal/app/approveunit.go` 的 `unitViolations`：对同批待批准单位运行文档规则（如 `deps.05`、`if.04`、`adr.03`、`task.09`）时，在快照副本的锁文件中临时填入本批待批准单位的批准记录，使“同一批中一起批准的上游视为已批准”同时对依赖 ADR 批准状态的豁免规则生效，避免 `MOD`（`Exempt-Stability` 引用 `ADR`）与 `ADR`（`Relates` 引用 `MOD`）互引时级联批准死锁；补充回归测试。
 
 ### T-215 实现语言产物接口 IF-065 Artifacts 与报告匹配接口 IF-066 ReportMatcher
-- Status: Todo
+- Status: Done
 - Covers: AC-069-1, AC-069-3, AC-069-4
 - Design: MOD-14, IF-065, IF-066, ADR-041
 - Scope: internal/lang/**

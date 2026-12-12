@@ -944,3 +944,7 @@
 ### 2026-12-12 T-219
 - 结论：Done。重构 `internal/rules/builtin/util.go` 的 `reportKind` 与 `test_01.go` 委托 `lang.ReportMatcherFor`（`IF-066`），消除通用层语言分隔符硬编码，完整支持 Vitest `<suite> > <testName>` 与测试名含 `/`、Swift Testing 顶层 `@Test` 目标名匹配并保持 Go/Rust 向后兼容；`ui_tokens.go` 与 `pkg_01.go` 改用 `s.Ignore.Ignored` 替代硬编码 `uiSkipDirs` 与 `thirdParty`；补充 `internal/rules/builtin/test_02_test.go`，全量 builtin 样本测试、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-220
+- 结论：Done。修改 `internal/rules/builtin/commit_03.go`，统计提交行数上限时排除 `lang.IsLockfile`（`IF-065`）匹配的各语言依赖锁文件及首行含 `@generated`、`DO NOT EDIT` 或 `Code generated` 的自动生成文件（正文非首行出现不豁免）；补充 `internal/rules/builtin/commit_03_test.go`，测试、lint 与 unit 报告均通过。
+- 遗留：无。

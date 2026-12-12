@@ -2131,7 +2131,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 重构 `internal/rules/builtin/util.go` 的 `reportKind` 与 `test_01.go` 改为委托 `lang.ReportMatcherFor`（清除通用层语言分隔符硬编码，完整支持 Vitest `describe > test`、测试名含 `/` 及 Swift Testing 顶层 `@Test` 目标名匹配）；`ui_tokens.go` 与 `pkg_01.go` 改用 `s.Ignore.Ignored` 替代分散硬编码的 `uiSkipDirs` 与 `thirdParty`；补充单元测试。
 
 ### T-220 commit.03 豁免语言依赖锁文件与标准自动生成文件
-- Status: Todo
+- Status: Done
 - Covers: AC-069-4
 - Design: MOD-05, IF-014, IF-065, ADR-041
 - Scope: internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_03_test.go

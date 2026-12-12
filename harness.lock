@@ -6692,6 +6692,19 @@
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
       }
     },
+    "T-226": {
+      "at": "2026-12-12T13:54:59Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3a897ae30f1a19efa18540e62120e88c2d21fe0e662354cb685e4c2c4b659cbc",
+      "text": "### T-226 强化各阶段流程 skill 模板并贴合 harness 完整能力\n- Kind: fix\n- Covers: FR-016, FR-029, FR-015\n- Design: MOD-13, IF-020\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go\n- Depends: T-225\n\n吸收 `tw93/Waza`（结果契约、硬规则/硬停、无证据不宣称、反空心绿灯、先定因再改与举一反三）、`mattpocock/skills`（决策树追问、深模块设计、垂直切片、严格红-绿-重构 TDD、双轴独立评审）与 `jimliu/baoyu-skills`（前置阻断检查、结构化分步流程、带推荐默认的交互确认）的设计模式，重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`）：收口确定性 `harness` 命令为 skill 自动执行（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）并守住人工批准红线；在 `architect` 中落地 C4 分层映射（L1-L4）与 SOLID 五项可核查原则；补齐对单位级批准与 `--cascade`、`Replaces`/`Replaced-By`、`Kind: fix`/`mechanical`、多端 UI token 等能力的衔接；保持全部 skill 契约测试与 `doc.02`~`doc.04` 静态检查通过。",
+      "upstream": {
+        "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
+        "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
+        "FR-029": "sha256:ebe337f8439c4579a2066f9ae428f52096f20b018659e447b2e0be27bd55e032",
+        "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
+        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

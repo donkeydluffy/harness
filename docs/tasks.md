@@ -2186,3 +2186,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-224
 
 将 `pre-commit` 规则展开下沉至 `internal/app/check.go` 并按 git 暂存区所处阶段收敛规则集：仅暂存 Stage 1（PRD 与 `harness.lock`）时只跑 `prd`/`term`/`approve`，仅暂存 Stage 2（架构/ADR 与 `harness.lock`）时只跑 `prd`/`term`/`arch.01..04`/`trace`/`adr`/`approve`，仅暂存 `harness.lock` 时只跑 `approve`，其余情况（含暂存区为空或含 `docs/tasks.md`/源码）保持全套 `pre-commit` 规则，解除同版本（`Release == Current-Release`）新增需求时与 `AC-067-1` 阶段提交门禁的互锁；补充端到端回归测试。
+
+### T-226 强化各阶段流程 skill 模板并贴合 harness 完整能力
+- Status: Done
+- Kind: fix
+- Covers: FR-016, FR-029, FR-015
+- Design: MOD-13, IF-020
+- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go
+- Depends: T-225
+
+吸收 `tw93/Waza`（结果契约、硬规则/硬停、无证据不宣称、反空心绿灯、先定因再改与举一反三）、`mattpocock/skills`（决策树追问、深模块设计、垂直切片、严格红-绿-重构 TDD、双轴独立评审）与 `jimliu/baoyu-skills`（前置阻断检查、结构化分步流程、带推荐默认的交互确认）的设计模式，重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`）：收口确定性 `harness` 命令为 skill 自动执行（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）并守住人工批准红线；在 `architect` 中落地 C4 分层映射（L1-L4）与 SOLID 五项可核查原则；补齐对单位级批准与 `--cascade`、`Replaces`/`Replaced-By`、`Kind: fix`/`mechanical`、多端 UI token 等能力的衔接；保持全部 skill 契约测试与 `doc.02`~`doc.04` 静态检查通过。

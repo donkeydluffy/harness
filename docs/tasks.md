@@ -2207,7 +2207,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 实现 preview 模块核心骨架与架构图文数据层：定义 `Options`、`Result` 与 `Build`（`// harness:IF-068`），支持 `Target` 与 `Cascade` 范围解析（目标不存在时返回错误且不写文件）；提取 C4 分层说明、模块依赖拓扑（含批准状态徽章、扇出与稳定性方向提示、新增/删除/既有依赖边对比）、接口签名代码块与 Breaking 标识、调用流程链路、扩展点与封闭模块、ADR 决策卡；实现纯 Go 分层拓扑自绘 SVG 渲染与 `TestBuild_IF_068` 单元测试。
 
 ### T-228 补齐任务 DAG、需求影响面、UI Token 与离线交互 HTML 模板
-- Status: Todo
+- Status: Done
 - Covers: AC-070-1, AC-070-2, AC-070-3, AC-070-4
 - Design: MOD-24, IF-068, ADR-042
 - Scope: internal/preview/**

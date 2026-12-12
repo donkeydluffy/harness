@@ -1,6 +1,7 @@
 package preview
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,5 +76,44 @@ func TestBuild_EmptyOverviewSkeleton(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), "暂无模块依赖") {
 		t.Fatal("空模块时应显示空状态占位")
+	}
+}
+
+func TestBuild_TasksPRDUITokensAndOpenFallback(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                   "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 订单\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md": "# 架构总览\n- Status: Draft\n\n### MOD-01 order\n- Status: Active\n- Paths: internal/order/**\n- Public: internal/order/order.go\n- Depends:\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n",
+		"docs/tasks.md":                 "# Tasks\n- Status: Draft\n\n### T-001 基础\n- Status: Done\n- Covers: FR-001\n- Design: MOD-01\n- Scope: internal/order/**\n- Depends:\n\n### T-002 扩展\n- Status: Todo\n- Covers: FR-001\n- Design: MOD-01\n- Scope: internal/order/**\n- Depends: T-001\n",
+		"design/tokens.json":            `{"color":{"$type":"color","primary":{"$value":"#0f172a"},"bg":{"$value":"#ffffff"}},"spacing":{"$type":"dimension","sm":{"$value":"8px"}},"$extensions":{"harness":{"contrast":[{"foreground":"{color.primary}","background":"{color.bg}","large":false}]}}}`,
+	})
+	orig := openURL
+	t.Cleanup(func() { openURL = orig })
+	openURL = func(string) error { return errors.New("no display") }
+
+	res, err := Build(dir, Options{Target: "docs/tasks.md", Open: true})
+	if err != nil {
+		t.Fatalf("Open 失败时 Build 不应返回错误：%v", err)
+	}
+	if res.OpenErr == nil {
+		t.Fatal("应记录非致命 OpenErr")
+	}
+	raw, _ := os.ReadFile(res.Path)
+	s := string(raw)
+	for _, want := range []string{`data-active-tab="tasks"`, `data-node-id="T-001"`, `data-from="T-001" data-to="T-002"`, `data-tab="ui"`, `color.primary`, `PASS`, `data-from="FR-001" data-to="MOD-01"`, `id="drawer"`, `data-filter="pending"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("HTML 缺少 %q", want)
+		}
+	}
+
+	// 无 design/tokens.json 时不显示 UI Token 标签
+	os.Remove(filepath.Join(dir, "design/tokens.json"))
+	res2, err := Build(dir, Options{Target: "prd"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw2, _ := os.ReadFile(res2.Path)
+	if strings.Contains(string(raw2), `data-tab="ui"`) || !strings.Contains(string(raw2), `data-active-tab="prd"`) {
+		t.Fatal("无 tokens.json 时应隐藏 UI 标签且默认聚焦 prd")
 	}
 }

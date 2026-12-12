@@ -972,3 +972,7 @@
 ### 2026-12-12 T-227
 - 结论：Done。实现 `internal/preview` 核心骨架与 `IF-068 Build`（`preview.go`、`arch.go`、`svg.go`）：完成目标与级联范围解析、C4 分层摘要提取、模块依赖拓扑（含扇出/稳定性指标与新增/删除边 diff）、接口签名与 Breaking 标识、调用流程链路、扩展点与封闭模块、ADR 决策卡以及纯 Go 自绘分层 SVG 渲染；`TestBuild_IF_068` 与空骨架测试通过（覆盖率 81.7%），已更新 `docs/architecture/interfaces.txt` 且 `harness check lint --lang go` 0 违规。
 - 遗留：无。
+
+### 2026-12-12 T-228
+- 结论：Done。补齐 `internal/preview` 的任务 DAG、需求变更影响面追溯图、UI Token 色板/阶梯/WCAG 对比度预览（`views.go`）、跨平台系统浏览器打开与降级容错（`open.go`）以及离线单文件交互式 HTML 模板（`template.go`，含四标签页自动聚焦、右侧详情抽屉、批准状态筛选、底部只读精确批准命令复制）；单测覆盖率 84.5%，`lint` 与 `unit` 报告通过。
+- 遗留：无。

@@ -93,7 +93,7 @@ func unitViolations(s *workspace.Snapshot, pending []approval.Pending) engine.Re
 			ids = append(ids, id)
 		}
 	}
-	rep := engine.Run(s, engine.Selector{IDs: ids})
+	rep := engine.Run(provisionalSnapshot(s, pending), engine.Selector{IDs: ids})
 	var keep []engine.Violation
 	for _, v := range rep.Violations {
 		for _, p := range pending {
@@ -121,6 +121,29 @@ func unitViolations(s *workspace.Snapshot, pending []approval.Pending) engine.Re
 	}
 	rep.Violations = keep
 	return rep
+}
+
+// provisionalSnapshot 返回一个浅拷贝快照，把同批待批准单位临时写入锁文件副本，
+// 使 deps.05 等校验 ADR 批准状态的文档规则与“同一批中一起批准的上游视为已批准”一致。
+func provisionalSnapshot(s *workspace.Snapshot, pending []approval.Pending) *workspace.Snapshot {
+	if !s.Lock.ByUnit() || len(pending) == 0 {
+		return s
+	}
+	units := make([]approval.Unit, len(pending))
+	for i, p := range pending {
+		units[i] = p.Unit
+	}
+	lk := *s.Lock
+	lk.Units = make(map[string]lock.UnitApproval, len(s.Lock.Units)+len(pending))
+	for k, v := range s.Lock.Units {
+		lk.Units[k] = v
+	}
+	for id, rec := range approval.Record(s, units, "pending", now()) {
+		lk.Units[id] = rec
+	}
+	cp := *s
+	cp.Lock = &lk
+	return &cp
 }
 
 // describe 用文字说明非 approved 的状态。

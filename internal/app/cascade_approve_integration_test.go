@@ -127,3 +127,85 @@ func TestCascadeApprove_AC_068_9_B1(t *testing.T) {
 		t.Fatalf("全部已批准时应返回 ErrNothingPending，实际：%v", err)
 	}
 }
+
+func TestCascadeApprove_MutualExemptADR(t *testing.T) {
+	dir := cascadeRepo(t)
+	defWrite(t, dir, "docs/architecture/overview.md", `# 架构
+
+- Status: Approved
+
+### MOD-01 core
+- Status: Active
+- Paths: internal/core/**
+- Public: internal/core/core.go
+- Depends: MOD-02
+- Exempt-Stability: MOD-02 (ADR-001)
+- Interfaces:
+- Covers: FR-001
+- Core: true
+- Coverage: 80
+
+### MOD-02 edge
+- Status: Active
+- Paths: internal/edge/**
+- Public: internal/edge/edge.go
+- Depends: MOD-03
+- Interfaces:
+- Covers: FR-001
+- Core: false
+- Coverage: 80
+
+### MOD-03 leaf
+- Status: Active
+- Paths: internal/leaf/**
+- Public: internal/leaf/leaf.go
+- Depends:
+- Interfaces:
+- Covers: FR-001
+- Core: false
+- Coverage: 80
+
+### MOD-04 callerA
+- Status: Active
+- Paths: internal/a/**
+- Public: internal/a/a.go
+- Depends: MOD-01
+- Interfaces:
+- Covers: FR-001
+- Core: false
+- Coverage: 80
+
+### MOD-05 callerB
+- Status: Active
+- Paths: internal/b/**
+- Public: internal/b/b.go
+- Depends: MOD-01
+- Interfaces:
+- Covers: FR-001
+- Core: false
+- Coverage: 80
+`)
+	term := &defTerm{interactive: true, confirm: true, identity: "human"}
+	if err := Approve(dir, "MOD-03", term); err != nil {
+		t.Fatalf("批准 MOD-03 应成功：%v", err)
+	}
+	if err := Approve(dir, "MOD-02", term); err != nil {
+		t.Fatalf("批准 MOD-02 应成功：%v", err)
+	}
+	if err := Approve(dir, "MOD-04", term); err != nil {
+		t.Fatalf("批准 MOD-04 应成功：%v", err)
+	}
+	if err := Approve(dir, "MOD-05", term); err != nil {
+		t.Fatalf("批准 MOD-05 应成功：%v", err)
+	}
+	if err := ApproveCascade(dir, "ADR-001", term); err != nil {
+		var ve *ViolationsError
+		if errors.As(err, &ve) {
+			t.Fatalf("互引 Exempt-Stability 与 ADR 级联批准应成功：%v %+v", err, ve.Report.Violations)
+		}
+		t.Fatalf("互引 Exempt-Stability 与 ADR 级联批准应成功：%v", err)
+	}
+	if w := defApprovalWarnings(t, dir); w != "" {
+		t.Fatalf("级联批准后应无告警：\n%s", w)
+	}
+}

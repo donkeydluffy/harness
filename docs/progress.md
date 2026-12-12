@@ -916,3 +916,7 @@
 ### 2026-12-12 T-212
 - 结论：Done。新增 `internal/app/cascade_approve_integration_test.go` 与 `internal/app/defense_integration_test.go` 覆盖 `FR-068`（`AC-068-1` ~ `AC-068-9` 全部 29 条正常、错误与边界用例）；将 PRD 的 `Current-Release` 切换为 13，刷新全量测试、lint 与 unit 覆盖率报告，全量 `harness check` 0 违规通过。
 - 遗留：PRD 改为 `Current-Release: 13` 后请人在终端执行 `go install ./cmd/harness` 与 `harness approve docs/PRD.md#正文` 并提交 `harness.lock`。
+
+### 2026-12-12 T-214
+- 结论：Done。在 `internal/app/approveunit.go` 新增 `provisionalSnapshot`，在 `unitViolations` 运行文档规则时于锁文件副本中临时视同批待批准单位已批准，消除 `MOD`（`Exempt-Stability` 引用 `ADR`）与 `ADR`（`Relates` 引用 `MOD`）互引时的级联批准死锁；在 `internal/app/cascade_approve_integration_test.go` 补充 `TestCascadeApprove_MutualExemptADR` 回归测试，测试、lint 与 unit 报告均通过。
+- 遗留：请在终端执行 `go install ./cmd/harness` 并运行 `harness approve --cascade ADR-022` 更新锁文件。

@@ -869,3 +869,7 @@
 - 结论：Done。新增 `internal/app/stage_gate_integration_test.go` 覆盖 `FR-067`（`AC-067-1/N1,E1,E2,B1` 与 `AC-067-2/N1,E1,E2,B1` 全部 8 条用例）；将 PRD 的 `Current-Release` 切换为 12，刷新测试报告、`lint` 与 `unit` 报告并全量检查通过。
 - 遗留：PRD 改为 `Current-Release: 12` 后 `docs/PRD.md#正文` 待人在终端执行 `harness approve docs/PRD.md#正文`；请执行 `go install ./cmd/harness` 使本机 `harness` 立即启用阶段提交门禁与任务提交门禁。
 
+### 2026-12-12 T-202
+- 结论：Done。在 `internal/rules/builtin/unit_01.go` 中同步复用 `futureReleaseOnly(s, e)` 跳过 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口，使架构阶段新增未来版本接口可在拆分任务前独立通过 `harness check` 并提交；补充 `testdata/unit.01/ok-future-release` 回归样本，全量测试、lint 与 unit 报告通过。
+- 遗留：需在终端执行 `go install ./cmd/harness` 更新本机二进制后继续提交 Release 13 Stage 2 架构文档。
+

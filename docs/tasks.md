@@ -1966,7 +1966,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增端到端集成测试覆盖 `AC-067-1` 与 `AC-067-2` 全部正常、边界与错误用例；将 PRD 的 `Current-Release` 改为 12 并全量检查通过。
 
 ### T-202 unit.01 同步跳过未来版本接口以支持架构阶段独立提交
-- Status: Todo
+- Status: Done
 - Covers: AC-067-1
 - Design: MOD-05, IF-014, ADR-039
 - Scope: internal/rules/builtin/unit_01.go, internal/rules/builtin/testdata/unit.01/**

@@ -28,7 +28,7 @@ func (unit01) Check(s *workspace.Snapshot) []engine.Violation {
 	plan := planned(s)
 	for _, e := range archEntities(s, "IF") {
 		mod := s.Project.ByID[e.Fields["Module"]]
-		if mod == nil || !effective(mod) || !implemented(s, mod) || plan[e.ID] {
+		if mod == nil || !effective(mod) || !implemented(s, mod) || plan[e.ID] || futureReleaseOnly(s, e) {
 			continue
 		}
 		if s.OnlyLang != "" && !ifInLang(s, e.ID, s.OnlyLang) {

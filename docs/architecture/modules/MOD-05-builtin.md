@@ -163,3 +163,23 @@ Release 10 原生 UI token（FR-064，ADR-037）：
 - `ui.03`：自动覆盖 `design.StyleExts` 中登记的全部扩展名（新增 `.swift`、`.xaml`、`.cs`、`.kt`），并跳过已启用格式生成的全部文件路径（含多文件格式）以及所有已登记格式的默认输出路径，确保生成的 token 文件本身不扫描（AC-064-3）。
 - `ui.04`：`ContrastFailure.Mode` 为 `"light"` 或 `"dark"` 时在违规信息中注明“浅色”或“深色”外观（AC-064-2）。
 - `cfg.03`：校验 `uiFormats` 中每个格式名称均已在 `tokenfmt` 登记。
+
+Release 12（FR-067，ADR-039）：
+
+- `if.01`、`unit.01`：当接口 `Covers` 指向的需求全部属于未来版本（`Release > Current-Release`）时跳过检查，使架构阶段可在拆分任务前独立通过 `harness check` 并提交。
+
+Release 13（FR-068，ADR-040）：
+
+- 新增 `if.05`：对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出（经 `IF-064 Exporter`）；`Kind: fix` 任务禁止新增公开导出，普通任务新增公开导出须带有效 `harness:IF-n` 锚点（AC-068-1）。
+- 新增 `task.10`：拒绝非 `Done` 且未声明 `Kind: fix`/`mechanical`、未引用 `Open` 技术债却仅覆盖已被 `Done` 任务覆盖且内容未变更需求的任务（已在 `harness.lock` 中批准且哈希未变的同批拆分任务豁免，AC-068-2）。
+- 扩展 `task.07`、`commit.06`：禁止将 `HEAD`/父提交中已为 `Done` 的任务改回 `InProgress`/`Todo`（AC-068-3）。
+- 收窄 `planned`：已被 `HEAD` 中 `Done` 任务覆盖的用例及 `HEAD` 源码中已有锚点的接口不再因新 `Todo` 任务获得 `test.02`/`if.01` 豁免（AC-068-4）。
+- 扩展 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09`：第 2 版锁文件启用单位批准后，豁免引用的 ADR 须处于有效批准状态（AC-068-6）。
+- 扩展 `commit.01`：修改 PRD 文件时，提交尾注 `Change: CHG-n` 须在本提交的变更日志中新增或修改（AC-068-7）。
+- 扩展 `approve.01`：第 2 版锁文件下，历史已提交为 `Done` 且自身内容未变化的任务因上游演进级联失效时不再输出告警（AC-068-8）。
+
+Release 14（FR-069，ADR-041）：
+
+- `ui.03`、`pkg.01`：改用 `s.Ignore.Ignored`（`IF-067`）全局忽略 `.gitignore`、语言构建/依赖缓存目录与工具元数据目录，移除分散的硬编码目录表（AC-069-1）。
+- `test.01`、`test.02`：报告测试名归一化与集成测试归类统一委托 `lang.ReportMatcherFor`（`IF-066`），支持 Vitest `<suite> > <testName>` 含 `/` 与 Swift Testing 顶层 `@Test` 目标名匹配并保持 Go/Rust 兼容（AC-069-3）。
+- `commit.03`：统计 400 行提交上限时自动豁免 `lang.IsLockfile`（`IF-065`）匹配的依赖锁文件与首行含 `@generated`/`DO NOT EDIT`/`Code generated` 的自动生成文件（AC-069-4）。

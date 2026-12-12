@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/donkeydluffy/harness/internal/lang"
 	"github.com/donkeydluffy/harness/internal/testreport"
@@ -162,4 +164,61 @@ func TestSmoke_IF_032(t *testing.T) {
 	if err != nil || code != 3 || len(tail) != 50 || tail[49] != "line60" {
 		t.Fatalf("应返回退出码与最后 50 行：%v %d %v", err, code, tail)
 	}
+	// start 为 none: 时直接运行 smoke，不启动后台进程
+	code, tail, err = Smoke(snapshot(t, map[string]string{"harness.json": `{"start": "none: CLI tool", "smoke": "echo ok"}`}))
+	if err != nil || code != 0 || len(tail) == 0 || tail[len(tail)-1] != "ok" {
+		t.Fatalf("start=none: 应直接运行 smoke：%v %d %v", err, code, tail)
+	}
+	if runtime.GOOS == "windows" {
+		return
+	}
+
+	origTimeout, origInterval, origGrace := smokeTimeout, smokeRetryInterval, smokeStopGrace
+	smokeTimeout = 2 * time.Second
+	smokeRetryInterval = 40 * time.Millisecond
+	smokeStopGrace = 200 * time.Millisecond
+	t.Cleanup(func() {
+		smokeTimeout, smokeRetryInterval, smokeStopGrace = origTimeout, origInterval, origGrace
+	})
+
+	// 1. 后台常驻 start（含子进程）延迟就绪后 smoke 成功，退出前终止整个进程组
+	s1 := snapshot(t, map[string]string{
+		"harness.json": `{"start": "sleep 30 & echo $! > child.pid; sleep 0.12; touch ready; wait", "smoke": "test -f ready && echo ready-ok"}`,
+	})
+	code, tail, err = Smoke(s1)
+	if err != nil || code != 0 || len(tail) == 0 || tail[len(tail)-1] != "ready-ok" {
+		t.Fatalf("常驻 start 重试后应成功：%v %d %v", err, code, tail)
+	}
+	assertPIDDead(t, filepath.Join(s1.Root, "child.pid"))
+
+	// 2. smoke 超时始终失败，退出前同样终止整个进程组
+	smokeTimeout = 250 * time.Millisecond
+	s2 := snapshot(t, map[string]string{
+		"harness.json": `{"start": "sleep 30 & echo $! > child.pid; wait", "smoke": "test -f never-ready"}`,
+	})
+	code, _, err = Smoke(s2)
+	if err != nil || code == 0 {
+		t.Fatalf("smoke 超时应返回非 0：%v %d", err, code)
+	}
+	assertPIDDead(t, filepath.Join(s2.Root, "child.pid"))
+}
+
+func assertPIDDead(t *testing.T, pidFile string) {
+	t.Helper()
+	b, err := os.ReadFile(pidFile)
+	if err != nil {
+		t.Fatalf("读取子进程 PID 失败：%v", err)
+	}
+	pid := strings.TrimSpace(string(b))
+	if pid == "" {
+		t.Fatal("子进程 PID 为空")
+	}
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if exec.Command("kill", "-0", pid).Run() != nil {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("进程组子进程 %s 在 Smoke 退出后仍存活", pid)
 }

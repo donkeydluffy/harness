@@ -2140,7 +2140,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修改 `internal/rules/builtin/commit_03.go`，在统计 400 行提交上限时自动排除 `lang.IsLockfile` 匹配的依赖锁文件以及文件首行含 `@generated`、`DO NOT EDIT` 或 `Code generated` 的自动生成文件（正文非首行出现不豁免）；补充单元测试。
 
 ### T-221 smoke 自动管理常驻 start 进程组生命周期
-- Status: Todo
+- Status: Done
 - Covers: AC-069-5
 - Design: MOD-16, IF-032, ADR-041
 - Scope: internal/toolrun/toolrun.go, internal/toolrun/smoke.go, internal/toolrun/smoke_unix.go, internal/toolrun/smoke_windows.go, internal/toolrun/toolrun_test.go

@@ -948,3 +948,7 @@
 ### 2026-12-12 T-220
 - 结论：Done。修改 `internal/rules/builtin/commit_03.go`，统计提交行数上限时排除 `lang.IsLockfile`（`IF-065`）匹配的各语言依赖锁文件及首行含 `@generated`、`DO NOT EDIT` 或 `Code generated` 的自动生成文件（正文非首行出现不豁免）；补充 `internal/rules/builtin/commit_03_test.go`，测试、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-221
+- 结论：Done。扩展 `internal/toolrun` 的 `Smoke`（`IF-032`），新增 `smoke.go`、`smoke_unix.go` 与 `smoke_windows.go`：当 `start` 非空且不以 `none:` 开头时在独立进程组中后台启动 `start`，按重试间隔循环执行 `smoke` 直到成功或超时（默认 15s），退出前先发 SIGTERM 宽限再 SIGKILL（Windows 经 `taskkill /T /F`）终止整个进程组；`start` 为 `none:` 或为空时直接执行 `smoke`；补充 `TestSmoke_IF_032` 单元测试，Windows 交叉编译、测试、lint 与 unit 报告均通过。
+- 遗留：无。

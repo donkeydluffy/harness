@@ -116,6 +116,8 @@ func configured(pack lang.Pack, cmd string) lang.Tool {
 }
 
 // Smoke 运行项目配置的冒烟测试命令，返回退出码与输出的最后 50 行（AC-027-4）。没有声明命令时返回错误。
+// 当 harness.json 的 start 非空且不以 none: 开头时，在独立进程组中后台启动 start，
+// 按重试间隔循环执行 smoke 直到成功或超时（默认 15s），退出前可靠终止整个 start 进程组（AC-069-5）。
 //
 // harness:IF-032
 func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error) {
@@ -123,8 +125,7 @@ func Smoke(s *workspace.Snapshot) (exit int, tail []string, err error) {
 	if cmd == "" {
 		return 0, nil, fmt.Errorf("项目配置没有声明冒烟测试命令（harness.json 的 smoke）")
 	}
-	out, code := run(s.Root, cmd)
-	return code, lastLines(out, 50), nil
+	return runSmoke(s.Root, s.Config.Start, cmd)
 }
 
 // run 在 dir 经 shell.Command 运行命令，返回合并的标准输出与标准错误、退出码。

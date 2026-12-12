@@ -2040,7 +2040,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `gate.write`（`stage.go`）中拦截将 `HEAD` 中已为 `Done` 的任务改回 `InProgress`/`Todo`；在 `gate.command`（`command.go`）通过 shell AST 参数解析拦截 `git commit --no-verify`、`-n`（含合并短选项）与 `git -c core.hooksPath=...` 且不误拦提交消息正文；补充单元测试。
 
 ### T-210 规则层防重开、收窄 planned 豁免与 commit.01 变更日志联动
-- Status: Todo
+- Status: Done
 - Covers: AC-068-3, AC-068-4, AC-068-7
 - Design: MOD-05, IF-014, ADR-040
 - Scope: internal/rules/builtin/util.go, internal/rules/builtin/if_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/commit_06.go, internal/rules/builtin/testdata/commit.06/**, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**

@@ -13,7 +13,7 @@ type commit01 struct{}
 
 func (commit01) Needs() engine.Input { return engine.InputGit }
 func (commit01) ID() string          { return "commit.01" }
-func (commit01) Covers() []string    { return []string{"AC-013-1", "AC-013-5"} }
+func (commit01) Covers() []string    { return []string{"AC-013-1", "AC-013-5", "AC-068-7"} }
 func (commit01) Fix() string {
 	return "在提交信息末尾空一行后写一个尾注 Task: T-001，引用任务列表中存在的任务；只改 docs/ 与 harness.lock 的需求提交可改用 Change: CHG-001；不相关的改动拆成多个提交"
 }
@@ -47,7 +47,8 @@ func (commit01) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// changeTrailer 校验 Change 尾注：引用变更日志中存在的 CHG，且提交只改动 docs/ 下的产物与锁文件。
+// changeTrailer 校验 Change 尾注：引用变更日志中存在的 CHG，且提交只改动 docs/ 下的产物与锁文件；
+// 存在父提交且本次提交修改了 PRD 时，要求该 CHG 在本次提交的变更日志中实际新增或修改（AC-068-7）。
 func changeTrailer(s *workspace.Snapshot, cs changeSet, id string) []engine.Violation {
 	var out []engine.Violation
 	found := false
@@ -57,10 +58,45 @@ func changeTrailer(s *workspace.Snapshot, cs changeSet, id string) []engine.Viol
 	if !found {
 		out = append(out, commitViolation(cs, "", "Change 尾注引用的 %s 不在变更日志中", id))
 	}
+	var prdFiles []string
 	for _, f := range cs.Files {
 		if !strings.HasPrefix(f.Path, "docs/") && f.Path != "harness.lock" {
 			out = append(out, commitViolation(cs, f.Path, "带 Change 尾注的提交只能改动 docs/ 与 harness.lock，%s 需要关联任务", f.Path))
 		}
+		if workspace.IsPRDPath(f.Path) {
+			prdFiles = append(prdFiles, f.Path)
+		}
+	}
+	if found && len(prdFiles) > 0 && cs.Before(workspace.PRDIndex) != nil {
+		if !changeModifiedInCommit(cs, prdFiles, id) {
+			out = append(out, commitViolation(cs, workspace.PRDIndex, "本次提交修改了 PRD，但 Change 尾注引用的 %s 未在本提交的变更日志中新增或修改", id))
+		}
 	}
 	return out
+}
+
+func changeModifiedInCommit(cs changeSet, prdFiles []string, id string) bool {
+	rowsFor := func(src []byte) []string {
+		d := parseAt(workspace.PRDIndex, src)
+		if d == nil {
+			return nil
+		}
+		var rows []string
+		for _, t := range d.Tables {
+			for _, r := range t.Rows {
+				if len(r.Cells) > 0 && strings.TrimSpace(r.Cells[0]) == id {
+					rows = append(rows, strings.Join(r.Cells, "|"))
+				}
+			}
+		}
+		return rows
+	}
+	for _, p := range prdFiles {
+		before := strings.Join(rowsFor(cs.Before(p)), "\n")
+		after := strings.Join(rowsFor(cs.After(p)), "\n")
+		if after != "" && after != before {
+			return true
+		}
+	}
+	return false
 }

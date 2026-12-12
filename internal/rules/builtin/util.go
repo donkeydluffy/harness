@@ -3,6 +3,7 @@ package builtin
 import (
 	"fmt"
 	"path"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -787,22 +788,107 @@ func changeTask(s *workspace.Snapshot, cs changeSet) *model.Entity {
 	return cur
 }
 
-// planned 返回计划中的元素（AC-011-7，ADR-021）：Status 不是 Done 的任务在 Design 中引用的接口与模块
-// （接口同时带上所属模块），在 Covers 中引用的需求与验收标准。实现类规则跳过这些元素。
+// planned 返回计划中的元素（AC-011-7、AC-068-4，ADR-021、ADR-040）：Status 不是 Done 的任务在 Design 中引用的尚未实现接口与模块
+// （接口同时带上所属模块），在 Covers 中引用的尚未被 Done 任务覆盖的需求与验收标准。实现类规则跳过这些元素。
 func planned(s *workspace.Snapshot) map[string]bool {
+	allTasks := tasks(s)
+	doneCovers := map[string]bool{}
+	for _, t := range allTasks {
+		if t.Fields["Status"] != "Done" {
+			continue
+		}
+		for _, id := range t.List("Covers") {
+			doneCovers[id] = true
+			if e := s.Project.ByID[id]; e != nil && (e.Kind == "FR" || e.Kind == "NFR") {
+				for _, it := range e.Items {
+					doneCovers[it.ID] = true
+				}
+			}
+		}
+	}
+	anchoredInHead := headAnchoredIFs(s)
 	out := map[string]bool{}
-	for _, t := range tasks(s) {
+	for _, t := range allTasks {
 		if t.Fields["Status"] == "Done" {
 			continue
 		}
 		for _, id := range t.List("Design") {
-			out[id] = true
-			if e := s.Project.ByID[id]; e != nil && e.Kind == "IF" && e.Fields["Module"] != "" {
-				out[e.Fields["Module"]] = true
+			if e := s.Project.ByID[id]; e != nil && e.Kind == "IF" {
+				if anchoredInHead[id] {
+					continue // HEAD 源码中已有锚点的接口不再因新 Todo 任务豁免（AC-068-4/B1）
+				}
+				out[id] = true
+				if e.Fields["Module"] != "" {
+					out[e.Fields["Module"]] = true
+				}
+				continue
 			}
+			out[id] = true
 		}
 		for _, id := range t.List("Covers") {
+			if doneCovers[id] {
+				continue // 已被 Done 任务覆盖的条目不再因新 Todo 任务豁免（AC-068-4/E1）
+			}
 			out[id] = true
+		}
+	}
+	return out
+}
+
+// sameRepoRoot 判断快照根目录本身就是 git 仓库根（避免在父仓库内的非 git 样本目录误读父仓库的 HEAD）。
+func sameRepoRoot(s *workspace.Snapshot) bool {
+	if s.Repo == nil {
+		return false
+	}
+	a, err1 := filepath.EvalSymlinks(s.Root)
+	b, err2 := filepath.EvalSymlinks(s.Repo.Root())
+	if err1 != nil {
+		a = filepath.Clean(s.Root)
+	}
+	if err2 != nil {
+		b = filepath.Clean(s.Repo.Root())
+	}
+	return a == b
+}
+
+// headAnchoredIFs 返回在 HEAD 源码（或接口快照）中已存在锚点的接口编号集合（AC-068-4/B1）。
+// 未改动文件直接复用内存中的 s.Anchors()，仅对相对 HEAD 有改动/删除的文件查询 git HEAD，保证大仓库性能（NFR-003）。
+func headAnchoredIFs(s *workspace.Snapshot) map[string]bool {
+	out := map[string]bool{}
+	if !sameRepoRoot(s) {
+		return out
+	}
+	if b, err := s.Repo.FileAt("HEAD", workspace.InterfacesFile); err == nil {
+		for _, line := range strings.Split(string(b), "\n") {
+			line = strings.TrimSpace(line)
+			if strings.HasPrefix(line, "IF-") {
+				out[line] = true
+			}
+		}
+	}
+	diffs, err := s.Repo.DiffFiles("HEAD")
+	if err != nil {
+		return out
+	}
+	dirty := map[string]bool{}
+	for _, fc := range diffs {
+		dirty[fc.Path] = true
+		if fc.Status == "A" {
+			continue
+		}
+		a, ok := lang.AnalyzerFor(fc.Path)
+		if !ok {
+			continue
+		}
+		if b, err := s.Repo.FileAt("HEAD", fc.Path); err == nil {
+			for _, d := range a.Anchors(fc.Path, b) {
+				out[d.ID] = true
+			}
+		}
+	}
+	for _, d := range s.Anchors() {
+		if !dirty[d.File] {
+			out[d.ID] = true
 		}
 	}
 	return out

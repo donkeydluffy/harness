@@ -901,3 +901,7 @@
 - 结论：Done。在 `internal/gate/stage.go` 的 `checkTasksWriteGate` 中拦截将 `HEAD` 已为 `Done` 的任务改回 `InProgress`/`Todo`；在 `internal/gate/command.go` 新增 `gitHookBypass` 通过 shell AST 参数解析拦截 `git commit --no-verify`、`-n`（含 `-anm` 合并短选项）与 `git -c core.hooksPath=...` 且不误拦 `-m` 提交消息正文；补充 `stage_test.go` 与 `command_test.go` 单元测试，测试、lint 与 unit 报告均 0 违规通过。
 - 遗留：规则层（`task.07`、`commit.06`）防重开在 T-210 实现。
 
+### 2026-12-12 T-210
+- 结论：Done。在 `task.07` 与 `commit.06` 中拦截将 `HEAD`/父提交中已为 `Done` 的任务改回非 `Done`（`sameRepoRoot` 防止子目录样本误读父仓库 `HEAD`）；收窄 `util.go` 的 `planned()`，已被 `Done` 任务覆盖的条目与 `HEAD` 源码已有锚点的接口不再因新 `Todo` 任务获得豁免（按未改动复用内存锚点 + 仅查询脏文件保证大仓库性能）；在 `commit.01` 的 `changeTrailer` 中实现 PRD 修改与 `Change: CHG-n` 变更日志联动校验（未修改 PRD 时放行）；全量 builtin 测试、lint 与 unit 报告通过。
+- 遗留：无。
+

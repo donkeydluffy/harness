@@ -13,7 +13,7 @@ type commit06 struct{}
 
 func (commit06) Needs() engine.Input { return engine.InputGit }
 func (commit06) ID() string          { return "commit.06" }
-func (commit06) Covers() []string    { return []string{"AC-065-1"} }
+func (commit06) Covers() []string    { return []string{"AC-065-1", "AC-068-3"} }
 func (commit06) Fix() string {
 	return "先由人在终端执行 harness approve 批准失效的上游产物与任务，再提交；纯文档草稿改动请改用 Change: CHG-n 尾注"
 }
@@ -28,6 +28,7 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	var out []engine.Violation
 	for _, cs := range sets {
+		out = append(out, reopenedDoneViolations(cs)...)
 		t := commitTask(s, cs)
 		if t == nil {
 			continue
@@ -39,6 +40,31 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 			case approval.Stale:
 				out = append(out, commitViolation(cs, tasksFile, "%s 的批准链中 %s 批准已失效（%s 已变化）", t.ID, st.Unit.ID, strings.Join(st.Cause, ", ")))
 			}
+		}
+	}
+	return out
+}
+
+// reopenedDoneViolations 检查本次提交是否将父提交中已为 Done 的任务改回非 Done（AC-068-3）。
+func reopenedDoneViolations(cs changeSet) []engine.Violation {
+	beforeDoc := parseAt(tasksFile, cs.Before(tasksFile))
+	afterDoc := parseAt(tasksFile, cs.After(tasksFile))
+	if beforeDoc == nil || afterDoc == nil {
+		return nil
+	}
+	wasDone := map[string]bool{}
+	for _, e := range beforeDoc.Entities {
+		if e.Kind == "T" && e.Fields["Status"] == "Done" {
+			wasDone[e.ID] = true
+		}
+	}
+	if len(wasDone) == 0 {
+		return nil
+	}
+	var out []engine.Violation
+	for _, e := range afterDoc.Entities {
+		if e.Kind == "T" && wasDone[e.ID] && e.Fields["Status"] != "Done" {
+			out = append(out, commitViolation(cs, tasksFile, "%s 在父提交中已为 Done，禁止改回 %s", e.ID, e.Fields["Status"]))
 		}
 	}
 	return out

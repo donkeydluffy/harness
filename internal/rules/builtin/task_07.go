@@ -16,7 +16,7 @@ type task07 struct{}
 func (task07) Needs() engine.Input { return engine.InputGit }
 func (task07) ID() string          { return "task.07" }
 func (task07) Covers() []string {
-	return []string{"AC-011-5", "AC-047-4", "AC-065-2"}
+	return []string{"AC-011-5", "AC-047-4", "AC-065-2", "AC-068-3"}
 }
 func (task07) Fix() string {
 	return "先由人用 harness approve 批准 PRD 与相关设计产物，并关闭关联需求的待澄清项，再把任务改为 InProgress 或 Done；否则把任务改回 Todo"
@@ -27,6 +27,10 @@ func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	headDone := doneInHead(s)
 	for _, t := range tasks(s) {
 		status := t.Fields["Status"]
+		if headDone[t.ID] && status != "Done" {
+			out = append(out, at(t, "%s 在 HEAD 中已为 Done，禁止改回 %s；如需后续修正请新建任务（如 Kind: fix）", t.ID, status))
+			continue
+		}
 		newlyDone := status == "Done" && s.Repo != nil && s.Lock.ByUnit() && !headDone[t.ID]
 		if status != "InProgress" && !newlyDone {
 			continue
@@ -73,9 +77,9 @@ func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// doneInHead 返回 git HEAD 中 Status 已为 Done 的任务编号集合；无 git 仓库或 HEAD 无任务列表时返回 nil。
+// doneInHead 返回 git HEAD 中 Status 已为 Done 的任务编号集合；无 git 仓库、子目录样本或 HEAD 无任务列表时返回 nil。
 func doneInHead(s *workspace.Snapshot) map[string]bool {
-	if s.Repo == nil {
+	if !sameRepoRoot(s) {
 		return nil
 	}
 	b, err := s.Repo.FileAt("HEAD", tasksFile)

@@ -80,6 +80,10 @@ func (pkg01) Check(s *workspace.Snapshot) []engine.Violation {
 				}
 				out = append(out, engine.Violation{File: row.File, Line: row.Line,
 					Msg: fmt.Sprintf("依赖白名单中 %s 的行%s（%s:%d 新增了该依赖）", d.Name, what, fc.Path, d.Line)})
+			case !adrApproved(s, row.ADR):
+				reported[key] = true
+				out = append(out, engine.Violation{File: row.File, Line: row.Line,
+					Msg: fmt.Sprintf("依赖白名单中 %s 引用的 %s 未批准或批准已失效，请先执行 harness approve %s（%s:%d 新增了该依赖）", d.Name, row.ADR, row.ADR, fc.Path, d.Line)})
 			}
 		}
 	}

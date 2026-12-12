@@ -30,7 +30,7 @@ func (cfg01) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 	}
 	for _, e := range s.Project.ByKind["ADR"] {
-		if _, old := base[e.ID]; !old && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), workspace.ConfigFile) {
+		if _, old := base[e.ID]; !old && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), workspace.ConfigFile) && adrApproved(s, e.ID) {
 			return nil
 		}
 	}

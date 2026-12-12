@@ -68,7 +68,7 @@ func (if04) Check(s *workspace.Snapshot) []engine.Violation {
 			}
 		}
 		for _, e := range s.Project.ByKind["ADR"] {
-			if _, old := base[e.ID]; (!old || was == "") && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), id) {
+			if _, old := base[e.ID]; (!old || was == "") && e.Fields["Status"] != "Superseded" && contains(e.List("Relates"), id) && adrApproved(s, e.ID) {
 				adr = true
 			}
 		}

@@ -40,7 +40,7 @@ func (task09) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 		adr := false
 		for _, r := range t.List("Relates") {
-			if e := s.Project.ByID[r]; e != nil && e.Kind == "ADR" {
+			if e := s.Project.ByID[r]; e != nil && e.Kind == "ADR" && (t.Fields["Status"] == "Done" || adrApproved(s, e.ID)) {
 				adr = true
 			}
 		}

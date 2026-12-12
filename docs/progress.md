@@ -905,3 +905,7 @@
 - 结论：Done。在 `task.07` 与 `commit.06` 中拦截将 `HEAD`/父提交中已为 `Done` 的任务改回非 `Done`（`sameRepoRoot` 防止子目录样本误读父仓库 `HEAD`）；收窄 `util.go` 的 `planned()`，已被 `Done` 任务覆盖的条目与 `HEAD` 源码已有锚点的接口不再因新 `Todo` 任务获得豁免（按未改动复用内存锚点 + 仅查询脏文件保证大仓库性能）；在 `commit.01` 的 `changeTrailer` 中实现 PRD 修改与 `Change: CHG-n` 变更日志联动校验（未修改 PRD 时放行）；全量 builtin 测试、lint 与 unit 报告通过。
 - 遗留：无。
 
+### 2026-12-12 T-211
+- 结论：Done。在 `internal/approval/approval.go` 中将任务 `Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入 `Unit.Upstream`，补充 `TestUnits_ADRUpstream_AC_068_6`；在 `internal/rules/builtin/util.go` 新增 `adrApproved`（第 2 版锁文件校验 ADR 有效批准，第 1 版与无锁文件保持向后兼容），接入 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09`；全量 approval/builtin 测试、lint 与 unit 报告均通过。
+- 遗留：端到端集成测试与 Release 13 切换在 T-212 完成。
+

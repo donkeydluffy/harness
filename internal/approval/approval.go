@@ -154,12 +154,19 @@ func dropStatus(raw []string) []string {
 	return out
 }
 
+var exemptADRRe = regexp.MustCompile(`ADR-\d+`)
+
 func upstreamRefs(e *model.Entity, k UnitKind) []string {
 	switch k {
 	case Design, ADR:
-		return append(e.List("Covers"), e.List("Relates")...)
+		refs := append(e.List("Covers"), e.List("Relates")...)
+		for _, ex := range e.List("Exempt-Stability") {
+			refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
+		}
+		return refs
 	case Task:
-		return append(append(e.List("Covers"), e.List("Design")...), e.List("Flow")...)
+		refs := append(append(e.List("Covers"), e.List("Design")...), e.List("Flow")...)
+		return append(refs, e.List("Relates")...)
 	}
 	return nil
 }

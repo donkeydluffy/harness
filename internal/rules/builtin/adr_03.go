@@ -37,6 +37,9 @@ func (adr03) Check(s *workspace.Snapshot) []engine.Violation {
 			case strings.HasPrefix(f.Path, "docs/adr/") && f.Status != "D":
 				if d := parseAt(f.Path, cs.After(f.Path)); d != nil {
 					for _, e := range d.Entities {
+						if e.Kind == "ADR" && !adrApproved(s, e.ID) {
+							continue
+						}
 						for _, r := range e.List("Relates") {
 							refs[r] = true
 						}

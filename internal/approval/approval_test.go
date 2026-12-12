@@ -276,3 +276,23 @@ func TestUnits_Dependencies(t *testing.T) {
 		t.Fatalf("依赖白名单的正文应归设计层：%s", l)
 	}
 }
+
+func TestUnits_ADRUpstream_AC_068_6(t *testing.T) {
+	dir := demo(t)
+	if err := os.MkdirAll(filepath.Join(dir, "docs/adr"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs/adr/ADR-001-ex.md"),
+		[]byte("# ADR-001 豁免\n\n- Status: Accepted\n- Relates: MOD-01\n\n## 背景\n无。\n\n## 决策\n允许。\n\n## 后果\n无。\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	edit(t, dir, "docs/architecture/overview.md", "- Depends:\n", "- Depends:\n- Exempt-Stability: MOD-02 (ADR-001)\n")
+	edit(t, dir, "docs/tasks.md", "- Depends:\n", "- Depends:\n- Relates: ADR-001\n")
+	u := byID(Units(load(t, dir)))
+	if !strings.Contains(strings.Join(u["MOD-01"].Upstream, ","), "ADR-001") {
+		t.Fatalf("MOD-01 Exempt-Stability 引用的 ADR-001 应纳入上游：%v", u["MOD-01"].Upstream)
+	}
+	if !strings.Contains(strings.Join(u["T-001"].Upstream, ","), "ADR-001") {
+		t.Fatalf("T-001 Relates 引用的 ADR-001 应纳入上游：%v", u["T-001"].Upstream)
+	}
+}

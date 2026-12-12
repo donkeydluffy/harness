@@ -36,6 +36,8 @@ func (deps05) Check(s *workspace.Snapshot) []engine.Violation {
 				out = append(out, at(m, "%s 的 Exempt-Stability 中 %s 没有引用 ADR，应写作 MOD-n (ADR-n)", m.ID, x))
 			case s.Project.ByID[e[2]] == nil:
 				out = append(out, at(m, "%s 的 Exempt-Stability 引用的 %s 不存在", m.ID, e[2]))
+			case !adrApproved(s, e[2]):
+				out = append(out, at(m, "%s 的 Exempt-Stability 引用的 %s 未批准或批准已失效，请先执行 harness approve %s", m.ID, e[2], e[2]))
 			default:
 				exempt[e[1]] = true
 			}

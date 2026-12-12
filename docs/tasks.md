@@ -2049,7 +2049,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `task.07` 与 `commit.06` 中拦截将 `HEAD` 中已为 `Done` 的任务改回非 `Done`；收窄 `planned()` 使已被现有 `Done` 任务覆盖的用例以及 `HEAD` 源码中已存在锚点的接口不再因新 `Todo` 任务引用而跳过 `test.02`、`if.01`；扩展 `commit.01`，在存在父提交且本次提交修改了 PRD 时校验 `Change: CHG-n` 对应条目在本提交变更日志中实际新增或修改；补充样本测试。
 
 ### T-211 ADR 批准纳入上游链与豁免规则生效前提
-- Status: Todo
+- Status: Done
 - Covers: AC-068-6
 - Design: MOD-05, MOD-15, IF-014, IF-027, ADR-040
 - Flow: FLOW-01

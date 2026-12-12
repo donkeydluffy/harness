@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/lang"
 	"github.com/donkeydluffy/harness/internal/model"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
@@ -833,6 +834,15 @@ func planned(s *workspace.Snapshot) map[string]bool {
 		}
 	}
 	return out
+}
+
+// adrApproved 判断 ADR 在第 2 版锁文件下是否处于有效批准状态；第 1 版锁文件或无锁文件项目保持向后兼容返回 true（AC-068-6）。
+func adrApproved(s *workspace.Snapshot, id string) bool {
+	if !s.Lock.ByUnit() {
+		return true
+	}
+	st, ok := approval.Evaluate(s)[strings.TrimSpace(id)]
+	return ok && st.State == approval.Approved
 }
 
 // sameRepoRoot 判断快照根目录本身就是 git 仓库根（避免在父仓库内的非 git 样本目录误读父仓库的 HEAD）。

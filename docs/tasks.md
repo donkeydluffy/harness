@@ -2113,7 +2113,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增统一忽略器实现 `IF-067 Ignore`（`LoadIgnore`、`IgnoreMatcher.Ignored`，解析根目录与嵌套 `.gitignore` 及 `.git/info/exclude`，合并 `lang.AllBuildDirs()` 与 `.git`/`.harness`）；在 `Snapshot` 中挂载 `Ignore` 字段；`sources.go` 改用 `IgnoreMatcher` 替代硬编码 `skipDirs`；更新 `docs/architecture/interfaces.txt` 并补充 `IF_067` 单元测试。
 
 ### T-218 gate 接入统一忽略器与 secret.entropy 标识符上下文防误报
-- Status: Todo
+- Status: Done
 - Covers: AC-069-1, AC-069-6
 - Design: MOD-11, IF-017, IF-067, ADR-041
 - Scope: internal/gate/gate.go, internal/gate/snapshot.go, internal/gate/security.go, internal/gate/gate_test.go

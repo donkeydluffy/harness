@@ -50,6 +50,15 @@ var secretRules = []secretRule{
 
 var tokenRe = regexp.MustCompile(`[A-Za-z0-9+/_=-]{32,}`)
 
+var declKeywords = map[string]bool{
+	"fn": true, "func": true, "def": true, "function": true,
+	"class": true, "struct": true, "enum": true, "interface": true,
+	"trait": true, "type": true, "protocol": true, "actor": true,
+	"record": true, "mod": true,
+}
+
+var pureIdentRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
 // findSecret 返回文本命中的密钥规则编号与说明；没有命中时 id 为空。
 func findSecret(text string) (id, desc string) {
 	for _, r := range secretRules {
@@ -57,12 +66,45 @@ func findSecret(text string) (id, desc string) {
 			return r.id, r.desc
 		}
 	}
-	for _, tok := range tokenRe.FindAllString(text, -1) {
-		if !pathToken(tok) && !wordIdentifier(tok) && highEntropy(tok) {
+	for _, idx := range tokenRe.FindAllStringIndex(text, -1) {
+		tok := text[idx[0]:idx[1]]
+		if !pathToken(tok) && !wordIdentifier(tok) && !traceIdentifier(tok) && !declIdentifier(text, idx[0], idx[1]) && highEntropy(tok) {
 			return "secret.entropy", "高熵 token"
 		}
 	}
 	return "", ""
+}
+
+// traceIdentifier 判断 token 为纯标识符且包含 harness 追溯标记（_AC_、_IF_、_EXT_），避免对长测试名误报（AC-069-6）。
+func traceIdentifier(tok string) bool {
+	if !pureIdentRe.MatchString(tok) {
+		return false
+	}
+	return strings.Contains(tok, "_AC_") || strings.Contains(tok, "_IF_") || strings.Contains(tok, "_EXT_")
+}
+
+// declIdentifier 判断 token 位于跨语言声明关键字（fn/func/def/type/class 等）之后且非引号值上下文（AC-069-6）。
+func declIdentifier(text string, start, end int) bool {
+	tok := text[start:end]
+	if !pureIdentRe.MatchString(tok) {
+		return false
+	}
+	lineStart := strings.LastIndexByte(text[:start], '\n') + 1
+	prefix := text[lineStart:start]
+	trimmed := strings.TrimRight(prefix, " \t")
+	if trimmed == "" || len(trimmed) == len(prefix) {
+		return false // 关键字与标识符之间须有空白分隔
+	}
+	wordStart := len(trimmed)
+	for wordStart > 0 {
+		c := trimmed[wordStart-1]
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' {
+			wordStart--
+		} else {
+			break
+		}
+	}
+	return declKeywords[trimmed[wordStart:]]
 }
 
 // pathLike 判断 token 是以 /、./、~/ 开头的文件路径。路径里的用户名、目录名使熵偏高；

@@ -7,13 +7,12 @@ import (
 	"path/filepath"
 	"sort"
 	"time"
+
+	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
 // maxCopy 以上的文件只记录元数据，命令后发生变化时只报告不恢复。
 const maxCopy = 1 << 20
-
-// 不纳入快照的目录：版本库、门禁状态、依赖缓存。
-var snapSkip = map[string]bool{".git": true, ".harness": true, "node_modules": true}
 
 type fileState struct {
 	Size  int64     `json:"size"`
@@ -170,25 +169,27 @@ func After(root, sessionID string, allowed func(path string) bool) ([]Change, er
 
 func scan(root string) (map[string]fileState, error) {
 	out := map[string]fileState{}
+	ign := workspace.LoadIgnore(root)
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
+		rel, _ := filepath.Rel(root, p)
+		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if p != root && snapSkip[d.Name()] {
+			if rel != "." && ign.Ignored(rel, true) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() {
+		if !d.Type().IsRegular() || ign.Ignored(rel, false) {
 			return nil
 		}
 		fi, err := d.Info()
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(root, p)
-		out[filepath.ToSlash(rel)] = fileState{Size: fi.Size(), MTime: fi.ModTime()}
+		out[rel] = fileState{Size: fi.Size(), MTime: fi.ModTime()}
 		return nil
 	})
 	return out, err

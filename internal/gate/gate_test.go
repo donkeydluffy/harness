@@ -130,3 +130,77 @@ func TestDecide_AgentHookConfig_IF_017(t *testing.T) {
 		t.Fatal("只有 harness 命令可以改动 hook 配置")
 	}
 }
+
+func TestGateIgnoreBuildAndGitignore(t *testing.T) {
+	dir := project(t, map[string]string{
+		".gitignore":      "my-cache/\n*.tmp\n",
+		"harness.lock":    `{"version": 2}`,
+		"internal/a/a.go": "package a\n",
+		"crates/src/a.rs": "pub fn a() {}\n",
+	})
+	s := load(t, dir)
+	// 无 InProgress 任务时，构建目录与 .gitignore 路径写入均应放行，非忽略源码仍拒绝
+	for _, p := range []string{"crates/target/debug/app", "apps/macos/.build/arm64/app", "apps/web/dist/index.js", "my-cache/out.bin", "temp.tmp"} {
+		if d := Decide(s, Request{Kind: Write, Paths: []string{p}}); !d.Allow {
+			t.Errorf("忽略路径 %s 应放行，实际拒绝：%+v", p, d)
+		}
+	}
+	if d := Decide(s, Request{Kind: Write, Paths: []string{"internal/a/a.go"}}); d.Allow || d.Rule != "gate.write" {
+		t.Errorf("非忽略源码应被 gate.write 拒绝：%+v", d)
+	}
+	// .env 即使被 .gitignore 忽略仍须被 gate.sensitive 拒绝
+	if d := Decide(s, Request{Kind: Write, Paths: []string{".env"}}); d.Allow || d.Rule != "gate.sensitive" {
+		t.Errorf("敏感文件 .env 仍须被 gate.sensitive 拒绝：%+v", d)
+	}
+	// 命令前后快照跳过构建目录与 .gitignore 目录，不触发回滚；非忽略文件仍回滚
+	if err := Before(dir, "s-ignore"); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"crates/target/debug/inc.bin", "apps/macos/.build/out.o", "my-cache/data.bin"} {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte("artifact"), 0o644)
+	}
+	os.WriteFile(filepath.Join(dir, "internal/a/a.go"), []byte("package a\n// mutated\n"), 0o644)
+	changes, err := After(dir, "s-ignore", func(string) bool { return false })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes[0].Path != "internal/a/a.go" || !changes[0].Restored {
+		t.Fatalf("应仅回滚非忽略文件 internal/a/a.go，实际：%+v", changes)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "crates/target/debug/inc.bin")); err != nil {
+		t.Fatalf("构建产物不应被删除：%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "my-cache/data.bin")); err != nil {
+		t.Fatalf(".gitignore 产物不应被删除：%v", err)
+	}
+}
+
+func TestSecretEntropy_DeclAndTraceIdentifiers(t *testing.T) {
+	hi := "xK9mP2vQ7nR4wL8j" + "B5tC3yF6hD1gN0sA9zW2eR5t"
+	// 跨语言长函数声明与 harness 追溯标识符不误报（AC-069-6/N1）
+	okSamples := []string{
+		"fn test_verify_" + hi + "() {}\n",
+		"func TestVerify_" + hi + "(t *testing.T) {}\n",
+		"def test_" + hi + "():\n    pass\n",
+		"const ref = check_AC_001_1_N1_" + hi + "\n",
+		"const ref2 = check_IF_067_" + hi + "\n",
+		"const ref3 = check_EXT_01_" + hi + "\n",
+	}
+	for _, sample := range okSamples {
+		if id, desc := findSecret(sample); id != "" {
+			t.Errorf("不应误报 %q，实际命中 %s (%s)", sample, id, desc)
+		}
+	}
+	// 字符串字面量与赋值中的真实高熵密钥（即使在测试函数内）仍须检出（AC-069-6/E1、B1）
+	badSamples := []string{
+		`api_key = "` + hi + `"`,
+		"func TestAuth_AC_001_1_N1(t *testing.T) {\n\ttok := \"" + hi + "\"\n\t_ = tok\n}\n",
+	}
+	for _, sample := range badSamples {
+		if id, _ := findSecret(sample); id != "secret.entropy" {
+			t.Errorf("真实高熵密钥应命中 secret.entropy，实际 %q：%q", id, sample)
+		}
+	}
+}

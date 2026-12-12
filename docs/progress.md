@@ -936,3 +936,7 @@
 ### 2026-12-12 T-217
 - 结论：Done。新增 `internal/workspace/ignore.go` 实现 `IF-067 Ignore`（`LoadIgnore`、`IgnoreMatcher.Ignored`，支持根目录及嵌套 `.gitignore`、`.git/info/exclude`、`lang.AllBuildDirs()` 与 `.git`/`.harness`）；在 `Snapshot` 中挂载 `Ignore` 字段，`sources.go` 改用 `IgnoreMatcher` 替代硬编码 `skipDirs`；更新 `docs/architecture/interfaces.txt`，补充 `TestLoadIgnore_IF_067`，测试、`if.01/03/05`、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-218
+- 结论：Done。在 `internal/gate/gate.go` 与 `internal/gate/snapshot.go` 中复用 `IgnoreMatcher` 替代硬编码 `snapSkip`，使 `gate.write` 静态校验与命令前后快照回滚统一跳过 `.gitignore` 与语言构建/缓存目录（同时保持 `gate.protect`/`gate.sensitive` 优先拦截）；在 `internal/gate/security.go` 中为 `findSecret` 增加跨语言声明标识符（`declIdentifier`）与追溯标识符（`traceIdentifier`）识别，避免对长测试函数名误报并保持测试文件字符串字面量中真实密钥检出；补充 `TestGateIgnoreBuildAndGitignore` 与 `TestSecretEntropy_DeclAndTraceIdentifiers`，测试、lint 与 unit 报告均通过。
+- 遗留：无。

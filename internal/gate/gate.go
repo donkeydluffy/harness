@@ -115,6 +115,8 @@ func decideWrite(s *workspace.Snapshot, p, content string) Decision {
 		return allow()
 	case strings.HasPrefix(p, ".harness/"):
 		return allow() // 测试报告等运行产物
+	case s.Ignore != nil && s.Ignore.Ignored(p, false):
+		return allow() // .gitignore 与语言构建/缓存目录不受源码 Scope 拦截（AC-069-1）
 	}
 	if d := checkStageCommitGate(s, p); d != nil {
 		return *d

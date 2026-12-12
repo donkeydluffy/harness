@@ -3,6 +3,7 @@ package gate
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -88,6 +89,32 @@ func TestUnfinishedSection(t *testing.T) {
 	}
 	if got := noHeadings("x\n# y\n## z"); got != "x\n\\# y\n\\## z" {
 		t.Fatalf("正文中的标题应转义：%q", got)
+	}
+	dir := t.TempDir()
+	p := filepath.Join(dir, "docs", "progress.md")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	orig := "# 进度\n\n### 2026-12-12 T-1\n- 结论：ok\n\n"
+	if err := os.WriteFile(p, []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeUnfinished(dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(p)
+	if string(got) != orig {
+		t.Fatalf("不含未完成段时清空不应改写文件：\nwant=%q\ngot =%q", orig, string(got))
+	}
+	if err := writeUnfinished(dir, "fail 1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeUnfinished(dir, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = os.ReadFile(p)
+	if strings.Contains(string(got), "## 未完成") {
+		t.Fatalf("含未完成段时清空应移除该段：%q", string(got))
 	}
 }
 

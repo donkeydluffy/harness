@@ -873,3 +873,7 @@
 - 结论：Done。在 `internal/rules/builtin/unit_01.go` 中同步复用 `futureReleaseOnly(s, e)` 跳过 `Covers` 全部属于未来版本（`Release > Current-Release`）的接口，使架构阶段新增未来版本接口可在拆分任务前独立通过 `harness check` 并提交；补充 `testdata/unit.01/ok-future-release` 回归样本，全量测试、lint 与 unit 报告通过。
 - 遗留：需在终端执行 `go install ./cmd/harness` 更新本机二进制后继续提交 Release 13 Stage 2 架构文档。
 
+### 2026-12-12 T-203
+- 结论：Done。修复 `internal/gate/session.go` 的 `writeUnfinished`：当 `text == ""` 且 `docs/progress.md` 本身不含 `## 未完成` 段（`sec == "" && rest == string(b)`）时直接返回，不再规范化首尾换行并回写文件；在 `internal/gate/gate_test.go` 补充回归测试，全量测试、lint 与 unit 报告通过。
+- 遗留：需在终端执行 `go install ./cmd/harness` 使修复生效。
+

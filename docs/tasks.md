@@ -1975,7 +1975,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修复在架构阶段新增未来版本接口（`Release > Current-Release`）尚未拆分任务时 `unit.01` 误报缺少单元测试的问题：复用 `futureReleaseOnly(s, e)` 跳过未来版本接口，补充回归样本测试。
 
 ### T-203 修复 Stop 钩子无“未完成”段时误改写 docs/progress.md
-- Status: Todo
+- Status: Done
 - Covers: AC-057-1
 - Design: MOD-11, IF-017
 - Scope: internal/gate/session.go, internal/gate/gate_test.go

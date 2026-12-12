@@ -151,8 +151,8 @@ func writeUnfinished(root, text string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	rest, _ := splitUnfinished(string(b))
-	if text == "" && len(b) == 0 {
+	rest, sec := splitUnfinished(string(b))
+	if text == "" && (len(b) == 0 || (sec == "" && rest == string(b))) {
 		return nil
 	}
 	out := strings.TrimRight(rest, "\n")

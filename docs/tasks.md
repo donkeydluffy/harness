@@ -2104,7 +2104,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修改 `internal/lang/rust/cover.go`，使 `cargo llvm-cov nextest` 采集覆盖率时使用独立临时 nextest 配置与临时 JUnit 输出路径，不再覆写项目 `.config/nextest.toml` 指向的正式 `testReports` 文件，并在 `internal/lang/rust/cover_test.go` 补充单元测试验证原有正式报告内容保持完整；同步修正 `internal/lang/lang.go` 中 `ReportMatcherFor` 的参数名以与 `IF-066` 设计签名一致。
 
 ### T-217 实现统一忽略器 IF-067 Ignore 并接入 workspace 源码扫描
-- Status: Todo
+- Status: Done
 - Covers: AC-069-1
 - Design: MOD-09, IF-067, IF-009, ADR-041
 - Scope: internal/workspace/ignore.go, internal/workspace/ignore_test.go, internal/workspace/sources.go, internal/workspace/workspace.go

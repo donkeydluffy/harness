@@ -33,10 +33,7 @@ func (f *SourceFile) Content() ([]byte, error) {
 	return b, err
 }
 
-// 未配置 sourcePaths 时遍历整个项目，跳过这些目录。
-var skipDirs = map[string]bool{".git": true, ".harness": true, "node_modules": true, "vendor": true, "testdata": true}
-
-func loadSources(root string, globs []string) ([]*SourceFile, error) {
+func loadSources(root string, globs []string, ign *IgnoreMatcher) ([]*SourceFile, error) {
 	var out []*SourceFile
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -45,9 +42,12 @@ func loadSources(root string, globs []string) ([]*SourceFile, error) {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if rel != "." && skipDirs[d.Name()] {
+			if rel != "." && (d.Name() == "testdata" || ign.Ignored(rel, true)) {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		if ign.Ignored(rel, false) {
 			return nil
 		}
 		if len(globs) > 0 && !MatchAny(globs, rel) {

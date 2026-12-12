@@ -189,3 +189,6 @@ func AllBuildDirs() []string
 
 IF-066
 func ReportMatcherFor(path string) (ReportMatcher, bool)
+
+IF-067
+func LoadIgnore(root string) *IgnoreMatcher

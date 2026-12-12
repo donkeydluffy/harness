@@ -24,6 +24,7 @@ type Snapshot struct {
 	Project *model.Project
 	Lock    *lock.Lock // 锁文件不存在时为空 Lock（空基线）
 	Repo    vcs.Repo   // 非 git 仓库时为 nil
+	Ignore  *IgnoreMatcher
 	// CommitRange 是要检查的提交范围；为空时依赖 git 的规则检查暂存区（即将形成的提交）。
 	CommitRange string
 	Message     string                            // 见 LoadOptions.Message
@@ -78,12 +79,12 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Snapshot{Root: root, Config: cfg, Lock: lk, CommitRange: opt.CommitRange, Message: opt.Message}
+	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
 	if r, err := vcs.Open(root); err == nil {
 		s.Repo = r
 	}
 	if opt.WithSources {
-		if s.Sources, err = loadSources(root, cfg.SourcePaths); err != nil {
+		if s.Sources, err = loadSources(root, cfg.SourcePaths, s.Ignore); err != nil {
 			return nil, err
 		}
 	}

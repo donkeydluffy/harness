@@ -932,3 +932,7 @@
 ### 2026-12-12 T-216
 - 结论：Done。修改 `internal/lang/rust/cover.go`，在 `Coverage` 中创建临时目录与临时 `nextest.toml` 并通过 `--config-file` 将 JUnit 输出隔离到临时路径，不再删除或覆盖项目 `.harness/reports/rust.xml` 等正式测试报告；更新 `internal/lang/rust/cover_test.go` 校验原有正式报告保持完整；同步将 `internal/lang/lang.go` 中 `ReportMatcherFor` 参数名对齐 `IF-066` 设计签名，测试、lint 与 unit 报告均通过。
 - 遗留：无。
+
+### 2026-12-12 T-217
+- 结论：Done。新增 `internal/workspace/ignore.go` 实现 `IF-067 Ignore`（`LoadIgnore`、`IgnoreMatcher.Ignored`，支持根目录及嵌套 `.gitignore`、`.git/info/exclude`、`lang.AllBuildDirs()` 与 `.git`/`.harness`）；在 `Snapshot` 中挂载 `Ignore` 字段，`sources.go` 改用 `IgnoreMatcher` 替代硬编码 `skipDirs`；更新 `docs/architecture/interfaces.txt`，补充 `TestLoadIgnore_IF_067`，测试、`if.01/03/05`、lint 与 unit 报告均通过。
+- 遗留：无。

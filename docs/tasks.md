@@ -2075,3 +2075,12 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-211
 
 修复 `internal/rules/builtin/util.go` 中两处向后兼容边界：(1) `adrApproved` 在第 2 版锁文件尚未记录任何单位批准（`len(s.Lock.Units) == 0`）时保持向后兼容返回 true，修复仅执行 `harness lock` 未启用批准流的既有测试（`TestCheck_ConfigChangeWithADR`、`TestCheck_AC_009_1_B1`）；(2) `planned` 仅对 `HEAD` 中已提交为 `Done` 的历史任务（`headDone[t.ID]`）收窄 `Covers` 豁免，保持同批拆分任务（`TestCheck_AC_011_7_N2`）向后兼容。
+
+### T-214 同批批准时对规则检查临时视同批单位已批准
+- Status: Todo
+- Covers: AC-068-6, AC-068-9
+- Design: MOD-02, IF-025, ADR-040
+- Scope: internal/app/approveunit.go, internal/app/cascade_approve_integration_test.go
+- Depends: T-212
+
+修复 `internal/app/approveunit.go` 的 `unitViolations`：对同批待批准单位运行文档规则（如 `deps.05`、`if.04`、`adr.03`、`task.09`）时，在快照副本的锁文件中临时填入本批待批准单位的批准记录，使“同一批中一起批准的上游视为已批准”同时对依赖 ADR 批准状态的豁免规则生效，避免 `MOD`（`Exempt-Stability` 引用 `ADR`）与 `ADR`（`Relates` 引用 `MOD`）互引时级联批准死锁；补充回归测试。

@@ -109,3 +109,9 @@ harness ui build：cli 调用 app.UIBuild；app 读 token 文件经 design 解�
 - Steps: MOD-01 -> IF-022, MOD-02 -> IF-009, MOD-02 -> IF-014, MOD-02 -> IF-012, MOD-05 -> IF-053, MOD-05 -> IF-054, MOD-05 -> IF-055, MOD-05 -> IF-056
 
 harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件经 design 解析、检查对比度并扫描样式文件，经 tokenfmt 重新生成输出文件并与工作区比较。新增输出格式只登记到 tokenfmt，ui.02 经 All() 覆盖它（EXT-05）。
+
+### FLOW-18 批准网页图文评审
+- Covers: FR-070
+- Steps: MOD-01 -> IF-068, MOD-01 -> IF-024
+
+单独执行 preview 子命令时，cli 调用 preview.Build（IF-068）生成离线单文件 HTML 并按 `--open` 尝试打开浏览器；执行 `harness approve --view`（可与 `--cascade` 组合）时，cli 先验证交互终端并调用 IF-068 生成并打开评审页，再调用 app.Approve / ApproveCascade（IF-024）由人在终端确认写入锁文件（ADR-042）。

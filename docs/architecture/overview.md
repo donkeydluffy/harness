@@ -8,8 +8,12 @@
 
 ## 1. 分层与依赖
 
+- **C4 L1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。
+- **C4 L2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。
+- **C4 L3 模块层（Component / `MOD-n`）**：
+
 ```
-L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit
+L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview
 L3 编排   MOD-02 app
 L2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs
           MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02
@@ -17,6 +21,7 @@ L2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs
           MOD-19 metrics ───▶ engine                      （事件日志与统计）
           MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
           MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
+          MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）
           MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）
           MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
           MOD-04 engine
@@ -39,9 +44,9 @@ L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MO
 - Status: Active
 - Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml
 - Public: cmd/harness/main.go
-- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20
+- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-24
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070
 - Core: false
 - Coverage: 60
 
@@ -187,7 +192,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容。通过�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07
 - Interfaces: IF-020, IF-021, IF-058
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070
 - Core: false
 - Coverage: 80
 
@@ -312,6 +317,18 @@ token 输出格式：每种格式一个子包（css、tailwind），在 registry
 - Coverage: 80
 
 在指定目录以平台对应的 shell 运行项目配置中的命令：Windows 上 PATH 中有 sh 时用它，否则用 cmd /C（ADR-033）。
+
+### MOD-24 preview
+- Status: Active
+- Paths: internal/preview/**
+- Public: internal/preview/preview.go
+- Depends: MOD-03, MOD-09, MOD-15, MOD-21
+- Interfaces: IF-068
+- Covers: FR-070
+- Core: false
+- Coverage: 80
+
+离线单文件 HTML 图文评审页生成器：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。
 
 ## 3. 扩展点
 

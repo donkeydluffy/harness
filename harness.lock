@@ -1432,7 +1432,7 @@
       }
     },
     "ADR-012": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c53cab7a410a2099680b259efed231858a7784246eb1257b9c375e8c8f08b640",
       "text": "# ADR-012 Release 2 的代码分析只做 Go；CI 下载固定版本\n\n- Status: Accepted\n- Relates: FR-050, FR-051, FR-052, FR-053, FR-035, MOD-01, MOD-13, MOD-14, MOD-18, EXT-01\n\n## 背景\n\n依赖约束、接口签名、机械改动校验都要解析源码。每种语言的 import 与声明解析是一套独立的工作，而 harness 自身是 Go 项目，只有 Go 能在自举中得到真实验证。另外，用户项目的 CI 用 `go install @latest` 安装 harness，版本会漂移，CI 里还得装 Go。\n\n## 决策\n\n- MOD-14 的 Analyzer 是语言的可选接口，Release 2 只有 Go 实现（`go/parser`、`go test -coverprofile`）；其他语言没有 Analyzer 时，相关规则跳过并在输出中说明。\n- 接口签名快照提交到 `docs/architecture/interfaces.txt`，签名变化在评审 diff 中可见；规则 if.02 保证快照与源码一致。被否决的方案：只在检查时临时提取。锁文件比对仍然可行，但人在 diff 中看不到签名变化。\n- 用户项目的 CI 下载生成时版本的发布归档，并用 checksums.txt 校验。harness 没有发布版本号时，init 拒绝生成。被否决的方案：`go install module@<版本>`，需要 Go 工具链，而且从源码构建，结果与发布包不完全相同。\n\n## 后果\n\n- NFR-006（新增语言）改到 Release 3；新增语言时实现 Packer 与 Analyzer，规则不改。\n- 升级 harness 后需要重新运行 `harness init`，更新 CI 中固定的版本；cfg.02 会提示。\n- cli 依赖 MOD-18 取当前版本，用于 `harness version` 与 init；EXT-01 的扩展路径加入 `internal/scaffold/templates/langs/<语言>/**`，新增语言时连同工具配置文件一起提供。",
@@ -1443,8 +1443,8 @@
         "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84",
         "FR-052": "sha256:8489677566027f291fd7cd00fa595d467c7d366834c42251dbde7a8f8fa06cfb",
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
-        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778",
         "MOD-18": "sha256:3e0c21b76ac4e5236986293c46fd3bf206bfd49a62ba04f6dff7122b2e8a7ff8"
       }
@@ -1472,16 +1472,16 @@
       }
     },
     "ADR-015": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e0148eac4c186e5a36c037d88ce5ce6b1ac1f2df5e6c2e2da8dd0fd3e6b3a46c",
       "text": "# ADR-015 模块 Depends 按代码的实际 import 修正\n\n- Status: Proposed\n- Relates: FR-053, MOD-01, MOD-02, MOD-11, MOD-13, MOD-17\n\n## 背景\n\nT-050 的规则 deps.01、deps.03 第一次对照本仓库的 Go import 与架构声明，发现 10 处不一致：cli 直接 import engine、phase、gate、scaffold；app 与 gate import model；scaffold import engine；而 app 对 lang、scaffold 对 phase、custom 对 model 的声明依赖在非测试代码中没有使用。\n\n## 决策\n\n- 按代码修正声明：MOD-01 加入 MOD-04、MOD-10、MOD-11、MOD-13；MOD-02 加入 MOD-03、去掉 MOD-14；MOD-11 加入 MOD-03；MOD-13 加入 MOD-04、去掉 MOD-10；MOD-17 去掉 MOD-03。依赖仍然无环。\n- FLOW-07 去掉 `MOD-13 -> IF-015`；FLOW-12 中调用 IF-035 的是 MOD-09（app 经 workspace 提取锚点）。\n- 被否决的方案：改代码使 cli 只经 app 调用下层模块。要改 cli、gate、scaffold 的多处调用，超出 T-050 的范围，收益只是依赖图更窄。\n\n## 后果\n\n- cli 的依赖面变宽：engine、gate、scaffold 的公开接口变化会直接影响 cli。\n- 此后依赖的变化由 deps.01、deps.03 在每次全量检查中发现，修改 Depends 须同时登记 ADR（adr.03）。",
       "upstream": {
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
-        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b",
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "MOD-17": "sha256:712b7ec652a32b4193a15563c378982f089b3d7cb27d251f8b9fb118e54430bd"
       }
     },
@@ -1637,7 +1637,7 @@
       }
     },
     "ADR-027": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:118c38967d873b143ea949db281a3bcdae886fc9756c71f60efa38226a3442ce",
       "text": "# ADR-027 Codex 与 Cursor 适配器\n\n- Status: Proposed\n- Relates: FR-044, FR-029, NFR-007, MOD-09, MOD-11, MOD-12, MOD-13, EXT-02\n\n## 背景\n\nRelease 5 接入 Codex 与 Cursor（FR-044），并以 Cursor 验证扩展点 EXT-02 的开闭（NFR-007）。两个代理的官方 hook 文档（2026-12-03 读取）：\n\n- Codex：项目配置 `.codex/hooks.json`，事件 SessionStart、PreToolUse、PostToolUse、Stop，输入输出与 Claude Code 基本相同；文件编辑的工具名为 `apply_patch`，补丁文本在 `tool_input.command`，一次补丁可改多个文件；拒绝用 `hookSpecificOutput.permissionDecision: \"deny\"`；Stop 返回 `decision: \"block\"` 时以 reason 作为下一轮提示继续。项目 hook 只在受信任的项目中运行，新增或改动的 hook 要在 `/hooks` 中审阅信任后才生效。repo 级 skill 目录为 `.agents/skills`。\n- Cursor：项目配置 `.cursor/hooks.json`（`\"version\": 1`），能阻断的事件有 preToolUse、beforeShellExecution、beforeReadFile；afterShellExecution、afterFileEdit、sessionStart 不能阻断；stop 只能用 `followup_message` 让代理再跑一轮，次数受 `loop_limit` 限制。preToolUse 的写入工具名为 Write，`tool_input` 的字段官方未写明。hook 失败默认放行，`failClosed: true` 时失败即阻断。skill 目录读取 `.agents/skills`、`.cursor/skills`，并兼容读取 `.claude/skills`。\n\n现有代码中门禁的保护文件、生成文件豁免、受检 Markdown 与 init 都写死了 `.claude/settings.json` 与 `.claude/skills`，新增代理就要改门禁判定（MOD-11），违反 EXT-02 的封闭约束。\n\n## 决策\n\n- 代理文件登记在 workspace（IF-052）：适配器注册时登记自己的 hook 配置路径与 skill 目录。门禁把全部已登记代理的 hook 配置视为保护文件；生成文件豁免、受检 Markdown、init 与 cfg.02 都从登记表取路径。新增代理只改适配器目录、模板目录与注册表一行。\n- IF-019 增加 SkillDir：claudecode 为 `.claude/skills`，codex 与 cursor 都为 `.agents/skills`，init 对同一目录只写一次。\n- 事件映射：\n  - codex：SessionStart → session_start；PreToolUse(apply_patch) 解析补丁头（Add/Update/Delete File、Move to）得到全部路径，内容取新增行 → write；PreToolUse(Bash) → command；PostToolUse → post_write；Stop → stop。\n  - cursor：sessionStart → session_start（`additional_context`）；preToolUse(Write、Delete) → write；beforeReadFile → read；beforeShellExecution → command；afterShellExecution 与 afterFileEdit → post_write；stop → stop（`followup_message`）。\n- 拿不到写入路径时退到写入后比对：Request 增加 Verify（IF-017）。cursor 的 preToolUse 解码不出路径时发出 Verify 的 write 请求，app 放行并记录写前快照；afterFileEdit 发出 Verify 的 post_write，按实际改动恢复范围外的文件，与命令执行后比对（FLOW-03）同一机制。\n- 失败即阻断：cursor 的能阻断的 hook 配置 `failClosed: true`；两个代理的 hook 命令在找不到 harness 时输出拒绝，与 claudecode 相同（AC-012-5）。\n- 每个代理的支持方式与人工设置（Codex 的 `/hooks` 信任、Cursor 的受信任工作区）写在模板 `agents/<代理>/README.md`，init 为启用的代理写到 `docs/agents/<代理>.md`；三份文档的事件表合起来就是差异表（AC-044-2/B1）。\n- 评审 skill（FR-029）作为普通 skill 模板随 init 分发到各代理的 skill 目录；frontmatter 的 `context: fork` 让 Claude Code 在子代理中运行，其他代理忽略该字段，正文要求在新会话或子代理中运行。\n\n## 后果\n\n- 门禁判定的保护文件来自登记表：进程内未注册的代理不受保护。cli 链接全部内置适配器，单元测试需要先注册。\n- Cursor 在没有 claudecode 的项目中读 `.agents/skills`；与 claudecode 同时启用时会同时读到 `.claude/skills` 与 `.agents/skills` 中的同名 skill，内容相同，接受这一重复。\n- Cursor 的 stop 无法硬阻断：失败项作为 followup_message 让代理继续修复，超过 loop_limit 后代理照常结束，靠 pre-commit 与 CI 兜底。差异表写明这一点。\n- Cursor 的 Write 输入字段以真实 payload 样本为准；解码不出路径时走 Verify，安全性不降低，只是拒绝变为事后恢复。\n- Cursor 适配器与 Request.Verify 已由 ADR-028 删除，本文中有关 Cursor 与 Verify 的决策不再有效。\n- 被否决：在 gate 中按代理名写死路径表。新增代理就要改封闭模块。被否决：把 skill 写到 `.cursor/skills`。与 `.agents/skills` 相比多一份拷贝，Codex 也读不到。被否决：只为启用的代理保护 hook 配置。启用状态没有记录在项目配置中，按文件是否存在判定会让代理先删除文件再绕过。",
@@ -1648,12 +1648,12 @@
         "MOD-09": "sha256:78763f3b43486c8efaa4404133e04f5e492671275f9b3f2be2ba9950fa971dbd",
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
       }
     },
     "ADR-028": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a73074287b97a7b2d86c5a0dd7eab630918aceb29c157978ee295188ad7f2eda",
       "text": "# ADR-028 不再支持 Cursor\n\n- Status: Proposed\n- Relates: FR-044, NFR-007, MOD-11, MOD-12, MOD-13, IF-017, EXT-02\n\n## 背景\n\nRelease 5 按 ADR-027 接入了 Codex 与 Cursor（v0.5.0）。Cursor 可能下线，人决定不再支持它（PRD 第 28 轮澄清）。Cursor 的 Write 工具输入字段官方未写明，本机也没有 Cursor 可用来确认；为它引入的 Request.Verify（拿不到写入路径时先放行、写入后比对恢复）没有其他使用者。Codex 的 hook 输入已用真实会话确认，apply_patch 在写入前就能取得全部路径。\n\n## 决策\n\n- 删除 cursor 适配器（适配器目录下的 cursor 包）、它的说明模板与注册表中的一行。`harness gate cursor` 与 `harness init --agent cursor` 不再可用，报告未知代理。\n- 删除 IF-017 Request 的 Verify 字段及 app 中的对应分支；写入前拿不到路径的写入不再有写入后恢复的退路。代理的 shell 写入仍由命令执行后比对（FLOW-03）处理。\n- NFR-007 的示例扩展改为 Codex：Codex 适配器的提交只涉及适配器目录与注册表文件。\n- 代理文件登记表（IF-052）、IF-019 的 SkillDir 与 `.agents/skills` 保留，Codex 仍在使用。\n\n## 后果\n\n- 已用 `--agent cursor` 初始化的项目留有 `.cursor/hooks.json`：它不再在登记表中，不受门禁保护，也不由 cfg.02 比对；hook 命令 `harness gate cursor` 报告未知代理并以非零退出，Cursor 中配置了 failClosed 的 hook 因此阻断。由人删除 Cursor 的 hook 配置与 docs/agents 下的 Cursor 说明。\n- 以后接入的代理若也拿不到写入路径，需要重新设计写入后比对，并另立 ADR。\n- 被否决：保留 Cursor 适配器但不再维护。没有真实会话验证过它的输入，保留只会留下未经验证的门禁。被否决：保留 Verify 供以后的代理使用。没有使用者的代码路径无法验证，需要时再按当时代理的行为设计。",
@@ -1663,12 +1663,12 @@
         "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
       }
     },
     "ADR-029": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
       "text": "# ADR-029 设计 token 解析、生成与 UI 检查\n\n- Status: Proposed\n- Relates: FR-015, NFR-010, MOD-02, MOD-05, MOD-13, MOD-21, MOD-22, EXT-05, IF-053, IF-054, IF-055, IF-056, IF-057, IF-058, harness.json\n\n## 背景\n\nRelease 6 实现 FR-015：设计 token 以 W3C DTCG 格式存放于 `design/tokens.json`，harness ui build 生成 CSS 变量与 Tailwind 主题，harness check ui 检查规范外样式与对比度。harness 只用标准库与 ADR-003 登记的依赖，要检查的文件横跨 CSS、SCSS、LESS 与多种界面框架。NFR-010 要求新增 token 输出格式时不改 token 解析与 UI 检查规则。\n\n## 决策\n\n- 模块：token 解析、对比度与样式扫描放在叶子模块 design（MOD-21，`internal/design/**`）；输出格式放在 tokenfmt（MOD-22，`internal/tokenfmt/**`），每种格式一个子包，`registry.go` 登记，结构与 adapter 的注册表相同。ui 规则在 builtin（MOD-05），依赖 design 与 tokenfmt；EXT-05 的封闭模块是 MOD-05 与 MOD-21。\n- 生成文件：harness ui build 写入全部输出格式的文件。ui 规则在内存中重新生成并与文件比较，不一致时报告（ui.02）；不把它们加入 harness init 的 cfg.02 生成文件，因为内容来自项目自己的 token 而不是模板。\n- 规则：ui.01 token 文件合法，ui.02 生成文件与 token 一致，ui.03 规范外样式，ui.04 对比度。`design/tokens.json` 不存在时四条规则都不报告。\n- 扫描范围：按 harness.json 的 sourcePaths 选文件（未配置时遍历项目并跳过与源码加载相同的目录），只看 StyleExts 中的扩展名，跳过全部输出格式的生成文件。构建产物目录由项目用 sourcePaths 排除。\n- 扫描方式：逐行词法匹配颜色字面量、指定属性中的长度与 Tailwind 任意值，不解析 CSS 或 JS 语法。字面量等于某个 token 的值也报告：检查只看\"是否引用 token\"，结果不依赖 token 的当前取值。\n- 豁免：同一行写 `harness:ignore-ui` 注释并引用 Open 的 DEBT-n；技术债不存在或已 Resolved 时照常报告（AC-015-2/B2）。\n- 对比度组合：写在 token 文件根的 `$extensions.harness.contrast`，每项 `{\"foreground\": \"{color.text}\", \"background\": \"{color.bg}\", \"large\": false}`；组合中的颜色带透明度时报错，不按背景混色。\n- Tailwind 主题：输出 CommonJS 的 `module.exports`，值为解析后的字面量而不是 `var(--...)`，让主题文件在没有引入 tokens.css 的构建中也能用。dimension 按顶层组名 spacing、radius、font-size 映射到 Tailwind 的 spacing、borderRadius、fontSize。\n- 扇出上限：harness.json 的 stability.maxFanOut 从 9 调为 11。builtin 新增依赖 design、tokenfmt 后直接依赖 10 个模块，app 新增后为 11 个；理由与 ADR-022 相同：app 是编排层，builtin 的规则读取全部输入。app 同样依赖 design、tokenfmt，builtin 不会比 app 更不稳定。\n- init：ui skill 随其他 skill 总是分发；harness init --ui 在 init 之后调用 app.UIBuild 写入骨架（scaffold.TokenSkeleton）并生成输出文件。不修改 IF-020 的 InitOptions。\n\n## 后果\n\n- 词法扫描会漏掉拼接出来的样式值（如 JS 中拼接的颜色字符串），也可能把注释或文案中的 `#abc` 当作颜色；误报用 harness:ignore-ui 豁免并登记技术债。\n- 构建产物（dist 等）不在默认跳过目录中，有构建产物的项目须配置 sourcePaths，否则产物中的字面量会被报告。\n- 新增输出格式只改 tokenfmt 的子包与 registry.go；ui.02 通过 All() 自动覆盖新格式的生成文件。\n- 被否决：用第三方 CSS 解析器与 JS 解析器。要为每种界面框架各引入一个依赖，违反 ADR-003 的依赖限制，且 Vue、Svelte 的单文件组件仍需自己切分。\n- 被否决：按命名约定自动配对前景与背景（text.* 对 bg.*）。会检查实际不会同时使用的组合，用户无法表达例外。\n- 被否决：把 tokens.css 与主题文件加入 cfg.02。cfg.02 比较的是模板的期望内容，token 生成文件的期望内容取决于项目文件，放在 ui.02 中更直接。\n- 被否决：ui build 改由 cli 直接调用 tokenfmt（如 ADR-024 的 metrics）以保持 app 的扇出。上限只少放宽 1，但要把 IF-057 移出 app，并为 app 对 builtin 的依赖登记 Exempt-Stability。被否决：把 ui 规则拆成 builtin 导入的独立模块。要新增模块、改 EXT-05 的封闭模块，并复制样本测试的辅助函数。\n- 被否决：Tailwind 主题引用 CSS 变量。主题文件就依赖页面引入 tokens.css，单独使用主题时颜色失效。",
@@ -1683,7 +1683,7 @@
         "IF-058": "sha256:2c90c658c09790b63a7e1e4c46bb2200d4faef91dd013c98beab616ae2cbe781",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b",
         "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "MOD-21": "sha256:e2a7d6dab8da72db3c8c1661027109f5e765d2b95b5243213be9c3a995497fe0",
         "MOD-22": "sha256:8af0bb2a68ed51301c040350f925ec66709b440a4094bd59896c94e4fe752a5f",
         "NFR-010": "sha256:d4ac03ded517da20f6bbd1c306d62f00c0ca8dd889479fac3a717b8f45f4a59b"
@@ -1721,7 +1721,7 @@
       }
     },
     "ADR-032": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:baae277aed5ff05ce76773653cc514a8dd0a35a1b5adcf4b280d7d54ebae314a",
       "text": "# ADR-032 新仓库的基线\n\n- Status: Proposed\n- Relates: FR-060, FR-022, FR-026, MOD-05, MOD-07, MOD-13, IF-007, IF-060\n\n## 背景\n\npkg.01 与 test.06 取 HEAD 与 baseline 的合并基点。刚 `git init` 的仓库没有任何提交，HEAD 无法解析，任何 baseline 都求不出合并基点，两条规则失败，会话结束检查连续阻止。项目配置缺省的 baseline 为 `origin/main`，没有远端的本地仓库即使有提交也求不出合并基点。\n\n## 决策\n\n- vcs 的 MergeBase 在 HEAD 无法解析时返回哨兵错误 `vcs.ErrNoCommits`。pkg.01、test.06 遇到它时输出一条告警（Warn）说明跳过的原因，不计为失败；其他错误照旧失败（AC-022-3/B1 不变）。`harness check mutation` 遇到它时按\"没有改动的源文件\"处理。\n- init 写项目配置时由 vcs 新增的 DefaultBaseline 选 baseline：有 origin 远端时取 `origin/` 加远端默认分支（`git symbolic-ref refs/remotes/origin/HEAD`，取不到时为 `origin/main`）；没有远端时取本地当前分支名（`git symbolic-ref --short HEAD`，尚无提交时也能取到），再取不到时用 `git config init.defaultBranch`，仍为空则用 main。不是 git 仓库时为 `origin/main`。已有的项目配置不覆盖（AC-001-2），因此已有 baseline 不变。\n\n被否决的方案：\n\n- 基线不存在一律跳过：配置错误（如分支名拼错）也会被静默放过，AC-022-3/B1 失去作用。\n- 没有提交时由 init 自动创建初始提交：init 不应替人提交，提交内容与信息也应由人决定。\n- 在 Repo 接口上新增 HasCommits、CurrentBranch 等方法：所有 Repo 的测试替身都要实现，而调用方只需要\"没有提交\"这一种情况，哨兵错误足够；选 baseline 只在 init 时用一次，用独立函数而不扩大 Repo 接口。\n\n## 后果\n\n- 没有远端的仓库在默认分支上工作时，合并基点就是 HEAD，pkg.01 与 test.06 只比较未提交的改动；在功能分支上工作时照常比较。约定文档写明这一点。\n- 第一次提交之后，跳过自动结束，两条规则按 baseline 正常检查。",
@@ -1733,11 +1733,11 @@
         "IF-060": "sha256:a943f3fda9c53eca7e36afbc389c50a248550c937a3f5199c62c6c8b18b5f279",
         "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7",
         "MOD-07": "sha256:73072b832d44c4bde415d0c3512b4f36139d16163c9ca68f75e518e53b072e43",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "ADR-033": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:33d3a52d515df4f3f714cfcd4ae2d07dbd2f54194e44337da92724e4ed6d8c02",
       "text": "# ADR-033 多语言项目与子工程\n\n- Status: Proposed\n- Relates: FR-061, FR-014, FR-021, FR-023, FR-043, MOD-09, MOD-11, MOD-13, MOD-16, MOD-17, MOD-23, IF-009, IF-030, IF-031, IF-033, IF-038, IF-061, IF-062\n\n## 背景\n\n\"Rust 核心 + 各平台原生 UI\"的仓库中，每种语言在自己的子目录（crates/、apps/apple/、apps/windows/），而且只能在特定系统上构建：Swift 要 macOS，WinUI 3 要 Windows。现状是：工具命令都在项目根以 `sh -c` 运行；CI 只有一个 ubuntu 任务；lint 与 unit 各只有一份覆盖全部语言的报告；Windows 上没有 sh。\n\n## 决策\n\n1. **语言设置**：项目配置 `tools.<语言>` 的字段扩展为 format、lint、test、mutation、cwd、runner。workspace 的 `Config.Lang` 合并项目配置与语言配置包（IF-034 新增 Runner 默认值）的设置，init、toolrun、cfg.02 的期望内容都从这里取，不各自合并。cwd 的合法性（存在、不越出项目根）由 cfg.03 检查。\n2. **工作目录**：harness 通过进程的工作目录在 cwd 下运行命令，不在命令前拼 `cd`，Windows 上也不需要 shell 语法。语言的 Coverer 收到的 root 为该语言的 cwd，返回相对 cwd 的路径，由 toolrun 加上 cwd 前缀换算为相对项目根的路径；lint 工具输出的路径同样按 cwd 换算。\n3. **shell**：新增 MOD-23 shell，唯一的职责是把一条命令字符串变成进程：非 Windows 用 `sh -c`；Windows 上 PATH 中有 sh 用 `sh -c`，否则 `cmd /C`。toolrun、gate（冒烟）、custom（命令规则）都改用它，此后不再出现直接调用 sh 的地方。\n4. **分语言报告**：`harness check lint|unit --lang <语言>` 只运行该语言，报告写到 lint-<语言>.json、unit-<语言>.json。语言报告的源码哈希只覆盖该语言的源文件（workspace 的 LangSourceHash）。全量检查经 workspace 的 LintView、UnitView 对每种需要的语言选一份未过期的报告（全量报告优先），合并后交给规则；都没有时报告缺口并提示对应的命令。unit 报告新增模块的行数（命中与总行），合并时按行数加权，不对百分比求平均。\n5. **CI**：只声明一种语言时保持现在的单任务。多种语言时，每种语言一个任务，runs-on 为该语言的 runner，在其中安装 harness（按 runner 的系统下载对应平台的发布归档，Windows 为 zip）、运行测试与 `harness check lint --lang`、`harness check unit --lang`，上传 `.harness/reports/`；汇总任务在 ubuntu-latest 上下载各语言的报告，运行 smoke、`harness check` 与 `harness check commits`。GitHub Actions 的任务统一 `defaults.run.shell: bash`（windows runner 自带 Git Bash），步骤脚本不用分平台写两份。GitLab CI 按语言生成任务，用 artifacts 与 needs 传递报告，不使用 runner。\n\n被否决的方案：\n\n- `tools.<语言>.coverage` 覆盖覆盖率命令：按接口运行需要按测试名过滤，覆盖率输出需要固定格式，任意命令无法通用解析；覆盖率仍由语言的 Coverer 决定。\n- 继续只有一份 lint、unit 报告，由汇总任务合并 JSON：要么汇总任务在 ubuntu 上重新运行全部工具（Swift、WinUI 无法运行），要么各任务写同名文件互相覆盖。\n- 在 Windows 上一律用 `cmd /C` 或 `pwsh`：同一条命令在两个平台写法不同，项目配置要分平台维护；Claude Code 与 GitHub 的 windows runner 都带 Git Bash，优先 sh 让绝大多数情况写法一致。\n- 改 IF-030、IF-031 之外再新增按语言的接口：两套入口做同一件事；改为在原接口上加语言参数，空串表示全部语言。\n\n## 后果\n\n- IF-030、IF-031、IF-038 的签名增加语言参数（Breaking）。\n- 已有项目的 CI 配置在 cfg.02 下与新的期望内容不一致，需要删除后重新运行 `harness init` 生成；单语言项目的单任务配置只随模板的正常变化而变。\n- 多语言 CI 要在多个 runner 上各下载一次 harness，任务数随语言数增加。",
@@ -1756,7 +1756,7 @@
         "IF-062": "sha256:8ccf2a10cb3c434753d92c0b877d955f82361ff508e7a152388df85f72633e25",
         "MOD-09": "sha256:78763f3b43486c8efaa4404133e04f5e492671275f9b3f2be2ba9950fa971dbd",
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "MOD-16": "sha256:dcd6cd5358185b82785215b529e1c15cda29a84c73c68b10dae279f42f8e25bf",
         "MOD-17": "sha256:712b7ec652a32b4193a15563c378982f089b3d7cb27d251f8b9fb118e54430bd",
         "MOD-23": "sha256:ad74e5612e983c3d18b10280ba2ec9b9b0b3b69dd0b409953fac9a993808fbb3"
@@ -1847,7 +1847,7 @@
       }
     },
     "ADR-038": {
-      "at": "2026-12-12T05:33:51Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e96b10afae5a772f8b42e092846b02c643c6b898a08f289b63bb341a78f2ffe7",
       "text": "# ADR-038 Antigravity（agy）适配器\n\n- Status: Proposed\n- Relates: FR-066, FR-044, NFR-007, MOD-12, MOD-13, IF-019, EXT-02\n\n## 背景\n\nRelease 11 经 EXT-02 新增 Google Antigravity（`agy`）的门禁支持（FR-066）。Antigravity CLI、Antigravity 2.0 与 Antigravity IDE 共用工作区定制目录 `.agents/`，生命周期 hook 写在 `.agents/hooks.json`，skill 写在 `.agents/skills/*/SKILL.md`（与 Codex 共用 skill 目录，但 hook 配置路径分别为 `.agents/hooks.json` 与 `.codex/hooks.json`，互不冲突）。\n\n与 Claude Code 和 Codex 相比，Antigravity 的 hook 协议存在几处结构性差异：\n\n- 配置文件顶层是具名 hook 映射（如 `{\"harness\": {...}}`），其中 `SessionStart` 与 `Stop` 为扁平处理器数组，而 `PreToolUse` 与 `PostToolUse` 为带 `matcher` 与 `hooks` 的分组数组。\n- 输入输出使用严格 protojson 的 camelCase 字段（如 `conversationId`、`workspacePaths`、`toolCall.name`、`toolCall.args`），出现未知键或非零退出码时工作区 hook 会记录错误并 fail-open；唯有退出码 0 且输出合法 `{\"decision\":\"deny\",\"reason\":...}` 才会硬阻断工具调用。\n- `PreToolUse` 的 `decision` 为必填字段（实测真实 `agy` 会话确认：省略 `decision` 输出 `{}` 时，代理不会透传，而是以空原因直接拒绝该次工具调用）；放行须显式输出 `{\"decision\":\"allow\"}`。\n- `PostToolUse` 覆盖工具成功与失败（失败时输入带 `error` 字段），但输出协议仅提供 `overwriteResult`（替换工具返回结果），没有附加的 `additionalContext` 字段。\n- `Stop` 阻断结束使用 `{\"decision\":\"continue\",\"reason\":...}`，`reason` 作为系统消息注入继续执行。\n- 活跃工具名为 `read_file`、`write_file`、`edit_file`、`run_command`，IDE 与旧版工具名为 `view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`，`matcher` 按原样匹配不做别名重写。\n\n## 决策\n\n- **遵循 EXT-02 扩展**：新增 agy 适配器包实现 `IF-019`（`Name()` 返回 `\"agy\"`、`HookConfig` 返回 `.agents/hooks.json`、`SkillDir()` 返回 `\".agents/skills\"`），在 `internal/adapter/registry.go` 登记一行，并在代理模板目录下新增 agy 说明模板；不修改门禁判定（MOD-11）、脚手架逻辑（MOD-13）与工作区登记机制（IF-052）。\n- **双代工具名兼容**：`PreToolUse` / `PostToolUse` 的 `matcher` 与 `Decode` 同时识别当前 CLI/App 工具名（`read_file`、`write_file`、`edit_file`、`run_command`）与 IDE/旧版工具名（`view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`）。编辑类工具在 `PreToolUse` 读取当前文件计算写入后完整内容（含 `write_file` 的 `Append` 与 `edit_file` 的全量替换/`Edits` 列表），读取失败时退回新增片段，与 Claude Code 适配器保持一致。\n- **按 protojson 严格编码且退出码恒为 0**：\n  - `SessionStart`：有反馈时输出 `{\"injectSteps\":[{\"systemMessage\":{\"systemMessage\":...}}]}`，无反馈时输出 `{}`。\n  - `PreToolUse`：放行输出 `{\"decision\":\"allow\"}`；拒绝输出 `{\"decision\":\"deny\",\"reason\":...}`。\n  - `PostToolUse`：仅在有门禁反馈（产物写后检查结果或命令改动恢复报告）或拒绝原因时输出 `{\"overwriteResult\":...}`；无反馈时输出 `{}`，保持原始工具输出完整。\n  - `Stop`：阻断结束时输出 `{\"decision\":\"continue\",\"reason\":...}`；放行时输出 `{}`。\n- **失败即阻断的 shell 兜底**：`.agents/hooks.json` 中的命令先检查 `command -v <binary>`；找不到 `harness` 时，`PreToolUse` 输出 `{\"decision\":\"deny\",\"reason\":...}` 并以退出码 0 结束（避开工作区 hook 非零退出 fail-open 的行为），`SessionStart` 通过 `injectSteps` 注入安装提示，`PostToolUse` 与 `Stop` 输出 `{}` 并退出码 0。\n- **工作目录与项目根解析**：`agy` 运行 hook 进程时把进程当前目录设为 hook 配置所在目录（`.agents/`），因此 `Decode` 优先取输入中的 `cwd`，缺失时取 `workspacePaths[0]`，再退回进程当前目录，并按 AC-058-1 向上查找 `harness.json` 或 `.git` 得到 `Request.Root`。\n\n被否决的方案：\n\n- `PreToolUse` 放行时输出 `{}`（省略 `decision`）：在真实 `agy` 会话中实测会导致所有放行的工具调用（含 `read_file`、`run_command`）被直接拒绝且无原因。\n- `PreToolUse` 放行时输出 `{\"decision\":\"ask\"}`：会导致每次读取和范围内编辑都弹出人工确认，无法正常使用。\n- 仅支持 CLI 新工具名而不兼容旧版/IDE 工具名：Antigravity IDE 或旧版本仍可能发出 `view_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`，不兼容会造成写操作静默落入默认只读分支而绕过门禁。\n- 依赖非零退出码表达失败即阻断：Antigravity 对用户/工作区级 hook 的非零退出码一律按 fail-open 处理，必须显式输出合法 JSON 的 `deny` 并返回退出码 0。\n\n## 后果\n\n- `harness init --agent agy` 自动生成 `.agents/hooks.json`、`.agents/skills/` 与 agy 代理说明文档（`docs/agents/<代理>.md`）；`.agents/hooks.json` 经 `IF-052` 自动成为保护文件与 `cfg.02` 受检文件。与 `codex` 同时启用时共用 `.agents/skills/`，两份 hook 配置互不干扰。\n- `PostToolUse` 在产生门禁反馈（如产物写后检查或命令改动恢复清单）时会经 `overwriteResult` 替换该次工具的原始输出；正常源码写入与无范围外改动的命令输出 `{}`，不受影响。该差异写入 agy 代理说明文档。\n- 工作区级 `PreToolUse` hook 若发生命令超时或进程崩溃（未输出合法 JSON），Antigravity 仍按 fail-open 放行；找不到 `harness` 与输入解析失败两条路径均返回合法 `deny` 与退出码 0，保证确定性阻断。",
@@ -1857,7 +1857,7 @@
         "FR-066": "sha256:350592f1a152e4619c4595456ad447f7c9d7df01eedaab5bfc681c4e49447d27",
         "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
       }
     },
@@ -1921,6 +1921,20 @@
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8",
         "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778",
         "MOD-16": "sha256:dcd6cd5358185b82785215b529e1c15cda29a84c73c68b10dae279f42f8e25bf"
+      }
+    },
+    "ADR-042": {
+      "at": "2026-12-12T14:41:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
+      "text": "# ADR-042 批准网页图文评审的模块边界与离线自绘 SVG 方案\n\n- Status: Proposed\n- Date: 2026-12-12\n- Relates: FR-070, MOD-01, MOD-13, MOD-24, IF-068, FLOW-18\n\n## 背景\n\n`harness approve` 目前在终端输出待批准单位的纯文本逐行差异（`lineDiff`）。对于 PRD 文本尚可读，但对于架构设计（模块划分、依赖方向、扇出与稳定性、接口签名变更、调用流程、扩展点与封闭模块、ADR）、任务依赖 DAG、需求变更影响面与 UI Token 对比度，纯文本 diff 难以快速建立全局心智模型，导致人工评审成本高。同时 `harness` 坚持单二进制离线运行（`ADR-001`）与批准权严格归人（`ADR-018`、`FR-037`）的底线。\n\n## 决策\n\n1. **独立深模块 `MOD-24 preview` + CLI 直接编排**：\n   - 新增 L2 能力模块 `MOD-24 preview`（`internal/preview/**`），仅依赖 `MOD-03 model`、`MOD-09 workspace`、`MOD-15 approval`、`MOD-21 design`，对外暴露唯一窄接口 `IF-068 Build`。\n   - 由 `MOD-01 cli` 直接调用 `IF-068`（参考 `MOD-19 metrics` 与 `ADR-024`），同时服务 preview 子命令与 `harness approve --view`；不经 `MOD-02 app` 转发，避免突破 `MOD-02` 当前的 `maxFanOut: 11` 扇出上限且避免浅包装层。\n2. **Go `html/template` + 自绘交互式 SVG（零外部 CDN/运行时）**：\n   - 使用标准库 `html/template` 与纯 Go 拓扑分层布局直接生成自绘 SVG 与轻量内嵌 CSS/JS，输出单文件 HTML 至 `.harness/preview/<目标归一化名>.html`（已在 `.harness/` 忽略范围内，不污染仓库）。\n   - 同一页面提供四个视图标签页（架构视图、任务 DAG、需求变更影响面、UI Token），按传入目标自动聚焦主视图；支持节点点击右侧详情抽屉、批准状态筛选与底栏精确批准命令一键复制。\n3. **只读网页 + 终端批准确认红线**：\n   - 评审页为纯静态本地文件，不启动本地写服务，不提供网页端“批准”按钮；`harness approve --view` 在交互终端确认前先调用 `IF-068` 打开网页，最终确认与写入 `harness.lock` 仍完全走 `IF-024`。\n4. **产物阶段 skill 自动联动**：\n   - 更新 `clarify`、`change`、`architect`、`plan` 四个 skill 模板（`MOD-13`），在检查通过、请人批准前自动执行 preview 子命令（带 `--open`）展示图文评审页。\n5. **被否决的方案**：\n   - 由大模型在 skill 中临时手写 HTML：非确定性、每次消耗大量 token，且易与锁文件/依赖图出现幻觉偏差。\n   - 引入 Mermaid / elkjs 等外部 CDN 或内嵌大型前端构建产物：违背单二进制离线零依赖原则，显著增大二进制体积与前端构建复杂度。\n   - 在本地起 HTTP 服务允许网页直接点击“批准”：削弱 `harness approve` 仅限人工交互终端的防线，增加代理伪造请求的攻击面。\n   - 经 `MOD-02 app` 封装转发 `MOD-24`：会使 `MOD-02` 依赖数增至 12（突破 `maxFanOut: 11`），且违背深模块与接口隔离原则。\n\n## 后果\n\n- 离线、秒开、100% 确定性：网页展示的模块、依赖边、接口签名、任务 DAG 与批准状态均直接来自 `workspace.Snapshot` 与 `approval`，与检查引擎和锁文件完全一致。\n- 依赖图保持无环且满足 DIP 稳定方向（`MOD-01` → `MOD-24` → `MOD-15`/`MOD-09`/`MOD-03`/`MOD-21`），无需豁免 `deps.05` 或调整 `maxFanOut`。\n- 自绘分层布局针对中小型到百级模块清晰可读；若未来出现超大规模图，可在 `MOD-24` 内部平滑升级布局与缩放交互而不影响 `IF-068` 外部契约。",
+      "upstream": {
+        "FLOW-18": "sha256:2c16f75d3e622c4ae9d643a4256d34efd7237981e2ea1bc095c816993e8c2f36",
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
+        "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
+        "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
+        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
       }
     },
     "EXT-01": {
@@ -2166,6 +2180,15 @@
       "upstream": {
         "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
         "NFR-010": "sha256:d4ac03ded517da20f6bbd1c306d62f00c0ca8dd889479fac3a717b8f45f4a59b"
+      }
+    },
+    "FLOW-18": {
+      "at": "2026-12-12T14:41:37Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:2c16f75d3e622c4ae9d643a4256d34efd7237981e2ea1bc095c816993e8c2f36",
+      "text": "### FLOW-18 批准网页图文评审\n- Covers: FR-070\n- Steps: MOD-01 -> IF-068, MOD-01 -> IF-024\n\n单独执行 preview 子命令时，cli 调用 preview.Build（IF-068）生成离线单文件 HTML 并按 `--open` 尝试打开浏览器；执行 `harness approve --view`（可与 `--cascade` 组合）时，cli 先验证交互终端并调用 IF-068 生成并打开评审页，再调用 app.Approve / ApproveCascade（IF-024）由人在终端确认写入锁文件（ADR-042）。",
+      "upstream": {
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44"
       }
     },
     "FR-001": {
@@ -3367,11 +3390,20 @@
         "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e"
       }
     },
-    "MOD-01": {
-      "at": "2026-12-12T04:08:05Z",
+    "IF-068": {
+      "at": "2026-12-12T14:41:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
-      "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
+      "hash": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
+      "text": "### IF-068 Build\n- Module: MOD-24\n- Covers: FR-070\n\n```go\n// IF-068\ntype Options struct {\n\tTarget  string // 为空表示全部；否则为 prd、产物路径或单位编号\n\tCascade bool   // 为真时包含目标及其全部待批准/失效下游单位（配合 approve --cascade --view）\n\tOpen    bool   // 为真时生成后尝试用系统默认浏览器打开\n}\n\ntype Result struct {\n\tPath    string   // 写入的 HTML 文件路径（.harness/preview/<目标归一化名>.html）\n\tOpenErr error    // Open 为真且系统打开浏览器失败时的非致命错误\n\tPending []string // 本次预览范围内待批准或失效的单位编号\n}\n\n// Build 加载项目快照与批准状态，按 target/cascade 生成只读离线单文件 HTML 图文评审页并写入 .harness/preview/。\n// 前置条件：root 为合法仓库目录；若 target 非空且在项目产物/单位中不存在，返回非 nil error 且不写入任何文件（AC-070-1/E1）。\n// 后置条件：成功时 Result.Path 指向自包含单文件 HTML（无外部 CDN 引用）；Open 失败仅记录在 Result.OpenErr，不使 Build 返回错误（AC-070-1/B1）。\nfunc Build(root string, opt Options) (Result, error)\n```",
+      "upstream": {
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44"
+      }
+    },
+    "MOD-01": {
+      "at": "2026-12-12T14:40:09Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
+      "text": "### MOD-01 cli\n- Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml\n- Public: cmd/harness/main.go\n- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-24\n- Interfaces:\n- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070\n- Core: false\n- Coverage: 60\n\n命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
@@ -3387,6 +3419,7 @@
         "FR-049": "sha256:765e0b6f3b403387ff75dcd60bef7dab96da73b623194fe1dbf91e23f6e7c367",
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
         "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "NFR-002": "sha256:1b9aa8ae4773d700beffc7653f801c01e1099f0b972001acfd7cc51db2976598"
       }
     },
@@ -3603,10 +3636,10 @@
       }
     },
     "MOD-13": {
-      "at": "2026-12-08T02:36:51Z",
+      "at": "2026-12-12T14:40:09Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
-      "text": "### MOD-13 scaffold\n- Paths: internal/scaffold/**\n- Public: internal/scaffold/scaffold.go\n- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07\n- Interfaces: IF-020, IF-021, IF-058\n- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061\n- Core: false\n- Coverage: 80\n\n`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与\"期望内容\"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）。",
+      "hash": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
+      "text": "### MOD-13 scaffold\n- Paths: internal/scaffold/**\n- Public: internal/scaffold/scaffold.go\n- Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07\n- Interfaces: IF-020, IF-021, IF-058\n- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070\n- Core: false\n- Coverage: 80\n\n`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与\"期望内容\"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）。",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-002": "sha256:935cbeb722cd451bf2a5b8487a223221c9481ba47295cd4610cd3f7bd60c9dc6",
@@ -3622,7 +3655,8 @@
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
         "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84",
         "FR-060": "sha256:82d00d5252fde529edfa97db38afff40f29b869372b53aed8d5297087906414f",
-        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
+        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44"
       }
     },
     "MOD-14": {
@@ -3744,6 +3778,15 @@
       "text": "### MOD-23 shell\n- Paths: internal/shell/**\n- Public: internal/shell/shell.go\n- Depends:\n- Interfaces: IF-061\n- Covers: FR-061\n- Core: false\n- Coverage: 80\n\n在指定目录以平台对应的 shell 运行项目配置中的命令：Windows 上 PATH 中有 sh 时用它，否则用 cmd /C（ADR-033）。",
       "upstream": {
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23"
+      }
+    },
+    "MOD-24": {
+      "at": "2026-12-12T14:40:09Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626",
+      "text": "### MOD-24 preview\n- Paths: internal/preview/**\n- Public: internal/preview/preview.go\n- Depends: MOD-03, MOD-09, MOD-15, MOD-21\n- Interfaces: IF-068\n- Covers: FR-070\n- Core: false\n- Coverage: 80\n\n离线单文件 HTML 图文评审页生成器：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。",
+      "upstream": {
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44"
       }
     },
     "NFR-001": {
@@ -4141,7 +4184,7 @@
       }
     },
     "T-020": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:61d44c23e84955d7dde0e775b20eb4255ba43d9e0cf5af397bfa4248e8dd4f4c",
       "text": "### T-020 流程 skill 集\n- Covers: FR-016, AC-011-5, AC-033-5\n- Design: MOD-13, IF-020, IF-026, FLOW-07\n- Flow: FLOW-07\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/scaffold.go, internal/scaffold/skills_integration_test.go, internal/app/init_integration_test.go\n- Depends: T-019\n\nclarify、change、architect、plan、implement、test 六个 skill；每个声明结束前运行的 `harness check` 子命令；静态测试校验声明存在、测试命名约定与 test.01 的提取规则一致。",
@@ -4152,7 +4195,7 @@
         "FR-033": "sha256:ee931aefb0d0f42b5f12e042191d5939ee5af00648ef04359bc85768003b2875",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "IF-026": "sha256:9b0bcb737b73ccc9389490608608ddc29f9553658671eb705ba17b18973a96e7",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-021": {
@@ -4614,13 +4657,13 @@
       }
     },
     "T-058": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8da946df0c42087cad9e68464c77a09ede71480d0027a88f39d1fe51ec92ce80",
       "text": "### T-058 脚手架去掉对阶段的引用\n- Covers: AC-016-1\n- Design: MOD-13\n- Scope: internal/scaffold/skills_integration_test.go, internal/scaffold/templates/githooks/pre-commit\n- Depends:\n\nscaffold 的非测试代码已不 import MOD-10，MOD-13 的 Depends 随 T-050 去掉 MOD-10，FLOW-07 也去掉 `MOD-13 -> IF-015`。剩下两处引用一并去掉：pre-commit 模板的检查列表中的 `phase`，skill 测试中注册阶段规则并逐个检查阶段 skill 的部分。T-055 删除 MOD-10 时不再涉及 scaffold。",
       "upstream": {
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-059": {
@@ -4635,13 +4678,13 @@
       }
     },
     "T-060": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e535ee4947c6acfed35817b1097c532925a8a712067f5598b5e03f03fd11e787",
       "text": "### T-060 脚手架模板的示例改为占位写法\n- Covers: AC-016-1\n- Design: MOD-13\n- Scope: internal/scaffold/templates/**\n- Depends: T-059\n\nskill 与产物骨架中的示例编号改为 `MOD-n`、`IF-n`、`T-n` 这类占位写法，尚未创建的产物路径不用行内代码，使 `harness init` 生成的项目通过 doc.02 ~ doc.04（AC-030-1/B4 由 T-052 验证）；本仓库的 `.claude/skills` 同步修改。",
       "upstream": {
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-061": {
@@ -4668,13 +4711,13 @@
       }
     },
     "T-063": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2fe03cb8d545676b1c3c8518fb482dcb14aa1c45ac5c0dc6e694bc759b7653ec",
       "text": "### T-063 skill 模板去掉阶段说明\n- Covers: FR-048\n- Design: MOD-13\n- Scope: internal/scaffold/templates/**\n- Depends: T-055\n\nplan、clarify、architect、implement 等 skill 模板中关于阶段的说明改为按批准状态的说法；本仓库的 `.claude/skills` 由人同步。",
       "upstream": {
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-064": {
@@ -4738,13 +4781,13 @@
       }
     },
     "T-069": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:afa1150bb4a39398d6d14fc784f994e4bc36f4dcb35e85165fadf53ea758341e",
       "text": "### T-069 architect skill 模板去掉多余的空格\n- Covers: FR-048\n- Design: MOD-13\n- Scope: internal/scaffold/templates/**\n- Depends: T-063\n\nT-063 改写 architect 模板的 description 时留下\"依据已批准的需求 设计模块\"，去掉多余的空格；本仓库的 `.claude/skills` 由人同步。",
       "upstream": {
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-070": {
@@ -5420,7 +5463,7 @@
       }
     },
     "T-124": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e43736cb82b6851c046900676e8fd1b94f8968b8b239517a339339a409350532",
       "text": "### T-124 代理文件登记表\n- Covers: AC-044-3, AC-044-4\n- Design: MOD-09, IF-052, ADR-027\n- Scope: internal/workspace/**\n- Depends: T-123\n\nworkspace 增加 AgentFiles、RegisterAgent、Agents（IF-052）：名称重复时 panic，Agents 按名称排序。",
@@ -5432,7 +5475,7 @@
       }
     },
     "T-125": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2dcda88eb4e8041f7b5a74430d25eb2135097c972f103db96637dcf5be81fa71",
       "text": "### T-125 适配器登记代理文件\n- Covers: AC-044-4\n- Design: MOD-12, IF-019, MOD-09, IF-052, FLOW-02, ADR-027\n- Flow: FLOW-02\n- Scope: internal/adapter/adapter.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/**, internal/workspace/docrefs.go, internal/workspace/agents_test.go\n- Depends: T-124\n\nIF-019 增加 SkillDir，claudecode 返回 `.claude/skills`；adapter.Register 同时以 HookConfig 的路径与 SkillDir 调用 RegisterAgent。受检 Markdown 的 skill 路径改为取全部已登记代理的 SkillDir，不再写死 `.claude/skills`；与登记一起提交，否则单独改受检 Markdown 会让 claudecode 的 skill 暂时不受检查。",
@@ -5447,7 +5490,7 @@
       }
     },
     "T-126": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7d4a5396edc331986ffbebeefbf912e61dfea92e8a21242f0f5a19502a00d07e",
       "text": "### T-126 门禁保护全部代理的 hook 配置，拿不到路径时写入后比对\n- Covers: AC-044-2, AC-044-3\n- Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-027\n- Flow: FLOW-02\n- Scope: internal/gate/**, internal/app/gate.go, internal/app/gate_integration_test.go\n- Depends:\n- Depends: T-125\n\ngate 的保护文件取全部已登记代理的 HookConfig，不再写死 `.claude/settings.json`；Request 增加 Verify：Verify 的 write 放行并记录写前快照，Verify 的 post_write 按实际改动恢复范围外的文件，与命令执行后比对共用一套实现。",
@@ -5463,7 +5506,7 @@
       }
     },
     "T-127": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:a038552bd49a82964bbcbe2e71041107a74be904c1479a37ad6d95d5793dd393",
       "text": "### T-127 生成文件豁免取自代理登记表\n- Covers: AC-044-3\n- Design: MOD-05, IF-052, ADR-027\n- Scope: internal/rules/builtin/**\n- Depends: T-124\n\n内置规则的生成文件与生成目录取全部已登记代理的 HookConfig 与 SkillDir。",
@@ -5475,7 +5518,7 @@
       }
     },
     "T-128": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1089e5c782c2ae338017790ad11b40c47c44f27cbc536ebc55c35c06f377d384",
       "text": "### T-128 Codex 适配器\n- Covers: AC-044-1, AC-044-2\n- Design: MOD-12, IF-019, FLOW-02, FLOW-03, ADR-027\n- Scope: internal/adapter/codex/**, internal/adapter/registry.go\n- Depends: T-125, T-126\n\n`harness gate codex <事件>`：SessionStart、PreToolUse(apply_patch 解析补丁头得到全部路径，内容取新增行；Bash)、PostToolUse、Stop 四个事件对齐 Claude Code；HookConfig 生成 `.codex/hooks.json`，SkillDir 为 `.agents/skills`；找不到 harness 时输出拒绝。",
@@ -5489,7 +5532,7 @@
       }
     },
     "T-129": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:efbc9e7343f04d69735f0067683475ff37225154a6ccaada7fd280fbf0106f1c",
       "text": "### T-129 init 生成各代理的 hook 配置、skill 与说明文档\n- Covers: AC-044-2, AC-044-3, AC-044-4\n- Design: MOD-13, IF-020, IF-021, FLOW-07, ADR-027\n- Flow: FLOW-07\n- Scope: internal/scaffold/**, internal/app/init_integration_test.go\n- Depends: T-128\n\ninit 为每个启用的代理写 hook 配置、skill 目录（同一目录只写一次）与 `docs/agents/<代理>.md`（模板 `agents/<代理>/README.md`，含事件支持方式与人工设置）；Expected 以 hook 配置已存在的代理为启用代理，都不存在时要求 claudecode，cfg.02 据此检查：hook 配置缺失时报告，skill 与代理说明只比对已存在的。init 生成文件清单的集成测试随之更新。",
@@ -5499,11 +5542,11 @@
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "IF-021": "sha256:e086045fc03d8720a071e3cc3e5b4a2d7efca786eb08445fbf5c11b55deac4e7",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-130": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:669eb4ca1edcb8522e3a31a1649573aa81a38eca55e53fbed784be50f8801b4b",
       "text": "### T-130 评审 skill\n- Covers: AC-029-1, AC-029-2\n- Design: MOD-13, IF-020, FLOW-07, ADR-027\n- Flow: FLOW-07\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go, internal/app/init_integration_test.go\n- Depends: T-129\n\n新增 review skill 模板（`context: fork`，只读，每条问题给出文件、行号与验收标准或设计编号，结论只输出到对话）；implement skill 在标为 Done 前建议运行评审。本仓库的 `.claude/skills` 由人按模板同步。",
@@ -5512,11 +5555,11 @@
         "FLOW-07": "sha256:02fe7b0526ffff4978fee08b60dcfff7a28a0a83287b6167ab4ddb1f4ec23342",
         "FR-029": "sha256:ebe337f8439c4579a2066f9ae428f52096f20b018659e447b2e0be27bd55e032",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-131": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2192fbba01c766fbe8d936f0dd9787b0cd7601670fba250d9bfcfa72d6b4928d",
       "text": "### T-131 Cursor 适配器（EXT-02 扩展）\n- Covers: AC-N007-1, AC-044-1, AC-044-2\n- Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-027\n- Extends: EXT-02\n- Flow: FLOW-07\n- Scope: internal/adapter/cursor/**, internal/scaffold/templates/agents/cursor/**, internal/adapter/registry.go\n- Depends: T-129, T-126\n\n`harness gate cursor <事件>`：sessionStart、preToolUse(Write、Delete，解码不出路径时发 Verify)、beforeReadFile、beforeShellExecution、afterShellExecution 与 afterFileEdit、stop（followup_message）；HookConfig 生成 `.cursor/hooks.json`，阻断类 hook 设 failClosed；提交只涉及适配器目录、模板目录与注册表一行。",
@@ -5527,7 +5570,7 @@
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
         "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
       }
     },
@@ -5544,7 +5587,7 @@
       }
     },
     "T-133": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:5aa92380e570d0930c6c6d990df47cf372121f1c069bf85022af2c97814544be",
       "text": "### T-133 删除 Cursor 适配器\n- Covers: AC-044-1, AC-044-2, AC-044-3, AC-044-4, AC-N007-1\n- Design: MOD-12, IF-019, MOD-13, IF-020, FLOW-07, ADR-028\n- Flow: FLOW-07\n- Scope: internal/adapter/cursor/**, internal/adapter/registry.go, internal/scaffold/templates/agents/cursor/**, internal/app/agents_integration_test.go\n- Depends: T-132\n\n删除 cursor 适配器、说明模板与注册表中的一行；Release 5 集成测试改为只用 Codex：补 AC-044-1/E3（apply_patch 修改锁文件被拒绝）、AC-044-2/N3（Codex 结束时有失败项被阻断），AC-044-3、AC-044-4 的用例改为 claudecode、codex，AC-N007-1 的示例扩展改为 Codex。",
@@ -5555,12 +5598,12 @@
         "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-007": "sha256:92371c92f9e4574dbab5350ad949b51fa042acc5d91eb86724abd5112639307b"
       }
     },
     "T-134": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:db71bc63ca3300b5a8d8ec82f5eb9b33a518f682f52b51a7318d4def2a21525c",
       "text": "### T-134 删除写入后比对 Verify\n- Covers: AC-044-2\n- Design: MOD-11, IF-017, MOD-02, IF-025, FLOW-02, FLOW-03, ADR-028\n- Flow: FLOW-02\n- Scope: internal/gate/gate.go, internal/app/gate.go, internal/app/gate_integration_test.go\n- Depends: T-133\n\n删除 Request.Verify 及 app.Gate 中 Verify 的 write、post_write 分支与对应集成测试；恢复清单的说明只剩命令执行后比对一种。",
@@ -5576,7 +5619,7 @@
       }
     },
     "T-135": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:0cde2c7928c1b968ef09c5301065bb0fa7511061840c29723f9e317c136f16d6",
       "text": "### T-135 设计 token 解析\n- Covers: AC-015-1\n- Design: MOD-21, IF-053, ADR-029\n- Scope: internal/design/**\n- Depends: T-134\n\ndesign 包解析 DTCG token 文件：组与 token、`$type` 继承、支持的类型（color、dimension、fontFamily、fontWeight、number、shadow）、颜色与尺寸的两种写法、别名解析与成环检测、`$extensions.harness.contrast` 中的对比度组合；返回全部 TokenError。单元测试覆盖每种错误。",
@@ -5588,7 +5631,7 @@
       }
     },
     "T-136": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:65bd67b7e0a90baa0d99e1836971c68ecf308b9016e177ca0cb18cb3fa3189f0",
       "text": "### T-136 对比度与规范外样式扫描\n- Covers: AC-015-2, AC-015-3\n- Design: MOD-21, IF-054, IF-055, ADR-029\n- Scope: internal/design/**\n- Depends: T-135\n\nRatio 与 CheckContrast 按 WCAG 2.2 相对亮度计算，带透明度的颜色报错；Scan 逐行匹配颜色字面量、指定属性中的长度、jsx/tsx 行内样式的数字与 Tailwind 任意值，关键字与 `var(...)` 不报告，读出同一行 harness:ignore-ui 引用的 DEBT 编号。",
@@ -5601,7 +5644,7 @@
       }
     },
     "T-137": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6764ee60202c746bbf63050f7d54c20bc7c6eabe97e15e48e099bbbb415e2306",
       "text": "### T-137 token 输出格式接口与 CSS 变量\n- Covers: AC-015-1\n- Design: MOD-22, IF-056, ADR-029\n- Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go, internal/tokenfmt/registry.go, internal/tokenfmt/css/**\n- Depends: T-135\n\ntokenfmt 的 TokenFormat 接口、Register、All、Build，css 格式生成 `design/tokens.css`（`--` 加以 `-` 连接的路径），别名取被引用 token 的值，输出逐字节确定。",
@@ -5613,7 +5656,7 @@
       }
     },
     "T-138": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:710c0a6726e1216eb5d9c64e33d9d35f98670e150ab63d54f7130ab01310001f",
       "text": "### T-138 Tailwind 主题输出格式\n- Covers: AC-015-1, AC-N010-1\n- Design: MOD-22, IF-056, EXT-05, ADR-029\n- Extends: EXT-05\n- Scope: internal/tokenfmt/tailwind/**, internal/tokenfmt/registry.go\n- Depends: T-137\n\nNFR-010 的示例扩展：tailwind 子包生成 `design/tailwind.theme.js`，按类型与顶层组名映射主题键；提交只改 tailwind 子包与注册表文件。",
@@ -5627,7 +5670,7 @@
       }
     },
     "T-139": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:8650c950a92e5bdb9441f161d735ee6530a95f1c68a3c6be84f5e7aae789032d",
       "text": "### T-139 ui 检查规则\n- Covers: AC-015-1, AC-015-2, AC-015-3\n- Design: MOD-05, IF-014, MOD-21, MOD-22, FLOW-17, ADR-029\n- Scope: internal/rules/builtin/ui_*.go, internal/rules/builtin/testdata/ui.*/**, internal/rules/builtin/registry.go\n- Depends: T-136, T-138, T-141\n\nui.01 token 文件合法、ui.02 生成文件一致、ui.03 规范外样式（sourcePaths 内 StyleExts 文件，跳过生成文件，Open 技术债豁免）、ui.04 对比度；token 文件不存在时都不报告。每条规则带违规与合规样本。排在 T-141 之后：app 先依赖 design 与 tokenfmt，builtin 新增这两个依赖后才不会比 app 更不稳定（deps.05）。",
@@ -5642,7 +5685,7 @@
       }
     },
     "T-140": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:24f85bf125d15005e9f55460404c8c544ccfe01f644a4b3f4cf47bee0ae949a6",
       "text": "### T-140 token 骨架\n- Covers: AC-015-4\n- Design: MOD-13, IF-058, ADR-029\n- Scope: internal/scaffold/ui.go, internal/scaffold/ui_test.go, internal/scaffold/templates/ui/**\n- Depends: T-136\n\nTokenSkeleton 返回骨架模板（示例颜色、字号、间距、圆角、阴影与正文对比度组合），单元测试确认骨架可解析且对比度组合满足 AA。ui skill 的 `check: harness check ui` 要在 ui 规则登记后才能选中规则，移到 T-142。",
@@ -5650,11 +5693,11 @@
         "ADR-029": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
         "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
         "IF-058": "sha256:2c90c658c09790b63a7e1e4c46bb2200d4faef91dd013c98beab616ae2cbe781",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-141": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:36f46dcf4f7b46bc9130c23eedbb99b75dda4d5f758bc80215cb0e60a85137e5",
       "text": "### T-141 harness ui build 与 init --ui\n- Covers: AC-015-1, AC-015-4\n- Design: MOD-02, IF-057, MOD-01, FLOW-16, ADR-029\n- Flow: FLOW-16\n- Scope: internal/app/ui.go, internal/app/ui_test.go, internal/cli/**\n- Depends: T-138, T-140\n\napp.UIBuild 解析 token 文件并写入全部输出格式的文件，失败时列出 token 路径且不写文件；cli 新增 `ui build` 子命令，init 的 `--ui` 在 init 之后以 skeleton 为真调用 UIBuild。",
@@ -5663,12 +5706,12 @@
         "FLOW-16": "sha256:310fcd305fbab2f00f0d6802d3d85f3b8fa9b94dc2f679b7245fb54bc36acc66",
         "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
         "IF-057": "sha256:11c40463e6673b0541cb02da036105b7a509aecec87294d2875e93e73c4a56f5",
-        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
       }
     },
     "T-142": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1297e3d9cd78d3a681fe357afff66cee91c2c3eb7fffb38d0f73bb9124204caa",
       "text": "### T-142 Release 6 集成测试与收尾：Current-Release 改为 6\n- Covers: FR-015, NFR-010\n- Design: FLOW-07, FLOW-16, FLOW-17, MOD-13\n- Flow: FLOW-07\n- Scope: internal/app/ui_integration_test.go, internal/app/init_integration_test.go, internal/scaffold/templates/skills/ui/**, internal/scaffold/skills_integration_test.go\n- Depends: T-139, T-141\n\nui skill 模板随其他 skill 分发，frontmatter 声明 `check: harness check ui`，正文要求样式引用 token（AC-015-4/N2），init 生成文件列表的测试加入 ui skill。按 AC-015-1 ~ AC-015-4 与 AC-N010-1 的用例写集成测试（AC-N010-1 以 tailwind 扩展的改动在示例仓库中验证扩展点范围）；PRD 的 Current-Release 改为 6，全量检查通过后由人打 tag 发布 v0.6.0。",
@@ -5677,7 +5720,7 @@
         "FLOW-16": "sha256:310fcd305fbab2f00f0d6802d3d85f3b8fa9b94dc2f679b7245fb54bc36acc66",
         "FLOW-17": "sha256:d2beb221e0763cb3f2d140e7b1a395fde54ceced87f6cfff7e2093b12a0625e2",
         "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "NFR-010": "sha256:d4ac03ded517da20f6bbd1c306d62f00c0ca8dd889479fac3a717b8f45f4a59b"
       }
     },
@@ -5725,7 +5768,7 @@
       }
     },
     "T-146": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:9cf732f892f1ab1d69379f448acf7bcec001fbecce2de21a3b88acae7becc6dd",
       "text": "### T-146 Rust 的 init 模板\n- Covers: AC-059-1, AC-059-4\n- Design: MOD-13, EXT-01, ADR-031\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/rust/**\n- Depends: T-145\n\nrustfmt.toml、nextest 配置（ci 配置的 JUnit 报告写到 .harness/reports/rust.xml）与 Rust 约定文档：测试识别、测试函数加 `#[allow(non_snake_case)]` 与用例编号写法、测试报告、use 解析的限制、GitLab 需要带 Rust 的镜像、TODO 注释须引用技术债。",
@@ -5733,7 +5776,7 @@
         "ADR-031": "sha256:20cd47bef29770bd8b87a672955dc7e503fb1a0f7a2e6583af602ffd10cb9c2f",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-059": "sha256:55b3a19a43ab477211af79995354063cdecc472f04d9539c770b153e18bb3950",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-147": {
@@ -5862,7 +5905,7 @@
       }
     },
     "T-157": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:88b10ceec14874f2c209cc894a33c12d21c874270da4c019ad25b1dcc45a96c7",
       "text": "### T-157 shell 模块：按平台选择 shell 运行命令\n- Covers: AC-061-5\n- Design: MOD-23, IF-061, ADR-033\n- Scope: internal/shell/**\n- Depends:\n\n新增 internal/shell。Command 在 dir 中运行 cmd：非 Windows 用 sh -c；Windows 上 PATH 中有 sh 时用 sh -c，否则 cmd /C。选择 shell 的内部函数接收操作系统名与查找可执行文件的函数，单元测试在 macOS、Linux 上覆盖 Windows 的两条分支（AC-061-5/N1、B1）；Windows 上查找 sh 的结果每个进程缓存一次。",
@@ -5874,7 +5917,7 @@
       }
     },
     "T-158": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1610e79b4b5cfd12fd1f9efe978f9a3d12651f2d4b426224245cd16cfafe78a8",
       "text": "### T-158 vcs：没有提交时的哨兵错误与 init 用的默认基线\n- Covers: AC-060-1, AC-060-2\n- Design: MOD-07, IF-007, IF-060, ADR-032\n- Scope: internal/vcs/**\n- Depends:\n\nMergeBase 先用 `git rev-parse --verify -q HEAD` 判断有无提交，没有时返回 ErrNoCommits。新增 DefaultBaseline：有 origin 远端取 `git symbolic-ref refs/remotes/origin/HEAD` 对应的 origin/<分支>，取不到为 origin/main；没有远端取 `git symbolic-ref --short HEAD`，取不到依次用 `git config init.defaultBranch` 与 main；不是 git 仓库返回 origin/main。单元测试在临时目录中建空仓库、有提交的本地仓库、带 origin 远端的克隆。",
@@ -5887,7 +5930,7 @@
       }
     },
     "T-159": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:4fc50a3620e7a13e591d0b79dfe59cd8f92df75bcae7cab0947dfafd0f587d08",
       "text": "### T-159 pkg.01 与 test.06 在没有提交的仓库中跳过\n- Covers: AC-060-1\n- Design: MOD-05, IF-007, ADR-032\n- Scope: internal/rules/builtin/pkg_01.go, internal/rules/builtin/test_06.go, internal/rules/builtin/baseline_test.go, internal/rules/builtin/testdata/pkg.01/**, internal/rules/builtin/testdata/test.06/**\n- Depends: T-158\n\nMergeBase 返回 vcs.ErrNoCommits 时输出一条告警（Warn）\"仓库还没有提交，跳过相对基线的比较\"，不报告违规；其他错误照旧报告并提示配置 baseline（AC-022-3/B1）。",
@@ -5899,7 +5942,7 @@
       }
     },
     "T-160": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e1733862355a70cd85e262958c6ac246d2ca75f6bb57167cfad1a5be72428d7e",
       "text": "### T-160 init 按仓库状态写入 baseline\n- Covers: AC-060-2\n- Design: MOD-13, IF-020, IF-060, ADR-032\n- Flow: FLOW-07\n- Scope: internal/scaffold/scaffold.go, internal/scaffold/scaffold_test.go\n- Depends: T-158\n\n生成的项目配置加入 `baseline`，取值为 DefaultBaseline(root)。harness.json 已存在且内容不同时照旧跳过，已有的 baseline 不变（AC-060-2/B1）。",
@@ -5909,11 +5952,11 @@
         "FR-060": "sha256:82d00d5252fde529edfa97db38afff40f29b869372b53aed8d5297087906414f",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "IF-060": "sha256:a943f3fda9c53eca7e36afbc389c50a248550c937a3f5199c62c6c8b18b5f279",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-161": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b5b84c29c3765dddfb2a40fdbe53ea0c7d4d670492521a7cc8892e8e4a4822ba",
       "text": "### T-161 testreport：分语言报告路径、模块行数与报告合并\n- Covers: AC-061-3\n- Design: MOD-08, IF-033, ADR-033\n- Scope: internal/testreport/**\n- Depends:\n\nUnitReport 新增 Lines（模块的命中与总行数）；新增 LintPath、UnitPath（lang 为空时为 lint.json、unit.json，否则为 lint-<lang>.json、unit-<lang>.json）、MergeLint、MergeUnit。MergeUnit 对同一接口取任一份通过且入口行已执行的结果，按 Lines 重算模块覆盖率；缺少 Lines 的旧报告直接取其 Modules 中的值。",
@@ -5925,7 +5968,7 @@
       }
     },
     "T-162": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:d632590387d24cbd4fc6bd387128861e6575b7ab3e8a40d12b93a22c2d4a1741",
       "text": "### T-162 workspace：语言设置、分语言报告的加载与报告视图\n- Covers: AC-061-1, AC-061-3\n- Design: MOD-09, MOD-14, IF-009, IF-010, IF-034, IF-062, IF-063, ADR-033\n- Flow: FLOW-01\n- Scope: internal/workspace/**, internal/lang/lang.go, internal/lang/spec/spec.go\n- Depends: T-161\n\nlang.Pack 新增 Runner（现有语言都为空）。Config.Lang 合并 tools.<语言> 中非空的 format、lint、test、mutation、cwd、runner 与语言配置包的默认值，Cwd 缺省为 \".\"，Runner 缺省为 ubuntu-latest。WithTests 时读取 lint-<语言>.json、unit-<语言>.json 到 LangLint、LangUnit；新增 LangSourceHash；LintView、UnitView 对每种需要报告的语言选全量报告（未过期时）或该语言的报告（未过期时），合并后返回，选不到的语言列入 gaps。",
@@ -5943,7 +5986,7 @@
       }
     },
     "T-163": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:520e9556c4e6b27f98aad567165c98d08834d63eb7c04ae4f47b6b4a5813beef",
       "text": "### T-163 cfg.03 检查语言的工作目录\n- Covers: AC-061-1\n- Design: MOD-05, IF-062, ADR-033\n- Scope: internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/cfg.03/**\n- Depends: T-162\n\ntools.<语言>.cwd 为绝对路径、含 `..` 段或在项目根下不存在时报告，给出该字段（AC-061-1/E1、E2）。",
@@ -5955,7 +5998,7 @@
       }
     },
     "T-164": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f8f2353b0fd8c4cdba66646ae81c301e76ff2e11c2caa6a82e8b7e3c46ccb80f",
       "text": "### T-164 toolrun：按语言在 cwd 下运行工具，支持只运行一种语言\n- Covers: AC-061-2, AC-061-3\n- Design: MOD-16, IF-030, IF-031, IF-032, IF-043, IF-048, IF-040, IF-061, IF-062, ADR-033\n- Flow: FLOW-11\n- Scope: internal/toolrun/**, internal/app/run.go\n- Depends: T-157, T-161, T-162\n\nLint、Unit 增加 only 参数：非空时只处理该语言，报告写到 LintPath、UnitPath(only)，源码哈希为 LangSourceHash。各语言的设置取 Config.Lang；命令经 shell.Command 在 cwd 下运行（Smoke、Perf 在项目根）；工具输出的相对路径按 cwd 换算为仓库相对路径。Coverer 以 cwd 为 root，返回的路径加上 cwd 前缀；Unit 同时写 Lines。Mutation 在 cwd 下运行、{files} 为相对 cwd 的路径，MergeBase 返回 ErrNoCommits 时按没有改动处理。cwd 下没有该语言源文件时不运行（AC-061-2/B1）。",
@@ -5975,7 +6018,7 @@
       }
     },
     "T-165": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:923ac0e052342f2b9a167dbc571dacb36097abdb0ec4acdff8535c1d8f5359e9",
       "text": "### T-165 lint.01 与 unit.* 改读报告视图\n- Covers: AC-061-3, AC-014-5, AC-021-2\n- Design: MOD-05, IF-063, ADR-033\n- Scope: internal/rules/builtin/lint_01.go, internal/rules/builtin/unit_01.go, internal/rules/builtin/unit_02.go, internal/rules/builtin/unit_03.go, internal/rules/builtin/reportview_test.go\n- Depends: T-162\n\nlint.01、unit.01 ~ unit.03 改用 LintView、UnitView：每个 gap 报告一条，缺失时提示运行 `harness check lint --lang <语言>`（或 unit），过期时提示重新生成；只有全量报告的单语言项目结果与之前一致。",
@@ -5989,7 +6032,7 @@
       }
     },
     "T-166": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b7cc9f5d5b5b3f226a468e07a8aa1cfbe56beeafe72018b26a7b17cc7f3fad85",
       "text": "### T-166 `harness check lint|unit --lang`\n- Covers: AC-061-3\n- Design: MOD-01, MOD-02, IF-038, IF-030, IF-031, ADR-033\n- Flow: FLOW-11\n- Scope: internal/app/run.go, internal/app/run_test.go, internal/cli/cli.go\n- Depends: T-164, T-165\n\nRun 增加 lang 参数，只对 lint、unit 有效，其他 kind 给出时返回错误；lang 不在 languages 中时返回错误。cli 解析 `--lang <语言>`，用法说明写入帮助。",
@@ -6000,12 +6043,12 @@
         "IF-030": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
         "IF-031": "sha256:416201ee72669466a303996c35d5df5589d117b89687fa440b717cef8b70fe8a",
         "IF-038": "sha256:6f03ce55a4f6c6de7147111b07d6d2c5b7766fc21c0777fc3fa259b320af4f79",
-        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
       }
     },
     "T-167": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:710038a590ff843f21f81ab63b23c95c5fad53b073f6e177ec6376cb55d216b7",
       "text": "### T-167 会话开始的冒烟命令经 shell 模块运行\n- Covers: AC-061-5\n- Design: MOD-11, IF-061, ADR-033\n- Scope: internal/gate/session.go\n- Depends: T-157\n\nrunSmoke 改用 shell.Command，超时与输出处理不变。",
@@ -6017,7 +6060,7 @@
       }
     },
     "T-168": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6a4ed3a1d1a1bbcde649962ae143496272a3d95cf89a9f0ada5293f4ccd20c55",
       "text": "### T-168 外部命令规则经 shell 模块运行\n- Covers: AC-061-5\n- Design: MOD-17, IF-036, IF-061, ADR-033\n- Scope: internal/rules/custom/command.go\n- Depends: T-157\n\ncommand 规则改用 shell.Command 在项目根运行，超时、标准输入与输出解析不变。",
@@ -6030,7 +6073,7 @@
       }
     },
     "T-169": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1c5ef15d89f882ca6f294bd017599fbc40ef86fcb85ef5c26bc7feb381183952",
       "text": "### T-169 init 按语言生成 CI 任务\n- Covers: AC-061-4, AC-061-1\n- Design: MOD-13, IF-020, IF-021, IF-062, ADR-033\n- Flow: FLOW-07\n- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/rule.go, internal/scaffold/templates/ci/**\n- Depends: T-160, T-162\n\nCI 的测试命令、cwd、runner 取自 Config.Lang（Generate 在项目已有 harness.json 时用其中的配置，Expected 用快照的配置）。单一语言保持单任务，cwd 不是 \".\" 时加 working-directory（GitHub）或在命令前 cd（GitLab）。多种语言时：GitHub Actions 每种语言一个任务（defaults.run.shell: bash，runs-on 为 runner，按 runner 系统下载 linux_amd64、darwin_arm64 的 tar.gz 或 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。CI 渲染从 scaffold.go 移到 ci.go。",
@@ -6041,11 +6084,11 @@
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "IF-021": "sha256:e086045fc03d8720a071e3cc3e5b4a2d7efca786eb08445fbf5c11b55deac4e7",
         "IF-062": "sha256:8ccf2a10cb3c434753d92c0b877d955f82361ff508e7a152388df85f72633e25",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-170": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:36b922bccbc4b1b1964984aff350547da28d1c51c7d7e5128922dd2fe965c495",
       "text": "### T-170 Release 8 集成测试与收尾：Current-Release 改为 8\n- Covers: FR-060, FR-061\n- Design: MOD-02, MOD-05, MOD-13, MOD-16, ADR-032, ADR-033\n- Flow: FLOW-11\n- Scope: internal/app/baseline_integration_test.go, internal/app/multilang_integration_test.go, internal/app/testdata/multilang/**\n- Depends: T-159, T-163, T-166, T-167, T-168, T-169\n\n按 AC-060-1 ~ AC-060-2、AC-061-1 ~ AC-061-5 的用例写集成测试：没有提交的仓库与本地仓库、带远端的克隆在临时目录中构造；Rust（cwd crates）与 Go 混合的夹具中 cargo 用 PATH 上的替身脚本；Windows 的 shell 选择由 T-157 的单元测试覆盖，集成测试只验证非 Windows 平台。PRD 的 Current-Release 改为 8，全量检查通过后由人打 tag 发布。",
@@ -6057,7 +6100,7 @@
         "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b",
         "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
         "MOD-16": "sha256:dcd6cd5358185b82785215b529e1c15cda29a84c73c68b10dae279f42f8e25bf"
       }
     },
@@ -6103,7 +6146,7 @@
       }
     },
     "T-174": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f0a22af567c5001251266feb3dff7b63647eff468bd2740bd6bf5e99654b2721",
       "text": "### T-174 Swift 的 init 模板\n- Covers: AC-062-1, AC-062-4\n- Design: MOD-13, EXT-01, ADR-034\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/swift/**\n- Depends: T-173\n\n提供 `.swift-format`、`.swiftlint.yml` 与 Swift 约定文档（docs/lang/swift.md：测试目标命名与 `@Test`/XCTest 约定、`swift test --xunit-output` 测试报告、Xcode 工程覆盖 `tools.swift.test` 的方式、Package.swift 解析限制与 TODO 注释要求）。",
@@ -6111,7 +6154,7 @@
         "ADR-034": "sha256:c24063558adf09d167f6ceeefd45cfd583811b3a5aab393d92aa0e0794350ea3",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-062": "sha256:4863e14ed44116ef57e33bfaa3bf1ac765316e0ad3199f4ec90dc5e06d1b3199",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-175": {
@@ -6169,7 +6212,7 @@
       }
     },
     "T-179": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c3a4276d693dd1ab8f5c02ff12df81bdf2537c6ffe4ce609fe543b1ffa7ad304",
       "text": "### T-179 C# 的 init 模板\n- Covers: AC-063-1, AC-063-4\n- Design: MOD-13, EXT-01, ADR-035\n- Extends: EXT-01\n- Scope: internal/scaffold/templates/langs/csharp/**\n- Depends: T-178\n\n提供 `.editorconfig` 与 C# 约定文档（docs/lang/csharp.md：测试项目命名与 `[Fact]`/`[Theory]`/`[TestMethod]` 约定、引用 `JunitXml.TestLogger` 与 `coverlet.collector` 的说明、`dotnet test --logger junit` 报告生成、`using`/`.csproj` 解析限制与 TODO 注释要求）。",
@@ -6177,7 +6220,7 @@
         "ADR-035": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
         "FR-063": "sha256:b787e3e133bed150e9cfa91f10b8e2464489bfeaf810afb8c1d8566523d8e3ff",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-180": {
@@ -6251,7 +6294,7 @@
       }
     },
     "T-185": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:b0c08ac452e62a82db4c4fa078e889c19294f8bb5071ad0e5eb95d25ee7e60f8",
       "text": "### T-185 审批前校验未来版本 Active 需求的验收用例完整性\n- Covers: AC-065-3\n- Design: MOD-02, MOD-13, IF-024, ADR-036\n- Flow: FLOW-07\n- Scope: internal/app/approveunit.go, internal/app/unitapprove_integration_test.go, internal/scaffold/templates/artifacts/docs/PRD.md\n- Depends: T-184\n\n在 `approveunit.go` 的 `unitViolations` 中，对本次待批准的 `Status` 为 `Active` 的需求单位，凡已编写至少一条未 Removed 用例的验收标准，即使 `Release` 大于 `Current-Release`，也校验其至少有一个未 Removed 的 N 用例和一个未 Removed 的 B 或 E 用例，缺失时按 `prd.07` 报错拒绝批准；0 条用例的未来版本占位验收标准与常规 `harness check prd` 行为不变。同步补齐 `harness init` 的 PRD 骨架模板中 `NFR-001` 缺失的 `AC-N001-1/E1` 示例用例。在 `unitapprove_integration_test.go` 补充 AC-065-3/N1、E1、B1 的集成测试。",
@@ -6261,7 +6304,7 @@
         "FR-065": "sha256:b80e124dd1c0059d2a75e9a228749ff3867616076483393078c16e6d85184180",
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-186": {
@@ -6377,7 +6420,7 @@
       }
     },
     "T-195": {
-      "at": "2026-12-12T05:33:51Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:e3a15a2e87b2008c33c8c9274ca8592daaa7a71f62c7dc7a1da0749d70933435",
       "text": "### T-195 新增 Antigravity（agy）适配器与说明模板（EXT-02 扩展）\n- Covers: AC-066-1, AC-066-2, AC-066-3, AC-066-4\n- Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-038\n- Extends: EXT-02\n- Flow: FLOW-07\n- Scope: internal/adapter/agy/**, internal/scaffold/templates/agents/agy/**, internal/adapter/registry.go\n- Depends: T-194\n\n经 EXT-02 新增 agy 适配器目录并在 `internal/adapter/registry.go` 登记，在代理模板目录补充 agy 说明模板与单元测试：`Decode` 支持 camelCase 输入、当前 CLI/App 工具名与 IDE/旧版工具名、编辑后内容计算与项目根查找；`Encode` 按 protojson 输出（`SessionStart` 用 `injectSteps`、`PreToolUse` 放行 `{}`/拒绝 `deny`、`PostToolUse` 用 `overwriteResult`、`Stop` 用 `continue`）；`HookConfig` 生成 `.agents/hooks.json`（含找不到 `harness` 时的 `deny` 退出码 0 兜底）；`SkillDir` 返回 `.agents/skills`。提交只涉及 EXT-02 允许路径，不修改 MOD-11。",
@@ -6388,11 +6431,11 @@
         "FR-066": "sha256:350592f1a152e4619c4595456ad447f7c9d7df01eedaab5bfc681c4e49447d27",
         "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-196": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ca47e3dd3d5277b4a2d35342e59f0c0951163c5923752dd33e9ed2c33d7f33b5",
       "text": "### T-196 Release 11 集成测试、收尾与本仓库启用 agy\n- Covers: FR-066\n- Design: MOD-02, IF-025, IF-020, FLOW-02, FLOW-07, ADR-038\n- Scope: internal/app/agy_integration_test.go\n- Depends: T-195, T-197\n\n新增 agy 集成测试文件覆盖 `FR-066`（`AC-066-1 ~ AC-066-4` 全部用例，含缺 `harness` 时的真实 shell 执行验证与 `commit.04` 扩展点开闭校验）；将 PRD 的 `Current-Release` 改为 11 并为本仓库启用 `agy`（生成 `.agents/hooks.json`、`.agents/skills/` 与 `docs/agents/<代理>.md`），全量检查与测试通过后收尾。",
@@ -6407,7 +6450,7 @@
       }
     },
     "T-197": {
-      "at": "2026-12-12T05:33:51Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3e325b3a82bbb193d238027a96efd941ddb9274829c17d63da478b97e303cb1c",
       "text": "### T-197 修正 agy 适配器 PreToolUse 放行输出为 decision=allow（EXT-02 扩展）\n- Covers: AC-066-1\n- Design: MOD-12, IF-019, MOD-13, EXT-02, FLOW-07, ADR-038\n- Extends: EXT-02\n- Flow: FLOW-07\n- Scope: internal/adapter/agy/**, internal/scaffold/templates/agents/agy/**\n- Depends: T-195\n\n按真实 `agy` 会话实测结果，`Encode` 在 `PreToolUse` 放行时改为输出 `{\"decision\":\"allow\"}`（而非省略 `decision` 的 `{}`），同步更新适配器单元测试与 agy 代理说明模板。",
@@ -6418,7 +6461,7 @@
         "FR-066": "sha256:350592f1a152e4619c4595456ad447f7c9d7df01eedaab5bfc681c4e49447d27",
         "IF-019": "sha256:e476cc40622b2dfab2300725846791fb7575634f883deeba8ac37516d1798458",
         "MOD-12": "sha256:4b5b9b04f9a6a7f5df8b4392e57f153249b87db645fcf99032abf61878676da1",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "T-198": {
@@ -6779,7 +6822,7 @@
       }
     },
     "T-226": {
-      "at": "2026-12-12T13:54:59Z",
+      "at": "2026-12-12T14:41:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3a897ae30f1a19efa18540e62120e88c2d21fe0e662354cb685e4c2c4b659cbc",
       "text": "### T-226 强化各阶段流程 skill 模板并贴合 harness 完整能力\n- Kind: fix\n- Covers: FR-016, FR-029, FR-015\n- Design: MOD-13, IF-020\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go\n- Depends: T-225\n\n吸收 `tw93/Waza`（结果契约、硬规则/硬停、无证据不宣称、反空心绿灯、先定因再改与举一反三）、`mattpocock/skills`（决策树追问、深模块设计、垂直切片、严格红-绿-重构 TDD、双轴独立评审）与 `jimliu/baoyu-skills`（前置阻断检查、结构化分步流程、带推荐默认的交互确认）的设计模式，重写 `internal/scaffold/templates/skills/` 下全部 8 个阶段 skill（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`）：收口确定性 `harness` 命令为 skill 自动执行（`trace`、`lock`、`snapshot`、`codeowners`、`audit deps`、`ui build`、`check` 全套子命令）并守住人工批准红线；在 `architect` 中落地 C4 分层映射（L1-L4）与 SOLID 五项可核查原则；补齐对单位级批准与 `--cascade`、`Replaces`/`Replaced-By`、`Kind: fix`/`mechanical`、多端 UI token 等能力的衔接；保持全部 skill 契约测试与 `doc.02`~`doc.04` 静态检查通过。",
@@ -6788,7 +6831,7 @@
         "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
         "FR-029": "sha256:ebe337f8439c4579a2066f9ae428f52096f20b018659e447b2e0be27bd55e032",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
-        "MOD-13": "sha256:b8473ed61bec3d51d60ffa96e3054fca1a21d9ab31436c8e246bd08e6753cbe7"
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
       }
     },
     "TERM": {
@@ -7204,11 +7247,18 @@
       "text": "# MOD-23 shell 详细设计\n\n## 职责\n\n把项目配置中的一条命令字符串变成在指定目录运行的进程，屏蔽各平台 shell 的差异（ADR-033）。工具命令、冒烟与启动命令、性能测量命令、自定义命令规则都经这里运行。\n\n## 接口\n\n## 内部设计\n\n- 选择 shell 的函数接收操作系统名与查找可执行文件的函数作为参数，测试中可以在任何平台上覆盖 Windows 的两条分支；Command 只是用 runtime.GOOS 与 exec.LookPath 调用它。\n- Windows 上找 sh 每个进程只做一次，结果缓存。",
       "upstream": {}
     },
-    "docs/architecture/overview.md#正文": {
-      "at": "2026-12-08T02:36:51Z",
+    "docs/architecture/modules/MOD-24-preview.md#正文": {
+      "at": "2026-12-12T14:41:17Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:84e7dfcfde8b8181443030eea48bfc2d583f475585bda0558fbd2ce501fee2ab",
-      "text": "# 架构总览：harness\n\n- Updated: 2026-11-26\n- PRD: 1.0-rc3\n\n本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。\n\n## 1. 分层与依赖\n\n```\nL4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit\nL3 编排   MOD-02 app\nL2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs\n          MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02\n          MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell\n          MOD-19 metrics ───▶ engine                      （事件日志与统计）\n          MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）\n          MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05\n          MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）\n          MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03\n          MOD-04 engine\n          MOD-15 approval ──▶ workspace, lock, model\nL1 加载   MOD-09 workspace\nL0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell\n```\n\n依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：\n\n- 叶子模块（model、lock、vcs、testreport、lang、version、design、shell）不依赖任何模块。\n- workspace 只依赖叶子模块，负责一次性加载项目快照。\n- engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。\n- gate、scaffold、toolrun 依赖其下各层，不互相依赖。\n- app 是唯一的编排层；cli 另直接依赖 metrics：每次检查与门禁的结果由 cli 写入事件日志，`harness stats` 由 cli 直接调用 metrics（ADR-024）。\n\n## 2. 模块\n\n## 3. 扩展点",
+      "hash": "sha256:d876533485878a7974f63f4f66c0ff8688dc0c6688ced68221279717465e803b",
+      "text": "# MOD-24 preview 详细设计\n\n## 职责与边界\n\n`MOD-24` 作为 L2 能力层的深模块，封装从项目快照生成只读离线 HTML 图文评审页的全部细节（图数据提取、分层拓扑布局、自绘 SVG 渲染、diff 高亮、内嵌交互脚本与系统浏览器打开）。它只读项目产物与锁文件，不修改任何产物或锁文件，仅向 `.harness/preview/` 写出生成的 HTML 文件（ADR-042）。\n\n## 接口",
+      "upstream": {}
+    },
+    "docs/architecture/overview.md#正文": {
+      "at": "2026-12-12T14:40:09Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:8c1c3579905a8b7b4616f22438c91b7abf67972380557a09bcc88c18f33e6318",
+      "text": "# 架构总览：harness\n\n- Updated: 2026-11-26\n- PRD: 1.0-rc3\n\n本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。\n\n## 1. 分层与依赖\n\n- **C4 L1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。\n- **C4 L2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。\n- **C4 L3 模块层（Component / `MOD-n`）**：\n\n```\nL4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview\nL3 编排   MOD-02 app\nL2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs\n          MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02\n          MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell\n          MOD-19 metrics ───▶ engine                      （事件日志与统计）\n          MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）\n          MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05\n          MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）\n          MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）\n          MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03\n          MOD-04 engine\n          MOD-15 approval ──▶ workspace, lock, model\nL1 加载   MOD-09 workspace\nL0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell\n```\n\n依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：\n\n- 叶子模块（model、lock、vcs、testreport、lang、version、design、shell）不依赖任何模块。\n- workspace 只依赖叶子模块，负责一次性加载项目快照。\n- engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。\n- gate、scaffold、toolrun 依赖其下各层，不互相依赖。\n- app 是唯一的编排层；cli 另直接依赖 metrics：每次检查与门禁的结果由 cli 写入事件日志，`harness stats` 由 cli 直接调用 metrics（ADR-024）。\n\n## 2. 模块\n\n## 3. 扩展点",
       "upstream": {}
     },
     "docs/dependencies.md#正文": {

@@ -3,7 +3,7 @@
 package preview
 
 import (
-	"fmt"
+	"encoding/json"
 	"html/template"
 	"os"
 	"path"
@@ -30,7 +30,7 @@ func Build(root string, opt Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	data := buildPageData(s, opt, pending)
+	data := buildPageData(root, s, opt, pending)
 	htmlBytes, err := renderHTML(data)
 	if err != nil {
 		return Result{}, err
@@ -114,6 +114,10 @@ type pageData struct {
 	ApproveCmd  string
 	PendingList []pendingItem
 	Arch        archView
+	Tasks       taskView
+	PRD         prdView
+	UI          uiView
+	DrawerJSON  template.JS
 }
 
 type pendingItem struct {
@@ -125,7 +129,7 @@ type pendingItem struct {
 	Cause string
 }
 
-func buildPageData(s *workspace.Snapshot, opt Options, pending []approval.Pending) pageData {
+func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []approval.Pending) pageData {
 	states := approval.Evaluate(s)
 	pMap := map[string]approval.Pending{}
 	pItems := make([]pendingItem, 0, len(pending))
@@ -152,37 +156,31 @@ func buildPageData(s *workspace.Snapshot, opt Options, pending []approval.Pendin
 	} else {
 		cmd += " <产物或单位>"
 	}
+	arch := buildArchView(s, states, pMap)
+	tasks := buildTaskView(s, states, pMap)
+	prd := buildPRDView(s, states, pMap)
+	ui := buildUIView(root)
+	details := map[string]any{}
+	for _, m := range arch.Modules {
+		details[m.ID] = m
+	}
+	for _, t := range tasks.Items {
+		details[t.ID] = t
+	}
+	for _, r := range prd.Items {
+		details[r.ID] = r
+	}
+	rawJSON, _ := json.Marshal(details)
 	return pageData{
 		Title:       "harness 批准评审",
 		Target:      opt.Target,
 		ActiveTab:   defaultTab(opt.Target),
 		ApproveCmd:  cmd,
 		PendingList: pItems,
-		Arch:        buildArchView(s, states, pMap),
+		Arch:        arch,
+		Tasks:       tasks,
+		PRD:         prd,
+		UI:          ui,
+		DrawerJSON:  template.JS(rawJSON),
 	}
-}
-
-var baseTmpl = template.Must(template.New("preview").Parse(`<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>{{.Title}}</title></head>
-<body data-active-tab="{{.ActiveTab}}">
-<main>
-<h1>{{.Title}}</h1>
-<section id="tab-arch">
-<div class="c4">{{.Arch.C4.L1}} | {{.Arch.C4.L2}}</div>
-<div class="svg-wrap">{{.Arch.GraphSVG}}</div>
-{{range .Arch.Interfaces}}<article class="if-card" data-id="{{.ID}}" data-state="{{.State}}"><h3>{{.ID}} {{.Title}}</h3>{{if .Breaking}}<span class="badge-breaking">Breaking</span>{{end}}<pre>{{.Signature}}</pre></article>{{end}}
-{{range .Arch.Flows}}<article class="flow-card" data-id="{{.ID}}"><h3>{{.ID}} {{.Title}}</h3><p>{{.StepsText}}</p></article>{{end}}
-{{range .Arch.Exts}}<article class="ext-card" data-id="{{.ID}}"><h3>{{.ID}} {{.Title}}</h3><p>{{.Interface}} / {{.Relates}}</p></article>{{end}}
-{{range .Arch.ADRs}}<article class="adr-card" data-id="{{.ID}}"><h3>{{.ID}} {{.Title}}</h3></article>{{end}}
-</section>
-</main>
-<footer><code id="approve-cmd">{{.ApproveCmd}}</code></footer>
-</body></html>`))
-
-func renderHTML(d pageData) ([]byte, error) {
-	var b strings.Builder
-	if err := baseTmpl.Execute(&b, d); err != nil {
-		return nil, fmt.Errorf("渲染预览页面失败：%w", err)
-	}
-	return []byte(b.String()), nil
 }

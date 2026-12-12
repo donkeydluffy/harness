@@ -1984,7 +1984,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修复 `internal/gate/session.go` 中 `writeUnfinished(root, "")` 在 `docs/progress.md` 本身不含 `## 未完成` 段时仍执行首尾换行规范化并回写文件、导致每次会话结束出现无意义 `git diff` 的问题；无 `## 未完成` 段且 `text == ""` 时直接返回不修改文件，并补充单元测试。
 
 ### T-204 approve.01 忽略历史 Done 任务的级联失效告警
-- Status: Todo
+- Status: Done
 - Covers: AC-068-8
 - Design: MOD-05, IF-014, ADR-040
 - Scope: internal/rules/builtin/approve_01.go, internal/rules/builtin/approve_01_test.go

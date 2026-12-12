@@ -15,7 +15,7 @@ import (
 type approve01 struct{}
 
 func (approve01) ID() string       { return "approve.01" }
-func (approve01) Covers() []string { return []string{"AC-047-1", "AC-047-3"} }
+func (approve01) Covers() []string { return []string{"AC-047-1", "AC-047-3", "AC-068-8"} }
 func (approve01) Fix() string {
 	return "由人在终端执行 harness approve <产物> 重新批准；不准备批准时把文件头 Status 改回 Draft（ADR 改回 Proposed）"
 }
@@ -47,10 +47,12 @@ func (approve01) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// unitApprovals 在锁文件为第 2 版时以告警列出未批准与批准失效的单位及原因（AC-047-1、AC-047-3）。
+// unitApprovals 在锁文件为第 2 版时以告警列出未批准与批准失效的单位及原因（AC-047-1、AC-047-3、AC-068-8）。
 // 草稿随时可写（AC-047-5），所以只告警；任务能否开工由 task.07 判定。
+// 已为 Done（在 git 仓库中且 HEAD 也已为 Done）且自身内容未变化的历史任务不因上游后续演进而重复告警。
 func unitApprovals(s *workspace.Snapshot) []engine.Violation {
 	states := approval.Evaluate(s)
+	headDone := doneInHead(s)
 	var ids []string
 	for id := range states {
 		ids = append(ids, id)
@@ -59,6 +61,11 @@ func unitApprovals(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
 	for _, id := range ids {
 		st := states[id]
+		if st.State == approval.Stale && st.Unit.Kind == approval.Task && !contains(st.Cause, id) {
+			if t := s.Project.ByID[id]; t != nil && t.Fields["Status"] == "Done" && (s.Repo == nil || headDone[id]) {
+				continue
+			}
+		}
 		var msg string
 		switch {
 		case st.State == approval.Unapproved:

@@ -877,3 +877,7 @@
 - 结论：Done。修复 `internal/gate/session.go` 的 `writeUnfinished`：当 `text == ""` 且 `docs/progress.md` 本身不含 `## 未完成` 段（`sec == "" && rest == string(b)`）时直接返回，不再规范化首尾换行并回写文件；在 `internal/gate/gate_test.go` 补充回归测试，全量测试、lint 与 unit 报告通过。
 - 遗留：需在终端执行 `go install ./cmd/harness` 使修复生效。
 
+### 2026-12-12 T-204
+- 结论：Done。在 `internal/rules/builtin/approve_01.go` 中实现 `AC-068-8`：第 2 版锁文件下，已为 `Done`（在 git 仓库中且 `HEAD` 也已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务不再输出上游演进导致的级联失效告警；在 `internal/rules/builtin/approve_01_test.go` 补充单元测试，lint 与 unit 报告通过。
+- 遗留：待 T-205 实现 `harness approve --cascade` 后一并 `go install` 生效。
+

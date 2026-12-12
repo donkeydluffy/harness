@@ -6345,6 +6345,126 @@
         "MOD-11": "sha256:f8f5f041265035ce28612513c4c54f729577460a5cebff5d87dcc23c1776ab65"
       }
     },
+    "T-204": {
+      "at": "2026-12-12T04:11:12Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:af9389676ebe5aece8452483f2c19d8d87acfa84005ae0bf8b3889ce4799020e",
+      "text": "### T-204 approve.01 忽略历史 Done 任务的级联失效告警\n- Covers: AC-068-8\n- Design: MOD-05, IF-014, ADR-040\n- Scope: internal/rules/builtin/approve_01.go, internal/rules/builtin/approve_01_test.go\n- Depends: T-203\n\n第 2 版锁文件下，`approve.01`（实现 `Needs() InputGit`）对状态为 `Done`（在 git 仓库中且 `HEAD` 已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务不再输出上游演进引起的级联失效告警；未批准、自身变化与非 `Done` 任务仍正常告警；补充单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab"
+      }
+    },
+    "T-205": {
+      "at": "2026-12-12T04:11:16Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3f3b50dba541c2f01b88f43f6492c6606dce72bf6e0b89e487624575c221feb3",
+      "text": "### T-205 实现 harness approve --cascade 级联批准\n- Covers: AC-068-9\n- Design: MOD-01, MOD-02, MOD-15, IF-024, IF-029, ADR-040\n- Flow: FLOW-08\n- Scope: internal/approval/cascade.go, internal/approval/cascade_test.go, internal/app/approve.go, internal/app/approveunit.go, internal/cli/cli.go, internal/cli/cli_test.go\n- Depends: T-204\n\n在 `internal/approval` 中新增 `CascadePendingIn(s, target)` 反向遍历 `Unit.Upstream` 收集目标单位（若非 Approved）及所有直接/传递依赖它的非 Approved 下游单位（按先上游后下游拓扑序）；在 `internal/app` 新增 `ApproveCascade` 复用 `unitViolations` 与单次终端确认完成批量批准；`internal/cli` 的 `approveCmd` 支持 `--cascade` 标志；补充单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
+        "IF-029": "sha256:54206b45b55cc67ea23facba4d65ff0e619f23f06c6ce0213e33fd8b31fa6380",
+        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-02": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae",
+        "MOD-15": "sha256:b1d43bf630db08b81e7b452d524da802d46fee53b82c1d034e127201263604f3"
+      }
+    },
+    "T-206": {
+      "at": "2026-12-12T04:11:19Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:a713725b4eba9f60514ea23743cbebdf7d0ec72a5f7e13a17796157b0f23c98c",
+      "text": "### T-206 语言包新增可选导出提取接口 IF-064 Exporter\n- Covers: AC-068-1\n- Design: MOD-14, IF-064, ADR-040\n- Scope: internal/lang/spec/spec.go, internal/lang/lang.go, internal/lang/lang_test.go, internal/lang/golang/**, internal/lang/rust/**, internal/lang/typescript/**, internal/lang/swift/**\n- Depends: T-205\n\n在 `internal/lang/spec` 与 `internal/lang` 新增 `Export`、`Exporter`（`// harness:IF-064`）与 `ExporterFor`；在 Go、Rust、TypeScript/JavaScript、Swift 语言包中实现 `Exports(path, src)` 提取公开导出声明及紧邻上方的 `harness:IF-n` 锚点，更新接口快照并补充单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-064": "sha256:a662ba3d17a4a47871e5962c944ebeb39c8b9ed9bfdb4e167cb037a01b966935",
+        "MOD-14": "sha256:63fa5fb80b3ecb72d2ec663db2f6b82136c8bd290ca178db06af4cf7d08eadbf"
+      }
+    },
+    "T-207": {
+      "at": "2026-12-12T04:11:21Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:db27e717ff0cdd56600fb320fbc871c200968aab2fc93d1d0a71e2a8191a71ac",
+      "text": "### T-207 新增 if.05 公开导出面守卫并支持 Kind: fix\n- Covers: AC-068-1\n- Design: MOD-05, IF-014, IF-064, ADR-040\n- Scope: internal/rules/builtin/if_05.go, internal/rules/builtin/if_05_test.go, internal/rules/builtin/testdata/if.05/**, internal/rules/builtin/task_09.go, internal/rules/builtin/registry.go\n- Depends: T-206\n\n在 `task.09` 中允许任务声明 `Kind: fix`；新增内置规则 `if.05` 并在 `registry.go` 登记：在 git 仓库中对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出，`Kind: fix` 禁止新增公开导出，普通任务新增公开导出须带架构中存在的 `harness:IF-n` 锚点，存量与非 `Public` 路径不报告；补充规则样本与单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-064": "sha256:a662ba3d17a4a47871e5962c944ebeb39c8b9ed9bfdb4e167cb037a01b966935",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab"
+      }
+    },
+    "T-208": {
+      "at": "2026-12-12T04:11:22Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f3d4e65cef45739572d1945a7379a195e774ea7ff93de98f6ab0d515655b1f1b",
+      "text": "### T-208 新增 task.10 防搭便车与 approve 重复覆盖提示\n- Covers: AC-068-2\n- Design: MOD-02, MOD-05, IF-014, IF-024, ADR-040\n- Flow: FLOW-08\n- Scope: internal/rules/builtin/task_10.go, internal/rules/builtin/testdata/task.10/**, internal/rules/builtin/registry.go, internal/app/approveunit.go\n- Depends: T-207\n\n新增内置规则 `task.10` 并在 `registry.go` 登记：对非 `Done` 且未声明 `Kind: fix` / `Kind: mechanical`、未引用 `Open` 技术债的任务，若其 `Covers` 全部已被现有 `Done` 任务覆盖且需求内容哈希与覆盖它的 `Done` 任务批准时一致则拒绝；`approveunit.go` 展示待批准任务时提示已被 `Done` 任务覆盖的 `Covers` 项；补充样本测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FLOW-08": "sha256:998a6c2e41fccadf2f7c039519bca3a03d8964f98029be6dbe24f6fb384de8be",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
+        "MOD-02": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab"
+      }
+    },
+    "T-209": {
+      "at": "2026-12-12T04:11:23Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:7009389c64cc7c493b80ced32b0e425e5c32546b2f3db87ce7d643f7c3cd91bb",
+      "text": "### T-209 门禁禁止重开 HEAD Done 任务与拦截绕过 git 钩子\n- Covers: AC-068-3, AC-068-5\n- Design: MOD-11, IF-017, ADR-040\n- Scope: internal/gate/stage.go, internal/gate/stage_test.go, internal/gate/command.go, internal/gate/command_test.go\n- Depends: T-208\n\n在 `gate.write`（`stage.go`）中拦截将 `HEAD` 中已为 `Done` 的任务改回 `InProgress`/`Todo`；在 `gate.command`（`command.go`）通过 shell AST 参数解析拦截 `git commit --no-verify`、`-n`（含合并短选项）与 `git -c core.hooksPath=...` 且不误拦提交消息正文；补充单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-11": "sha256:7d430f0acff8c5e920754a319115477918ac3d629f3fe4a3ee213e8da16c11c3"
+      }
+    },
+    "T-210": {
+      "at": "2026-12-12T04:11:25Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:262737a7c4d0217b5b6141117052fdcd4801d70ea02a9b7ea30fbfd8f9e45da1",
+      "text": "### T-210 规则层防重开、收窄 planned 豁免与 commit.01 变更日志联动\n- Covers: AC-068-3, AC-068-4, AC-068-7\n- Design: MOD-05, IF-014, ADR-040\n- Scope: internal/rules/builtin/util.go, internal/rules/builtin/if_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/commit_06.go, internal/rules/builtin/testdata/commit.06/**, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**\n- Depends: T-209\n\n在 `task.07` 与 `commit.06` 中拦截将 `HEAD` 中已为 `Done` 的任务改回非 `Done`；收窄 `planned()` 使已被现有 `Done` 任务覆盖的用例以及 `HEAD` 源码中已存在锚点的接口不再因新 `Todo` 任务引用而跳过 `test.02`、`if.01`；扩展 `commit.01`，在存在父提交且本次提交修改了 PRD 时校验 `Change: CHG-n` 对应条目在本提交变更日志中实际新增或修改；补充样本测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab"
+      }
+    },
+    "T-211": {
+      "at": "2026-12-12T04:11:26Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f2dab39258cf065a944890e3efe0ef04f427d6b2fdf2140b740f4323615f585b",
+      "text": "### T-211 ADR 批准纳入上游链与豁免规则生效前提\n- Covers: AC-068-6\n- Design: MOD-05, MOD-15, IF-014, IF-027, ADR-040\n- Flow: FLOW-01\n- Scope: internal/approval/approval.go, internal/approval/approval_test.go, internal/rules/builtin/util.go, internal/rules/builtin/pkg_01.go, internal/rules/builtin/deps_05.go, internal/rules/builtin/if_04.go, internal/rules/builtin/cfg_01.go, internal/rules/builtin/adr_03.go, internal/rules/builtin/task_09.go\n- Depends: T-210\n\n在 `approval.Units` 中将 `Task.Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入对应单位的 `Upstream`；在第 2 版锁文件下，让 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09` 校验豁免引用的 ADR 处于有效批准状态（第 1 版锁文件与无锁文件保持向后兼容）；补充单元测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-027": "sha256:3799e27c399926e4cbc1b4ad4630d54e3640195c619c80c9dbdd7957107d1046",
+        "MOD-05": "sha256:135b439cc5ff9b67cbd98fd5872a6922974ac3d716b3dcdd8847dac7b0a701ab",
+        "MOD-15": "sha256:b1d43bf630db08b81e7b452d524da802d46fee53b82c1d034e127201263604f3"
+      }
+    },
+    "T-212": {
+      "at": "2026-12-12T04:11:27Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:18b8356ba986f35f13836226d540a10e12eccb3aeb011e459056088e73508b0c",
+      "text": "### T-212 FR-068 端到端集成测试与 Release 13 收尾\n- Covers: FR-068\n- Design: MOD-02, IF-024, IF-025, ADR-040\n- Scope: internal/app/defense_integration_test.go, internal/app/cascade_approve_integration_test.go\n- Depends: T-211\n\n新增端到端集成测试覆盖 `FR-068`（`AC-068-1` ~ `AC-068-9` 全部正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 13，刷新全部测试与覆盖率报告并通过全量 `harness check`。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
+        "IF-025": "sha256:bfd9e18f422d995313f650080ac5c6216f0a7180bcb9d58e2d48090c73a28a18",
+        "MOD-02": "sha256:24749d1413fbef11880db29e90a3e30a3ceba3b0378a28ccc045dcd5cf03b9ae"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

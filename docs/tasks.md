@@ -1982,3 +1982,87 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-202
 
 修复 `internal/gate/session.go` 中 `writeUnfinished(root, "")` 在 `docs/progress.md` 本身不含 `## 未完成` 段时仍执行首尾换行规范化并回写文件、导致每次会话结束出现无意义 `git diff` 的问题；无 `## 未完成` 段且 `text == ""` 时直接返回不修改文件，并补充单元测试。
+
+### T-204 approve.01 忽略历史 Done 任务的级联失效告警
+- Status: Todo
+- Covers: AC-068-8
+- Design: MOD-05, IF-014, ADR-040
+- Scope: internal/rules/builtin/approve_01.go, internal/rules/builtin/approve_01_test.go
+- Depends: T-203
+
+第 2 版锁文件下，`approve.01`（实现 `Needs() InputGit`）对状态为 `Done`（在 git 仓库中且 `HEAD` 已为 `Done`）、曾获批准且自身内容未变化（`!contains(st.Cause, id)`）的历史任务不再输出上游演进引起的级联失效告警；未批准、自身变化与非 `Done` 任务仍正常告警；补充单元测试。
+
+### T-205 实现 harness approve --cascade 级联批准
+- Status: Todo
+- Covers: AC-068-9
+- Design: MOD-01, MOD-02, MOD-15, IF-024, IF-029, ADR-040
+- Flow: FLOW-08
+- Scope: internal/approval/cascade.go, internal/approval/cascade_test.go, internal/app/approve.go, internal/app/approveunit.go, internal/cli/cli.go, internal/cli/cli_test.go
+- Depends: T-204
+
+在 `internal/approval` 中新增 `CascadePendingIn(s, target)` 反向遍历 `Unit.Upstream` 收集目标单位（若非 Approved）及所有直接/传递依赖它的非 Approved 下游单位（按先上游后下游拓扑序）；在 `internal/app` 新增 `ApproveCascade` 复用 `unitViolations` 与单次终端确认完成批量批准；`internal/cli` 的 `approveCmd` 支持 `--cascade` 标志；补充单元测试。
+
+### T-206 语言包新增可选导出提取接口 IF-064 Exporter
+- Status: Todo
+- Covers: AC-068-1
+- Design: MOD-14, IF-064, ADR-040
+- Scope: internal/lang/spec/spec.go, internal/lang/lang.go, internal/lang/lang_test.go, internal/lang/golang/**, internal/lang/rust/**, internal/lang/typescript/**, internal/lang/swift/**
+- Depends: T-205
+
+在 `internal/lang/spec` 与 `internal/lang` 新增 `Export`、`Exporter`（`// harness:IF-064`）与 `ExporterFor`；在 Go、Rust、TypeScript/JavaScript、Swift 语言包中实现 `Exports(path, src)` 提取公开导出声明及紧邻上方的 `harness:IF-n` 锚点，更新接口快照并补充单元测试。
+
+### T-207 新增 if.05 公开导出面守卫并支持 Kind: fix
+- Status: Todo
+- Covers: AC-068-1
+- Design: MOD-05, IF-014, IF-064, ADR-040
+- Scope: internal/rules/builtin/if_05.go, internal/rules/builtin/if_05_test.go, internal/rules/builtin/testdata/if.05/**, internal/rules/builtin/task_09.go, internal/rules/builtin/registry.go
+- Depends: T-206
+
+在 `task.09` 中允许任务声明 `Kind: fix`；新增内置规则 `if.05` 并在 `registry.go` 登记：在 git 仓库中对比 `HEAD` 检查模块 `Public` 路径下新增的公开导出，`Kind: fix` 禁止新增公开导出，普通任务新增公开导出须带架构中存在的 `harness:IF-n` 锚点，存量与非 `Public` 路径不报告；补充规则样本与单元测试。
+
+### T-208 新增 task.10 防搭便车与 approve 重复覆盖提示
+- Status: Todo
+- Covers: AC-068-2
+- Design: MOD-02, MOD-05, IF-014, IF-024, ADR-040
+- Flow: FLOW-08
+- Scope: internal/rules/builtin/task_10.go, internal/rules/builtin/testdata/task.10/**, internal/rules/builtin/registry.go, internal/app/approveunit.go
+- Depends: T-207
+
+新增内置规则 `task.10` 并在 `registry.go` 登记：对非 `Done` 且未声明 `Kind: fix` / `Kind: mechanical`、未引用 `Open` 技术债的任务，若其 `Covers` 全部已被现有 `Done` 任务覆盖且需求内容哈希与覆盖它的 `Done` 任务批准时一致则拒绝；`approveunit.go` 展示待批准任务时提示已被 `Done` 任务覆盖的 `Covers` 项；补充样本测试。
+
+### T-209 门禁禁止重开 HEAD Done 任务与拦截绕过 git 钩子
+- Status: Todo
+- Covers: AC-068-3, AC-068-5
+- Design: MOD-11, IF-017, ADR-040
+- Scope: internal/gate/stage.go, internal/gate/stage_test.go, internal/gate/command.go, internal/gate/command_test.go
+- Depends: T-208
+
+在 `gate.write`（`stage.go`）中拦截将 `HEAD` 中已为 `Done` 的任务改回 `InProgress`/`Todo`；在 `gate.command`（`command.go`）通过 shell AST 参数解析拦截 `git commit --no-verify`、`-n`（含合并短选项）与 `git -c core.hooksPath=...` 且不误拦提交消息正文；补充单元测试。
+
+### T-210 规则层防重开、收窄 planned 豁免与 commit.01 变更日志联动
+- Status: Todo
+- Covers: AC-068-3, AC-068-4, AC-068-7
+- Design: MOD-05, IF-014, ADR-040
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/if_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/commit_06.go, internal/rules/builtin/testdata/commit.06/**, internal/rules/builtin/commit_01.go, internal/rules/builtin/testdata/commit.01/**
+- Depends: T-209
+
+在 `task.07` 与 `commit.06` 中拦截将 `HEAD` 中已为 `Done` 的任务改回非 `Done`；收窄 `planned()` 使已被现有 `Done` 任务覆盖的用例以及 `HEAD` 源码中已存在锚点的接口不再因新 `Todo` 任务引用而跳过 `test.02`、`if.01`；扩展 `commit.01`，在存在父提交且本次提交修改了 PRD 时校验 `Change: CHG-n` 对应条目在本提交变更日志中实际新增或修改；补充样本测试。
+
+### T-211 ADR 批准纳入上游链与豁免规则生效前提
+- Status: Todo
+- Covers: AC-068-6
+- Design: MOD-05, MOD-15, IF-014, IF-027, ADR-040
+- Flow: FLOW-01
+- Scope: internal/approval/approval.go, internal/approval/approval_test.go, internal/rules/builtin/util.go, internal/rules/builtin/pkg_01.go, internal/rules/builtin/deps_05.go, internal/rules/builtin/if_04.go, internal/rules/builtin/cfg_01.go, internal/rules/builtin/adr_03.go, internal/rules/builtin/task_09.go
+- Depends: T-210
+
+在 `approval.Units` 中将 `Task.Relates` 与模块 `Exempt-Stability` 引用的 ADR 纳入对应单位的 `Upstream`；在第 2 版锁文件下，让 `pkg.01`、`deps.05`、`if.04`、`cfg.01`、`adr.03`、`task.09` 校验豁免引用的 ADR 处于有效批准状态（第 1 版锁文件与无锁文件保持向后兼容）；补充单元测试。
+
+### T-212 FR-068 端到端集成测试与 Release 13 收尾
+- Status: Todo
+- Covers: FR-068
+- Design: MOD-02, IF-024, IF-025, ADR-040
+- Scope: internal/app/defense_integration_test.go, internal/app/cascade_approve_integration_test.go
+- Depends: T-211
+
+新增端到端集成测试覆盖 `FR-068`（`AC-068-1` ~ `AC-068-9` 全部正常、错误与边界用例），将 PRD 的 `Current-Release` 切换为 13，刷新全部测试与覆盖率报告并通过全量 `harness check`。

@@ -6653,6 +6653,18 @@
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
       }
     },
+    "T-223": {
+      "at": "2026-12-12T06:14:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:6f53a11ad3a12d77d6f08f04a0fef2abfecd64b02d4e8286c861130dafb3ba80",
+      "text": "### T-223 修复 task.10 误拦同批已批准的多模块拆分任务\n- Kind: fix\n- Covers: AC-068-2\n- Design: MOD-05, IF-014, ADR-040\n- Scope: internal/rules/builtin/task_10.go, internal/rules/builtin/testdata/task.10/**\n- Depends: T-214\n\n修复 `internal/rules/builtin/task_10.go`：已在 `harness.lock` 中获得批准且自身内容未变化的同批拆分任务（如同一验收标准拆分为多个单模块任务，首个任务完成后其余已批准的下游任务）不应被 `task.10` 误判为搭便车；未批准或内容发生变更的新任务仍按 `AC-068-2` 严格拦截；补充样本测试。",
+      "upstream": {
+        "ADR-040": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
+        "FR-068": "sha256:03a8373d8da442686973e4f483cd76390dfdb1e2e8e8582ff42708d5a502f6be",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

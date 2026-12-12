@@ -159,3 +159,41 @@ func TestStageGate_AC_067_2_B1(t *testing.T) {
 		t.Fatalf("工作区仅有当前任务范围内改动时应放行：%s", h.Reason)
 	}
 }
+
+func TestPreCommitStageDeadlock_AC_067_1(t *testing.T) {
+	dir := stageGateRepo(t, activeTasks)
+	// 1. 同版本（Release: 1 == Current-Release: 1）新增 FR-009，仅暂存 docs/PRD.md
+	prd := readFile(t, dir, "docs/PRD.md")
+	newFR := "\n### FR-009 同版本新增需求\n- Status: Active\n- Release: 1\n- Priority: P0\n\n- AC-009-1: 新增能力。\n  - AC-009-1/N1: 正常\n  - AC-009-1/E1: 异常\n"
+	prd = strings.Replace(prd, "### FR-001", newFR+"\n### FR-001", 1)
+	prd = strings.Replace(prd, "| CHG-001 |", "| CHG-009 | 2026-12-12 | 新增 | FR-009 | 同版本新增需求 |\n| CHG-001 |", 1)
+	writeFile(t, dir, "docs/PRD.md", prd)
+
+	// 暂存区为空时运行全套 pre-commit 规则，应报 trace.01 / task.02
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code == 0 {
+		t.Fatalf("暂存区为空时 pre-commit 应检查下游覆盖：%s", r.Stdout)
+	}
+
+	// Stage 1：仅暂存 docs/PRD.md，pre-commit 只跑 Stage 1 规则，不因 trace.01/task.02 死锁
+	gitExec(t, dir, "add", "docs/PRD.md")
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code != 0 {
+		t.Fatalf("Stage 1 仅暂存 PRD 时 pre-commit 应通过：%s%s", r.Stdout, r.Stderr)
+	}
+	gitExec(t, dir, "commit", "-m", "docs(prd): add FR-009")
+
+	// Stage 2：仅暂存 docs/architecture/overview.md（覆盖 FR-009），pre-commit 不跑 task.02，不死锁
+	ov := strings.Replace(readFile(t, dir, "docs/architecture/overview.md"), "- Covers: FR-001", "- Covers: FR-001, FR-009", 1)
+	writeFile(t, dir, "docs/architecture/overview.md", ov)
+	gitExec(t, dir, "add", "docs/architecture/overview.md")
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code != 0 {
+		t.Fatalf("Stage 2 仅暂存架构文档时 pre-commit 应通过：%s%s", r.Stdout, r.Stderr)
+	}
+	gitExec(t, dir, "commit", "-m", "docs(arch): cover FR-009")
+
+	// Stage 3：暂存 docs/tasks.md 但未覆盖 FR-009 时，pre-commit 必须报 task.02
+	writeFile(t, dir, "docs/tasks.md", readFile(t, dir, "docs/tasks.md")+"\n<!-- touch -->\n")
+	gitExec(t, dir, "add", "docs/tasks.md")
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code == 0 || !strings.Contains(r.Stdout, "task.02") {
+		t.Fatalf("Stage 3 暂存 tasks.md 且未覆盖 FR-009 时应报 task.02：%d %s", r.Code, r.Stdout)
+	}
+}

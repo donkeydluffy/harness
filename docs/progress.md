@@ -960,3 +960,7 @@
 ### 2026-12-12 T-224
 - 结论：Done。移除 `internal/lang/lang.go` 中 `IF-065`/`IF-066` 的重复 `// harness:IF-n` 锚点注释（每个接口仅在主入口函数保留唯一锚点），将 `docs/PRD.md` 的 `Current-Release` 切换为 14，刷新 `lint` 与 `unit` 覆盖率报告，全量 `harness check`（87 条规则）0 违规通过。
 - 遗留：PRD 改为 `Current-Release: 14` 后请人在终端执行 `go install ./cmd/harness` 与 `harness approve docs/PRD.md#正文` 并提交 `harness.lock`。
+
+### 2026-12-12 T-225
+- 结论：Done。将 `pre-commit` 规则展开下沉至 `internal/app/check.go` 的 `expandPreCommit`/`preCommitRulesFor`，按 git 暂存区所处治理阶段收敛 `pre-commit` 规则集（仅暂存 Stage 1 PRD+lock 时只跑 `prd`/`term`/`approve`，仅暂存 Stage 2 架构/ADR+lock 时只跑 `prd`/`term`/`arch.01..04`/`trace`/`adr`/`approve`，仅暂存 `harness.lock` 时只跑 `approve`，暂存区为空或含 `docs/tasks.md`/源码时保持全套规则），解除同版本新增需求时与 `AC-067-1` 阶段提交门禁的死锁；补充 `TestPreCommitStageDeadlock_AC_067_1` 回归测试，测试、lint 与 unit 报告均通过。
+- 遗留：请在终端执行 `go install ./cmd/harness` 更新本机二进制并按需发布 `v0.14.1`。

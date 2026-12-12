@@ -2176,3 +2176,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-222
 
 移除 `internal/lang/lang.go` 中 `IF-065`（`IsLockfile`、`type Artifacts`）与 `IF-066`（`type ReportMatcher`）的重复 `// harness:IF-n` 锚点注释，每个接口仅在主入口函数保留唯一锚点以满足 `if.01`；同步将 `docs/PRD.md` 的 `Current-Release` 切换为 14 并通过全量 `harness check`。
+
+### T-225 修复同版本新增需求时 pre-commit 与阶段提交门禁的死锁
+- Status: Done
+- Kind: fix
+- Covers: AC-067-1
+- Design: MOD-01, MOD-02, IF-022, FLOW-01
+- Scope: internal/cli/cli.go, internal/app/check.go, internal/app/stage_gate_integration_test.go
+- Depends: T-224
+
+将 `pre-commit` 规则展开下沉至 `internal/app/check.go` 并按 git 暂存区所处阶段收敛规则集：仅暂存 Stage 1（PRD 与 `harness.lock`）时只跑 `prd`/`term`/`approve`，仅暂存 Stage 2（架构/ADR 与 `harness.lock`）时只跑 `prd`/`term`/`arch.01..04`/`trace`/`adr`/`approve`，仅暂存 `harness.lock` 时只跑 `approve`，其余情况（含暂存区为空或含 `docs/tasks.md`/源码）保持全套 `pre-commit` 规则，解除同版本（`Release == Current-Release`）新增需求时与 `AC-067-1` 阶段提交门禁的互锁；补充端到端回归测试。

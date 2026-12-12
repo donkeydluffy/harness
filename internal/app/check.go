@@ -24,7 +24,6 @@ type CheckOptions struct {
 // harness:IF-022
 func Check(root string, opt CheckOptions) (engine.Report, error) {
 	registerRules()
-	sel := selector(opt.Rules)
 	lo := workspace.LoadOptions{CommitRange: opt.Commits, WithSources: true, WithTests: true}
 	if opt.MessageFile != "" {
 		b, err := os.ReadFile(opt.MessageFile)
@@ -38,6 +37,7 @@ func Check(root string, opt CheckOptions) (engine.Report, error) {
 		return engine.Report{}, err
 	}
 	s.Commands = opt.Commands
+	sel := selector(expandPreCommit(s, opt.Rules))
 	rules, bad := projectRules(s)
 	var unknown []string
 	for _, u := range sel.Unknown() {
@@ -105,6 +105,65 @@ func run(root string, sel engine.Selector, opt workspace.LoadOptions) (engine.Re
 		return rep, rep.Errors[0]
 	}
 	return rep, nil
+}
+
+var (
+	preCommitAllRules    = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
+	preCommitStage1Rules = []string{"prd", "term", "approve"}
+	preCommitStage2Rules = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "approve"}
+	preCommitLockRules   = []string{"approve"}
+)
+
+// expandPreCommit 将选择器中的 "pre-commit" 按 git 暂存区所处治理阶段展开为对应规则集：
+// 仅暂存 Stage 1（PRD 与 harness.lock）或 Stage 2（架构/ADR 与 harness.lock）时不运行下游覆盖规则，
+// 避免同版本新增需求时与 AC-067-1 阶段提交门禁形成死锁；暂存区为空或含任务/源码时保持全套 pre-commit 规则。
+func expandPreCommit(s *workspace.Snapshot, rules []string) []string {
+	var out []string
+	for _, r := range rules {
+		if r != "pre-commit" {
+			out = append(out, r)
+			continue
+		}
+		out = append(out, preCommitRulesFor(s)...)
+	}
+	return out
+}
+
+func preCommitRulesFor(s *workspace.Snapshot) []string {
+	if s.Repo == nil {
+		return preCommitAllRules
+	}
+	staged, err := s.Repo.Staged()
+	if err != nil || len(staged) == 0 {
+		return preCommitAllRules
+	}
+	maxStage := 0
+	for _, fc := range staged {
+		p := fc.Path
+		switch {
+		case p == "harness.lock":
+		case workspace.IsPRDPath(p):
+			if maxStage < 1 {
+				maxStage = 1
+			}
+		case (strings.HasPrefix(p, "docs/architecture/") || strings.HasPrefix(p, "docs/adr/")) && strings.HasSuffix(p, ".md"):
+			if maxStage < 2 {
+				maxStage = 2
+			}
+		default:
+			return preCommitAllRules
+		}
+	}
+	switch maxStage {
+	case 0:
+		return preCommitLockRules
+	case 1:
+		return preCommitStage1Rules
+	case 2:
+		return preCommitStage2Rules
+	default:
+		return preCommitAllRules
+	}
 }
 
 func selector(args []string) engine.Selector {

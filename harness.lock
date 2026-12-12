@@ -6679,6 +6679,19 @@
         "MOD-14": "sha256:d17c8e1d8086d610d1370649dd31385d01e99a0859f1de4d2a8a75b1ed92f778"
       }
     },
+    "T-225": {
+      "at": "2026-12-12T08:25:00Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:914d9c1399af757dbcac28cf67f95e95d9bf9be2155eb794c5785498e4511c1c",
+      "text": "### T-225 修复同版本新增需求时 pre-commit 与阶段提交门禁的死锁\n- Kind: fix\n- Covers: AC-067-1\n- Design: MOD-01, MOD-02, IF-022, FLOW-01\n- Scope: internal/cli/cli.go, internal/app/check.go, internal/app/stage_gate_integration_test.go\n- Depends: T-224\n\n将 `pre-commit` 规则展开下沉至 `internal/app/check.go` 并按 git 暂存区所处阶段收敛规则集：仅暂存 Stage 1（PRD 与 `harness.lock`）时只跑 `prd`/`term`/`approve`，仅暂存 Stage 2（架构/ADR 与 `harness.lock`）时只跑 `prd`/`term`/`arch.01..04`/`trace`/`adr`/`approve`，仅暂存 `harness.lock` 时只跑 `approve`，其余情况（含暂存区为空或含 `docs/tasks.md`/源码）保持全套 `pre-commit` 规则，解除同版本（`Release == Current-Release`）新增需求时与 `AC-067-1` 阶段提交门禁的互锁；补充端到端回归测试。",
+      "upstream": {
+        "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
+        "MOD-01": "sha256:f85afed63279ac65502c9eb43b2ae25a69b5e09dfa17534f5f66e2eb8f665492",
+        "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

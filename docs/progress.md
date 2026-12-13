@@ -992,3 +992,7 @@
 ### 2026-12-13 T-232
 - 结论：Done。重构 `internal/preview` 为标准 C4 Model 官方样式与配色（Person `#08427B`、Software System `#1168BD`、External `#999999`、Container `#438DD5`、Component `#85BBF0`、虚线边界框与 `#707070` 关系标签/图例）的四层由宏入微渐进钻取视图：`c4.go` 实现 L1 系统上下文图与 L2 分层容器泳道/跨层汇总依赖图；`template.html` + `preview.js` 实现 L3 三列零交叉模块聚焦（含 FLOW 泳道与 EXT OCP 边界视图）与 L4 按模块折叠可搜索接口契约面板；`views.go` 优化任务 DAG 默认仅展示活跃/近期任务并支持展开全量，需求影响面改为左侧列表 + 右侧三列追溯图；补充 `TestBuild_C4HierarchyAndOfficialPalette` 单元测试（覆盖率 84.6%），`node --check`、全部 `AC-070` 测试、`lint`、`unit` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无。
+
+### 2026-12-13 T-233
+- 结论：Done。借鉴 `openartifactsai/open-artifacts`（原 `baoyu-design`）的设计系统优先与本地原型评审实践，重构 `internal/scaffold/templates/skills/ui/SKILL.md`：落地媒介与视口分诊、Primitive → Semantic → 界面模式三层 Token 分层、`$extensions.harness.dark` 深色主题与双主题 WCAG 2.2 AA 对比度、数据可视化色盲安全与非纯色编码、完整交互态（`default`/`hover`/`focus-visible`/`active`/`disabled`）与数据反馈态（`loading`/`empty`/`error`/`success`）矩阵、改完 Token 后自动 `harness ui build` + `harness preview --open` 及 `.harness/preview/` 本地原型闭环，以及 Web / Swift / Compose / XAML 多端 Token 引用规范；更新 `internal/scaffold/skills_integration_test.go`（`TestSkills_AC_015_4_N2`）断言关键契约，同步生成 `.agents/skills/ui/SKILL.md` 与 `.claude/skills/ui/SKILL.md`，刷新全量测试、`lint` 与 `unit` 覆盖率报告并通过全量 `harness check`。
+- 遗留：无。

@@ -2253,3 +2253,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-231
 
 将 `internal/preview` 的扁平全量大图重构为标准 C4 四层由宏入微渐进钻取体验（顶部面包屑 `L1 系统上下文 → L2 分层容器 → L3 模块聚焦 → L4 接口契约` 自由切换与点击下钻），图形样式与配色严格采用 C4 Model 官方规范（Person `#08427B` 经典人像轮廓、Software System `#1168BD`、External System `#999999`、Container `#438DD5`、Component `#85BBF0`、虚线边界框、`#707070` 虚线关系箭头与说明标签、标准 C4 图例，并以右上角审批角标与新增绿/删除红边叠加变更状态）：L1 自绘标准 C4 系统上下文图；L2 在虚线系统边界内按架构分层容器泳道聚合模块与跨层汇总关系，支持悬停高亮直接上下游与点击下钻；L3 采用左（上游调用方）→ 中（聚焦模块大卡与内部接口徽章）→ 右（下游依赖与新增/删除边）三列零交叉聚焦视图，并支持切换按变更焦点、`FLOW-n` 泳道流程、`EXT-n` 扩展点/封闭模块聚焦及按需展开全图；L4 采用左侧按模块折叠可搜索接口树 + 右侧单接口契约/签名/Diff/调用关系详情面板；同步优化任务 DAG（默认聚焦活跃/待批任务，可切换全量历史）与需求影响面（左侧列表 + 右侧三列追溯图）；保持既有 `AC-070-1`~`4` 全部测试通过并补充 C4 四层单元测试。
+
+### T-233 借鉴 open-artifacts 全面强化 ui 设计 skill
+- Status: Done
+- Kind: fix
+- Covers: FR-015, FR-016
+- Design: MOD-13, IF-020
+- Scope: internal/scaffold/templates/skills/ui/SKILL.md, internal/scaffold/skills_integration_test.go
+- Depends: T-232
+
+参考 `openartifactsai/open-artifacts`（原 `baoyu-design`）的设计系统优先、媒介分诊、三层 Token 架构、本地可视化原型评审闭环与完整状态/可访问性实践，重构 `internal/scaffold/templates/skills/ui/SKILL.md`：明确媒介与视口分诊、Primitive → Semantic → 界面模式三层 Token 分层、`$extensions.harness.dark` 深色主题与双主题 WCAG 2.2 AA 对比度、数据可视化色盲安全与非纯色编码、完整交互态/数据反馈态矩阵、改完 Token 后自动 `harness ui build` + `harness preview --open` 可视化核验及多端（Web / Swift / Compose / XAML）规则；补充 `skills_integration_test.go` 校验并保持 `AC-015-4` 与 `doc.02`~`doc.04`、`term.01` 全部通过。

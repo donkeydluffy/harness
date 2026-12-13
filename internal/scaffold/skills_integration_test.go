@@ -256,6 +256,11 @@ func TestSkills_AC_015_4_N2(t *testing.T) {
 			t.Errorf("ui skill 正文应写明 %s", want)
 		}
 	}
+	for _, want := range []string{"Primitive", "Semantic", "$extensions.harness.dark", "harness preview --open", "focus-visible", "empty"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("ui skill 应包含强化设计系统指引 %s", want)
+		}
+	}
 }
 
 func TestSkills_StructureAndArchitectC4SOLID(t *testing.T) {

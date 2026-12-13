@@ -6914,6 +6914,18 @@
         "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
       }
     },
+    "T-233": {
+      "at": "2026-12-13T04:07:41Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f31e7dc22a85cd20b24466f5ad8a5a3517006e577ecae465fa8ded0525e7b70f",
+      "text": "### T-233 借鉴 open-artifacts 全面强化 ui 设计 skill\n- Kind: fix\n- Covers: FR-015, FR-016\n- Design: MOD-13, IF-020\n- Scope: internal/scaffold/templates/skills/ui/SKILL.md, internal/scaffold/skills_integration_test.go\n- Depends: T-232\n\n参考 `openartifactsai/open-artifacts`（原 `baoyu-design`）的设计系统优先、媒介分诊、三层 Token 架构、本地可视化原型评审闭环与完整状态/可访问性实践，重构 `internal/scaffold/templates/skills/ui/SKILL.md`：明确媒介与视口分诊、Primitive → Semantic → 界面模式三层 Token 分层、`$extensions.harness.dark` 深色主题与双主题 WCAG 2.2 AA 对比度、数据可视化色盲安全与非纯色编码、完整交互态/数据反馈态矩阵、改完 Token 后自动 `harness ui build` + `harness preview --open` 可视化核验及多端（Web / Swift / Compose / XAML）规则；补充 `skills_integration_test.go` 校验并保持 `AC-015-4` 与 `doc.02`~`doc.04`、`term.01` 全部通过。",
+      "upstream": {
+        "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
+        "FR-016": "sha256:bc571b5bdd87db8fb418fa6d277dc61574bc2440909ca301c0edd03095f7ff7a",
+        "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
+        "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

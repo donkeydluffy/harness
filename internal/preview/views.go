@@ -28,8 +28,11 @@ type taskNode struct {
 }
 
 type taskView struct {
-	Items    []taskNode
-	GraphSVG template.HTML
+	Items          []taskNode
+	ActiveCount    int
+	TotalCount     int
+	GraphSVG       template.HTML
+	ActiveGraphSVG template.HTML
 }
 
 type prdItem struct {
@@ -99,7 +102,48 @@ func buildTaskView(s *workspace.Snapshot, states map[string]approval.Status, pen
 			edges = append(edges, graphEdge{From: dep, To: t.ID, Kind: "normal"})
 		}
 	}
+	v.TotalCount = len(v.Items)
 	v.GraphSVG = template.HTML(renderDAGSVG(nodes, edges, "暂无任务"))
+	// 默认只展示活跃/待批准任务及其直接前置依赖（或最近 14 条），避免数百个历史 Done 任务把图挤爆
+	if len(nodes) <= 20 {
+		v.ActiveCount = len(nodes)
+		v.ActiveGraphSVG = v.GraphSVG
+	} else {
+		keep := map[string]bool{}
+		byID := map[string]taskNode{}
+		for _, it := range v.Items {
+			byID[it.ID] = it
+			if it.Status != "Done" || it.State != string(approval.Approved) {
+				keep[it.ID] = true
+				for _, d := range it.Depends {
+					keep[d] = true
+				}
+			}
+		}
+		if len(keep) < 6 {
+			start := len(v.Items) - 12
+			if start < 0 {
+				start = 0
+			}
+			for _, it := range v.Items[start:] {
+				keep[it.ID] = true
+			}
+		}
+		var subNodes []graphNode
+		var subEdges []graphEdge
+		for _, n := range nodes {
+			if keep[n.ID] {
+				subNodes = append(subNodes, n)
+			}
+		}
+		for _, e := range edges {
+			if keep[e.From] && keep[e.To] {
+				subEdges = append(subEdges, e)
+			}
+		}
+		v.ActiveCount = len(subNodes)
+		v.ActiveGraphSVG = template.HTML(renderDAGSVG(subNodes, subEdges, "暂无活跃任务"))
+	}
 	return v
 }
 

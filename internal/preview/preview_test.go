@@ -117,3 +117,36 @@ func TestBuild_TasksPRDUITokensAndOpenFallback(t *testing.T) {
 		t.Fatal("无 tokens.json 时应隐藏 UI 标签且默认聚焦 prd")
 	}
 }
+
+func TestBuild_C4HierarchyAndOfficialPalette(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                              "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 示例\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md":            "# 架构总览：demo\n- Status: Draft\n\n```\nL2 入口   MOD-01 cli ──▶ core\nL0 基础   MOD-02 core\n```\n\n### MOD-01 cli\n- Status: Active\n- Paths: cmd/**\n- Public: cmd/main.go\n- Depends: MOD-02\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n\n### MOD-02 core\n- Status: Active\n- Paths: internal/core/**\n- Public: internal/core/core.go\n- Depends:\n- Interfaces: IF-001\n- Covers: FR-001\n- Core: true\n- Coverage: 85\n",
+		"docs/architecture/modules/MOD-02-core.md": "# MOD-02\n- Status: Draft\n\n### IF-001 Exec\n- Module: MOD-02\n- Covers: FR-001\n\n```go\n// IF-001\nfunc Exec() error\n```\n",
+	})
+	for _, tc := range []struct {
+		target string
+		level  string
+	}{
+		{"", "l1"},
+		{"docs/architecture/overview.md", "l2"},
+		{"MOD-01", "l3"},
+		{"IF-001", "l4"},
+	} {
+		res, err := Build(dir, Options{Target: tc.target})
+		if err != nil {
+			t.Fatalf("target=%q Build 失败：%v", tc.target, err)
+		}
+		raw, _ := os.ReadFile(res.Path)
+		s := string(raw)
+		if !strings.Contains(s, `data-c4-level="`+tc.level+`"`) {
+			t.Errorf("target=%q 期望初始层级 %s", tc.target, tc.level)
+		}
+		for _, hex := range []string{"#08427B", "#1168BD", "#999999", "#438DD5", "#85BBF0", "#707070", "L2 入口", "L0 基础"} {
+			if !strings.Contains(s, hex) {
+				t.Errorf("target=%q 缺少 C4 官方要素 %q", tc.target, hex)
+			}
+		}
+	}
+}

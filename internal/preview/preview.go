@@ -118,6 +118,8 @@ type pageData struct {
 	PRD         prdView
 	UI          uiView
 	DrawerJSON  template.JS
+	ArchJSON    template.JS
+	PRDJSON     template.JS
 }
 
 type pendingItem struct {
@@ -156,7 +158,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	} else {
 		cmd += " <产物或单位>"
 	}
-	arch := buildArchView(s, states, pMap)
+	arch := buildArchView(s, states, pMap, opt.Target)
 	tasks := buildTaskView(s, states, pMap)
 	prd := buildPRDView(s, states, pMap)
 	ui := buildUIView(root)
@@ -171,6 +173,26 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		details[r.ID] = r
 	}
 	rawJSON, _ := json.Marshal(details)
+	archPayload, _ := json.Marshal(struct {
+		InitialLevel string     `json:"initialLevel"`
+		InitialFocus string     `json:"initialFocus"`
+		Layers       []c4Layer  `json:"layers"`
+		Modules      []modNode  `json:"modules"`
+		Interfaces   []ifCard   `json:"interfaces"`
+		Flows        []flowCard `json:"flows"`
+		Exts         []extCard  `json:"exts"`
+		ADRs         []adrCard  `json:"adrs"`
+	}{
+		InitialLevel: arch.InitialLevel,
+		InitialFocus: arch.InitialFocus,
+		Layers:       arch.Layers,
+		Modules:      arch.Modules,
+		Interfaces:   arch.Interfaces,
+		Flows:        arch.Flows,
+		Exts:         arch.Exts,
+		ADRs:         arch.ADRs,
+	})
+	prdPayload, _ := json.Marshal(prd.Items)
 	return pageData{
 		Title:       "harness 批准评审",
 		Target:      opt.Target,
@@ -182,5 +204,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		PRD:         prd,
 		UI:          ui,
 		DrawerJSON:  template.JS(rawJSON),
+		ArchJSON:    template.JS(archPayload),
+		PRDJSON:     template.JS(prdPayload),
 	}
 }

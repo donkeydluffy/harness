@@ -6902,6 +6902,18 @@
         "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
       }
     },
+    "T-232": {
+      "at": "2026-12-13T03:10:11Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:47b84948173d9d89362947abd82ae0815bca2a0ef00ceafbae5f778a4f9536b6",
+      "text": "### T-232 重构 preview 架构与多视图为 C4 四层由宏入微渐进钻取\n- Kind: fix\n- Covers: AC-070-2, AC-070-3\n- Design: MOD-24, IF-068, ADR-042\n- Scope: internal/preview/**\n- Depends: T-231\n\n将 `internal/preview` 的扁平全量大图重构为标准 C4 四层由宏入微渐进钻取体验（顶部面包屑 `L1 系统上下文 → L2 分层容器 → L3 模块聚焦 → L4 接口契约` 自由切换与点击下钻），图形样式与配色严格采用 C4 Model 官方规范（Person `#08427B` 经典人像轮廓、Software System `#1168BD`、External System `#999999`、Container `#438DD5`、Component `#85BBF0`、虚线边界框、`#707070` 虚线关系箭头与说明标签、标准 C4 图例，并以右上角审批角标与新增绿/删除红边叠加变更状态）：L1 自绘标准 C4 系统上下文图；L2 在虚线系统边界内按架构分层容器泳道聚合模块与跨层汇总关系，支持悬停高亮直接上下游与点击下钻；L3 采用左（上游调用方）→ 中（聚焦模块大卡与内部接口徽章）→ 右（下游依赖与新增/删除边）三列零交叉聚焦视图，并支持切换按变更焦点、`FLOW-n` 泳道流程、`EXT-n` 扩展点/封闭模块聚焦及按需展开全图；L4 采用左侧按模块折叠可搜索接口树 + 右侧单接口契约/签名/Diff/调用关系详情面板；同步优化任务 DAG（默认聚焦活跃/待批任务，可切换全量历史）与需求影响面（左侧列表 + 右侧三列追溯图）；保持既有 `AC-070-1`~`4` 全部测试通过并补充 C4 四层单元测试。",
+      "upstream": {
+        "ADR-042": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
+        "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
+        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

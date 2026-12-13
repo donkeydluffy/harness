@@ -20,6 +20,7 @@ type c4Info struct {
 type modNode struct {
 	ID          string   `json:"id"`
 	Title       string   `json:"title"`
+	Desc        string   `json:"desc"`
 	Status      string   `json:"status"`
 	Core        bool     `json:"core"`
 	Coverage    string   `json:"coverage"`
@@ -27,6 +28,9 @@ type modNode struct {
 	Paths       []string `json:"paths"`
 	Public      []string `json:"public"`
 	Depends     []string `json:"depends"`
+	Callers     []string `json:"callers"`
+	AddedDeps   []string `json:"addedDeps"`
+	RemovedDeps []string `json:"removedDeps"`
 	Interfaces  []string `json:"interfaces"`
 	Covers      []string `json:"covers"`
 	FanOut      int      `json:"fanOut"`
@@ -78,22 +82,35 @@ type adrCard struct {
 }
 
 type archView struct {
-	C4         c4Info
-	Modules    []modNode
-	Interfaces []ifCard
-	Flows      []flowCard
-	Exts       []extCard
-	ADRs       []adrCard
-	GraphSVG   template.HTML
+	ProjectName  string
+	InitialLevel string
+	InitialFocus string
+	C4           c4Info
+	Layers       []c4Layer
+	Modules      []modNode
+	Interfaces   []ifCard
+	Flows        []flowCard
+	Exts         []extCard
+	ADRs         []adrCard
+	C4L1SVG      template.HTML
+	C4L2SVG      template.HTML
+	GraphSVG     template.HTML
 }
 
-func buildArchView(s *workspace.Snapshot, states map[string]approval.Status, pending map[string]approval.Pending) archView {
-	v := archView{C4: extractC4(s)}
+func buildArchView(s *workspace.Snapshot, states map[string]approval.Status, pending map[string]approval.Pending, target string) archView {
+	v := archView{
+		ProjectName:  extractProjectName(s),
+		InitialLevel: initialC4Level(target),
+		InitialFocus: initialC4Focus(target),
+		C4:           extractC4(s),
+	}
 	mods := s.Project.ByKind["MOD"]
 	fanIn := map[string]int{}
+	callers := map[string][]string{}
 	for _, m := range mods {
 		for _, dep := range m.List("Depends") {
 			fanIn[dep]++
+			callers[dep] = append(callers[dep], m.ID)
 		}
 	}
 	var gNodes []graphNode
@@ -107,17 +124,36 @@ func buildArchView(s *workspace.Snapshot, states map[string]approval.Status, pen
 		}
 		st := states[m.ID]
 		stStr := stateString(st.State)
-		var diff []string
+		var diff, addedDeps, removedDeps []string
 		var beforeDeps map[string]bool
 		if p, ok := pending[m.ID]; ok {
 			diff = simpleDiff(p.Before, p.Unit.Text)
 			beforeDeps = parseDependsFromText(p.Before)
 		}
+		curSet := map[string]bool{}
+		for _, dep := range deps {
+			curSet[dep] = true
+			kind := "normal"
+			if beforeDeps != nil && !beforeDeps[dep] {
+				kind = "added"
+				addedDeps = append(addedDeps, dep)
+			}
+			gEdges = append(gEdges, graphEdge{From: m.ID, To: dep, Kind: kind})
+		}
+		for old := range beforeDeps {
+			if !curSet[old] {
+				removedDeps = append(removedDeps, old)
+				gEdges = append(gEdges, graphEdge{From: m.ID, To: old, Kind: "removed"})
+			}
+		}
+		sort.Strings(callers[m.ID])
+		sort.Strings(removedDeps)
 		mn := modNode{
-			ID: m.ID, Title: m.Title, Status: m.Fields["Status"],
+			ID: m.ID, Title: m.Title, Desc: entitySummary(m.Raw), Status: m.Fields["Status"],
 			Core: strings.EqualFold(m.Fields["Core"], "true"), Coverage: m.Fields["Coverage"],
 			Owner: m.Fields["Owner"], Paths: m.List("Paths"), Public: m.List("Public"),
-			Depends: deps, Interfaces: m.List("Interfaces"), Covers: m.List("Covers"),
+			Depends: deps, Callers: callers[m.ID], AddedDeps: addedDeps, RemovedDeps: removedDeps,
+			Interfaces: m.List("Interfaces"), Covers: m.List("Covers"),
 			FanOut: fo, FanIn: fi, Instability: inst,
 			State: stStr, Cause: strings.Join(st.Cause, ", "), Diff: diff,
 		}
@@ -127,20 +163,6 @@ func buildArchView(s *workspace.Snapshot, states map[string]approval.Status, pen
 			sub = "CORE · " + sub
 		}
 		gNodes = append(gNodes, graphNode{ID: m.ID, Title: m.Title, Subtitle: sub, State: stStr})
-		curSet := map[string]bool{}
-		for _, dep := range deps {
-			curSet[dep] = true
-			kind := "normal"
-			if beforeDeps != nil && !beforeDeps[dep] {
-				kind = "added"
-			}
-			gEdges = append(gEdges, graphEdge{From: m.ID, To: dep, Kind: kind})
-		}
-		for old := range beforeDeps {
-			if !curSet[old] {
-				gEdges = append(gEdges, graphEdge{From: m.ID, To: old, Kind: "removed"})
-			}
-		}
 	}
 	v.GraphSVG = template.HTML(renderDAGSVG(gNodes, gEdges, "暂无模块依赖"))
 
@@ -188,7 +210,49 @@ func buildArchView(s *workspace.Snapshot, states map[string]approval.Status, pen
 	}
 	v.C4.Summary = fmt.Sprintf("模块 %d · 接口 %d · 流程 %d · 扩展点 %d · ADR %d",
 		len(v.Modules), len(v.Interfaces), len(v.Flows), len(v.Exts), len(v.ADRs))
+	v.Layers = extractC4Layers(s, v.Modules)
+	v.C4L1SVG = template.HTML(renderC4L1SVG(s, v, len(pending)))
+	v.C4L2SVG = template.HTML(renderC4L2SVG(s, v))
 	return v
+}
+
+func initialC4Level(target string) string {
+	t := strings.TrimSpace(target)
+	switch {
+	case strings.HasPrefix(t, "IF-"):
+		return "l4"
+	case strings.HasPrefix(t, "MOD-") || strings.HasPrefix(t, "FLOW-") || strings.HasPrefix(t, "EXT-"):
+		return "l3"
+	case strings.Contains(strings.ToLower(t), "overview.md"):
+		return "l2"
+	default:
+		return "l1"
+	}
+}
+
+func initialC4Focus(target string) string {
+	t := strings.TrimSpace(target)
+	for _, p := range []string{"MOD-", "IF-", "FLOW-", "EXT-"} {
+		if strings.HasPrefix(t, p) {
+			return t
+		}
+	}
+	return ""
+}
+
+func entitySummary(raw string) string {
+	blank := false
+	for _, l := range strings.Split(raw, "\n") {
+		t := strings.TrimSpace(l)
+		if t == "" {
+			blank = true
+			continue
+		}
+		if blank && !strings.HasPrefix(t, "#") && !strings.HasPrefix(t, "```") {
+			return trimText(t, 72)
+		}
+	}
+	return ""
 }
 
 func extractC4(s *workspace.Snapshot) c4Info {

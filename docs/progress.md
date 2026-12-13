@@ -988,3 +988,7 @@
 ### 2026-12-13 T-231
 - 结论：Done。新增 `internal/cli/preview_integration_test.go` 覆盖 `AC-070-1` ~ `AC-070-4` 全部 12 条验收用例（配合 `T-230` 覆盖 `FR-070` 全部 14 条用例），将 `docs/PRD.md` 的 `Current-Release` 切换为 15 并同步更新本仓库 `.agents/skills/` 与 `.claude/skills/`，刷新全量测试报告、`lint` 与 `unit` 覆盖率报告并通过全量 `harness check`。
 - 遗留：无。
+
+### 2026-12-13 T-232
+- 结论：Done。重构 `internal/preview` 为标准 C4 Model 官方样式与配色（Person `#08427B`、Software System `#1168BD`、External `#999999`、Container `#438DD5`、Component `#85BBF0`、虚线边界框与 `#707070` 关系标签/图例）的四层由宏入微渐进钻取视图：`c4.go` 实现 L1 系统上下文图与 L2 分层容器泳道/跨层汇总依赖图；`template.html` + `preview.js` 实现 L3 三列零交叉模块聚焦（含 FLOW 泳道与 EXT OCP 边界视图）与 L4 按模块折叠可搜索接口契约面板；`views.go` 优化任务 DAG 默认仅展示活跃/近期任务并支持展开全量，需求影响面改为左侧列表 + 右侧三列追溯图；补充 `TestBuild_C4HierarchyAndOfficialPalette` 单元测试（覆盖率 84.6%），`node --check`、全部 `AC-070` 测试、`lint`、`unit` 与全量 `harness check` 均 0 违规通过。
+- 遗留：无。

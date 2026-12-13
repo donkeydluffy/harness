@@ -43,4 +43,5 @@ check: harness check prd
 1. 自动运行 `harness check prd`，修复全部违规。
 2. 检查通过后，**自动运行 `harness lock`** 更新锁文件基线。
 3. 自动运行 `harness check approve`，列出本次变更导致失效的全部上游与下游单位。
-4. 告诉人可以在终端执行精准重批命令：仅批 PRD 用 `harness approve prd`（或 `harness approve <FR-n>`）；若需连同受影响下游一起批，提示使用 `harness approve --cascade <FR-n>`。
+4. 自动运行 `harness preview prd --open` 生成并展示变更影响面图文评审页（浏览器不可用时给出生成的本地路径）。
+5. 告诉人可以在终端执行精准重批命令：仅批 PRD 用 `harness approve prd`（或 `harness approve <FR-n>`）；若需连同受影响下游一起批，提示使用 `harness approve --cascade <FR-n>`（均可加 `--view` 打开评审页）。

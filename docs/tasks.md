@@ -2235,7 +2235,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的交接步骤中加入在人工批准前自动运行 preview 子命令（带 `--open`）生成并展示图文评审页的指引；在 `internal/scaffold/skills_integration_test.go` 新增 `AC-070-5/N1` 与 `AC-070-5/E1` 集成测试。
 
 ### T-231 FR-070 端到端集成测试与 Release 15 收尾
-- Status: Todo
+- Status: Done
 - Covers: FR-070
 - Design: MOD-01, MOD-24, IF-068, FLOW-18, ADR-042
 - Flow: FLOW-18

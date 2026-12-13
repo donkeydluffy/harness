@@ -73,5 +73,6 @@ check: harness check prd term
 ## 验证与交接（自动执行）
 
 1. 自动运行 `harness check prd term`，修复全部违规直到 0 违规。
-2. 汇总本轮新增/修改的 `FR-n`、`NFR-n`、`TERM-n` 与 `OQ-n` 状态（如有未关闭的 `OQ-n`，明确告知阻断批准）。
-3. 告诉人：PRD 已就绪，请在终端执行精准批准命令（全文件 `harness approve prd`，或按单位 `harness approve <FR-n>`）。
+2. 自动运行 `harness preview prd --open` 生成并展示需求影响面图文评审页（浏览器不可用时给出生成的本地路径）。
+3. 汇总本轮新增/修改的 `FR-n`、`NFR-n`、`TERM-n` 与 `OQ-n` 状态（如有未关闭的 `OQ-n`，明确告知阻断批准）。
+4. 告诉人：PRD 已就绪，请在终端执行精准批准命令（全文件 `harness approve prd`，或按单位 `harness approve <FR-n>`，也可加 `--view` 再次打开评审页）。

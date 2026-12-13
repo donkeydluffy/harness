@@ -984,3 +984,7 @@
 ### 2026-12-12 T-230
 - 结论：Done。在 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的验证与交接步骤中加入自动运行 `harness preview <目标> --open` 的指引；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_AC_070_5_N1` 与 `TestSkills_AC_070_5_E1` 集成测试并通过，`lint` 与 `unit` 报告通过。
 - 遗留：全部任务完成后同步更新本仓库 `.agents/skills/`、`.claude/skills/` 与 `go install ./cmd/harness`。
+
+### 2026-12-13 T-231
+- 结论：Done。新增 `internal/cli/preview_integration_test.go` 覆盖 `AC-070-1` ~ `AC-070-4` 全部 12 条验收用例（配合 `T-230` 覆盖 `FR-070` 全部 14 条用例），将 `docs/PRD.md` 的 `Current-Release` 切换为 15 并同步更新本仓库 `.agents/skills/` 与 `.claude/skills/`，刷新全量测试报告、`lint` 与 `unit` 覆盖率报告并通过全量 `harness check`。
+- 遗留：无。

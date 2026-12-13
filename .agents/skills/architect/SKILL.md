@@ -61,4 +61,5 @@ check: harness check arch trace adr term
 2. 若新增了外部依赖白名单条目，自动运行 `harness audit deps` 完成依赖审计。
 3. 自动运行 `harness check arch trace adr term`，修复全部违规直到 0 违规。
 4. 自动运行 `harness trace --format md` 核对覆盖矩阵无遗漏。
-5. 向人汇报模块划分、依赖方向、新增/变更接口与 ADR 要点，并给出精准的人工批准命令（如 `harness approve docs/architecture/overview.md` 或按单位 `harness approve <MOD-n>`）。
+5. 自动运行 `harness preview docs/architecture/overview.md --open` 生成并展示架构图文评审页（含 C4 分层、模块依赖拓扑、接口、流程、扩展点与 ADR；浏览器不可用时给出本地路径）。
+6. 向人汇报模块划分、依赖方向、新增/变更接口与 ADR 要点，并给出精准的人工批准命令（如 `harness approve docs/architecture/overview.md` 或按单位 `harness approve <MOD-n>`，也可加 `--view` 再次打开评审页）。

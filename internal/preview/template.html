@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#475569;--line:#dbe3ef;--c4-person:#08427B;--c4-sys:#1168BD;--c4-cont:#438DD5;--c4-comp:#85BBF0;--c4-ext:#999999;--ok:#10b981;--warn:#f59e0b;--bad:#e11d48}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--c4-person)}
+.pill{font-size:11.5px;padding:2px 9px;border-radius:999px;background:#e8f1fb;color:var(--c4-sys);font-weight:600}
+.pill-warn{background:#fef3c7;color:#92400e}
+.tabs,.filters,.c4-crumbs,.sub-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:500;transition:all .14s}
+button:hover{border-color:var(--c4-cont)}
+button.active{background:var(--c4-sys);color:#fff;border-color:var(--c4-sys)}
+main{max-width:1380px;margin:0 auto;padding:16px 20px}
+.tab-panel,.c4-panel,.l3-sub{display:none}.tab-panel.active,.c4-panel.active,.l3-sub.active{display:block}
+.c4-bar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.c4-crumbs button{background:#f8fafc;border-radius:999px;padding:6px 14px;font-weight:600}
+.c4-crumbs button.active{background:var(--c4-sys);color:#fff;border-color:var(--c4-sys)}
+.c4-sep{color:#94a3b8;font-weight:700}
+.svg-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;margin:10px 0;text-align:center}
+.svg-wrap svg{max-width:100%;height:auto}
+.hover-bar{min-height:34px;padding:7px 12px;background:#eef5fc;border:1px solid #bfdbfe;border-radius:8px;font-size:12.5px;color:#1e3a5f;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.graph-node{cursor:pointer;transition:opacity .15s}.graph-node:hover rect{filter:drop-shadow(0 3px 8px rgba(8,66,123,.22))}
+.dimmed{opacity:.16}.hl-up rect{stroke:#1168BD!important;stroke-width:2.8!important}.hl-down rect{stroke:#10b981!important;stroke-width:2.8!important}.hl-self rect{stroke:#08427B!important;stroke-width:3!important}
+.c4-meta-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px}
+.card[data-state="unapproved"]{border-left:4px solid var(--warn)}.card[data-state="invalidated"]{border-left:4px solid var(--bad)}.card[data-state="approved"]{border-left:4px solid var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
+.split{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.side-list{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:68vh;overflow:auto}
+.side-list input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;margin-bottom:8px}
+.tree-group{margin-bottom:8px}.tree-head{font-size:11.5px;font-weight:700;color:var(--c4-person);padding:4px 6px;background:#eef5fc;border-radius:6px;margin-bottom:4px}
+.tree-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 8px;border:0;border-radius:6px;background:transparent;font-size:12px;margin-bottom:2px}
+.tree-item:hover{background:#f1f5f9}.tree-item.active{background:var(--c4-sys);color:#fff}
+.badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:5px;font-weight:600;margin-left:5px}
+.badge-approved{background:#d1fae5;color:#065f46}.badge-unapproved{background:#fef3c7;color:#92400e}.badge-invalidated{background:#ffe4e6;color:#9f1239}.badge-breaking{background:#fee2e2;color:#b91c1c}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:#e8f1fb;color:#08427B;border:1px solid #bfdbfe;cursor:pointer;margin:2px}
+.chip:hover{background:var(--c4-cont);color:#fff}
+select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:#fff}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px;margin:8px 0 0}
+.diff-add{color:#15803d;background:#f0fdf4;display:block;padding:2px 6px;font-family:ui-monospace,monospace;font-size:12px}.diff-del{color:#b91c1c;background:#fef2f2;display:block;padding:2px 6px;font-family:ui-monospace,monospace;font-size:12px}
+.swatch{height:36px;border-radius:6px;border:1px solid var(--line);margin-bottom:6px}.contrast-box{padding:12px;border-radius:8px;border:1px solid var(--line);font-weight:600}
+aside#drawer{position:fixed;top:0;right:0;width:420px;max-width:92vw;height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(15,23,42,.15);padding:18px;overflow:auto;transform:translateX(100%);transition:transform .18s ease;z-index:40}
+aside#drawer.open{transform:translateX(0)}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--c4-person);color:#f8fafc;padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:30}
+footer code{background:#052c52;padding:6px 10px;border-radius:6px;font-size:12.5px;color:#93c5fd}
+.muted{color:var(--muted);font-size:12.5px}h2{font-size:15px;margin:14px 0 8px;color:var(--c4-person)}h3{font-size:13.5px;margin:0 0 6px}
+.sr-only{display:none}
+</style>
+</head>
+<body data-active-tab="{{.ActiveTab}}" data-c4-level="{{.Arch.InitialLevel}}">
+<header>
+  <div class="brand">C4 架构与批准评审 <span class="pill">{{if .Target}}{{.Target}}{{else}}全量视图{{end}}</span> <span class="pill{{if gt (len .PendingList) 0}} pill-warn{{end}}">待批准 {{len .PendingList}}</span></div>
+  <nav class="tabs" role="tablist">
+    <button type="button" data-tab="arch">C4 架构视图</button>
+    <button type="button" data-tab="tasks">任务 DAG ({{.Tasks.ActiveCount}}/{{.Tasks.TotalCount}})</button>
+    <button type="button" data-tab="prd">需求影响面 ({{len .PRD.Items}})</button>
+    {{if .UI.Enabled}}<button type="button" data-tab="ui">UI Token</button>{{end}}
+  </nav>
+  <div class="filters">
+    <button type="button" data-filter="all" class="active">全部</button>
+    <button type="button" data-filter="pending">仅待批准/失效</button>
+  </div>
+</header>
+<main>
+  <section id="tab-arch" class="tab-panel">
+    <div class="c4-bar">
+      <div class="c4-crumbs" role="navigation" aria-label="C4 层级">
+        <button type="button" data-c4="l1">1. L1 系统上下文</button><span class="c4-sep">›</span>
+        <button type="button" data-c4="l2">2. L2 分层容器</button><span class="c4-sep">›</span>
+        <button type="button" data-c4="l3">3. L3 模块聚焦</button><span class="c4-sep">›</span>
+        <button type="button" data-c4="l4">4. L4 接口契约</button>
+      </div>
+      <div class="muted" id="c4-hint">由宏入微：点击中央系统或模块卡片逐层下钻</div>
+    </div>
+
+    <div id="c4-l1" class="c4-panel">
+      <div class="svg-wrap">{{.Arch.C4L1SVG}}</div>
+      <div class="c4-meta-row">
+        <div class="card"><h3>C4 L1 系统上下文</h3><p class="muted">{{.Arch.C4.L1}}</p></div>
+        <div class="card"><h3>C4 L2 容器边界</h3><p class="muted">{{.Arch.C4.L2}}</p></div>
+        <div class="card"><h3>C4 L3 模块总览</h3><p class="muted">{{.Arch.C4.Summary}}</p></div>
+      </div>
+    </div>
+
+    <div id="c4-l2" class="c4-panel">
+      <div class="hover-bar" id="l2-hover">悬停模块查看直接上下游关系 · 点击任意模块卡片下钻 L3 聚焦视图</div>
+      <div class="svg-wrap">{{.Arch.C4L2SVG}}</div>
+    </div>
+
+    <div id="c4-l3" class="c4-panel">
+      <div class="c4-bar" style="margin-bottom:10px">
+        <div class="sub-tabs">
+          <button type="button" data-l3="mod" class="active">🎯 模块三列聚焦</button>
+          <button type="button" data-l3="flow">🔀 调用流程 ({{len .Arch.Flows}})</button>
+          <button type="button" data-l3="ext">🧩 扩展点 OCP ({{len .Arch.Exts}})</button>
+          <button type="button" data-l3="full">🕸️ 展开全量拓扑</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="l3-mod-sel" aria-label="选择聚焦模块"></select>
+          <button type="button" id="l3-open-drawer">查看详情 / Diff</button>
+        </div>
+      </div>
+      <div id="l3-mod" class="l3-sub active">
+        <div class="svg-wrap" id="l3-mod-svg"></div>
+        <div class="c4-meta-row" id="l3-related"></div>
+      </div>
+      <div id="l3-flow" class="l3-sub">
+        <div style="margin-bottom:8px"><select id="l3-flow-sel" aria-label="选择调用流程"></select></div>
+        <div class="svg-wrap" id="l3-flow-svg"></div>
+      </div>
+      <div id="l3-ext" class="l3-sub">
+        <div style="margin-bottom:8px"><select id="l3-ext-sel" aria-label="选择扩展点"></select></div>
+        <div class="svg-wrap" id="l3-ext-svg"></div>
+      </div>
+      <div id="l3-full" class="l3-sub">
+        <div class="svg-wrap">{{.Arch.GraphSVG}}</div>
+      </div>
+    </div>
+
+    <div id="c4-l4" class="c4-panel">
+      <div class="split">
+        <div class="side-list">
+          <input id="if-search" type="search" placeholder="搜索接口 IF-n / 名称 / 模块…">
+          <label class="muted" style="display:flex;gap:6px;margin-bottom:8px"><input type="checkbox" id="if-only-warn"> 仅看待批准 / Breaking</label>
+          <div id="if-tree"></div>
+        </div>
+        <div class="card" id="if-detail"><p class="muted">请从左侧选择接口查看签名契约与变更 Diff。</p></div>
+      </div>
+      <div class="sr-only">
+        {{range .Arch.Interfaces}}<article class="if-card" data-id="{{.ID}}" data-state="{{.State}}">{{.ID}} {{.Title}}{{if .Breaking}}<span class="badge-breaking">Breaking</span>{{end}}<pre>{{.Signature}}</pre></article>{{end}}
+        {{range .Arch.Flows}}<article class="flow-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.StepsText}}</article>{{end}}
+        {{range .Arch.Exts}}<article class="ext-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.Interface}} {{.Relates}}</article>{{end}}
+        {{range .Arch.ADRs}}<article class="adr-card" data-id="{{.ID}}">{{.ID}} {{.Title}}</article>{{end}}
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-tasks" class="tab-panel">
+    <div class="c4-bar">
+      <div><strong>任务依赖 DAG</strong> <span class="muted">（默认聚焦活跃与近期任务 {{.Tasks.ActiveCount}} / 共 {{.Tasks.TotalCount}}）</span></div>
+      <div class="sub-tabs">
+        <button type="button" data-task-mode="active" class="active">活跃 / 近期视图</button>
+        <button type="button" data-task-mode="all">展开全部历史 ({{.Tasks.TotalCount}})</button>
+      </div>
+    </div>
+    <div id="task-svg-active" class="svg-wrap">{{.Tasks.ActiveGraphSVG}}</div>
+    <div id="task-svg-all" class="svg-wrap" style="display:none">{{.Tasks.GraphSVG}}</div>
+  </section>
+
+  <section id="tab-prd" class="tab-panel">
+    <div class="split">
+      <div class="side-list">
+        <input id="prd-search" type="search" placeholder="搜索需求 FR-n / NFR-n / 标题…">
+        <div id="prd-list"></div>
+      </div>
+      <div>
+        <div class="card"><h3>选中需求影响面（需求 → 设计元素 → 任务）</h3><div class="svg-wrap" id="prd-focus-svg"></div></div>
+        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">展开全局需求追溯图</summary><div class="svg-wrap">{{.PRD.GraphSVG}}</div></details>
+      </div>
+    </div>
+  </section>
+
+  {{if .UI.Enabled}}
+  <section id="tab-ui" class="tab-panel">
+    <h2>颜色 Token</h2>
+    <div class="grid">{{range .UI.Colors}}<article class="card"><div class="swatch" style="background:{{.Value}}"></div><h3>{{.Path}}</h3><div class="muted">{{.Value}}{{if .Dark}} / dark: {{.Dark}}{{end}}</div></article>{{end}}</div>
+    <h2>对比度组合（WCAG 2.2 AA）</h2>
+    <div class="grid">{{range .UI.Contrasts}}<article class="card"><div class="contrast-box" style="color:{{.FgVal}};background:{{.BgVal}}">{{.FgPath}} on {{.BgPath}}（{{.Ratio}} · {{if .Pass}}PASS{{else}}FAIL{{end}}）</div></article>{{end}}</div>
+    <h2>字号 / 间距 / 圆角与其余 Token</h2>
+    <div class="grid">{{range .UI.Scales}}<article class="card"><h3>{{.Path}}</h3><div class="muted">{{.Type}}: {{.Value}}</div></article>{{end}}</div>
+  </section>
+  {{end}}
+</main>
+<aside id="drawer"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="drawer-title">详情</h3><button type="button" id="drawer-close">关闭</button></div><div id="drawer-body" class="muted"></div></aside>
+<footer>
+  <div><strong>只读评审页</strong> · 待批准 {{len .PendingList}} 项（请在终端确认）</div>
+  <div style="display:flex;gap:8px;align-items:center"><code id="approve-cmd">{{.ApproveCmd}}</code><button type="button" id="copy-cmd">复制命令</button></div>
+</footer>
+<script>{{template "preview.js" .}}</script>
+</body>
+</html>

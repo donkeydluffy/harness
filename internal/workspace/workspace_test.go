@@ -155,3 +155,20 @@ func TestLoadConfig_UIFormats_IF_010(t *testing.T) {
 		t.Fatalf("缺省 uiFormats 应为空：%+v", cfg.UIFormats)
 	}
 }
+
+func TestLoadConfig_Quality_IF_010(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, ConfigFile)
+	write(t, dir, ConfigFile, `{"commitMaxLines": 300}`)
+	if cfg, err := LoadConfig(p); err != nil || cfg.Quality.RequireFitness || len(cfg.Quality.Attributes) != 0 {
+		t.Fatalf("缺省 quality 配置不符：%+v %v", cfg, err)
+	}
+	write(t, dir, ConfigFile, `{"quality": {"attributes": ["Compliance", "Auditability"]}}`)
+	if cfg, err := LoadConfig(p); err != nil || cfg.Quality.RequireFitness || len(cfg.Quality.Attributes) != 2 || cfg.Quality.Attributes[0] != "Compliance" || cfg.Quality.Attributes[1] != "Auditability" {
+		t.Fatalf("quality.attributes 解析错误：%+v %v", cfg, err)
+	}
+	write(t, dir, ConfigFile, `{"quality": {"attributes": ["Compliance"], "requireFitness": true}}`)
+	if cfg, err := LoadConfig(p); err != nil || !cfg.Quality.RequireFitness || len(cfg.Quality.Attributes) != 1 || cfg.Quality.Attributes[0] != "Compliance" {
+		t.Fatalf("quality 全字段解析错误：%+v %v", cfg, err)
+	}
+}

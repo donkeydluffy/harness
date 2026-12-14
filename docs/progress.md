@@ -1004,3 +1004,7 @@
 ### 2026-12-14 T-235
 - 结论：Done。同步强化 `internal/scaffold/templates/skills/clarify/SKILL.md`（为关键 `FR-n` 补充 1–2 行轻量场景脉络指引，不新增独立编号体系）与 `internal/scaffold/templates/skills/architect/SKILL.md`（显式区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 内部架构分层可衡量准入标准，要求模块详细设计写清职责范围与非职责边界，并为关键 `FR-n` 编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图）；在 `internal/scaffold/skills_integration_test.go` 补充契约断言并重新安装本机 `harness` 二进制，同步生成 `.agents/skills/` 与 `.claude/skills/`，刷新全量测试报告、`lint` 与 `unit` 覆盖率报告，全量 `harness check` 0 违规通过。
 - 遗留：无。
+
+### 2026-12-14 T-236
+- 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `quality` 配置段（`attributes` 自定义质量属性列表、`requireFitness` 默认 `false`），并在 `internal/workspace/quality.go` 实现质量场景四元组提取、内置 7 项默认枚举与 `quality.attributes` 去重保序合并、`Fitness` 规则编号/前缀与 `manual (<原因>)`（支持括号内逗号与畸形判定）解析、隐式适应度绑定推导（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`/`arch.05`）以及默认分类归组（`Type: Scenario` 归 `Modifiability`、`Type: Quantitative` 归 `Performance`、其余归 `Uncategorized`）；补充 `internal/workspace/quality_test.go` 与 `internal/workspace/workspace_test.go` 单元测试，经独立只读双轴评审通过，刷新测试、`lint` 与 `unit` 覆盖率报告并全量 `harness check` 0 违规通过。
+- 遗留：无。

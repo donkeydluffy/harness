@@ -2285,7 +2285,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `clarify` skill 中补充关键需求编写轻量用户场景/故事脉络的指引（不新增独立编号体系）；在 `architect` skill 中明确区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 架构分层可衡量准入标准，要求模块详细设计显式写明职责范围与非职责边界，并为关键 `FR-n` 编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图；同步更新 `internal/scaffold/skills_integration_test.go` 校验并保持全量检查 0 违规。
 
 ### T-236 新增 quality 配置段与质量场景纯解析
-- Status: Todo
+- Status: Done
 - Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4
 - Design: MOD-09, IF-009, IF-010, ADR-043
 - Scope: internal/workspace/workspace.go, internal/workspace/quality.go, internal/workspace/quality_test.go, internal/workspace/workspace_test.go

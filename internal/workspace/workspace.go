@@ -205,6 +205,8 @@ type Config struct {
 	CooldownDays int `json:"cooldownDays"`
 	// UIFormats 是要生成与检查的 UI design token 输出格式列表；为空时默认 css、tailwind（AC-064-1）。
 	UIFormats []string `json:"uiFormats"`
+	// Quality 是质量场景与适应度函数配置（FR-071，ADR-043）。
+	Quality QualityConfig `json:"quality"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。

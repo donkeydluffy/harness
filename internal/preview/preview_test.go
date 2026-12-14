@@ -150,3 +150,33 @@ func TestBuild_C4HierarchyAndOfficialPalette(t *testing.T) {
 		}
 	}
 }
+
+func TestBuild_C4StudioTokensTiersAndResponsibilities(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                              "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 预览\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md":            "# 架构总览：studio\n- Status: Draft\n\n- **C4-1 系统上下文**：开发者通过 CLI 使用。\n- **C4-2 容器边界**：单二进制。\n\n```\nTier 4 入口层   MOD-01 cli ──▶ core\nTier 0 基础层   MOD-02 core\n```\n\n### MOD-01 cli\n- Status: Active\n- Paths: cmd/**\n- Public: cmd/main.go\n- Depends: MOD-02\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n\n### MOD-02 core\n- Status: Active\n- Paths: internal/core/**\n- Public: internal/core/core.go\n- Depends:\n- Interfaces: IF-001\n- Covers: FR-001\n- Core: true\n- Coverage: 85\n",
+		"docs/architecture/modules/MOD-02-core.md": "# MOD-02 core 详细设计\n- Status: Draft\n\n## 职责与边界\n\n只读解析核心数据，不修改外部状态。\n\n### IF-001 Parse\n- Module: MOD-02\n- Covers: FR-001\n\n```go\n// IF-001\n// Parse 解析核心模型。\nfunc Parse() error\n```\n",
+		"docs/architecture/flows.md":               "# Flows\n- Status: Draft\n\n### FLOW-01 解析流程\n- Covers: FR-001\n- Steps: MOD-01 -> IF-001\n",
+		"design/tokens.json":                       `{"color":{"$type":"color","text":{"$value":"#0f172a","$extensions":{"harness":{"dark":"#f1f5f9"}}},"bg":{"$value":"#ffffff","$extensions":{"harness":{"dark":"#09111e"}}}},"$extensions":{"harness":{"contrast":[{"foreground":"{color.text}","background":"{color.bg}","large":false}]}}}`,
+	})
+	res, err := Build(dir, Options{})
+	if err != nil {
+		t.Fatalf("Build 失败：%v", err)
+	}
+	raw, err := os.ReadFile(res.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	for _, want := range []string{
+		"--color-c4-person:", `html[data-theme="dark"]`,
+		"Tier 4 入口层", "Tier 0 基础层", "准入标准",
+		"l2-dynamic-edges", "只读解析核心数据", "不修改外部状态",
+		"Parse 解析核心模型", "Dark 模式", "renderSequenceSVG",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("C4 Studio HTML 缺少 %q", want)
+		}
+	}
+}

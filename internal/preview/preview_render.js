@@ -1,0 +1,185 @@
+function updateL2FocusOverlay(focusId){
+  const root=document.getElementById('l2-svg-root');if(!root)return;
+  const edgeLayer=root.querySelector('#l2-dynamic-edges');
+  const nodes=root.querySelectorAll('.c4-comp');
+  if(!focusId||!modById[focusId]){
+    nodes.forEach(o=>o.classList.remove('dimmed','hl-up','hl-down','hl-self'));
+    if(edgeLayer)edgeLayer.innerHTML='';
+    return;
+  }
+  const m=modById[focusId],up=new Set(m.callers||[]),dn=new Set(m.depends||[]),coords={};
+  nodes.forEach(o=>{
+    const oid=o.dataset.nodeId;
+    coords[oid]={x:+o.dataset.x,y:+o.dataset.y,w:+o.dataset.w,h:+o.dataset.h,mx:+o.dataset.x+(+o.dataset.w)/2,my:+o.dataset.y+(+o.dataset.h)/2};
+    o.classList.remove('dimmed','hl-up','hl-down','hl-self');
+    if(oid===focusId)o.classList.add('hl-self');
+    else if(up.has(oid))o.classList.add('hl-up');
+    else if(dn.has(oid))o.classList.add('hl-down');
+    else o.classList.add('dimmed');
+  });
+  if(!edgeLayer)return;
+  const dark=isDark();let edges='';
+  const drawEdge=(fromId,toId,color,marker,label)=>{
+    const a=coords[fromId],b=coords[toId];if(!a||!b)return;
+    const dy=b.my-a.my,x1=a.mx,y1=dy>=0?a.y+a.h:a.y,x2=b.mx,y2=dy>=0?b.y:b.y+b.h;
+    const cy1=y1+(y2-y1)*0.45,cy2=y2-(y2-y1)*0.45,mx=(x1+x2)/2,my=(y1+y2)/2;
+    edges+=`<path d="M${x1} ${y1} C${x1} ${cy1},${x2} ${cy2},${x2} ${y2}" fill="none" stroke="${color}" stroke-width="2.2" marker-end="url(#${marker})"/>`;
+    if(label){
+      const lw=Math.max(54,label.length*7.2+14);
+      edges+=`<rect x="${mx-lw/2}" y="${my-9}" width="${lw}" height="18" rx="9" fill="${dark?'#0F1A2B':'#FFFFFF'}" stroke="${color}" stroke-width="1.3"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="${color}" font-size="9.5" font-weight="800">${esc(label)}</text>`;
+    }
+  };
+  (m.callers||[]).forEach(uid=>{
+    const calls=(modById[uid]?.depCalls||{})[focusId]||[];
+    drawEdge(uid,focusId,'#1168BD','l2-arr-up',calls.map(c=>c.id).slice(0,2).join(',')||'calls');
+  });
+  (m.depends||[]).forEach(did=>{
+    const calls=(m.depCalls||{})[did]||[];
+    drawEdge(focusId,did,'#047857','l2-arr-dn',calls.map(c=>c.id).slice(0,2).join(',')||'uses');
+  });
+  edgeLayer.innerHTML=edges;
+}
+
+function renderL3ModSVG(){
+  const m=modById[curMod];if(!m)return'<div class="state-empty">暂无模块</div>';
+  const dark=isDark(),compFill=dark?'#7AB6EE':'#85BBF0',contFill='#438DD5',bndStr=dark?'#64748B':'#666666';
+  const bndBg=dark?'rgba(17,32,53,0.72)':'rgba(242,247,253,0.88)',pillBg=dark?'#0F1A2B':'#FFFFFF';
+  const ups=(m.callers||[]).map(id=>modById[id]).filter(Boolean);
+  const dns=(m.depends||[]).map(id=>modById[id]).filter(Boolean);
+  const added=new Set(m.addedDeps||[]),removed=m.removedDeps||[];
+  const rightList=[...dns.map(x=>({m:x,kind:added.has(x.id)?'added':'normal'})),...removed.map(id=>({m:modById[id]||{id,title:'已移除依赖',state:'invalidated'},kind:'removed'}))];
+  const rows=Math.max(ups.length,rightList.length,1),h=Math.max(390,rows*84+120),w=1220,cy=h/2;
+  const cx=425,cw=370,ifRows=Math.max(1,Math.ceil((m.interfaces||[]).length/2)),ch=Math.max(226,148+ifRows*30),cyTop=cy-ch/2;
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>`+
+    `<marker id="l3-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1168BD"/></marker>`+
+    `<marker id="l3-dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#047857"/></marker>`+
+    `<marker id="l3-del" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#BE123C"/></marker></defs>`+
+    `<text x="128" y="28" text-anchor="middle" fill="#1168BD" font-size="12.5" font-weight="800">← 上游调用方（${ups.length}）</text>`+
+    `<text x="1092" y="28" text-anchor="middle" fill="#047857" font-size="12.5" font-weight="800">下游依赖与接口用途（${rightList.length}）→</text>`+
+    `<rect x="${cx-20}" y="${cyTop-20}" width="${cw+40}" height="${ch+54}" rx="14" fill="${bndBg}" stroke="${bndStr}" stroke-width="1.8" stroke-dasharray="8,6"/>`+
+    `<text x="${cx-6}" y="${cyTop+ch+22}" fill="${dark?'#CBD5E1':'#334155'}" font-size="11.5" font-weight="800">${esc(m.id)} 职责边界 [C4-3]</text>`;
+  ups.forEach((u,i)=>{
+    const y=54+i*82+((rows-ups.length)*41),calls=(u.depCalls||{})[m.id]||[],callLbl=calls.map(c=>c.id).slice(0,2).join(', ')||'calls',mx=324,my=(y+32+cy)/2;
+    s+=`<path d="M236 ${y+32} C310 ${y+32},330 ${cy},${cx} ${cy}" fill="none" stroke="#1168BD" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#l3-up)"/>`+
+      `<rect x="${mx-48}" y="${my-10}" width="96" height="20" rx="10" fill="${pillBg}" stroke="#1168BD" stroke-width="1.2"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="#1168BD" font-size="10" font-weight="800">${esc(trim(callLbl,14))}</text>`+
+      `<g class="c4-node c4-focus-jump" data-mod="${esc(u.id)}" transform="translate(18,${y})"><rect class="node-box" width="218" height="64" rx="8" fill="${compFill}" stroke="#1168BD" stroke-width="1.8"/><circle cx="202" cy="14" r="4.8" fill="${stColor(u.state)}" stroke="#FFFFFF"/><text x="12" y="23" fill="#081E38" font-size="12.5" font-weight="800">${esc(trim(u.id+' '+u.title,19))}</text><text x="12" y="42" fill="#1E3A5F" font-size="10.5">调用：${esc(trim(calls.map(c=>c.id+' '+c.reason).join('·')||'入口',21))}</text></g>`;
+  });
+  if(!ups.length)s+=`<text x="128" y="${cy}" text-anchor="middle" fill="#707070" font-size="12.5">无上游调用方（入口层）</text>`;
+  rightList.forEach((it,i)=>{
+    const d=it.m,y=54+i*82+((rows-rightList.length)*41),calls=(m.depCalls||{})[d.id]||[];
+    const col=it.kind==='removed'?'#BE123C':'#047857',mk=it.kind==='removed'?'l3-del':'l3-dn',dash=it.kind==='added'?'':' stroke-dasharray="6,4"';
+    const callIds=it.kind==='added'?'+ 新增':it.kind==='removed'?'- 删除':(calls.map(c=>c.id).slice(0,2).join(', ')||'uses');
+    const why=calls.map(c=>c.reason).slice(0,2).join(' / ')||d.title,mx=890,my=(y+32+cy)/2;
+    s+=`<path d="M${cx+cw} ${cy} C875 ${cy},905 ${y+32},982 ${y+32}" fill="none" stroke="${col}" stroke-width="1.9"${dash} marker-end="url(#${mk})"/>`+
+      `<rect x="${mx-54}" y="${my-10}" width="108" height="20" rx="10" fill="${pillBg}" stroke="${col}" stroke-width="1.2"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="${col}" font-size="10" font-weight="800">${esc(trim(callIds,16))}</text>`+
+      `<g class="c4-node c4-focus-jump" data-mod="${esc(d.id)}" transform="translate(984,${y})"><rect class="node-box" width="218" height="64" rx="8" fill="${compFill}" stroke="${col}" stroke-width="1.8"/><circle cx="202" cy="14" r="4.8" fill="${stColor(d.state)}" stroke="#FFFFFF"/><text x="12" y="23" fill="#081E38" font-size="12.5" font-weight="800">${esc(trim(d.id+' '+d.title,19))}</text><text x="12" y="42" fill="#065F46" font-size="10.5" font-weight="600">用途：${esc(trim(why,20))}</text></g>`;
+  });
+  if(!rightList.length)s+=`<text x="1092" y="${cy}" text-anchor="middle" fill="#707070" font-size="12.5">无下游依赖（基础叶子层）</text>`;
+  const dl=wrapLines(m.resp||m.desc||'',26,2);
+  s+=`<g class="c4-node" data-mod="${esc(m.id)}" transform="translate(${cx},${cyTop})"><rect class="node-box" width="${cw}" height="${ch}" rx="11" fill="${contFill}" stroke="#08427B" stroke-width="2.4"/><circle cx="${cw-18}" cy="18" r="6" fill="${stColor(m.state)}" stroke="#FFFFFF" stroke-width="1.6"/>`+
+    `<text x="18" y="32" fill="#081E38" font-size="16" font-weight="800">${esc(trim(m.id+' '+m.title,26))}</text>`+
+    `<text x="18" y="51" fill="#081E38" font-size="11">[Component${m.core?' · Core':''}] ↑${m.fanIn} ↓${m.fanOut} · I=${Number(m.instability||0).toFixed(2)}</text>`+
+    `<text x="18" y="74" fill="#081E38" font-size="11.5" font-weight="600">职责：${esc(dl[0])}</text>`+(dl[1]?`<text x="18" y="90" fill="#081E38" font-size="11.5">${esc(dl[1])}</text>`:'')+
+    `<text x="18" y="110" fill="#081E38" font-size="11" font-weight="700">非职责：${esc(trim((m.nonResp||[])[0]||'见右侧检查器',28))}</text>`+
+    `<text x="18" y="134" fill="#081E38" font-size="11" font-weight="800">对外导出接口（点击看契约）：</text>`;
+  (m.interfaces||[]).forEach((fid,idx)=>{
+    const ix=ifById[fid],bx=18+(idx%2)*170,by=144+Math.floor(idx/2)*30;
+    s+=`<g class="c4-node c4-if-pill" data-if="${esc(fid)}" transform="translate(${bx},${by})"><rect width="162" height="24" rx="5" fill="#FFFFFF" stroke="#08427B" stroke-width="1.4"/><text x="8" y="16" fill="#08427B" font-size="10.5" font-weight="800">${esc(fid)}</text><text x="58" y="16" fill="#1E293B" font-size="10.5" font-weight="600">${esc(trim(ix?.title||'',11))}</text></g>`;
+  });
+  if(!(m.interfaces||[]).length)s+=`<text x="18" y="156" fill="#081E38" font-size="11.5">无直接导出接口</text>`;
+  return s+`</g></svg>`;
+}
+
+function renderSequenceSVG(){
+  const f=(ARCH.flows||[]).find(x=>x.id===curFlow)||(ARCH.flows||[])[0];
+  if(!f)return'<div class="state-empty">暂无调用流程</div>';
+  const dark=isDark(),steps=f.steps||[],parts=[];
+  const addP=p=>{if(p&&!parts.includes(p))parts.push(p);};
+  steps.forEach(st=>{const[caller,iface]=st.split('->').map(x=>x.trim());addP(caller);addP(ifById[iface]?.module||iface);});
+  if(!parts.length)return'<div class="state-empty">该流程无步骤</div>';
+  const colW=210,padX=56,topY=58,boxW=168,boxH=54,stepH=68;
+  const w=Math.max(820,padX*2+parts.length*colW),h=topY+boxH+steps.length*stepH+74,px={};
+  parts.forEach((p,i)=>px[p]=padX+i*colW+colW/2);
+  const relC=dark?'#58A6EE':'#1168BD',retC=dark?'#94A3B8':'#707070',pillBg=dark?'#0F1A2B':'#FFFFFF';
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>`+
+    `<marker id="seq-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${relC}"/></marker>`+
+    `<marker id="seq-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${retC}"/></marker></defs>`+
+    `<rect x="14" y="10" width="${w-28}" height="${h-20}" rx="12" fill="${dark?'#0F1A2B':'#FFFFFF'}" stroke="${dark?'#64748B':'#666666'}" stroke-width="1.6" stroke-dasharray="8,6"/>`+
+    `<path d="M14 10 H360 L344 40 H14 Z" fill="#08427B"/><text x="28" y="30" fill="#FFFFFF" font-size="12.5" font-weight="800">sd ${esc(f.id)} · ${esc(trim(f.title,22))}</text>`+
+    `<text x="${w-28}" y="30" text-anchor="end" fill="${dark?'#94A3B8':'#475569'}" font-size="11">关联需求：${esc((f.covers||[]).join(', ')||'通用流程')} · [Sequence]</text>`;
+  parts.forEach((p,idx)=>{
+    const x=px[p],m=modById[p],fill=idx===0?'#1168BD':'#85BBF0',fg=idx===0?'#FFFFFF':'#081E38',sub=idx===0?'#DBEAFE':'#1E3A5F';
+    s+=`<line x1="${x}" y1="${topY+boxH}" x2="${x}" y2="${h-26}" stroke="${dark?'#475E7E':'#94A3B8'}" stroke-width="1.6" stroke-dasharray="6,5"/>`+
+      `<g class="c4-node c4-focus-jump" data-mod="${esc(p)}" transform="translate(${x-boxW/2},${topY})"><rect class="node-box" width="${boxW}" height="${boxH}" rx="8" fill="${fill}" stroke="#08427B" stroke-width="1.8"/><text x="${boxW/2}" y="23" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="800">${esc(p)}</text><text x="${boxW/2}" y="41" text-anchor="middle" fill="${sub}" font-size="10.5">${esc(trim(m?m.title:'参与者',14))}</text></g>`;
+  });
+  steps.forEach((st,i)=>{
+    const[caller,iface]=st.split('->').map(x=>x.trim()),target=ifById[iface]?.module||iface;
+    const x1=px[caller],x2=px[target],y=topY+boxH+34+i*stepH,ix=ifById[iface],lbl=`${i+1}. ${iface} ${ix?ix.title:''}`;
+    s+=`<rect x="${x2-5}" y="${y-4}" width="10" height="32" rx="3" fill="#438DD5" stroke="#08427B" stroke-width="1.2"/>`;
+    if(x1===x2){
+      s+=`<path d="M${x1+5} ${y} H${x1+56} V${y+22} H${x1+7}" fill="none" stroke="${relC}" stroke-width="2" marker-end="url(#seq-c)"/><text x="${x1+62}" y="${y+14}" fill="${relC}" font-size="11" font-weight="800">${esc(trim(lbl,22))}</text>`;
+    }else{
+      const dir=x2>x1?1:-1,sx=x1+dir*5,ex=x2-dir*7,mx=(sx+ex)/2,lw=Math.min(Math.abs(ex-sx)-16,Math.max(110,lbl.length*8+20));
+      s+=`<line x1="${sx}" y1="${y}" x2="${ex}" y2="${y}" stroke="${relC}" stroke-width="2" marker-end="url(#seq-c)"/>`+
+        `<g class="c4-node c4-if-pill" data-if="${esc(iface)}"><rect x="${mx-lw/2}" y="${y-22}" width="${lw}" height="20" rx="6" fill="${pillBg}" stroke="${relC}" stroke-width="1.2"/><text x="${mx}" y="${y-8}" text-anchor="middle" fill="${relC}" font-size="10.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`+
+        `<line x1="${ex}" y1="${y+24}" x2="${sx}" y2="${y+24}" stroke="${retC}" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#seq-r)"/>`;
+    }
+  });
+  return s+`</svg>`;
+}
+
+function renderExtSVG(){
+  const e=(ARCH.exts||[]).find(x=>x.id===curExt)||(ARCH.exts||[])[0];
+  if(!e)return'<div class="state-empty">暂无扩展点</div>';
+  const dark=isDark(),closed=e.closed||[],paths=e.paths||[],h=Math.max(260,Math.max(closed.length,paths.length)*48+110),w=980;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`+
+    `<rect x="20" y="${h/2-46}" width="236" height="92" rx="10" fill="#1168BD" stroke="#0E5AA7" stroke-width="2"/><text x="138" y="${h/2-12}" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">${esc(e.id)} ${esc(trim(e.title,12))}</text><text x="138" y="${h/2+8}" text-anchor="middle" fill="#DBEAFE" font-size="11">[Extension Point · OCP]</text><text x="138" y="${h/2+28}" text-anchor="middle" fill="#EFF6FF" font-size="11.5">接口 ${esc(e.interface)} · ${esc(e.relates)}</text>`+
+    `<rect x="292" y="20" width="330" height="${h-40}" rx="12" fill="${dark?'#063326':'#ECFDF5'}" stroke="#047857" stroke-dasharray="7,5" stroke-width="1.8"/><text x="310" y="46" fill="${dark?'#34D399':'#047857'}" font-size="12.5" font-weight="800">+ 允许扩展路径（Open）</text>`+
+    paths.map((p,i)=>`<rect x="310" y="${64+i*44}" width="294" height="34" rx="7" fill="${dark?'#0F1A2B':'#FFFFFF'}" stroke="#047857"/><text x="322" y="${85+i*44}" fill="${dark?'#34D399':'#047857'}" font-size="11">${esc(trim(p,36))}</text>`).join('')+
+    `<rect x="650" y="20" width="310" height="${h-40}" rx="12" fill="${dark?'#450A19':'#FFE4E6'}" stroke="#BE123C" stroke-dasharray="7,5" stroke-width="1.8"/><text x="668" y="46" fill="${dark?'#FB7185':'#BE123C'}" font-size="12.5" font-weight="800">✕ 封闭核心模块（Closed）</text>`+
+    closed.map((c,i)=>`<g class="c4-node c4-focus-jump" data-mod="${esc(c)}"><rect class="node-box" x="668" y="${64+i*44}" width="274" height="34" rx="7" fill="#85BBF0" stroke="#BE123C" stroke-width="1.6"/><text x="680" y="${85+i*44}" fill="#081E38" font-size="12" font-weight="800">${esc(c+(modById[c]?' '+modById[c].title:''))}</text></g>`).join('')+`</svg>`;
+}
+
+function renderPRDFocusSVG(){
+  const r=prdById[curPrd]||(PRD||[])[0];if(!r)return'<div class="state-empty">暂无需求</div>';
+  const dark=isDark(),rel=dark?'#94A3B8':'#707070',ds=r.downstream||[],designs=ds.filter(id=>!id.startsWith('T-')),tasks=ds.filter(id=>id.startsWith('T-'));
+  const rows=Math.max(designs.length,tasks.length,1),h=Math.max(300,rows*52+100),w=1000,cy=h/2,designPos={},taskPos={};
+  designs.forEach((d,i)=>{const y=52+i*48+((rows-designs.length)*24);designPos[d]={x:368,y,cy:y+19};});
+  tasks.forEach((tk,i)=>{const y=52+i*48+((rows-tasks.length)*24);taskPos[tk]={x:734,y,cy:y+19};});
+  let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><marker id="pr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${rel}"/></marker></defs>`+
+    `<text x="135" y="28" text-anchor="middle" fill="${dark?'#94A3B8':'#475569'}" font-size="12" font-weight="800">需求定义 [Requirement]</text>`+
+    `<text x="488" y="28" text-anchor="middle" fill="${dark?'#94A3B8':'#475569'}" font-size="12" font-weight="800">架构设计元素 (${designs.length})</text>`+
+    `<text x="854" y="28" text-anchor="middle" fill="${dark?'#94A3B8':'#475569'}" font-size="12" font-weight="800">实现任务 (${tasks.length})</text>`+
+    `<rect x="20" y="${cy-46}" width="230" height="92" rx="10" fill="#1168BD" stroke="#0E5AA7" stroke-width="2"/><text x="135" y="${cy-12}" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="800">${esc(r.id)}</text><text x="135" y="${cy+8}" text-anchor="middle" fill="#DBEAFE" font-size="11">[R${esc(r.release)} · ${esc(r.priority||'')}]</text><text x="135" y="${cy+28}" text-anchor="middle" fill="#EFF6FF" font-size="11.5">${esc(trim(r.title,18))}</text>`;
+  designs.forEach(d=>{const dp=designPos[d];s+=`<path d="M250 ${cy} C308 ${cy},308 ${dp.cy},366 ${dp.cy}" fill="none" stroke="${rel}" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#pr-a)"/>`;});
+  tasks.forEach(tk=>{
+    const tp=taskPos[tk],tObj=taskById[tk],matched=(tObj?.design||[]).filter(d=>designPos[d]);
+    if(matched.length){matched.forEach(d=>{const dp=designPos[d];s+=`<path d="M608 ${dp.cy} C670 ${dp.cy},670 ${tp.cy},732 ${tp.cy}" fill="none" stroke="${rel}" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#pr-a)"/>`;});}
+    else if(designs.length){const dp=designPos[designs[0]];s+=`<path d="M608 ${dp.cy} C670 ${dp.cy},670 ${tp.cy},732 ${tp.cy}" fill="none" stroke="${rel}" stroke-width="1.3" stroke-dasharray="3,4" marker-end="url(#pr-a)"/>`;}
+    else{s+=`<path d="M250 ${cy} C480 ${cy},480 ${tp.cy},732 ${tp.cy}" fill="none" stroke="${rel}" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#pr-a)"/>`;}
+  });
+  designs.forEach(d=>{const dp=designPos[d],lbl=modById[d]?`${d} ${modById[d].title}`:ifById[d]?`${d} ${ifById[d].title}`:d;s+=`<g class="c4-node c4-prd-jump" data-id="${esc(d)}" transform="translate(${dp.x},${dp.y})"><rect class="node-box" width="240" height="38" rx="7" fill="#85BBF0" stroke="#5D9AD4" stroke-width="1.6"/><text x="120" y="23" text-anchor="middle" fill="#081E38" font-size="11.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`;});
+  if(!designs.length)s+=`<text x="488" y="${cy}" text-anchor="middle" fill="${rel}" font-size="12">暂无直接关联设计元素</text>`;
+  tasks.forEach(tk=>{const tp=taskPos[tk],tObj=taskById[tk];s+=`<g class="c4-node c4-task-node" data-task="${esc(tk)}" transform="translate(${tp.x},${tp.y})"><rect class="node-box" width="240" height="38" rx="7" fill="#438DD5" stroke="#08427B" stroke-width="1.6"/><text x="120" y="23" text-anchor="middle" fill="#081E38" font-size="11.5" font-weight="800">${esc(trim(tk+(tObj?' '+tObj.title:''),20))}</text></g>`;});
+  if(!tasks.length)s+=`<text x="854" y="${cy}" text-anchor="middle" fill="${rel}" font-size="12">暂无关联实现任务</text>`;
+  return s+`</svg>`;
+}
+
+function highlightGo(code){return esc(code).replace(/(\/\/[^\n]*)/g,'<span class="tok-cm">$1</span>').replace(/\b(func|type|struct|interface|return|error|string|bool|int|map|byte)\b/g,'<span class="tok-kw">$1</span>');}
+function stColor(st){return st==='approved'?'#047857':st==='invalidated'?'#BE123C':'#D97706';}
+function stBadgeHTML(st){const lbl=st==='approved'?'✓ 已批准':st==='invalidated'?'✕ 已失效':'● 待批准';return `<span class="badge badge-${esc(st||'unapproved')}">${lbl}</span>`;}
+function isDark(){return document.documentElement.dataset.theme==='dark';}
+function renderL4Doc(){
+  const x=ifById[curIf]||(ARCH.interfaces||[])[0];
+  if(!x){docL4.innerHTML='<div class="state-empty">暂无接口定义</div>';return;}
+  const callers=(ARCH.flows||[]).filter(f=>(f.stepsText||'').includes(x.id));
+  docL4.innerHTML=`<div class="card"><div class="insp-kicker">C4-4 · INTERFACE CONTRACT</div>`+
+    `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 class="sec-h">${esc(x.id)} ${esc(x.title)} ${stBadgeHTML(x.state)}${x.breaking?' <span class="badge badge-breaking">Breaking</span>':''}</h2><button type="button" class="btn" id="l4-jump-l3">← 返回 C4-3 聚焦 ${esc(x.module)}</button></div>`+
+    `<div class="muted">所属模块：<strong>${esc(x.module)} ${esc(modById[x.module]?.title||'')}</strong> · 覆盖需求：${(x.covers||[]).join(', ')||'无'}</div>`+
+    `<p><strong>语义说明：</strong>${esc(x.desc||x.title)}</p>`+
+    (x.signature?`<pre class="code-block">${highlightGo(x.signature)}</pre>`:'<div class="state-empty">无签名块</div>')+
+    (x.diff&&x.diff.length?`<h4 class="muted">变更差异</h4><div>${x.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
+    `<h4 class="muted">调用此接口的场景时序 (${callers.length})</h4><div>${callers.map(f=>`<span class="chip l4-flow-chip" data-flow="${esc(f.id)}">▶ 查看时序 ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无显式调用流程引用</span>'}</div></div>`;
+  document.getElementById('l4-jump-l3')?.addEventListener('click',()=>{curMod=x.module;c4Level='l3';l3Mode='mod';renderAll();});
+  docL4.querySelectorAll('.l4-flow-chip').forEach(el=>el.addEventListener('click',()=>{curFlow=el.dataset.flow;c4Level='l3';l3Mode='flow';renderAll();}));
+}

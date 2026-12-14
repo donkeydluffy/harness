@@ -3,7 +3,7 @@
 - Status: Approved
 - Version: 1.0-rc3
 - Current-Release: 15
-- Updated: 2026-12-12
+- Updated: 2026-12-14
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
 
@@ -51,6 +51,10 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-030 | 代理文件 | AgentFiles | 一种编程代理写入项目的 hook 配置与 skill 目录，由适配器登记；全部已登记代理的 hook 配置都是保护文件 | |
 | TERM-031 | 对比度组合 | ContrastPair | 设计 token 文件中声明的一组前景 token 与背景 token，标明是否大字号，按 WCAG 2.2 AA 检查对比度 | |
 | TERM-032 | token 输出格式 | TokenFormat | 由设计 token 生成的一种主题文件格式，如 CSS 变量、Tailwind 主题；每种格式一个生成器 | |
+| TERM-033 | 质量场景 | QualityScenario | 以刺激源、环境、响应与度量刻画的可验证非功能需求场景 | 质量描述、非功能文字 |
+| TERM-034 | 适应度函数 | FitnessFunction | 对架构质量特征执行持续客观评估的自动化规则或测量命令 | 架构打分、健康分 |
+| TERM-035 | 领域事件 | DomainEvent | 由发布方模块发出、供零或多个订阅方异步响应的业务事实，编号 EVT-n | 消息队列项、回调通知 |
+| TERM-036 | 变更共现 | TemporalCoupling | 两个模块在 Git 提交或任务历史中频繁同时修改的演进耦合事实 | 隐藏依赖分、代码味道 |
 
 ## 3. 功能需求
 
@@ -1737,11 +1741,96 @@ harness 自身的开发受 harness 管理。
   - AC-070-5/N1: `clarify`、`change`、`architect`、`plan` 四个 skill 模板均包含在人工批准前自动运行 preview 子命令的指引，静态测试通过
   - AC-070-5/E1: 任一产物阶段 skill 模板缺少 preview 联动指引时，静态测试失败
 
+### FR-071 质量场景树与架构适应度函数绑定
+- Status: Active
+- Release: 16
+- Priority: P1
+
+> 场景：作为架构评审者与项目负责人，希望非功能需求不仅写清可验证的质量场景（刺激源、环境、响应、度量），还能显式绑定到持续运行的内置规则、自定义规则或性能测量上，并在评审页以质量效用树形式一眼看清哪些质量目标有自动化守护、哪些仍停留在人工确认。关键步骤：编写 NFR 质量场景与 `Fitness` 绑定 → `harness check` 校验绑定有效性 → `harness trace` 与 `harness preview` 渲染质量场景树与守护状态。
+
+- AC-071-1: 非功能需求（NFR）支持可选的结构化质量场景字段 `Attribute`、`Stimulus`、`Environment`、`Response` 与 `Fitness`（逗号分隔的规则编号/前缀、已登记自定义规则编号，或 `manual (<原因>)`）。`Attribute` 内置 7 项默认枚举（`Performance`、`Reliability`、`Security`、`Modifiability`、`Maintainability`、`Usability`、`Portability`），并允许项目在 `harness.json` 的 `quality.attributes` 中追加自定义属性；不声明这些字段的存量 NFR 保持完全兼容。
+  - AC-071-1/N1: `Quantitative` 或 `Constraint` 类 NFR 声明 `Attribute: Performance`、`Stimulus`、`Environment`、`Response` 与 `Fitness: perf.01, deps.05`，`harness check prd` 通过
+  - AC-071-1/N2: 存量未声明上述字段的 NFR 照常通过，无破坏性报错
+  - AC-071-1/N3: `harness.json` 的 `quality.attributes` 追加自定义属性 `Compliance` 后，NFR 声明 `Attribute: Compliance` 通过
+  - AC-071-1/E1: NFR 声明了 `Stimulus`、`Environment`、`Response` 中的部分字段但缺少其余字段，`harness check` 失败并指明缺失字段
+  - AC-071-1/B1: `Attribute` 为空或不在默认 7 项枚举与 `quality.attributes` 合并集合内时，报告具体 NFR 与可选属性列表
+- AC-071-2: 新增规则校验 NFR 的 `Fitness` 绑定有效性：引用不存在的内置规则或自定义规则时失败；声明 `manual` 但缺少括号内原因说明时失败；声明了 `Measure` 与 `Threshold` 的 NFR 自动视为绑定 `perf.01`，`Type: Scenario` 的 NFR 自动视为绑定 `arch.04`、`arch.05`。
+  - AC-071-2/N1: `Fitness: deps.05, acme.01`（`acme.01` 已在 `harness.json` 登记）通过
+  - AC-071-2/N2: `Fitness: manual (依赖人工渗透测试，暂不适合单测自动执行)` 通过
+  - AC-071-2/E1: `Fitness: nosuch.99`（既非内置规则也非已登记自定义规则），失败并提示可用规则来源
+  - AC-071-2/E2: `Fitness: manual` 缺少括号内原因说明，失败
+  - AC-071-2/B1: `Fitness` 指向规则前缀（如 `ui`）且该前缀至少匹配一条已注册规则，通过
+- AC-071-3: 当 `harness.json` 开启 `quality.requireFitness: true`（默认 `false`）时，当前 Release 范围内所有 Active NFR 必须具备自动化 `Fitness` 绑定（含隐式 `perf.01`、`arch.04`、`arch.05`）或显式 `manual (<原因>)`，否则报告违规。
+  - AC-071-3/N1: `requireFitness: true` 且全部纳入范围的 Active NFR 均已绑定规则或显式声明 `manual (<原因>)`，通过
+  - AC-071-3/E1: `requireFitness: true` 时某纳入范围的 Active NFR 既无 `Fitness` 也无 `Measure` 且非 `Scenario`，失败并提示补充 `Fitness`
+  - AC-071-3/B1: `Release` 大于 `Current-Release` 或 `Status: Removed` 的 NFR 不受 `requireFitness` 约束
+- AC-071-4: `harness trace` 与 `harness preview` 新增质量场景树展示：按 `Attribute` 分组列出每条 NFR 的优先级、质量场景四元组、绑定的适应度函数及最近检查状态（通过/告警/失败/人工豁免）；评审页保持离线单文件自包含且遵循 UI 设计规范。
+  - AC-071-4/N1: 生成的评审页与 `harness trace` 输出包含按质量属性分组的质量场景树，展示各 NFR 绑定的规则编号与守护状态
+  - AC-071-4/B1: 项目没有任何声明 `Attribute` 的 NFR 时，质量场景树按默认分类归组（如 `Type: Scenario` 归入 `Modifiability`）并清晰标示未绑定自动适应度函数的条目
+
+### FR-072 领域事件与异步流建模及静态治理
+- Status: Active
+- Release: 16
+- Priority: P2
+
+> 场景：作为事件驱动或模块化单体项目的架构师，希望以轻量方式声明领域事件（`EVT-n`）、事件 Payload 契约以及发布/订阅关系，在不要求发布方静态 `Depends` 订阅方的前提下，用 `FLOW-n` 串联同步与异步混合流程，并由静态规则拦截孤儿事件、契约漂移和跨事件异步循环，同时在评审页自动渲染异步时序图。关键步骤：在 docs/architecture/events.md 定义 `EVT-n` → 在 `FLOW-n` 中使用 `=>` 描述发布与订阅 → 在源码标注 `harness:EVT-n` 锚点并生成快照 → `harness check` 校验一致性与异步逻辑环 → `harness preview` 渲染异步时序与事件通道。
+
+- AC-072-1: 支持可选产物 docs/architecture/events.md 定义领域事件实体 `EVT-n`（编号格式 `EVT-\d{2,}`），必填字段 `Status`（`Active`/`Removed`）、`Publisher`（单个或逗号分隔 `MOD-n`）、`Subscribers`（逗号分隔 `MOD-n` 或 `External`）、`Covers`（需求编号），可选字段 `Domain`（须在 PRD 统一语言表格登记）、`Channel`、`Delivery`、`Exempt-Cycle`，以及首行为 `// EVT-n` 的 Payload 签名代码块；产物纳入 `harness.lock` 单位级批准与 `trace.01`~`trace.03` 追溯体系。
+  - AC-072-1/N1: docs/architecture/events.md 定义合法 `EVT-01`（含 `Publisher`、`Subscribers`、`Covers` 与 `// EVT-01` 代码块），`harness check arch trace` 通过
+  - AC-072-1/N2: 未使用异步事件的项目不含 docs/architecture/events.md 且 `FLOW-n` 无异步步骤时，全部事件规则静默通过（0 违规、0 告警）
+  - AC-072-1/E1: `EVT-01` 的 `Publisher` 或 `Subscribers` 引用不存在的模块编号，失败并指出具体字段
+  - AC-072-1/E2: `EVT-01` 缺少 `// EVT-01` 签名代码块或 `Covers` 为空，失败
+  - AC-072-1/B1: `EVT-01` 的 `Subscribers` 为空（且未标 `External`）时发出告警（孤儿事件），退出码仍为 0
+- AC-072-2: 扩展 `docs/architecture/flows.md` 的 `FLOW-n` 步骤语法：在原有同步调用 `MOD-a -> IF-n` 之外，支持异步发布 `MOD-a => EVT-n` 与异步订阅 `EVT-n => MOD-b`；静态校验 `MOD-a` 必须属于 `EVT-n` 的 `Publisher`、`MOD-b` 必须属于 `EVT-n` 的 `Subscribers`，且不要求 `MOD-a` 静态 `Depends` `MOD-b`。
+  - AC-072-2/N1: 同一条 `FLOW-n` 混合同步步骤 `MOD-a -> IF-n` 与异步步骤 `MOD-a => EVT-01, EVT-01 => MOD-b`（`MOD-a` 不依赖 `MOD-b`），检查通过
+  - AC-072-2/E1: `FLOW-n` 中 `MOD-c => EVT-01` 但 `MOD-c` 不在 `EVT-01` 的 `Publisher` 中，失败并给出流程编号与步骤序号
+  - AC-072-2/E2: `FLOW-n` 中 `EVT-01 => MOD-d` 但 `MOD-d` 不在 `EVT-01` 的 `Subscribers` 中，失败并给出流程编号与步骤序号
+  - AC-072-2/B1: 同一 `EVT-01` 在 `FLOW-n` 中扇出至多个订阅者（`EVT-01 => MOD-b, EVT-01 => MOD-c`），检查通过
+- AC-072-3: 静态检测跨事件异步逻辑环：当模块间通过发布/订阅链形成闭环（如 `MOD-a => EVT-01 => MOD-b => EVT-02 => MOD-a`）且闭环上无事件显式声明指向有效已批准 ADR 的 `Exempt-Cycle: <ADR-n>` 说明终止条件时，报告失败并输出完整环路路径。
+  - AC-072-3/N1: 模块间事件发布/订阅有向图无环，检查通过
+  - AC-072-3/E1: `MOD-a => EVT-01 => MOD-b => EVT-02 => MOD-a` 构成闭环且无 `Exempt-Cycle` 豁免，失败并列出完整环路路径
+  - AC-072-3/B1: 闭环中任一事件声明指向有效已批准 ADR 的 `Exempt-Cycle` 说明幂等与终止条件，检查通过
+- AC-072-4: 多语言源码锚点与 Payload 契约演进保护：复用语言分析器（`MOD-14`）在全部已注册编程语言（Go、TypeScript、Python、Java、C++、Rust、Swift、C#）中支持 `harness:EVT-n` 锚点（按各语言注释语法如 `// harness:EVT-n` 或 `# harness:EVT-n`）提取事件类型签名并纳入契约快照与签名一致性校验；修改或删除已锁定 `EVT-n` 的 Payload 签名时，要求 PRD 变更日志登记 `Breaking:` 变更（复用 `if.01`、`if.04` 机制与计划中/未来版本豁免策略）。
+  - AC-072-4/N1: 源码事件类型带 `harness:EVT-01` 锚点且提取签名与 docs/architecture/events.md 一致，检查通过
+  - AC-072-4/E1: 修改已批准 `EVT-01` 的 Payload 字段但未在 PRD 变更日志登记 `Breaking:` 变更，失败
+  - AC-072-4/E2: 纳入范围且非计划中的 `EVT-01` 在源码中缺失 `harness:EVT-01` 锚点或签名漂移，失败
+  - AC-072-4/B1: `Covers` 全部属于未来版本（`Release > Current-Release`）或仅被尚未实现的 `Todo` 任务引用的 `EVT-n`，按既有计划中策略跳过源码锚点检查
+- AC-072-5: `harness preview` 集成异步事件视图：在架构视图提供可选领域事件通道叠加开关；模块详情抽屉展示本模块发布与订阅的 `EVT-n` 清单；`FLOW-n` 垂直生命线时序图以虚线开放箭头与独立事件标签区分异步发布/订阅步骤；无 docs/architecture/events.md 的项目不展示事件空控件。
+  - AC-072-5/N1: 含 `EVT-01` 与异步 `FLOW-n` 的项目生成的评审页包含领域事件通道开关、模块发布/订阅清单与异步时序虚线箭头
+  - AC-072-5/B1: 无 docs/architecture/events.md 的项目生成的评审页不显示多余的事件空控件
+
+### FR-073 演进耦合与模块认知负载观测
+- Status: Active
+- Release: 16
+- Priority: P1
+
+> 场景：作为架构师或模块负责人，希望结合 Git 演进历史与模块结构信息，客观查看哪些模块处于高频变更且结构承重大的热点、哪些模块之间存在无静态依赖的隐性变更共现、以及哪些共现跨越不同 `Owner` 导致协同摩擦，并能在架构评审页按需叠加查看，从而基于确定性事实决定拆分或合并模块。关键步骤：扫描滑动窗口内的 Git 提交与任务归属 → 计算模块演进事实与变更共现对 → `harness stats --evolution` 输出事实报告、`evo.*` 输出非阻断告警、`harness preview` 在架构拓扑图按需叠加演进热力与隐性共现边。
+
+- AC-073-1: 新增 `harness stats --evolution [--commits <N>] [--by task|commit] [--format md|json]`（延续 `FR-032` 只列事实、不打分原则）：扫描最近 `N` 次提交（默认取 `harness.json` 的 `evolution.windowCommits`，缺省 `200`），默认按 `task` 维度聚合（含 `Task: T-n` 尾注的多次提交合并为一次逻辑变更，无 `Task:` 尾注时按单个提交计算），并支持 `--by commit` 切换为按单次提交统计；自动排除 `Kind: mechanical` 任务提交以及单次触达模块数超过上限（默认 `evolution.maxModulesPerCommit: 5`）的大范围变更；按模块输出变更提交数、触达任务数、增删行数、非测试源文件数、代码行数、对外接口数、`Fan-In`/`Fan-Out`、不稳定度 `I`、`Owner` 与窗口内不同提交作者数。
+  - AC-073-1/N1: 在有提交历史的 git 仓库执行 `harness stats --evolution`，输出每个模块的演进与结构事实表，Markdown 与 `--format json` 数值完全一致
+  - AC-073-1/N2: 带 `Kind: mechanical` 任务的提交被自动排除，不计入模块变更次数与变更共现统计
+  - AC-073-1/B1: 目录非 git 仓库、无提交或历史提交少于最小样本数（默认 `evolution.minSamples: 10`）时，输出明确原因说明与空列表，退出码为 0
+  - AC-073-1/E1: 传入非法参数（如 `--format xml`、`--by author` 或 `--commits 0`），返回明确参数错误与非 0 退出码
+- AC-073-2: 在同一观测结果中计算并输出模块间变更共现事实列表：统计满足最小共现次数（默认 `evolution.minCoChanges: 5`）且耦合度 `C_AB / min(C_A, C_B)` 不低于阈值（默认 `evolution.couplingThreshold: 0.50`）的模块对 `(MOD-a, MOD-b)`，明确输出共现次数、耦合度、是否存在静态 `Depends` 边（`implicit: true/false`）以及两模块 `Owner` 是否存在差异（`crossOwner: true/false`）。
+  - AC-073-2/N1: 两个无静态依赖的模块在窗口内共现 8 次且耦合度为 0.80，报告输出该模块对并标记 `implicit: true`
+  - AC-073-2/N2: 两个分别声明不同 `Owner` 的模块达到共现阈值，报告标记 `crossOwner: true`
+  - AC-073-2/B1: 某对模块仅共现 2 次（即使耦合度为 1.00），因低于 `minCoChanges`（默认 5）不进入共现报告
+  - AC-073-2/B2: 默认 `--by task` 模式下，同一 `Task: T-n` 下的多个拆分提交合并为一次逻辑变更计算共现；切换 `--by commit` 时按单个提交独立计算
+- AC-073-3: 新增演进诊断规则 `evo.01`（无静态依赖的隐性变更共现与跨 `Owner` 变更共现）与 `evo.02`（模块热点与高认知负载事实：窗口内变更提交数达到 `minCommits`（默认 `8`）且同时满足任一结构承载阈值——非测试源文件数 `>= 15`、对外接口数 `>= 8`、`Fan-Out >= maxFanOut - 1` 或近 30 天拦截次数 `blocks30d >= 5`，全部阈值可在 `harness.json` 的 `evolution` 段配置）。两条规则默认级别为告警（`Warn: true`，不阻断 `pre-commit` 与任务完成），且只输出客观事实数值与操作建议，不输出黑盒综合分。
+  - AC-073-3/N1: 某对无静态依赖模块超过共现阈值，`evo.01` 输出 `Warn: true` 告警且 `harness check` 退出码仍为 0
+  - AC-073-3/N2: 某模块在窗口内变更提交数达到 `8` 且非测试源文件数达到 `15`，`evo.02` 输出 `Warn: true` 告警并列出具体触发的客观事实数值
+  - AC-073-3/B1: 历史提交不足最小样本数或非 git 仓库时，`evo.01` 与 `evo.02` 静默跳过不产生误报
+- AC-073-4: `harness preview` 在架构模块依赖拓扑图增加可选的演进热力与隐性耦合叠加开关（默认关闭）：开启后在模块节点上以非纯色编码（角标数值与边框阶梯样式）展示窗口变更频次与热点事实，并以独立虚线弧绘制隐性变更共现边（标注共现次数、耦合度、无静态依赖或跨 `Owner` 标签），点击节点或共现边可在右侧详情抽屉查看完整演进事实。
+  - AC-073-4/N1: 含有效 Git 历史且达到最小样本数的仓库生成的评审页包含演进叠加数据与开关，开启后展示模块变更频次角标与隐性共现边
+  - AC-073-4/B1: 非 git 仓库或提交样本不足时，演进叠加开关显示禁用与原因提示，不影响正常架构拓扑浏览
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
 
 Release 15 不预留扩展：批准网页图文评审的视图集合与 `harness` 固定产物模型绑定，自绘 SVG 渲染内置于单一模块中，不引入插件化渲染器或外部图表运行时。
+
+Release 16 不预留扩展：质量场景字段与质量场景树归组、领域事件文档格式、演进统计与预览叠加层均与 `harness` 固定产物模型绑定；自定义质量属性与演进阈值通过 `harness.json` 配置，新语言的领域事件源码锚点提取随 NFR-006（EXT-01）扩展，新增内置检查规则随 NFR-009 扩展。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2091,6 +2180,13 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: 网页采用什么技术形态与交互边界？ A: Go 单二进制零外部 CDN 依赖，自绘交互式 SVG（支持节点点击详情抽屉、批准状态筛选与一键复制批准命令），网页严格只读不写锁文件。
 - Q: 未来哪些东西会变化？ A: 本需求不预留扩展，视图与 harness 固定产物模型绑定，自绘 SVG 内置于单一模块。
 
+### 2026-12-14 第 36 轮
+- Q: FR-071、FR-072、FR-073 如何规划 Release 节奏？ A: 合并规划为 Release 16（保持 `Current-Release: 15` 直到实现就绪，后续按 FR-071 → FR-073 → FR-072 顺序拆任务落地）。
+- Q: FR-071 质量属性词表是否允许配置扩展？Release 16 未来哪些东西会变化？ A: 内置 ISO/IEC 25010 精简 7 项默认枚举，并允许 `harness.json` 的 `quality.attributes` 追加自定义属性；Release 16 不新增代码扩展点，新语言事件锚点提取随 NFR-006 扩展，新增内置规则随 NFR-009 扩展。
+- Q: FR-072 首期是否同步支持全部 8 种已注册语言的 `harness:EVT-n` 源码锚点与契约快照？ A: 是，首期直接复用 MOD-14 现有语言分析器支持全部 8 种语言（Go、TypeScript、Python、Java、C++、Rust、Swift、C#）的 `harness:EVT-n` 锚点与契约演进保护（AC-072-4）。
+- Q: FR-073 变更共现默认按任务还是按提交聚合？ A: 默认按 `task` 聚合（同 `Task: T-n` 尾注合并为一次逻辑变更，无尾注时回退为单 commit），并保留 `--by commit` 显式切换。
+- Q: FR-073 热点规则（`evo.02`）阈值与四个新术语如何确定？ A: `evo.02` 采用 `minCommits >= 8` 且满足任一结构承载事实（`files >= 15`、`interfaces >= 8`、`fanOut >= maxFanOut - 1` 或 `blocks30d >= 5`，均可配置）；同步登记 TERM-033~TERM-036（质量场景、适应度函数、领域事件、变更共现）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2264,3 +2360,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-071 | 2026-12-12 | 新增 | AC-068-8, AC-068-9 | 增补 approve.01 忽略历史 Done 任务级联失效告警与 harness approve --cascade 级联批准 |
 | CHG-072 | 2026-12-12 | 新增 | FR-069 | 多语言工程治理能力通用化与体验优化（Release 14）：统一文件忽略机制（.gitignore + 语言构建缓存目录）、覆盖率采集与正式报告隔离、测试报告名匹配与集成测试归类下沉语言能力、commit.03 豁免语言依赖锁文件与标准生成标记、smoke 自动管理常驻 start 进程组、secret.entropy 区分代码标识符与值上下文 |
 | CHG-073 | 2026-12-12 | 新增 | FR-070 | 批准网页图文评审（Release 15）：新增离线单文件 HTML 图文评审页（架构 C4/SVG 依赖拓扑/接口/流程/扩展点/ADR、任务 DAG、需求变更影响面、UI Token 预览）、`harness approve --view` 联动及产物阶段 skill 自动展示指引 |
+| CHG-074 | 2026-12-14 | 新增 | FR-071, FR-072, FR-073 | 第 36 轮澄清（Release 16）：新增质量场景树与架构适应度函数绑定、领域事件与异步流建模及静态治理、演进耦合与模块认知负载观测 |
+| CHG-074 | 2026-12-14 | 新增 | TERM-033, TERM-034, TERM-035, TERM-036 | 新增统一语言术语：质量场景（QualityScenario）、适应度函数（FitnessFunction）、领域事件（DomainEvent）、变更共现（TemporalCoupling） |

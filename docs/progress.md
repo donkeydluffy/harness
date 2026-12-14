@@ -1008,3 +1008,7 @@
 ### 2026-12-14 T-236
 - 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `quality` 配置段（`attributes` 自定义质量属性列表、`requireFitness` 默认 `false`），并在 `internal/workspace/quality.go` 实现质量场景四元组提取、内置 7 项默认枚举与 `quality.attributes` 去重保序合并、`Fitness` 规则编号/前缀与 `manual (<原因>)`（支持括号内逗号与畸形判定）解析、隐式适应度绑定推导（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`/`arch.05`）以及默认分类归组（`Type: Scenario` 归 `Modifiability`、`Type: Quantitative` 归 `Performance`、其余归 `Uncategorized`）；补充 `internal/workspace/quality_test.go` 与 `internal/workspace/workspace_test.go` 单元测试，经独立只读双轴评审通过，刷新测试、`lint` 与 `unit` 覆盖率报告并全量 `harness check` 0 违规通过。
 - 遗留：无。
+
+### 2026-12-14 T-237
+- 结论：Done。在 `internal/rules/builtin/` 新增三条只读规则（均 `Needs() == 0`）并注册至 `registry.go`：`prd.13` 校验 NFR 质量场景四元组完整性与 `Attribute` 枚举（默认 7 项 ∪ `quality.attributes`，存量 NFR 兼容）；`qual.01` 校验 `Fitness` 指向已注册内置规则、有效前缀、`harness.json` 已登记自定义规则或带括号非空原因的 `manual (<原因>)`；`qual.02` 在开启 `quality.requireFitness: true` 时校验当前 Release 范围内 Active NFR 均具备显式或隐式适应度绑定（`Release > Current-Release`、`Removed` 与已生效取代豁免）。补充精简最小违规/合规样本（`testdata/{prd.13,qual.01,qual.02}/`）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`，经独立只读双轴评审通过并吸收全部 3 条样本完善建议，刷新全量测试报告并通过 `lint`、`unit` 与全量 `harness check`（0 违规）。
+- 遗留：无。

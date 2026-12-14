@@ -2294,7 +2294,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/workspace/workspace.go` 的 `Config` 新增可选配置段 `quality`（`attributes` 自定义质量属性列表、`requireFitness` 布尔开关默认 `false`），由 `LoadConfig` 填充缺省值并保持存量配置向后兼容；新增 quality.go 提供共享只读纯解析函数：提取 NFR 的 `Attribute`/`Stimulus`/`Environment`/`Response`/`Fitness` 字段、合并默认 7 项枚举（`Performance`、`Reliability`、`Security`、`Modifiability`、`Maintainability`、`Usability`、`Portability`）与 `quality.attributes`、推导隐式适应度函数绑定（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`/`arch.05`）及无 `Attribute` 时的默认分类归组（`Type: Scenario` 归入 `Modifiability`）；补充单元测试验证默认枚举、自定义属性合并、隐式绑定与存量 NFR 兼容性。
 
 ### T-237 新增质量场景与适应度函数规则 prd.13、qual.01、qual.02
-- Status: Todo
+- Status: Done
 - Covers: AC-071-1, AC-071-2, AC-071-3
 - Design: MOD-05, IF-014, ADR-043
 - Scope: internal/rules/builtin/prd_13.go, internal/rules/builtin/qual_01.go, internal/rules/builtin/qual_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/prd.13/**, internal/rules/builtin/testdata/qual.01/**, internal/rules/builtin/testdata/qual.02/**

@@ -2,6 +2,10 @@
 
 - Status: Approved
 
+## 职责与边界
+
+`MOD-13` 属于 `Tier 2 能力层`，负责项目初始化脚手架、内嵌产物与阶段 skill 模板、CI/git hook 生成以及 `cfg.02` 生成文件一致性比对。不负责解析命令行参数或编排交互确认（归 `MOD-01` / `MOD-02`）；不负责运行态门禁拦截与规则调度（归 `MOD-11` / `MOD-04`）；不直接修改或批准已锁定产物。
+
 ## 接口
 
 ### IF-020 Generate
@@ -71,3 +75,10 @@ Release 8：
 - 项目配置 tools.<语言> 照旧写出 format、lint，不写 test、cwd、runner（取语言配置包默认值时不必出现在配置里）。
 - CI 配置的测试步骤与任务划分从 IF-062 Config.Lang 取 test、cwd、runner：Generate 在项目已有 harness.json 时用其中的配置，否则用本次生成的配置；Expected 用快照的配置，两者生成的内容一致。
 - 只有一种语言时用现有的单任务模板，测试步骤在 cwd 不是 "." 时加 `working-directory`（GitHub）或在命令前 `cd`（GitLab）。多种语言时用多任务模板（ADR-033）：GitHub Actions 每种语言一个任务（`defaults.run.shell: bash`，runs-on 为 runner，按 runner 的系统选择发布归档：ubuntu-* 为 linux_amd64 的 tar.gz，macos-* 为 darwin_arm64 的 tar.gz，windows-* 为 windows_amd64 的 zip），步骤为安装 harness、测试、`harness check lint --lang`、`harness check unit --lang`、上传 `.harness/reports/`（actions/upload-artifact，名称含语言）；汇总任务 needs 全部语言任务，下载报告后运行 smoke、check、commits。GitLab CI 每种语言一个任务，报告作为 artifacts，汇总任务用 needs 取得。
+
+Release 15：
+
+- 全部 8 个阶段 skill 模板（`clarify`、`change`、`architect`、`plan`、`implement`、`test`、`review`、`ui`）统一采用结果契约、前置检查、分步工作流、硬规则与自动验证交接结构，收口确定性 `harness` 命令为自动执行并守住人工批准红线；
+- 四个产物阶段 skill（`clarify`、`change`、`architect`、`plan`）在人工批准交接前自动调用 `harness preview <目标> --open` 展示离线图文评审页（AC-070-5）；
+- `ui` skill 强化为设计系统优先与本地可视化原型评审闭环（Primitive → Semantic 三层 Token、`$extensions.harness.dark` 双主题 WCAG 2.2 AA 对比度、完整交互态与数据反馈态矩阵及多端 Token 引用）；
+- `clarify` skill 补充关键需求轻量场景脉络指引（不新增独立编号体系）；`architect` skill 显式区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 内部架构分层可衡量准入标准，要求模块详细设计写清职责范围与非职责边界并为关键需求编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图。

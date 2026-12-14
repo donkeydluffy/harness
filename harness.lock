@@ -1827,10 +1827,10 @@
       }
     },
     "ADR-037": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
-      "text": "# ADR-037 原生 UI 设计 token、深色主题与可扩展样式扫描器\n\n- Status: Proposed\n- Relates: FR-064, FR-015, NFR-010, EXT-05, MOD-02, MOD-05, MOD-09, MOD-21, MOD-22, IF-010, IF-053, IF-054, IF-055, IF-056, IF-057\n\n## 背景\n\nRelease 10 把 FR-015 的设计 token 扩展到原生界面（SwiftUI / UIKit、WinUI 3 / XAML、Jetpack Compose）：颜色 token 需要声明深色值，对比度组合需要按浅色与深色分别判定，输出格式经 EXT-05 新增 Swift 资源目录与 Swift 常量、XAML ResourceDictionary、Compose Kotlin 三种格式且由项目配置按需启用，样式扫描需要改为按文件扩展名登记扫描器并新增 `.swift`、`.xaml`、`.cs`、`.kt` 扫描器。\n\n## 决策\n\n- **深色值声明（MOD-21，IF-053）**：颜色 token 在自身的 `$extensions.harness.dark` 中声明深色值，支持颜色字面量（十六进制或 sRGB 对象）与 `{color.xxx}` 别名；别名颜色 token 未显式声明深色值时沿别名链继承目标 token 的深色值。非颜色 token 声明 `dark`、别名指向不存在或非颜色 token、别名成环或对比度组合引用的深色值带透明度时由 `design.Parse` 报错。`DesignToken` 新增 `Dark string` 与 `DarkValue() string`（深色值为空时回落到浅色 `Value`，满足 AC-064-1/B1）。\n- **双外观对比度判定（MOD-21，IF-054，MOD-05 `ui.04`）**：`ContrastFailure` 新增 `Mode string` 字段（双方都无深色值时为空字符串，沿用原输出；任一方声明了深色值时分别按浅色 `\"light\"` 与深色 `\"dark\"` 判定）。`ui.04` 在 `Mode` 非空时于失败信息中注明“浅色”或“深色”（AC-064-2）。\n- **按项目配置启用输出格式（MOD-09，IF-010）**：`harness.json` 新增 `uiFormats` 字符串数组；缺省或为空时默认为 `[\"css\", \"tailwind\"]`，保持 Release 6 全部行为兼容。`harness ui build`、`ui.02` 与 `ui.03` 只按 `uiFormats` 处理声明的格式，未声明的格式不生成也不检查；`cfg.03` 校验 `uiFormats` 中每个名称均已在 `tokenfmt` 登记。\n- **多文件输出格式扩展（MOD-22，IF-056，EXT-05）**：保持 `TokenFormat`（IF-056）不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），并由 `tokenfmt.Files(f, t)`、`tokenfmt.Select(names)`、`tokenfmt.BuildFor(t, names)` 统一支持单文件与多文件格式：\n  - `swift`：输出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `design/Tokens.xcassets/<PascalCaseName>.colorset/Contents.json`（含浅色默认条目与 `luminosity: dark` 深色条目）及尺寸/数值常量的 `design/DesignTokens.swift`。\n  - `xaml`：输出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 下的 `Light` 与 `Dark` 两套颜色资源（`#AARRGGBB` 与 `SolidColorBrush`）以及尺寸 `x:Double` 资源。\n  - `compose`：输出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。\n  - 三种格式各自作为 `EXT-05` 独立扩展子包在 `internal/tokenfmt/registry.go` 登记。`ui.03` 跳过所有已启用格式生成的文件路径（以及各格式声明的 `Output()`），确保生成的原生 token 文件本身不被扫描（AC-064-3/B2）。\n- **可扩展样式扫描器登记表（MOD-21，IF-055）**：在 `design` 包新增 `Scanner` 接口（`Exts() []string`、`Scan(ext string, src []byte) []Finding`）与 `RegisterScanner(sc Scanner)`，在登记文件中一行登记一个扫描器并自动维护有序的 `StyleExts`；`Scan(ext, src)` 按扩展名分派。原有 Web 扩展名（`.css` ~ `.svelte`）作为 Web 扫描器登记，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，全部复用同一套 `harness:ignore-ui` + `DEBT-n` 豁免逻辑与注释行跳过逻辑：\n  - `.swift`：报告 `Color(red:/white:/hue:/.sRGB/.displayP3...)`、`UIColor(...)`/`NSColor(...)`（排除 `named:` 资源目录引用）、`Color.<颜色名>`，以及非零 `.padding(...)`、`.cornerRadius(...)`、`cornerRadius:`、`.system(size:)`、`systemFont(ofSize:)`、`spacing:` 数值字面量；`Color(\"...\")` 与 `DesignTokens.*` 不报告。\n  - `.xaml`：报告颜色属性中的 `#RGB`/`#RRGGBB`/`#AARRGGBB` 与命名颜色（排除 `Transparent`），以及 `Margin`/`Padding`/`Spacing`/`CornerRadius`/`FontSize` 中的非零数值；`{ThemeResource}`/`{StaticResource}`/`{Binding}`/`{x:Bind}` 与 `0` 不报告。\n  - `.cs`：报告 `Color.FromArgb`/`ColorHelper.FromArgb`、`Colors.<颜色名>`（排除 `Transparent`），以及非零 `new Thickness(...)`、`new CornerRadius(...)`、`FontSize = ...`、`Spacing = ...`。\n  - `.kt`：报告 `Color(0x...)`、`Color(red = ...)`、`Color.<颜色名>`（排除 `Transparent`/`Unspecified`），以及非零 `.dp`/`.sp` 字面量（`0.dp`/`0.sp` 与生成的 Kotlin 常量引用不报告）。\n\n被否决的方案：\n\n- 修改 `IF-056 TokenFormat.Generate` 返回 `map[string][]byte`：会破坏现有 `css`、`tailwind` 与外部测试契约；用可选 `MultiFormat` 接口既支持 Swift 资源目录的多文件输出又保持 `IF-056` 向后兼容。\n- `harness ui build` 无视配置总是生成全部 5 种格式：会让纯 Web 项目多出 Swift/XAML/Compose 文件并违反 AC-064-1（未声明的格式不生成）与 AC-015-1/N1。\n- 按语言自动推断 `uiFormats` 而不引入配置项：跨平台项目（如 React Native、Flutter 或纯文档演示仓库）可能显式需要或不需要特定输出格式，由 `harness.json` 的 `uiFormats` 显式声明更确定且满足 AC-064-1。\n\n## 后果\n\n- `IF-054`（`ContrastFailure` 新增 `Mode`）与 `IF-055`（`StyleExts` 由扫描器登记表维护）签名变化，由本 ADR 登记并随实现更新 `docs/architecture/interfaces.txt` 快照（`if.04`）。\n- 后续新增其他原生界面文件类型的样式扫描只需在 `design` 包新增一个 `Scanner` 并在扫描器登记表中加一行，不修改 `ui.03` 或既有扫描器。",
+      "hash": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
+      "text": "# ADR-037 原生 UI 设计 token、深色主题与可扩展样式扫描器\n\n- Status: Proposed\n- Relates: FR-064, FR-015, NFR-010, EXT-05, MOD-02, MOD-05, MOD-09, MOD-21, MOD-22, IF-010, IF-053, IF-054, IF-055, IF-056, IF-057\n\n## 背景\n\nRelease 10 把 FR-015 的设计 token 扩展到原生界面（SwiftUI / UIKit、WinUI 3 / XAML、Jetpack Compose）：颜色 token 需要声明深色值，对比度组合需要按浅色与深色分别判定，输出格式经 EXT-05 新增 Swift 资源目录与 Swift 常量、XAML ResourceDictionary、Compose Kotlin 三种格式且由项目配置按需启用，样式扫描需要改为按文件扩展名登记扫描器并新增 `.swift`、`.xaml`、`.cs`、`.kt` 扫描器。\n\n## 决策\n\n- **深色值声明（MOD-21，IF-053）**：颜色 token 在自身的 `$extensions.harness.dark` 中声明深色值，支持颜色字面量（十六进制或 sRGB 对象）与 `{color.xxx}` 别名；别名颜色 token 未显式声明深色值时沿别名链继承目标 token 的深色值。非颜色 token 声明 `dark`、别名指向不存在或非颜色 token、别名成环或对比度组合引用的深色值带透明度时由 `design.Parse` 报错。`DesignToken` 新增 `Dark string` 与 `DarkValue() string`（深色值为空时回落到浅色 `Value`，满足 AC-064-1/B1）。\n- **双外观对比度判定（MOD-21，IF-054，MOD-05 `ui.04`）**：`ContrastFailure` 新增 `Mode string` 字段（双方都无深色值时为空字符串，沿用原输出；任一方声明了深色值时分别按浅色 `\"light\"` 与深色 `\"dark\"` 判定）。`ui.04` 在 `Mode` 非空时于失败信息中注明“浅色”或“深色”（AC-064-2）。\n- **按项目配置启用输出格式（MOD-09，IF-010）**：`harness.json` 新增 `uiFormats` 字符串数组；缺省或为空时默认为 `[\"css\", \"tailwind\"]`，保持 Release 6 全部行为兼容。`harness ui build`、`ui.02` 与 `ui.03` 只按 `uiFormats` 处理声明的格式，未声明的格式不生成也不检查；`cfg.03` 校验 `uiFormats` 中每个名称均已在 `tokenfmt` 登记。\n- **多文件输出格式扩展（MOD-22，IF-056，EXT-05）**：保持 `TokenFormat`（IF-056）不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），并由 `tokenfmt.Files(f, t)`、`tokenfmt.Select(names)`、`tokenfmt.BuildFor(t, names)` 统一支持单文件与多文件格式：\n  - `swift`：输出 `<design>/Tokens.xcassets/Contents.json`、每个颜色 token 的 `<design>/Tokens.xcassets/<PascalCaseName>.colorset/Contents.json`（含浅色默认条目与 `luminosity: dark` 深色条目）及尺寸/数值常量的 `<design>/DesignTokens.swift`。\n  - `xaml`：输出 `<design>/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 下的 `Light` 与 `Dark` 两套颜色资源（`#AARRGGBB` 与 `SolidColorBrush`）以及尺寸 `x:Double` 资源。\n  - `compose`：输出 `<design>/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。\n  - 三种格式各自作为 `EXT-05` 独立扩展子包在 `internal/tokenfmt/registry.go` 登记。`ui.03` 跳过所有已启用格式生成的文件路径（以及各格式声明的 `Output()`），确保生成的原生 token 文件本身不被扫描（AC-064-3/B2）。\n- **可扩展样式扫描器登记表（MOD-21，IF-055）**：在 `design` 包新增 `Scanner` 接口（`Exts() []string`、`Scan(ext string, src []byte) []Finding`）与 `RegisterScanner(sc Scanner)`，在登记文件中一行登记一个扫描器并自动维护有序的 `StyleExts`；`Scan(ext, src)` 按扩展名分派。原有 Web 扩展名（`.css` ~ `.svelte`）作为 Web 扫描器登记，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，全部复用同一套 `harness:ignore-ui` + `DEBT-n` 豁免逻辑与注释行跳过逻辑：\n  - `.swift`：报告 `Color(red:/white:/hue:/.sRGB/.displayP3...)`、`UIColor(...)`/`NSColor(...)`（排除 `named:` 资源目录引用）、`Color.<颜色名>`，以及非零 `.padding(...)`、`.cornerRadius(...)`、`cornerRadius:`、`.system(size:)`、`systemFont(ofSize:)`、`spacing:` 数值字面量；`Color(\"...\")` 与 `DesignTokens.*` 不报告。\n  - `.xaml`：报告颜色属性中的 `#RGB`/`#RRGGBB`/`#AARRGGBB` 与命名颜色（排除 `Transparent`），以及 `Margin`/`Padding`/`Spacing`/`CornerRadius`/`FontSize` 中的非零数值；`{ThemeResource}`/`{StaticResource}`/`{Binding}`/`{x:Bind}` 与 `0` 不报告。\n  - `.cs`：报告 `Color.FromArgb`/`ColorHelper.FromArgb`、`Colors.<颜色名>`（排除 `Transparent`），以及非零 `new Thickness(...)`、`new CornerRadius(...)`、`FontSize = ...`、`Spacing = ...`。\n  - `.kt`：报告 `Color(0x...)`、`Color(red = ...)`、`Color.<颜色名>`（排除 `Transparent`/`Unspecified`），以及非零 `.dp`/`.sp` 字面量（`0.dp`/`0.sp` 与生成的 Kotlin 常量引用不报告）。\n\n被否决的方案：\n\n- 修改 `IF-056 TokenFormat.Generate` 返回 `map[string][]byte`：会破坏现有 `css`、`tailwind` 与外部测试契约；用可选 `MultiFormat` 接口既支持 Swift 资源目录的多文件输出又保持 `IF-056` 向后兼容。\n- `harness ui build` 无视配置总是生成全部 5 种格式：会让纯 Web 项目多出 Swift/XAML/Compose 文件并违反 AC-064-1（未声明的格式不生成）与 AC-015-1/N1。\n- 按语言自动推断 `uiFormats` 而不引入配置项：跨平台项目（如 React Native、Flutter 或纯文档演示仓库）可能显式需要或不需要特定输出格式，由 `harness.json` 的 `uiFormats` 显式声明更确定且满足 AC-064-1。\n\n## 后果\n\n- `IF-054`（`ContrastFailure` 新增 `Mode`）与 `IF-055`（`StyleExts` 由扫描器登记表维护）签名变化，由本 ADR 登记并随实现更新 `docs/architecture/interfaces.txt` 快照（`if.04`）。\n- 后续新增其他原生界面文件类型的样式扫描只需在 `design` 包新增一个 `Scanner` 并在扫描器登记表中加一行，不修改 `ui.03` 或既有扫描器。",
       "upstream": {
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
         "FR-015": "sha256:aa4c05da14686ccd27621257b03f22562e9ce9e24c904431ca79e53d2b8ef38e",
@@ -6311,12 +6311,12 @@
       }
     },
     "T-186": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:dff8cdcb7016ccb5f96f64f0c529623568c86ce02a238adb133dde18537f9b08",
       "text": "### T-186 设计 token 深色值解析与双外观对比度判定\n- Covers: AC-064-1, AC-064-2\n- Design: MOD-21, IF-053, IF-054, ADR-037\n- Scope: internal/design/design.go, internal/design/contrast.go, internal/design/design_test.go\n- Depends: T-185\n\n扩展 `DesignToken` 新增 `Dark` 字段与 `DarkValue()`（无深色值时取浅色 `Value`）；`Parse` 支持颜色 token 的 `$extensions.harness.dark`（字面量、别名与沿别名链继承）并校验非法深色值与深色透明度。扩展 `ContrastFailure` 新增 `Mode` 字段，`CheckContrast` 在任一 token 有深色值时分别按 `\"light\"` 与 `\"dark\"` 判定 WCAG 2.2 AA 对比度。补充单元测试并更新接口快照。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-053": "sha256:35beb552edf1a796adce57823bb658116e084181f892d366bb40b8b7948b9c1a",
         "IF-054": "sha256:3d40b6e6730014464caf01aa0fde05572cbe7ecdf356fa49de62a9247c00c141",
@@ -6324,48 +6324,48 @@
       }
     },
     "T-187": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:1ebf9c4ac34b41392fdd4178b58b72da4807babe061db914987a24d15b4b2c83",
       "text": "### T-187 可扩展样式扫描器登记表与原生扫描器（.swift、.xaml、.cs、.kt）\n- Covers: AC-064-3\n- Design: MOD-21, IF-055, ADR-037\n- Scope: internal/design/scan.go, internal/design/scanner.go, internal/design/native_scan.go, internal/design/scan_test.go\n- Depends: T-186\n\n在 `design` 包引入 `Scanner` 接口与 `RegisterScanner`，自动维护有序的 `StyleExts`；原 Web 扫描器通过登记表注册，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，识别硬编码颜色与间距/字号/圆角，放行 token 引用与 0 值，支持同一行 `harness:ignore-ui` + `DEBT-n` 豁免。补充单元测试并更新接口快照。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-055": "sha256:0487a60e40c22ff787ad9be1d19411b6c45e90e37123c18849b1e55753cf9f7f",
         "MOD-21": "sha256:e2a7d6dab8da72db3c8c1661027109f5e765d2b95b5243213be9c3a995497fe0"
       }
     },
     "T-188": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:765191c7322201f8de09cac648623ea42a3b55ecca77229774788c38d33dd784",
       "text": "### T-188 项目配置新增 uiFormats 字段\n- Covers: AC-064-1\n- Design: MOD-09, IF-010, ADR-037\n- Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go\n- Depends: T-185\n\n在 `workspace.Config` 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省为空由上层按默认格式处理；补充配置读取单元测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-010": "sha256:f47eeed270fa067179725e32bd56f8375d529fcb835d54affa7bac2867d55811",
         "MOD-09": "sha256:78763f3b43486c8efaa4404133e04f5e492671275f9b3f2be2ba9950fa971dbd"
       }
     },
     "T-189": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f9711a9dc96267aee6ce6141bba73b9c2417cfda4ee1a241e5262d56fa612ba4",
       "text": "### T-189 tokenfmt 支持多文件格式与按配置筛选格式\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, ADR-037\n- Scope: internal/tokenfmt/tokenfmt.go, internal/tokenfmt/tokenfmt_test.go\n- Depends: T-186\n\n保持 `TokenFormat`（IF-056）不变，新增可选 `MultiFormat` 接口、`DefaultFormats`（`css`、`tailwind`）、`Files`、`Select` 与 `BuildFor`，未知格式名返回错误；补充单元测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
         "MOD-22": "sha256:8af0bb2a68ed51301c040350f925ec66709b440a4094bd59896c94e4fe752a5f"
       }
     },
     "T-190": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1cc3c8e4e6b8ea2f7511a2e27bc52bb1652edaebf02fd31b4d63b57ef158f303",
-      "text": "### T-190 新增 Swift token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/swift/**, internal/tokenfmt/registry.go\n- Depends: T-189\n\n经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `design/DesignTokens.swift`。补充单元测试。",
+      "hash": "sha256:87c4d402f6f2bde498057b0a9f32d35fbbcbd4d177e6dae0671b468b7b4fba14",
+      "text": "### T-190 新增 Swift token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/swift/**, internal/tokenfmt/registry.go\n- Depends: T-189\n\n经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `<design>/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `<design>/DesignTokens.swift`。补充单元测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
@@ -6373,12 +6373,12 @@
       }
     },
     "T-191": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:be7d7158f10e954160116b4bd381bf34aae64fa59e545233ddc15441fa2600cc",
-      "text": "### T-191 新增 XAML token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/xaml/**, internal/tokenfmt/registry.go\n- Depends: T-190\n\n经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。",
+      "hash": "sha256:c5b163e731c601e6758b2882c1fa5be6a76046a2a2daa31caec70dada3ab5b82",
+      "text": "### T-191 新增 XAML token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/xaml/**, internal/tokenfmt/registry.go\n- Depends: T-190\n\n经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `<design>/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
@@ -6386,12 +6386,12 @@
       }
     },
     "T-192": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1c6b1ca5cd273ca541f998c76fef80f7b1a3b3016eb1ecdd1cc096722ce4c5bd",
-      "text": "### T-192 新增 Compose token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/compose/**, internal/tokenfmt/registry.go\n- Depends: T-191\n\n经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。",
+      "hash": "sha256:0ecbf6ea053f7338847454e7b802e1fb1152f06be382045e200492e7635aad09",
+      "text": "### T-192 新增 Compose token 输出格式（EXT-05）\n- Covers: AC-064-1\n- Design: MOD-22, IF-056, EXT-05, ADR-037\n- Extends: EXT-05\n- Scope: internal/tokenfmt/compose/**, internal/tokenfmt/registry.go\n- Depends: T-191\n\n经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `<design>/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
@@ -6399,24 +6399,24 @@
       }
     },
     "T-193": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:ab2f9aa42f3f1eb4c6cbebe2e0bf9395344230f4df652544daf1185c65e33e04",
       "text": "### T-193 适配 UI 规则（ui.02 ~ ui.04）与 cfg.03 支持 uiFormats、双外观与多文件生成\n- Covers: AC-064-1, AC-064-2, AC-064-3\n- Design: MOD-05, IF-014, ADR-037\n- Scope: internal/rules/builtin/ui_02.go, internal/rules/builtin/ui_03.go, internal/rules/builtin/ui_04.go, internal/rules/builtin/ui_tokens.go, internal/rules/builtin/cfg_03.go, internal/rules/builtin/testdata/ui.02/**, internal/rules/builtin/testdata/ui.03/**, internal/rules/builtin/testdata/ui.04/**, internal/rules/builtin/testdata/cfg.03/**\n- Depends: T-187, T-188, T-192\n\n`ui.02` 改为按 `Config.UIFormats` 与 `tokenfmt.Files` 检查声明格式的全部生成文件（含多文件格式）；`ui.03` 跳过声明格式生成的全部文件及已登记格式的默认输出路径，确保生成的 token 文件不扫描；`ui.04` 在 `ContrastFailure.Mode` 非空时注明“浅色”或“深色”外观；`cfg.03` 校验 `uiFormats` 中所有格式名已登记。补充样本测试。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "MOD-05": "sha256:bd50a6c56ce4f513e4687941de2535ee1d37f37d5c7ed901aea3a31a3cfc9cf7"
       }
     },
     "T-194": {
-      "at": "2026-12-12T06:05:00Z",
+      "at": "2026-12-14T07:28:47Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:17926bc95695e801737dd18c01024a4317befc868443a2eaf065295a17ba0f63",
       "text": "### T-194 Release 10 集成测试与收尾：app.UIBuild 适配 uiFormats 并改 Current-Release 为 10\n- Covers: FR-064\n- Design: MOD-02, IF-057, ADR-037\n- Scope: internal/app/ui.go, internal/app/ui_integration_test.go, internal/app/native_ui_integration_test.go\n- Depends: T-193\n\n`app.UIBuild` 读取 `harness.json` 的 `uiFormats` 调用 `tokenfmt.BuildFor` 生成声明的格式文件（未声明的不生成，未知格式报错）。新增原生 UI 集成测试文件覆盖 AC-064-1 ~ AC-064-3 全部 13 条用例，并同步更新 `TestExample_EXT_05` 的已登记输出格式列表。PRD 的 Current-Release 改为 10，全量检查通过后由人批准 PRD 并打 tag 发布。",
       "upstream": {
-        "ADR-037": "sha256:6d0a0e27ff2e882966aa226f35310471814e8a61da2555174265de1c1281b190",
+        "ADR-037": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
         "FR-064": "sha256:779b85e1aaaed4287ba46805efdda85da39d6a6b96bac52176b72e873b6e0253",
         "IF-057": "sha256:11c40463e6673b0541cb02da036105b7a509aecec87294d2875e93e73c4a56f5",
         "MOD-02": "sha256:e363c37e1a7d7dea90d2a9428ba0dae6e1b35a8d03467eaa88f2e4df4b71e04b"
@@ -7352,10 +7352,10 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-22-tokenfmt.md#正文": {
-      "at": "2026-12-09T10:58:52Z",
+      "at": "2026-12-14T07:28:50Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:57cbfbb43393b940a09a2fd4043fc4c8d4bcffb92aeb6f44db26b16eb1cac9df",
-      "text": "# MOD-22 tokenfmt 详细设计\n\n## 职责\n\n由设计 token 生成各种 token 输出格式的主题文件（FR-015，TERM-032）。每种格式一个子包，在 `registry.go` 中登记一行；新增格式只加子包与登记行（EXT-05，NFR-010）。\n\n## 接口\n\n## 内置输出格式\n\n| 名称 | 输出 | 内容 |\n|---|---|---|\n| css | `design/tokens.css` | `:root { --<路径以 - 连接>: <值>; }`，如 `--color-primary: #0a84ff;` |\n| tailwind | `design/tailwind.theme.js` | `module.exports = { colors: {...}, spacing: {...}, ... }`，供 Tailwind 配置的 `theme.extend` 引用 |\n\n- 两种格式都写解析别名后的值（AC-015-1/B2），文件首行注明由 harness ui build 生成、不要手改。\n- Tailwind 的主题键按 token 类型与顶层组名确定：color → colors，shadow → boxShadow，fontFamily → fontFamily，fontWeight → fontWeight；dimension 按顶层组名 spacing → spacing、radius → borderRadius、font-size → fontSize，其他顶层组的 dimension 不写入 Tailwind 主题（ADR-029）。\n- css 格式先实现并确定 IF-056；tailwind 格式作为 NFR-010 的示例扩展，提交只涉及 tailwind 子包与 tokenfmt 的注册表文件（AC-N010-1）。\n\n## Release 10 多文件与原生格式（FR-064，ADR-037）\n\n- 保持 IF-056 `TokenFormat` 不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），供需产出多个文件的格式（如 Swift 资源目录）实现。\n- 提供 `DefaultFormats = []string{\"css\", \"tailwind\"}`、`Files(f TokenFormat, t *design.Tokens)`、`Select(names []string)`（为空时取默认格式，未知格式名返回错误）与 `BuildFor(t *design.Tokens, names []string)`。\n- 经 EXT-05 新增三种格式，均在 `registry.go` 登记：\n  - `swift`：产出 `design/Tokens.xcassets/Contents.json`、每个颜色的 `design/Tokens.xcassets/<PascalCase>.colorset/Contents.json`（含浅色与深色外观）与尺寸常量 `design/DesignTokens.swift`。\n  - `xaml`：产出 `design/Tokens.xaml`（`ResourceDictionary` 的 `ThemeDictionaries` 含 `Light` 与 `Dark` 颜色，另含尺寸 `x:Double` 资源）。\n  - `compose`：产出 `design/DesignTokens.kt`（`DesignTokens.LightColors`、`DesignTokens.DarkColors` 与 `DesignTokens.Dimensions`）。",
+      "hash": "sha256:b84fa61283fd79a916f17f9b056d7d562fd8427273591e780d457a54005f7bcd",
+      "text": "# MOD-22 tokenfmt 详细设计\n\n## 职责\n\n由设计 token 生成各种 token 输出格式的主题文件（FR-015，TERM-032）。每种格式一个子包，在 `registry.go` 中登记一行；新增格式只加子包与登记行（EXT-05，NFR-010）。\n\n## 接口\n\n## 内置输出格式\n\n| 名称 | 输出 | 内容 |\n|---|---|---|\n| css | `design/tokens.css` | `:root { --<路径以 - 连接>: <值>; }`，如 `--color-primary: #0a84ff;` |\n| tailwind | `design/tailwind.theme.js` | `module.exports = { colors: {...}, spacing: {...}, ... }`，供 Tailwind 配置的 `theme.extend` 引用 |\n\n- 两种格式都写解析别名后的值（AC-015-1/B2），文件首行注明由 harness ui build 生成、不要手改。\n- Tailwind 的主题键按 token 类型与顶层组名确定：color → colors，shadow → boxShadow，fontFamily → fontFamily，fontWeight → fontWeight；dimension 按顶层组名 spacing → spacing、radius → borderRadius、font-size → fontSize，其他顶层组的 dimension 不写入 Tailwind 主题（ADR-029）。\n- css 格式先实现并确定 IF-056；tailwind 格式作为 NFR-010 的示例扩展，提交只涉及 tailwind 子包与 tokenfmt 的注册表文件（AC-N010-1）。\n\n## Release 10 多文件与原生格式（FR-064，ADR-037）\n\n- 保持 IF-056 `TokenFormat` 不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），供需产出多个文件的格式（如 Swift 资源目录）实现。\n- 提供 `DefaultFormats = []string{\"css\", \"tailwind\"}`、`Files(f TokenFormat, t *design.Tokens)`、`Select(names []string)`（为空时取默认格式，未知格式名返回错误）与 `BuildFor(t *design.Tokens, names []string)`。\n- 经 EXT-05 新增三种格式，均在 `registry.go` 登记：\n  - `swift`：产出 `<design>/Tokens.xcassets/Contents.json`、每个颜色的 `<design>/Tokens.xcassets/<PascalCase>.colorset/Contents.json`（含浅色与深色外观）与尺寸常量 `<design>/DesignTokens.swift`。\n  - `xaml`：产出 `<design>/Tokens.xaml`（`ResourceDictionary` 的 `ThemeDictionaries` 含 `Light` 与 `Dark` 颜色，另含尺寸 `x:Double` 资源）。\n  - `compose`：产出 `<design>/DesignTokens.kt`（`DesignTokens.LightColors`、`DesignTokens.DarkColors` 与 `DesignTokens.Dimensions`）。",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-23-shell.md#正文": {

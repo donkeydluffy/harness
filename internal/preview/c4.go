@@ -27,18 +27,34 @@ const (
 )
 
 type c4Layer struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Desc    string   `json:"desc"`
-	Modules []string `json:"modules"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	TierName string   `json:"tierName"`
+	TierEn   string   `json:"tierEn"`
+	Desc     string   `json:"desc"`
+	Standard string   `json:"standard"`
+	Modules  []string `json:"modules"`
 }
 
 var (
-	layerHeaderRe = regexp.MustCompile(`^(L\d+\s+\S+)`)
+	layerHeaderRe = regexp.MustCompile(`^((?:Tier\s+\d+|L\d+)\s+\S+)`)
+	tierNumRe     = regexp.MustCompile(`^(?:Tier\s+|L)(\d+)`)
 	modIDRe       = regexp.MustCompile(`MOD-\d{2,}`)
 )
 
-// extractC4Layers 从 overview.md 提取显式分层，或按模块拓扑深度自动聚成 3~4 个清晰容器层。
+type tierMeta struct {
+	name, en, desc, std string
+}
+
+var defaultTiers = map[string]tierMeta{
+	"4": {"Tier 4 入口层", "Entry / CLI", "命令行参数解析、格式化输出、退出码与事件记录", "准入标准：Fan-In = 0 · 禁止内嵌业务校验逻辑"},
+	"3": {"Tier 3 编排层", "Orchestration", "跨能力用例编排、交互式终端判定与流程协调", "准入标准：仅依赖 Tier 2/1/0 · 严禁依赖入口层"},
+	"2": {"Tier 2 能力层", "Domain Capabilities", "门禁、规则引擎、批准链、脚手架、预览与工具运行器", "准入标准：仅依赖下层或稳定深模块 · 单向无环"},
+	"1": {"Tier 1 加载层", "Workspace Snapshot", "一次性加载配置、产物、锁文件、Git 与报告为只读快照", "准入标准：严格仅依赖 Tier 0 基础层"},
+	"0": {"Tier 0 基础层", "Foundation / Leaf", "纯领域模型、解析器、哈希、VCS、语言包与薄封装", "准入标准：Fan-Out = 0（Depends 为空）· I = 0.00"},
+}
+
+// extractC4Layers 从 overview.md 提取显式分层，或按模块拓扑深度自动聚成 3 个清晰容器层。
 func extractC4Layers(s *workspace.Snapshot, mods []modNode) []c4Layer {
 	if len(mods) == 0 {
 		return nil
@@ -52,7 +68,6 @@ func extractC4Layers(s *workspace.Snapshot, mods []modNode) []c4Layer {
 			return explicit
 		}
 	}
-	// 无显式分层图时，按扇入/扇出自动聚为清晰 C4 分层容器
 	var entry, core, base []string
 	for _, m := range mods {
 		switch {
@@ -66,13 +81,13 @@ func extractC4Layers(s *workspace.Snapshot, mods []modNode) []c4Layer {
 	}
 	var out []c4Layer
 	if len(entry) > 0 {
-		out = append(out, c4Layer{ID: "layer-entry", Name: "入口与编排层", Desc: "对外入口、命令与流程编排", Modules: entry})
+		out = append(out, c4Layer{ID: "layer-entry", Name: "Tier 2 入口层", TierName: "Tier 2 入口层", TierEn: "Entry", Desc: "对外入口、命令与流程编排", Standard: "准入标准：Fan-In = 0", Modules: entry})
 	}
 	if len(core) > 0 {
-		out = append(out, c4Layer{ID: "layer-core", Name: "核心能力层", Desc: "领域逻辑、规则校验与能力服务", Modules: core})
+		out = append(out, c4Layer{ID: "layer-core", Name: "Tier 1 能力层", TierName: "Tier 1 能力层", TierEn: "Capabilities", Desc: "领域逻辑、规则校验与能力服务", Standard: "准入标准：单向依赖基础层，严禁环依赖", Modules: core})
 	}
 	if len(base) > 0 {
-		out = append(out, c4Layer{ID: "layer-base", Name: "基础模型层", Desc: "叶子模型、存储与基础工具", Modules: base})
+		out = append(out, c4Layer{ID: "layer-base", Name: "Tier 0 基础层", TierName: "Tier 0 基础层", TierEn: "Foundation", Desc: "叶子模型、存储与基础工具", Standard: "准入标准：Fan-Out = 0 · I = 0.00", Modules: base})
 	}
 	return out
 }
@@ -95,11 +110,28 @@ func parseOverviewLayers(lines []string, byID map[string]modNode) []c4Layer {
 			continue
 		}
 		if m := layerHeaderRe.FindStringSubmatch(trim); m != nil {
-			layers = append(layers, c4Layer{
-				ID:   fmt.Sprintf("layer-%d", len(layers)),
-				Name: m[1],
-				Desc: "Container / 架构分层",
-			})
+			rawName := m[1]
+			l := c4Layer{
+				ID:       fmt.Sprintf("layer-%d", len(layers)),
+				Name:     rawName,
+				TierName: rawName,
+				TierEn:   "Container",
+				Desc:     "架构分层容器",
+				Standard: "单向依赖下层，严禁环依赖",
+			}
+			if tm := tierNumRe.FindStringSubmatch(rawName); tm != nil {
+				if meta, ok := defaultTiers[tm[1]]; ok {
+					l.TierEn = meta.en
+					l.Desc = meta.desc
+					l.Standard = meta.std
+					if strings.HasPrefix(rawName, "Tier ") {
+						l.TierName = rawName
+					} else {
+						l.TierName = rawName
+					}
+				}
+			}
+			layers = append(layers, l)
 			cur = len(layers) - 1
 		}
 		if cur >= 0 {
@@ -111,7 +143,6 @@ func parseOverviewLayers(lines []string, byID map[string]modNode) []c4Layer {
 			}
 		}
 	}
-	// 归入未出现在文本图中的新增模块（放在倒数第二层或独立未分层）
 	var rest []string
 	for id := range byID {
 		if !seen[id] {
@@ -150,9 +181,9 @@ func extractProjectName(s *workspace.Snapshot) string {
 	return "目标系统"
 }
 
-// renderC4L1SVG 按 C4 Model 官方样式自绘 Level 1 系统上下文图。
+// renderC4L1SVG 按 C4 Model 官方样式（Structurizr 经典人像轮廓与高对比配色）自绘 C4-1 系统上下文图。
 func renderC4L1SVG(s *workspace.Snapshot, arch archView, pendingCount int) string {
-	w, h := 980, 520
+	w, h := 1040, 590
 	sysName := extractProjectName(s)
 	extDeps := len(s.Project.Dependencies)
 	extDesc := "第三方包仓库与外部服务接口"
@@ -163,225 +194,169 @@ func renderC4L1SVG(s *workspace.Snapshot, arch archView, pendingCount int) strin
 	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="%d" height="%d" class="c4-svg c4-l1-svg">`, w, h, w, h)
 	b.WriteString(`<defs><marker id="c4-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="` + c4RelStroke + `"/></marker></defs>`)
 
-	// 上排：两个经典 C4 Person 角色（#08427B）
-	drawC4Person(&b, 185, 22, 230, 114, "开发者 / 架构师", "编写与评审需求、架构、任务并在终端批准")
-	drawC4Person(&b, 565, 22, 230, 114, "AI 编程代理 / 自动化", "遵循流程 skill 并在门禁约束下执行任务")
+	drawC4Person(&b, 185, 8, "开发者 / 架构师", "澄清需求、评审架构并在终端人工批准")
+	drawC4Person(&b, 605, 8, "AI 编程代理", "按 skill 编写产物代码，受门禁约束")
 
-	// 关系：Person → System
-	drawC4Rel(&b, 300, 136, 430, 206, "评审与终端命令")
-	drawC4Rel(&b, 680, 136, 550, 206, "Hook 门禁与校验")
+	drawC4Rel(&b, 310, 190, 440, 256, "审阅与终端批准", "CLI / TTY")
+	drawC4Rel(&b, 730, 190, 600, 256, "读写校验与门禁", "Hook JSON")
 
-	// 中央：Software System（#1168BD，可点击下钻 L2）
-	sx, sy, sw, sh := 315, 206, 350, 126
-	fmt.Fprintf(&b, `<g class="c4-drill-l2" style="cursor:pointer" data-drill="l2">`)
-	fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="2.2"/>`, sx, sy, sw, sh, c4SystemFill, c4SystemStroke)
-	fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">%s</text>`, sx+sw/2, sy+28, html.EscapeString(trimText(sysName, 26)))
-	fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="middle" fill="#dbeafe" font-size="11">[Software System]</text>`, sx+sw/2, sy+46)
-	fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="middle" fill="#eff6ff" font-size="12">%s</text>`, sx+sw/2, sy+72, html.EscapeString(trimText(arch.C4.Summary, 40)))
-	fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="middle" fill="#bfdbfe" font-size="11.5">待批准单位：%d · 点击下钻 L2 分层容器 →</text>`, sx+sw/2, sy+96, pendingCount)
+	sx, sy, sw, sh := 320, 256, 400, 142
+	fmt.Fprintf(&b, `<g class="c4-node c4-drill-l2" data-drill="l2" transform="translate(%d,%d)">`, sx, sy)
+	fmt.Fprintf(&b, `<rect class="node-box" width="%d" height="%d" rx="12" fill="%s" stroke="%s" stroke-width="2.4"/>`, sw, sh, c4SystemFill, c4SystemStroke)
+	fmt.Fprintf(&b, `<text x="200" y="34" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800">%s</text>`, html.EscapeString(trimText(sysName, 26)))
+	b.WriteString(`<text x="200" y="54" text-anchor="middle" fill="#DBEAFE" font-size="11.5">[Software System]</text>`)
+	fmt.Fprintf(&b, `<text x="200" y="82" text-anchor="middle" fill="#F0F9FF" font-size="12.5">%s</text>`, html.EscapeString(trimText(arch.C4.Summary, 40)))
+	b.WriteString(`<rect x="98" y="98" width="204" height="28" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.42)"/>`)
+	fmt.Fprintf(&b, `<text x="200" y="116" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="700">待批 %d · 点击下钻 C4-2 →</text>`, pendingCount)
 	if pendingCount > 0 {
-		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="66" height="20" rx="10" fill="#f59e0b"/><text x="%d" y="%d" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">待批 %d</text>`, sx+sw-74, sy+8, sx+sw-41, sy+22, pendingCount)
+		fmt.Fprintf(&b, `<rect x="318" y="10" width="70" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B"/><text x="353" y="25" text-anchor="middle" fill="#92400E" font-size="10.5" font-weight="800">● 待批 %d</text>`, pendingCount)
 	}
 	b.WriteString(`</g>`)
 
-	// 关系：System → External Systems
-	drawC4Rel(&b, 390, 332, 185, 392, "读写文档与源码")
-	drawC4Rel(&b, 490, 332, 490, 392, "外部审计 / 依赖")
-	drawC4Rel(&b, 590, 332, 795, 392, "生成离线评审页")
+	drawC4Rel(&b, 400, 398, 198, 466, "解析文档与锁文件", "File / Git")
+	drawC4Rel(&b, 520, 398, 520, 466, "依赖与许可审计", "HTTPS GET")
+	drawC4Rel(&b, 640, 398, 842, 466, "输出只读图文页", "Offline HTML")
 
-	// 下排：External Software Systems（#999999）
-	drawC4Ext(&b, 65, 392, 240, 86, "Git 仓库与产物文档", "PRD / 架构 / 任务 / 源码 / 锁文件")
-	drawC4Ext(&b, 370, 392, 240, 86, "外部依赖与服务", extDesc)
-	drawC4Ext(&b, 675, 392, 240, 86, "本地工具链与浏览器", "测试 / Lint / 离线只读图文评审")
+	drawC4Ext(&b, 64, 466, 268, 98, "Git 仓库与产物", "FS / Git", "PRD、架构、ADR、任务与锁文件")
+	drawC4Ext(&b, 386, 466, 268, 98, "外部包仓库服务", "Registry", extDesc)
+	drawC4Ext(&b, 708, 466, 268, 98, "工具链与浏览器", "Local OS", "测试、Lint 报告与离线只读评审")
 
-	drawC4Legend(&b, 24, h-20)
 	b.WriteString(`</svg>`)
 	return b.String()
 }
 
-func drawC4Person(b *strings.Builder, x, y, w, h int, name, desc string) {
-	cx := x + w/2
-	fmt.Fprintf(b, `<g class="c4-person">`)
-	fmt.Fprintf(b, `<rect x="%d" y="%d" width="%d" height="%d" rx="18" fill="%s" stroke="%s" stroke-width="1.8"/>`, x, y+26, w, h-26, c4PersonFill, c4PersonStroke)
-	fmt.Fprintf(b, `<circle cx="%d" cy="%d" r="20" fill="%s" stroke="%s" stroke-width="1.8"/>`, cx, y+20, c4PersonFill, c4PersonStroke)
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="700">%s</text>`, cx, y+58, html.EscapeString(name))
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#bfdbfe" font-size="10.5">[Person]</text>`, cx, y+74)
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#e0f2fe" font-size="11">%s</text>`, cx, y+96, html.EscapeString(trimText(desc, 22)))
+func drawC4Person(b *strings.Builder, x, y int, name, desc string) {
+	fmt.Fprintf(b, `<g class="c4-node c4-person" transform="translate(%d,%d)">`, x, y)
+	fmt.Fprintf(b, `<path class="node-box" d="M 32 62 C 12 62, 0 74, 0 94 L 0 156 C 0 172, 12 182, 28 182 L 222 182 C 238 182, 250 172, 250 156 L 250 94 C 250 74, 238 62, 218 62 Z" fill="%s" stroke="%s" stroke-width="2.2"/>`, c4PersonFill, c4PersonStroke)
+	fmt.Fprintf(b, `<circle cx="125" cy="36" r="34" fill="%s" stroke="%s" stroke-width="2.2"/>`, c4PersonFill, c4PersonStroke)
+	b.WriteString(`<path d="M 96 62 A 34 34 0 0 0 154 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>`)
+	fmt.Fprintf(b, `<text x="125" y="102" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="800">%s</text>`, html.EscapeString(name))
+	b.WriteString(`<text x="125" y="120" text-anchor="middle" fill="#BFDBFE" font-size="11">[Person]</text>`)
+	fmt.Fprintf(b, `<text x="125" y="146" text-anchor="middle" fill="#E0F2FE" font-size="11.5">%s</text>`, html.EscapeString(trimText(desc, 19)))
 	b.WriteString(`</g>`)
 }
 
-func drawC4Ext(b *strings.Builder, x, y, w, h int, name, desc string) {
-	cx := x + w/2
-	fmt.Fprintf(b, `<g class="c4-ext">`)
-	fmt.Fprintf(b, `<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="%s" stroke="%s" stroke-width="1.6"/>`, x, y, w, h, c4ExtFill, c4ExtStroke)
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">%s</text>`, cx, y+26, html.EscapeString(name))
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#f1f5f9" font-size="10.5">[Software System · External]</text>`, cx, y+44)
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#f8fafc" font-size="11">%s</text>`, cx, y+66, html.EscapeString(trimText(desc, 24)))
+func drawC4Ext(b *strings.Builder, x, y, w, h int, name, tech, desc string) {
+	cx := w / 2
+	fmt.Fprintf(b, `<g class="c4-node c4-ext" transform="translate(%d,%d)">`, x, y)
+	fmt.Fprintf(b, `<rect class="node-box" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="1.8"/>`, w, h, c4ExtFill, c4ExtStroke)
+	fmt.Fprintf(b, `<text x="%d" y="28" text-anchor="middle" fill="#081E38" font-size="14" font-weight="800">%s</text>`, cx, html.EscapeString(name))
+	fmt.Fprintf(b, `<text x="%d" y="45" text-anchor="middle" fill="#1E293B" font-size="10.5">[Software System · %s]</text>`, cx, html.EscapeString(tech))
+	fmt.Fprintf(b, `<text x="%d" y="70" text-anchor="middle" fill="#0F172A" font-size="11.5">%s</text>`, cx, html.EscapeString(trimText(desc, 22)))
 	b.WriteString(`</g>`)
 }
 
-func drawC4Rel(b *strings.Builder, x1, y1, x2, y2 int, label string) {
+func drawC4Rel(b *strings.Builder, x1, y1, x2, y2 int, label, tech string) {
 	mx, my := (x1+x2)/2, (y1+y2)/2
-	fmt.Fprintf(b, `<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#c4-arr)"/>`, x1, y1, x2, y2, c4RelStroke)
-	lw := len([]rune(label))*11 + 16
-	fmt.Fprintf(b, `<rect x="%d" y="%d" width="%d" height="20" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>`, mx-lw/2, my-10, lw)
-	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#475569" font-size="10.5">%s</text>`, mx, my+4, html.EscapeString(label))
+	lw := len([]rune(label))*12 + 24
+	if lw < 124 {
+		lw = 124
+	}
+	fmt.Fprintf(b, `<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#c4-arr)"/>`, x1, y1, x2, y2, c4RelStroke)
+	fmt.Fprintf(b, `<rect x="%d" y="%d" width="%d" height="34" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>`, mx-lw/2, my-18, lw)
+	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="#334155" font-size="11" font-weight="700">%s</text>`, mx, my-2, html.EscapeString(label))
+	fmt.Fprintf(b, `<text x="%d" y="%d" text-anchor="middle" fill="%s" font-size="9.5">[%s]</text>`, mx, my+11, c4RelStroke, html.EscapeString(tech))
 }
 
-func drawC4Legend(b *strings.Builder, x, y int) {
-	items := []struct {
-		fill, label string
-	}{
-		{c4PersonFill, "Person"},
-		{c4SystemFill, "Software System"},
-		{c4ContainerFill, "Container / Layer"},
-		{c4CompFill, "Component (MOD)"},
-		{c4ExtFill, "External System"},
-		{"#f59e0b", "待批准"},
-		{"#e11d48", "批准失效"},
-	}
-	cx := x
-	for _, it := range items {
-		fmt.Fprintf(b, `<rect x="%d" y="%d" width="12" height="12" rx="3" fill="%s"/>`, cx, y-10, it.fill)
-		fmt.Fprintf(b, `<text x="%d" y="%d" fill="#475569" font-size="11">%s</text>`, cx+16, y, it.label)
-		cx += 26 + len([]rune(it.label))*8
-	}
-}
-
-// renderC4L2SVG 按 C4 官方虚线系统边界 + 分层容器泳道 + 聚合跨层箭头绘制 Level 2 视图，彻底消除乱线。
+// renderC4L2SVG 按 C4 官方虚线系统边界 + 左侧容器色脊（含 Tier 可衡量准入标准）+ 层间单向依赖绘制 C4-2 视图。
 func renderC4L2SVG(s *workspace.Snapshot, arch archView) string {
 	if len(arch.Modules) == 0 {
-		return `<svg viewBox="0 0 640 120" class="c4-svg c4-l2-svg"><rect x="16" y="16" width="608" height="88" rx="8" fill="#f8fafc" stroke="` + c4BoundaryStroke + `" stroke-dasharray="6,4"/><text x="36" y="64" fill="#64748b" font-size="14">暂无模块依赖</text></svg>`
+		return `<svg viewBox="0 0 640 120" width="640" height="120" class="c4-svg c4-l2-svg"><rect x="16" y="16" width="608" height="88" rx="8" fill="#F6F9FD" stroke="` + c4BoundaryStroke + `" stroke-dasharray="6,4"/><text x="36" y="64" fill="#475569" font-size="14">暂无模块依赖</text></svg>`
 	}
 	byID := map[string]modNode{}
 	for _, m := range arch.Modules {
 		byID[m.ID] = m
 	}
-	modLayer := map[string]int{}
-	for i, l := range arch.Layers {
-		for _, id := range l.Modules {
-			modLayer[id] = i
-		}
-	}
 
 	const (
-		colsPerRow = 5
-		cardW      = 152
-		cardH      = 54
-		gapX       = 12
-		gapY       = 12
+		colsPerRow = 4
+		cardW      = 198
+		cardH      = 68
+		gapX       = 14
+		gapY       = 14
+		spineW     = 248
 		laneLeft   = 36
-		laneW      = 840
-		laneGap    = 20
-		rightRail  = 160
+		laneGap    = 34
 	)
-	type laneBox struct {
-		y, h int
-	}
+	laneW := spineW + 20 + colsPerRow*cardW + (colsPerRow-1)*gapX + 18
+	type laneBox struct{ y, h int }
 	boxes := make([]laneBox, len(arch.Layers))
-	curY := 34
+	curY := 28
 	for i, l := range arch.Layers {
 		rows := (len(l.Modules) + colsPerRow - 1) / colsPerRow
 		if rows < 1 {
 			rows = 1
 		}
-		lh := 36 + rows*cardH + (rows-1)*gapY + 14
+		lh := rows*cardH + (rows-1)*gapY + 32
+		if lh < 110 {
+			lh = 110
+		}
 		boxes[i] = laneBox{y: curY, h: lh}
 		curY += lh + laneGap
 	}
-	totalW := laneLeft + laneW + rightRail
-	totalH := curY + 46
+	totalW := laneLeft + laneW + 40
+	totalH := curY + 36
 	sysName := extractProjectName(s)
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="%d" height="%d" class="c4-svg c4-l2-svg">`, totalW, totalH, totalW, totalH)
+	fmt.Fprintf(&b, `<svg id="l2-svg-root" viewBox="0 0 %d %d" width="%d" height="%d" class="c4-svg c4-l2-svg">`, totalW, totalH, totalW, totalH)
 	b.WriteString(`<defs>` +
-		`<marker id="c4-l2-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="` + c4RelStroke + `"/></marker>` +
-		`<marker id="c4-l2-add" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#10b981"/></marker>` +
+		`<marker id="l2-arr-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1168BD"/></marker>` +
+		`<marker id="l2-arr-dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#047857"/></marker>` +
+		`<marker id="l2-tier-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="` + c4RelStroke + `"/></marker>` +
 		`</defs>`)
 
-	// 外层官方 C4 System Boundary 虚线框
-	fmt.Fprintf(&b, `<rect x="16" y="14" width="%d" height="%d" rx="10" fill="#ffffff" stroke="%s" stroke-width="1.6" stroke-dasharray="6,4"/>`, totalW-32, totalH-52, c4BoundaryStroke)
-	fmt.Fprintf(&b, `<text x="28" y="%d" fill="#475569" font-size="11.5" font-weight="600">%s [Software System]</text>`, totalH-46, html.EscapeString(sysName))
+	fmt.Fprintf(&b, `<rect x="14" y="10" width="%d" height="%d" rx="12" fill="#FFFFFF" stroke="%s" stroke-width="1.8" stroke-dasharray="8,6"/>`, totalW-28, totalH-22, c4BoundaryStroke)
+	fmt.Fprintf(&b, `<text x="32" y="%d" fill="#334155" font-size="12.5" font-weight="800">%s [Software System · 单向分层]</text>`, totalH-22, html.EscapeString(sysName))
 
-	// 每个分层容器泳道（#438DD5 标题栏 + #85BBF0 模块卡片）
+	for i := 0; i < len(arch.Layers)-1; i++ {
+		y1 := boxes[i].y + boxes[i].h
+		y2 := boxes[i+1].y
+		cx := laneLeft + spineW + (laneW-spineW)/2
+		fmt.Fprintf(&b, `<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#l2-tier-arr)"/>`, cx, y1+2, cx, y2-3, c4RelStroke)
+		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="224" height="20" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="%d" y="%d" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700">↓ 单向依赖下层（禁止逆向调用）</text>`, cx-112, (y1+y2)/2-10, cx, (y1+y2)/2+4)
+	}
+
 	for i, l := range arch.Layers {
 		bx := boxes[i]
 		fmt.Fprintf(&b, `<g class="c4-container" data-layer="%s">`, html.EscapeString(l.ID))
-		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#f0f7ff" stroke="%s" stroke-width="1.4"/>`, laneLeft, bx.y, laneW, bx.h, c4ContainerStroke)
-		fmt.Fprintf(&b, `<path d="M%d %d h%d a8 8 0 0 1 8 8 v20 h-%d v-20 a8 8 0 0 1 8 -8 z" fill="%s"/>`, laneLeft+8, bx.y, laneW-16, laneW, c4ContainerFill)
-		fmt.Fprintf(&b, `<text x="%d" y="%d" fill="#fff" font-size="12.5" font-weight="700">%s</text>`, laneLeft+14, bx.y+19, html.EscapeString(l.Name))
-		fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="end" fill="#dbeafe" font-size="10.5">[Container · %d 模块]</text>`, laneLeft+laneW-14, bx.y+19, len(l.Modules))
+		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" rx="10" fill="#F2F7FD" stroke="%s" stroke-width="1.5"/>`, laneLeft, bx.y, laneW, bx.h, c4ContainerStroke)
+		fmt.Fprintf(&b, `<path d="M%d %d H%d V%d H%d A10 10 0 0 1 %d %d V%d A10 10 0 0 1 %d %d Z" fill="%s"/>`,
+			laneLeft+10, bx.y, laneLeft+spineW, bx.y+bx.h, laneLeft+10, laneLeft, bx.y+bx.h-10, bx.y+10, laneLeft+10, bx.y, c4ContainerFill)
+		fmt.Fprintf(&b, `<text x="%d" y="%d" fill="#081E38" font-size="14" font-weight="800">%s</text>`, laneLeft+14, bx.y+24, html.EscapeString(l.TierName))
+		fmt.Fprintf(&b, `<text x="%d" y="%d" text-anchor="end" fill="#081E38" font-size="10.5" font-weight="700">%d MOD</text>`, laneLeft+spineW-12, bx.y+23, len(l.Modules))
+		fmt.Fprintf(&b, `<text x="%d" y="%d" fill="#081E38" font-size="10">[Container · %s]</text>`, laneLeft+14, bx.y+40, html.EscapeString(l.TierEn))
+		fmt.Fprintf(&b, `<text x="%d" y="%d" fill="#081E38" font-size="11" font-weight="600">%s</text>`, laneLeft+14, bx.y+58, html.EscapeString(trimText(l.Desc, 19)))
+		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="24" rx="5" fill="rgba(8,30,56,0.14)"/><text x="%d" y="%d" fill="#081E38" font-size="9.8" font-weight="700">%s</text>`,
+			laneLeft+10, bx.y+bx.h-34, spineW-20, laneLeft+16, bx.y+bx.h-18, html.EscapeString(trimText(l.Standard, 23)))
 
 		for idx, id := range l.Modules {
 			m := byID[id]
 			r, c := idx/colsPerRow, idx%colsPerRow
-			cx := laneLeft + 14 + c*(cardW+gapX)
-			cy := bx.y + 38 + r*(cardH+gapY)
-			stColor := "#10b981"
-			stroke := c4CompStroke
+			cx := laneLeft + spineW + 18 + c*(cardW+gapX)
+			cy := bx.y + 16 + r*(cardH+gapY)
+			stColor, stroke := "#047857", c4CompStroke
 			if m.State == "unapproved" {
-				stColor, stroke = "#f59e0b", "#d97706"
+				stColor, stroke = "#D97706", "#D97706"
 			} else if m.State == "invalidated" {
-				stColor, stroke = "#e11d48", "#e11d48"
+				stColor, stroke = "#BE123C", "#BE123C"
 			}
-			fmt.Fprintf(&b, `<g class="c4-comp graph-node node-%s" data-node-id="%s" data-state="%s" data-layer="%s" transform="translate(%d,%d)">`,
-				html.EscapeString(m.State), html.EscapeString(m.ID), html.EscapeString(m.State), html.EscapeString(l.ID), cx, cy)
-			fmt.Fprintf(&b, `<rect width="%d" height="%d" rx="6" fill="%s" stroke="%s" stroke-width="1.6"/>`, cardW, cardH, c4CompFill, stroke)
-			fmt.Fprintf(&b, `<circle cx="%d" cy="12" r="4.5" fill="%s" stroke="#fff" stroke-width="1.2"/>`, cardW-12, stColor)
-			title := m.ID + " " + m.Title
-			fmt.Fprintf(&b, `<text x="10" y="21" font-size="11.5" font-weight="700" fill="#0f172a">%s</text>`, html.EscapeString(trimText(title, 18)))
-			meta := fmt.Sprintf("IF:%d · out:%d in:%d", len(m.Interfaces), m.FanOut, m.FanIn)
+			fmt.Fprintf(&b, `<g class="c4-node c4-comp graph-node node-%s" data-node-id="%s" data-state="%s" data-x="%d" data-y="%d" data-w="%d" data-h="%d" transform="translate(%d,%d)">`,
+				html.EscapeString(m.State), html.EscapeString(m.ID), html.EscapeString(m.State), cx, cy, cardW, cardH, cx, cy)
+			fmt.Fprintf(&b, `<rect class="node-box" width="%d" height="%d" rx="8" fill="%s" stroke="%s" stroke-width="1.6"/>`, cardW, cardH, c4CompFill, stroke)
+			fmt.Fprintf(&b, `<g class="rel-tag rel-tag-up" transform="translate(%d,-11)"><rect width="74" height="18" rx="9" fill="#1168BD"/><text x="37" y="12.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">← 上游调我</text></g>`, cardW-76)
+			fmt.Fprintf(&b, `<g class="rel-tag rel-tag-down" transform="translate(%d,-11)"><rect width="74" height="18" rx="9" fill="#047857"/><text x="37" y="12.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">→ 我依赖它</text></g>`, cardW-76)
+			fmt.Fprintf(&b, `<g class="rel-tag rel-tag-self" transform="translate(%d,-11)"><rect width="64" height="18" rx="9" fill="#08427B"/><text x="32" y="12.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">★ 当前聚焦</text></g>`, cardW-66)
+			fmt.Fprintf(&b, `<rect x="10" y="9" width="54" height="17" rx="4" fill="rgba(8,30,56,0.12)"/><text x="37" y="21" text-anchor="middle" fill="#081E38" font-size="10.5" font-weight="800">%s</text>`, html.EscapeString(m.ID))
 			if m.Core {
-				meta = "★ " + meta
+				fmt.Fprintf(&b, `<text x="%d" y="21" text-anchor="end" fill="#08427B" font-size="10.5" font-weight="800">★ Core</text>`, cardW-28)
 			}
-			fmt.Fprintf(&b, `<text x="10" y="39" font-size="10" fill="#1e3a5f">%s</text></g>`, html.EscapeString(trimText(meta, 22)))
+			fmt.Fprintf(&b, `<circle cx="%d" cy="16" r="5" fill="%s" stroke="#FFFFFF" stroke-width="1.4"/>`, cardW-14, stColor)
+			fmt.Fprintf(&b, `<text x="10" y="42" fill="#081E38" font-size="13" font-weight="800">%s</text>`, html.EscapeString(trimText(m.Title, 18)))
+			fmt.Fprintf(&b, `<text x="10" y="58" fill="#1E3A5F" font-size="10.5">IF:%d · ↑%d ↓%d</text></g>`, len(m.Interfaces), m.FanIn, m.FanOut)
 		}
 		b.WriteString(`</g>`)
 	}
-
-	// 右侧跨层聚合依赖箭头（按层对汇总，彻底消灭 71 条乱线）
-	type pair struct{ from, to int }
-	counts := map[pair]int{}
-	for _, m := range arch.Modules {
-		fi, ok1 := modLayer[m.ID]
-		if !ok1 {
-			continue
-		}
-		for _, dep := range m.Depends {
-			if ti, ok2 := modLayer[dep]; ok2 && fi != ti {
-				counts[pair{fi, ti}]++
-			}
-		}
-	}
-	var pairs []pair
-	for p := range counts {
-		pairs = append(pairs, p)
-	}
-	sort.Slice(pairs, func(a, b int) bool {
-		if pairs[a].from != pairs[b].from {
-			return pairs[a].from < pairs[b].from
-		}
-		return pairs[a].to < pairs[b].to
-	})
-	railX := laneLeft + laneW + 10
-	for idx, p := range pairs {
-		y1 := boxes[p.from].y + boxes[p.from].h/2
-		y2 := boxes[p.to].y + boxes[p.to].h/2
-		span := p.to - p.from
-		if span < 0 {
-			span = -span
-		}
-		curveX := railX + 26 + (idx%4)*26 + (span-1)*10
-		fmt.Fprintf(&b, `<path d="M%d %d C%d %d, %d %d, %d %d" fill="none" stroke="%s" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#c4-l2-arr)"><title>%s → %s（%d 条模块依赖）</title></path>`,
-			laneLeft+laneW, y1, curveX, y1, curveX, y2, laneLeft+laneW+2, y2, c4RelStroke,
-			html.EscapeString(arch.Layers[p.from].Name), html.EscapeString(arch.Layers[p.to].Name), counts[p])
-		ly := (y1 + y2) / 2
-		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="32" height="16" rx="8" fill="#fff" stroke="#cbd5e1"/><text x="%d" y="%d" text-anchor="middle" fill="#334155" font-size="10" font-weight="600">%d</text>`,
-			curveX-16, ly-8, curveX, ly+3, counts[p])
-	}
-
-	drawC4Legend(&b, 24, totalH-14)
-	b.WriteString(`</svg>`)
+	b.WriteString(`<g id="l2-dynamic-edges" style="pointer-events:none"></g></svg>`)
 	return b.String()
 }

@@ -63,9 +63,13 @@ type tokenItem struct {
 type contrastCard struct {
 	FgPath, BgPath string
 	FgVal, BgVal   string
+	DarkFg, DarkBg string
 	Large          bool
 	Ratio          string
+	DarkRatio      string
 	Pass           bool
+	DarkPass       bool
+	HasDark        bool
 }
 
 type uiView struct {
@@ -240,11 +244,20 @@ func buildUIView(root string) uiView {
 		if p.Large {
 			need = 3.0
 		}
-		v.Contrasts = append(v.Contrasts, contrastCard{
+		card := contrastCard{
 			FgPath: p.Foreground, BgPath: p.Background,
 			FgVal: fg.Value, BgVal: bg.Value, Large: p.Large,
 			Ratio: fmt.Sprintf("%.2f:1", r), Pass: err == nil && r >= need,
-		})
+		}
+		if fg.Dark != "" || bg.Dark != "" {
+			df, db := fg.DarkValue(), bg.DarkValue()
+			dr, derr := design.Ratio(df, db)
+			card.HasDark = true
+			card.DarkFg, card.DarkBg = df, db
+			card.DarkRatio = fmt.Sprintf("%.2f:1", dr)
+			card.DarkPass = derr == nil && dr >= need
+		}
+		v.Contrasts = append(v.Contrasts, card)
 	}
 	return v
 }

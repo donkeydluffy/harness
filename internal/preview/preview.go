@@ -120,6 +120,8 @@ type pageData struct {
 	DrawerJSON  template.JS
 	ArchJSON    template.JS
 	PRDJSON     template.JS
+	TasksJSON   template.JS
+	TokensCSS   template.CSS
 }
 
 type pendingItem struct {
@@ -158,7 +160,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	} else {
 		cmd += " <产物或单位>"
 	}
-	arch := buildArchView(s, states, pMap, opt.Target)
+	arch := buildArchView(root, s, states, pMap, opt.Target)
 	tasks := buildTaskView(s, states, pMap)
 	prd := buildPRDView(s, states, pMap)
 	ui := buildUIView(root)
@@ -174,8 +176,10 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	}
 	rawJSON, _ := json.Marshal(details)
 	archPayload, _ := json.Marshal(struct {
+		ProjectName  string     `json:"projectName"`
 		InitialLevel string     `json:"initialLevel"`
 		InitialFocus string     `json:"initialFocus"`
+		C4           c4Info     `json:"c4"`
 		Layers       []c4Layer  `json:"layers"`
 		Modules      []modNode  `json:"modules"`
 		Interfaces   []ifCard   `json:"interfaces"`
@@ -183,8 +187,10 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		Exts         []extCard  `json:"exts"`
 		ADRs         []adrCard  `json:"adrs"`
 	}{
+		ProjectName:  arch.ProjectName,
 		InitialLevel: arch.InitialLevel,
 		InitialFocus: arch.InitialFocus,
+		C4:           arch.C4,
 		Layers:       arch.Layers,
 		Modules:      arch.Modules,
 		Interfaces:   arch.Interfaces,
@@ -193,6 +199,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		ADRs:         arch.ADRs,
 	})
 	prdPayload, _ := json.Marshal(prd.Items)
+	tasksPayload, _ := json.Marshal(tasks.Items)
 	return pageData{
 		Title:       "harness 批准评审",
 		Target:      opt.Target,
@@ -206,5 +213,6 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		DrawerJSON:  template.JS(rawJSON),
 		ArchJSON:    template.JS(archPayload),
 		PRDJSON:     template.JS(prdPayload),
+		TasksJSON:   template.JS(tasksPayload),
 	}
 }

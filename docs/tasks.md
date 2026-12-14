@@ -1858,7 +1858,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Scope: internal/tokenfmt/swift/**, internal/tokenfmt/registry.go
 - Depends: T-189
 
-经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `design/DesignTokens.swift`。补充单元测试。
+经 EXT-05 新增 `swift` 输出格式并在 `registry.go` 登记：实现 `TokenFormat` 与 `MultiFormat`，产出 `<design>/Tokens.xcassets/Contents.json`、每个颜色 token 的 `.colorset/Contents.json`（含浅色默认与 `luminosity: dark` 深色外观，无深色值时取浅色值）以及尺寸/数值常量的 `<design>/DesignTokens.swift`。补充单元测试。
 
 ### T-191 新增 XAML token 输出格式（EXT-05）
 - Status: Done
@@ -1868,7 +1868,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Scope: internal/tokenfmt/xaml/**, internal/tokenfmt/registry.go
 - Depends: T-190
 
-经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。
+经 EXT-05 新增 `xaml` 输出格式并在 `registry.go` 登记：产出 `<design>/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 的 `Light` 与 `Dark` 颜色及 `SolidColorBrush`（无深色值时取浅色值）与尺寸 `x:Double` 资源。补充单元测试。
 
 ### T-192 新增 Compose token 输出格式（EXT-05）
 - Status: Done
@@ -1878,7 +1878,7 @@ Coverage 运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory
 - Scope: internal/tokenfmt/compose/**, internal/tokenfmt/registry.go
 - Depends: T-191
 
-经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。
+经 EXT-05 新增 `compose` 输出格式并在 `registry.go` 登记：产出 `<design>/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`，无深色值时取浅色值）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。补充单元测试。
 
 ### T-193 适配 UI 规则（ui.02 ~ ui.04）与 cfg.03 支持 uiFormats、双外观与多文件生成
 - Status: Done
@@ -2263,3 +2263,23 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-232
 
 参考 `openartifactsai/open-artifacts`（原 `baoyu-design`）的设计系统优先、媒介分诊、三层 Token 架构、本地可视化原型评审闭环与完整状态/可访问性实践，重构 `internal/scaffold/templates/skills/ui/SKILL.md`：明确媒介与视口分诊、Primitive → Semantic → 界面模式三层 Token 分层、`$extensions.harness.dark` 深色主题与双主题 WCAG 2.2 AA 对比度、数据可视化色盲安全与非纯色编码、完整交互态/数据反馈态矩阵、改完 Token 后自动 `harness ui build` + `harness preview --open` 可视化核验及多端（Web / Swift / Compose / XAML）规则；补充 `skills_integration_test.go` 校验并保持 `AC-015-4` 与 `doc.02`~`doc.04`、`term.01` 全部通过。
+
+### T-234 按 C4 官方风格与三层 UI Token 落地 C4 Architecture Studio 离线评审界面
+- Status: Done
+- Kind: fix
+- Covers: FR-015, FR-070
+- Design: MOD-24, IF-068, ADR-029, ADR-042
+- Scope: design/**, internal/preview/**
+- Depends: T-233
+
+依据 `docs/ui.md` 与 `docs/architecture/overview.md` 正式落地全部离线 HTML 界面的 C4 官方风格重构：新建 `design/tokens.json`（Primitive → Semantic 三层 W3C DTCG Token、`$extensions.harness.dark` 深色主题、18 组浅/深双主题 WCAG 2.2 AA 对比度矩阵），运行 `harness ui build` 生成 `design/tokens.css` 与 `design/tailwind.theme.js` 并经 `design/embed.go` 内嵌至单二进制；重构 `internal/preview/` 为三栏全屏蓝图工作台（`C4-1`~`C4-4` 缩放阶梯、Structurizr 官方 Person 轮廓、`C4-2` 按 `Tier 4`→`Tier 0` 可衡量准入标准分层且支持悬停/单击显式接口调用连线与角色标签、`C4-3` 模块职责/非职责边界与下游调用接口用途 + UML 垂直生命线时序图、`C4-4` 语法着色接口契约、修复需求影响面悬空连线并升级 UI Token 五阶瀑布与对比度展示页）；确保 `internal/preview/template.html` 100% 引用 CSS Token 变量、通过 `harness check ui`（`ui.01`~`ui.04`）及全部既有和新增单元测试与集成测试。
+
+### T-235 同步强化 clarify 与 architect skill 的场景脉络、Tier 准入标准与职责/非职责规范
+- Status: Todo
+- Kind: fix
+- Covers: FR-016, FR-070
+- Design: MOD-13, IF-020
+- Scope: internal/scaffold/templates/skills/clarify/SKILL.md, internal/scaffold/templates/skills/architect/SKILL.md, internal/scaffold/skills_integration_test.go
+- Depends: T-234
+
+在 `clarify` skill 中补充关键需求编写轻量用户场景/故事脉络的指引（不新增独立编号体系）；在 `architect` skill 中明确区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 架构分层可衡量准入标准，要求模块详细设计显式写明职责范围与非职责边界，并为关键 `FR-n` 编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图；同步更新 `internal/scaffold/skills_integration_test.go` 校验并保持全量检查 0 违规。

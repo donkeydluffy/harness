@@ -1927,7 +1927,7 @@
       }
     },
     "ADR-042": {
-      "at": "2026-12-12T14:41:52Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
       "text": "# ADR-042 批准网页图文评审的模块边界与离线自绘 SVG 方案\n\n- Status: Proposed\n- Date: 2026-12-12\n- Relates: FR-070, MOD-01, MOD-13, MOD-24, IF-068, FLOW-18\n\n## 背景\n\n`harness approve` 目前在终端输出待批准单位的纯文本逐行差异（`lineDiff`）。对于 PRD 文本尚可读，但对于架构设计（模块划分、依赖方向、扇出与稳定性、接口签名变更、调用流程、扩展点与封闭模块、ADR）、任务依赖 DAG、需求变更影响面与 UI Token 对比度，纯文本 diff 难以快速建立全局心智模型，导致人工评审成本高。同时 `harness` 坚持单二进制离线运行（`ADR-001`）与批准权严格归人（`ADR-018`、`FR-037`）的底线。\n\n## 决策\n\n1. **独立深模块 `MOD-24 preview` + CLI 直接编排**：\n   - 新增 L2 能力模块 `MOD-24 preview`（`internal/preview/**`），仅依赖 `MOD-03 model`、`MOD-09 workspace`、`MOD-15 approval`、`MOD-21 design`，对外暴露唯一窄接口 `IF-068 Build`。\n   - 由 `MOD-01 cli` 直接调用 `IF-068`（参考 `MOD-19 metrics` 与 `ADR-024`），同时服务 preview 子命令与 `harness approve --view`；不经 `MOD-02 app` 转发，避免突破 `MOD-02` 当前的 `maxFanOut: 11` 扇出上限且避免浅包装层。\n2. **Go `html/template` + 自绘交互式 SVG（零外部 CDN/运行时）**：\n   - 使用标准库 `html/template` 与纯 Go 拓扑分层布局直接生成自绘 SVG 与轻量内嵌 CSS/JS，输出单文件 HTML 至 `.harness/preview/<目标归一化名>.html`（已在 `.harness/` 忽略范围内，不污染仓库）。\n   - 同一页面提供四个视图标签页（架构视图、任务 DAG、需求变更影响面、UI Token），按传入目标自动聚焦主视图；支持节点点击右侧详情抽屉、批准状态筛选与底栏精确批准命令一键复制。\n3. **只读网页 + 终端批准确认红线**：\n   - 评审页为纯静态本地文件，不启动本地写服务，不提供网页端“批准”按钮；`harness approve --view` 在交互终端确认前先调用 `IF-068` 打开网页，最终确认与写入 `harness.lock` 仍完全走 `IF-024`。\n4. **产物阶段 skill 自动联动**：\n   - 更新 `clarify`、`change`、`architect`、`plan` 四个 skill 模板（`MOD-13`），在检查通过、请人批准前自动执行 preview 子命令（带 `--open`）展示图文评审页。\n5. **被否决的方案**：\n   - 由大模型在 skill 中临时手写 HTML：非确定性、每次消耗大量 token，且易与锁文件/依赖图出现幻觉偏差。\n   - 引入 Mermaid / elkjs 等外部 CDN 或内嵌大型前端构建产物：违背单二进制离线零依赖原则，显著增大二进制体积与前端构建复杂度。\n   - 在本地起 HTTP 服务允许网页直接点击“批准”：削弱 `harness approve` 仅限人工交互终端的防线，增加代理伪造请求的攻击面。\n   - 经 `MOD-02 app` 封装转发 `MOD-24`：会使 `MOD-02` 依赖数增至 12（突破 `maxFanOut: 11`），且违背深模块与接口隔离原则。\n\n## 后果\n\n- 离线、秒开、100% 确定性：网页展示的模块、依赖边、接口签名、任务 DAG 与批准状态均直接来自 `workspace.Snapshot` 与 `approval`，与检查引擎和锁文件完全一致。\n- 依赖图保持无环且满足 DIP 稳定方向（`MOD-01` → `MOD-24` → `MOD-15`/`MOD-09`/`MOD-03`/`MOD-21`），无需豁免 `deps.05` 或调整 `maxFanOut`。\n- 自绘分层布局针对中小型到百级模块清晰可读；若未来出现超大规模图，可在 `MOD-24` 内部平滑升级布局与缩放交互而不影响 `IF-068` 外部契约。",
@@ -1937,7 +1937,7 @@
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
         "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
         "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "EXT-01": {
@@ -3784,10 +3784,10 @@
       }
     },
     "MOD-24": {
-      "at": "2026-12-12T14:40:09Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626",
-      "text": "### MOD-24 preview\n- Paths: internal/preview/**\n- Public: internal/preview/preview.go\n- Depends: MOD-03, MOD-09, MOD-15, MOD-21\n- Interfaces: IF-068\n- Covers: FR-070\n- Core: false\n- Coverage: 80\n\n离线单文件 HTML 图文评审页生成器：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。",
+      "hash": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c",
+      "text": "### MOD-24 preview\n- Paths: internal/preview/**, design/**\n- Public: internal/preview/preview.go\n- Depends: MOD-03, MOD-09, MOD-15, MOD-21\n- Interfaces: IF-068\n- Covers: FR-070\n- Core: false\n- Coverage: 80\n\n离线单文件 HTML 图文评审页生成器及其 C4 官方风格设计 token（`design/tokens.json` 与内嵌主题产物）：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。",
       "upstream": {
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44"
       }
@@ -6838,7 +6838,7 @@
       }
     },
     "T-227": {
-      "at": "2026-12-12T14:46:22Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:f42b93d2d2f8a4297783e8c529967e48c905103fa47e771070d964c485ee71f2",
       "text": "### T-227 实现 MOD-24 preview 目标解析与架构视图 SVG 渲染\n- Covers: AC-070-1, AC-070-2\n- Design: MOD-24, IF-068, ADR-042\n- Scope: internal/preview/**\n- Depends: T-226\n\n实现 preview 模块核心骨架与架构图文数据层：定义 `Options`、`Result` 与 `Build`（`// harness:IF-068`），支持 `Target` 与 `Cascade` 范围解析（目标不存在时返回错误且不写文件）；提取 C4 分层说明、模块依赖拓扑（含批准状态徽章、扇出与稳定性方向提示、新增/删除/既有依赖边对比）、接口签名代码块与 Breaking 标识、调用流程链路、扩展点与封闭模块、ADR 决策卡；实现纯 Go 分层拓扑自绘 SVG 渲染与 `TestBuild_IF_068` 单元测试。",
@@ -6846,11 +6846,11 @@
         "ADR-042": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "T-228": {
-      "at": "2026-12-12T14:46:22Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:3603102725604bf65d47513b5e8479934ba71f2f3844e210962a4f59832d88b6",
       "text": "### T-228 补齐任务 DAG、需求影响面、UI Token 与离线交互 HTML 模板\n- Covers: AC-070-1, AC-070-2, AC-070-3, AC-070-4\n- Design: MOD-24, IF-068, ADR-042\n- Scope: internal/preview/**\n- Depends: T-227\n\n在 preview 模块补齐任务依赖 DAG（自绘 SVG，含状态/Kind/Scope/Covers）、需求变更影响面追溯图与 UI Token（色板、字号/间距/圆角阶梯及对比度预览卡片）三类视图渲染；完善单文件自包含 HTML 模板（零外部 CDN、按目标自动聚焦主视图标签页、点击节点展开右侧详情抽屉、批准状态筛选、底部只读待批准清单与精确 `harness approve` 命令复制）及跨平台系统浏览器打开（失败时写入 `Result.OpenErr` 降级）；补充单元测试覆盖全部视图与空状态。",
@@ -6858,11 +6858,11 @@
         "ADR-042": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "T-229": {
-      "at": "2026-12-12T14:46:22Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:fcc575f96fcec357c9b27874275849c4740a0c6c860780611e5adfb12bf0f879",
       "text": "### T-229 CLI 接入 preview 子命令与 harness approve --view 联动\n- Covers: AC-070-1, AC-070-4\n- Design: MOD-01, MOD-24, IF-068, IF-024, FLOW-18, ADR-042\n- Flow: FLOW-18\n- Scope: internal/cli/**\n- Depends: T-228\n\n在 `internal/cli/cli.go` 注册 `preview` 子命令（支持可选 `<target>` 与 `--open`）并更新 `commands` 列表与帮助文本；在 `approveCmd` 增加 `--view` 选项（支持与 `--cascade` 组合）：先验证交互终端，再调用 `preview.Build` 生成并打开评审页，最终确认与写入锁文件仍由 `app.Approve` / `app.ApproveCascade` 在交互终端完成；补充 CLI 测试验证退出码与降级提示。",
@@ -6873,11 +6873,11 @@
         "IF-024": "sha256:df89552d0476ff668d606a82b6bbbe20b86359bff1f73a777ee28fc3e17fa89b",
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
         "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "T-230": {
-      "at": "2026-12-12T14:46:22Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:65b6437ecdb4a6a487a4857b3ca0a04b88c9efbe29e110558f033353beba89da",
       "text": "### T-230 产物阶段 skill 模板接入 preview 联动指引\n- Covers: AC-070-5\n- Design: MOD-13, IF-020, ADR-042\n- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go\n- Depends: T-229\n\n在 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的交接步骤中加入在人工批准前自动运行 preview 子命令（带 `--open`）生成并展示图文评审页的指引；在 `internal/scaffold/skills_integration_test.go` 新增 `AC-070-5/N1` 与 `AC-070-5/E1` 集成测试。",
@@ -6889,7 +6889,7 @@
       }
     },
     "T-231": {
-      "at": "2026-12-12T14:46:22Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6561a6911b6c03a006b68eba4880e84def06eded078d85002812bb5f0b52fbf1",
       "text": "### T-231 FR-070 端到端集成测试与 Release 15 收尾\n- Covers: FR-070\n- Design: MOD-01, MOD-24, IF-068, FLOW-18, ADR-042\n- Flow: FLOW-18\n- Scope: internal/cli/preview_integration_test.go\n- Depends: T-229, T-230\n\n新增 CLI 端到端集成测试覆盖 `AC-070-1` ~ `AC-070-4` 全部正常、错误与边界验收用例（配合 `T-230` 覆盖 `FR-070` 全部 14 条用例）；将 `docs/PRD.md` 的 `Current-Release` 切换为 15，刷新全量测试、lint 与 unit 覆盖率报告并通过全量 `harness check`。",
@@ -6899,11 +6899,11 @@
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
         "MOD-01": "sha256:64d27f72bf1eb6bd92a930774d0591e1c878282ed5d210573a42260d10c328af",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "T-232": {
-      "at": "2026-12-13T03:10:11Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:47b84948173d9d89362947abd82ae0815bca2a0ef00ceafbae5f778a4f9536b6",
       "text": "### T-232 重构 preview 架构与多视图为 C4 四层由宏入微渐进钻取\n- Kind: fix\n- Covers: AC-070-2, AC-070-3\n- Design: MOD-24, IF-068, ADR-042\n- Scope: internal/preview/**\n- Depends: T-231\n\n将 `internal/preview` 的扁平全量大图重构为标准 C4 四层由宏入微渐进钻取体验（顶部面包屑 `L1 系统上下文 → L2 分层容器 → L3 模块聚焦 → L4 接口契约` 自由切换与点击下钻），图形样式与配色严格采用 C4 Model 官方规范（Person `#08427B` 经典人像轮廓、Software System `#1168BD`、External System `#999999`、Container `#438DD5`、Component `#85BBF0`、虚线边界框、`#707070` 虚线关系箭头与说明标签、标准 C4 图例，并以右上角审批角标与新增绿/删除红边叠加变更状态）：L1 自绘标准 C4 系统上下文图；L2 在虚线系统边界内按架构分层容器泳道聚合模块与跨层汇总关系，支持悬停高亮直接上下游与点击下钻；L3 采用左（上游调用方）→ 中（聚焦模块大卡与内部接口徽章）→ 右（下游依赖与新增/删除边）三列零交叉聚焦视图，并支持切换按变更焦点、`FLOW-n` 泳道流程、`EXT-n` 扩展点/封闭模块聚焦及按需展开全图；L4 采用左侧按模块折叠可搜索接口树 + 右侧单接口契约/签名/Diff/调用关系详情面板；同步优化任务 DAG（默认聚焦活跃/待批任务，可切换全量历史）与需求影响面（左侧列表 + 右侧三列追溯图）；保持既有 `AC-070-1`~`4` 全部测试通过并补充 C4 四层单元测试。",
@@ -6911,7 +6911,7 @@
         "ADR-042": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "IF-068": "sha256:a6fdde5461ee62b3e49d39e05d6349cc2e04bbfb290247783fa54f7c74039bab",
-        "MOD-24": "sha256:425d642b26a299d12e0a410af097d24071aebab662cd00b0cc370eddafe61626"
+        "MOD-24": "sha256:f80aca97ad50f7d7bd07925c2b34400f735a99411b272167666bc653a143840c"
       }
     },
     "T-233": {
@@ -7347,10 +7347,10 @@
       "upstream": {}
     },
     "docs/architecture/overview.md#正文": {
-      "at": "2026-12-12T14:40:09Z",
+      "at": "2026-12-14T05:11:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:8c1c3579905a8b7b4616f22438c91b7abf67972380557a09bcc88c18f33e6318",
-      "text": "# 架构总览：harness\n\n- Updated: 2026-11-26\n- PRD: 1.0-rc3\n\n本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。\n\n## 1. 分层与依赖\n\n- **C4 L1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。\n- **C4 L2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。\n- **C4 L3 模块层（Component / `MOD-n`）**：\n\n```\nL4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview\nL3 编排   MOD-02 app\nL2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs\n          MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02\n          MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell\n          MOD-19 metrics ───▶ engine                      （事件日志与统计）\n          MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）\n          MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05\n          MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）\n          MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）\n          MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03\n          MOD-04 engine\n          MOD-15 approval ──▶ workspace, lock, model\nL1 加载   MOD-09 workspace\nL0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell\n```\n\n依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：\n\n- 叶子模块（model、lock、vcs、testreport、lang、version、design、shell）不依赖任何模块。\n- workspace 只依赖叶子模块，负责一次性加载项目快照。\n- engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。\n- gate、scaffold、toolrun 依赖其下各层，不互相依赖。\n- app 是唯一的编排层；cli 另直接依赖 metrics：每次检查与门禁的结果由 cli 写入事件日志，`harness stats` 由 cli 直接调用 metrics（ADR-024）。\n\n## 2. 模块\n\n## 3. 扩展点",
+      "hash": "sha256:932f1573e111b859cb05bfe1fd3c7a56bf5648d999b63956bf26afd5625a590e",
+      "text": "# 架构总览：harness\n\n- Updated: 2026-11-26\n- PRD: 1.0-rc3\n\n本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。\n\n## 1. 分层与依赖\n\n为避免 C4 抽象视角与系统内部架构分层命名混淆，本文档与离线评审页统一区分两套维度：\n- **C4 抽象视角（宏观→微观缩放维度）**：`C4-1` 系统上下文 → `C4-2` 容器与架构分层 → `C4-3` 模块聚焦与场景时序 → `C4-4` 接口契约。\n- **内部架构分层（单向依赖维度）**：`Tier 4` 入口层 → `Tier 3` 编排层 → `Tier 2` 能力层 → `Tier 1` 加载层 → `Tier 0` 基础层。\n\n- **C4-1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。\n- **C4-2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板、设计 token 与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。\n- **C4-2 / C4-3 架构分层与可衡量准入标准（`Tier 4` → `Tier 0`）**：\n\n| 架构分层 | 英文定位 | 职责范围 | 可衡量准入标准（硬约束） |\n|---|---|---|---|\n| `Tier 4 入口层` | Entry / CLI | 命令行参数解析、文本/JSON 输出、退出码与事件日志记录 | `Fan-In = 0`（严禁被任何内部模块反向依赖）；禁止包含核心业务校验逻辑；唯一允许引入网络审计出口（`MOD-20`） |\n| `Tier 3 编排层` | Orchestration | 跨能力用例编排（check/trace/lock/approve/gate/init/toolrun）与交互终端判定 | 仅依赖 `Tier 2` / `Tier 1` / `Tier 0`，严禁依赖 `Tier 4`；负责用例编排而不重复实现底层规则算法 |\n| `Tier 2 能力层` | Domain Capabilities | 独立可组合的领域能力（门禁、规则引擎、内置/自定义规则、批准链、脚手架、工具运行器、预览、审计等） | 仅依赖 `Tier 1` / `Tier 0` 或更稳定的同层深模块；严禁依赖 `Tier 3` / `Tier 4`；单向无环且扇出不超过 `maxFanOut`（11） |\n| `Tier 1 加载层` | Workspace Snapshot | 一次性聚合读取项目配置、产物模型、锁文件、Git、测试报告与语言注册表形成只读快照 | 严格仅依赖 `Tier 0` 基础层，禁止依赖任何 `Tier 2` / `Tier 3` / `Tier 4` 模块 |\n| `Tier 0 基础层` | Foundation / Leaf | 纯领域模型、文档解析、哈希、VCS、测试报告、语言包、版本、设计 token 模型与薄 OS 封装 | `Fan-Out = 0`（`Depends` 必须为空）、不稳定度 `I = 0.00`，零内部模块依赖 |\n\n```\nTier 4 入口层   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview\nTier 3 编排层   MOD-02 app\nTier 2 能力层   MOD-13 scaffold ──▶ adapter, lang, version, vcs\n                MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02\n                MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell\n                MOD-19 metrics ───▶ engine                      （事件日志与统计）\n                MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）\n                MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05\n                MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）\n                MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）\n                MOD-05 builtin ───▶ engine, approval + Tier 0        ◀ EXT-03\n                MOD-04 engine\n                MOD-15 approval ──▶ workspace, lock, model\nTier 1 加载层   MOD-09 workspace\nTier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell\n```\n\n依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：\n\n- 叶子模块（model、lock、vcs、testreport、lang、version、design、shell）不依赖任何模块。\n- workspace 只依赖叶子模块，负责一次性加载项目快照。\n- engine 只依赖 workspace；approval 依赖 workspace 与叶子模块；builtin（内置规则）依赖 engine、approval 和叶子模块；custom 依赖 engine。\n- gate、scaffold、toolrun 依赖其下各层，不互相依赖。\n- app 是唯一的编排层；cli 另直接依赖 metrics：每次检查与门禁的结果由 cli 写入事件日志，`harness stats` 由 cli 直接调用 metrics（ADR-024）。\n\n## 2. 模块\n\n## 3. 扩展点",
       "upstream": {}
     },
     "docs/dependencies.md#正文": {

@@ -8,26 +8,38 @@
 
 ## 1. 分层与依赖
 
-- **C4 L1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。
-- **C4 L2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。
-- **C4 L3 模块层（Component / `MOD-n`）**：
+为避免 C4 抽象视角与系统内部架构分层命名混淆，本文档与离线评审页统一区分两套维度：
+- **C4 抽象视角（宏观→微观缩放维度）**：`C4-1` 系统上下文 → `C4-2` 容器与架构分层 → `C4-3` 模块聚焦与场景时序 → `C4-4` 接口契约。
+- **内部架构分层（单向依赖维度）**：`Tier 4` 入口层 → `Tier 3` 编排层 → `Tier 2` 能力层 → `Tier 1` 加载层 → `Tier 0` 基础层。
+
+- **C4-1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。
+- **C4-2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板、设计 token 与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。
+- **C4-2 / C4-3 架构分层与可衡量准入标准（`Tier 4` → `Tier 0`）**：
+
+| 架构分层 | 英文定位 | 职责范围 | 可衡量准入标准（硬约束） |
+|---|---|---|---|
+| `Tier 4 入口层` | Entry / CLI | 命令行参数解析、文本/JSON 输出、退出码与事件日志记录 | `Fan-In = 0`（严禁被任何内部模块反向依赖）；禁止包含核心业务校验逻辑；唯一允许引入网络审计出口（`MOD-20`） |
+| `Tier 3 编排层` | Orchestration | 跨能力用例编排（check/trace/lock/approve/gate/init/toolrun）与交互终端判定 | 仅依赖 `Tier 2` / `Tier 1` / `Tier 0`，严禁依赖 `Tier 4`；负责用例编排而不重复实现底层规则算法 |
+| `Tier 2 能力层` | Domain Capabilities | 独立可组合的领域能力（门禁、规则引擎、内置/自定义规则、批准链、脚手架、工具运行器、预览、审计等） | 仅依赖 `Tier 1` / `Tier 0` 或更稳定的同层深模块；严禁依赖 `Tier 3` / `Tier 4`；单向无环且扇出不超过 `maxFanOut`（11） |
+| `Tier 1 加载层` | Workspace Snapshot | 一次性聚合读取项目配置、产物模型、锁文件、Git、测试报告与语言注册表形成只读快照 | 严格仅依赖 `Tier 0` 基础层，禁止依赖任何 `Tier 2` / `Tier 3` / `Tier 4` 模块 |
+| `Tier 0 基础层` | Foundation / Leaf | 纯领域模型、文档解析、哈希、VCS、测试报告、语言包、版本、设计 token 模型与薄 OS 封装 | `Fan-Out = 0`（`Depends` 必须为空）、不稳定度 `I = 0.00`，零内部模块依赖 |
 
 ```
-L4 入口   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview
-L3 编排   MOD-02 app
-L2 能力   MOD-13 scaffold ──▶ adapter, lang, version, vcs
-          MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02
-          MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell
-          MOD-19 metrics ───▶ engine                      （事件日志与统计）
-          MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
-          MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
-          MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）
-          MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）
-          MOD-05 builtin ───▶ engine, approval + L0        ◀ EXT-03
-          MOD-04 engine
-          MOD-15 approval ──▶ workspace, lock, model
-L1 加载   MOD-09 workspace
-L0 基础   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell
+Tier 4 入口层   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview
+Tier 3 编排层   MOD-02 app
+Tier 2 能力层   MOD-13 scaffold ──▶ adapter, lang, version, vcs
+                MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02
+                MOD-16 toolrun ───▶ testreport, lang, lock, vcs, shell
+                MOD-19 metrics ───▶ engine                      （事件日志与统计）
+                MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
+                MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
+                MOD-24 preview ───▶ approval, workspace, model, design（只读离线图文评审页）
+                MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）
+                MOD-05 builtin ───▶ engine, approval + Tier 0        ◀ EXT-03
+                MOD-04 engine
+                MOD-15 approval ──▶ workspace, lock, model
+Tier 1 加载层   MOD-09 workspace
+Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testreport · MOD-14 lang ◀ EXT-01 · MOD-18 version · MOD-21 design · MOD-23 shell
 ```
 
 依赖规则（与第 2 节各模块的 Depends 字段一致，以 Depends 字段为准）：
@@ -320,7 +332,7 @@ token 输出格式：每种格式一个子包（css、tailwind），在 registry
 
 ### MOD-24 preview
 - Status: Active
-- Paths: internal/preview/**
+- Paths: internal/preview/**, design/**
 - Public: internal/preview/preview.go
 - Depends: MOD-03, MOD-09, MOD-15, MOD-21
 - Interfaces: IF-068
@@ -328,7 +340,7 @@ token 输出格式：每种格式一个子包（css、tailwind），在 registry
 - Core: false
 - Coverage: 80
 
-离线单文件 HTML 图文评审页生成器：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。
+离线单文件 HTML 图文评审页生成器及其 C4 官方风格设计 token（`design/tokens.json` 与内嵌主题产物）：基于工作区快照、批准差异、追溯关系与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑、接口签名、调用流程、扩展点、ADR）、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042）。
 
 ## 3. 扩展点
 

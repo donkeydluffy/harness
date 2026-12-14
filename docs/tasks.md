@@ -2283,3 +2283,211 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-234
 
 在 `clarify` skill 中补充关键需求编写轻量用户场景/故事脉络的指引（不新增独立编号体系）；在 `architect` skill 中明确区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 架构分层可衡量准入标准，要求模块详细设计显式写明职责范围与非职责边界，并为关键 `FR-n` 编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图；同步更新 `internal/scaffold/skills_integration_test.go` 校验并保持全量检查 0 违规。
+
+### T-236 新增 quality 配置段与质量场景纯解析
+- Status: Todo
+- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4
+- Design: MOD-09, IF-009, IF-010, ADR-043
+- Scope: internal/workspace/workspace.go, internal/workspace/quality.go, internal/workspace/quality_test.go, internal/workspace/workspace_test.go
+- Depends: T-235
+
+在 `internal/workspace/workspace.go` 的 `Config` 新增可选配置段 `quality`（`attributes` 自定义质量属性列表、`requireFitness` 布尔开关默认 `false`），由 `LoadConfig` 填充缺省值并保持存量配置向后兼容；新增 quality.go 提供共享只读纯解析函数：提取 NFR 的 `Attribute`/`Stimulus`/`Environment`/`Response`/`Fitness` 字段、合并默认 7 项枚举（`Performance`、`Reliability`、`Security`、`Modifiability`、`Maintainability`、`Usability`、`Portability`）与 `quality.attributes`、推导隐式适应度函数绑定（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`/`arch.05`）及无 `Attribute` 时的默认分类归组（`Type: Scenario` 归入 `Modifiability`）；补充单元测试验证默认枚举、自定义属性合并、隐式绑定与存量 NFR 兼容性。
+
+### T-237 新增质量场景与适应度函数规则 prd.13、qual.01、qual.02
+- Status: Todo
+- Covers: AC-071-1, AC-071-2, AC-071-3
+- Design: MOD-05, IF-014, ADR-043
+- Scope: internal/rules/builtin/prd_13.go, internal/rules/builtin/qual_01.go, internal/rules/builtin/qual_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/prd.13/**, internal/rules/builtin/testdata/qual.01/**, internal/rules/builtin/testdata/qual.02/**
+- Depends: T-236
+
+新增三条只读产物与配置规则（均 `Needs() == 0`，自动纳入 `harness lock` 与批准前检查）并在 `internal/rules/builtin/registry.go` 注册：`prd.13` 校验 NFR 可选质量场景字段完整性（`Stimulus`/`Environment`/`Response` 声明任一项时三者须齐全）与 `Attribute` 合法枚举（默认 7 项与 `quality.attributes` 合并集合，存量未声明 NFR 兼容通过）；`qual.01` 校验 `Fitness` 指向已注册内置规则、至少匹配一条规则的前缀、`harness.json` 已登记自定义规则编号或带括号内非空原因的 `manual (<原因>)`；`qual.02` 在开启 `quality.requireFitness: true` 时校验当前 Release 范围内 Active NFR 均具备显式或隐式适应度函数绑定（`Release > Current-Release` 与 `Removed` 豁免）；为三条规则补充精简最小违规/合规样本通过规则样本自检。
+
+### T-238 实现 IF-069 QualityTree 与 pre-commit 接入 qual
+- Status: Todo
+- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4
+- Design: MOD-02, IF-069, IF-022, FLOW-19, ADR-043
+- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go
+- Depends: T-237
+
+在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules`；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。
+
+### T-239 CLI 接入 harness trace --quality 与格式校验
+- Status: Todo
+- Covers: AC-071-4
+- Design: MOD-01, IF-069, FLOW-19, ADR-043
+- Scope: internal/cli/cli.go, internal/cli/cli_test.go
+- Depends: T-238
+
+扩展 `internal/cli/cli.go` 的 `trace` 子命令支持 `--quality` 与 `--format md|json`：传入 `--quality` 时调用 `app.QualityTree`（`IF-069`）输出按质量属性分组的质量场景树，传入非法格式时返回非 0 退出码并列出支持格式；未传 `--quality` 时保持既有 `app.Trace` 行为与输出逐字节不变；更新帮助文本并补充 `internal/cli/cli_test.go` 命令行测试。
+
+### T-240 离线评审页新增质量场景树视图
+- Status: Todo
+- Covers: AC-071-4
+- Design: MOD-24, IF-068, FLOW-19, ADR-043
+- Scope: internal/preview/**, design/**
+- Depends: T-238
+
+在 MOD-24 中接入 MOD-04 与 MOD-17 依赖，按与 `IF-069` 一致的确定性规则子集评估口径为离线评审页新增质量场景树视图标签页：按 `Attribute` 分组展示每条 NFR 的优先级、质量场景四元组、显式与隐式适应度函数列表及守护状态徽章（通过/告警/失败/人工豁免/未绑定，无 `Attribute` 时按默认分类归组并清晰标示未绑定条目）；严格遵循 `ui` skill，修改 `internal/preview/template.html`、`internal/preview/preview_render.js` 及 `design/tokens.json`（如需新增语义 token 须补齐深色主题与双主题 WCAG 2.2 AA 对比度矩阵并运行 `harness ui build`）时确保 100% 引用语义 token 且采用非纯色双重编码，通过 `harness check ui` 及覆盖 `AC-071-4` 的单元测试与集成测试。
+
+### T-241 实现批量历史查询接口 IF-070 History
+- Status: Todo
+- Covers: AC-073-1
+- Design: MOD-07, IF-070, ADR-045
+- Scope: internal/vcs/history.go, internal/vcs/history_test.go, internal/vcs/vcs.go
+- Depends: T-235
+
+保持 `IF-007` `Repo` 接口签名零破坏性变更，在 MOD-07 新增 `CommitEntry`、`HistoryReader` 可选接口与 `RecentHistory(r Repo, limit int)`（加 `// harness:IF-070` 锚点）：在 `internal/vcs/vcs.go` 的 git 实现中通过单次 `git log -n <limit> --numstat --format=...` 批量拉取最近提交的哈希、规范化作者标识（邮箱优先，缺失回退作者名）、提交信息、尾注与文件增删行数，零第三方依赖；仓库无提交时返回 `ErrNoCommits`，`limit <= 0` 时返回明确参数错误；更新 `docs/architecture/interfaces.txt` 并补充 `IF_070` 单元测试。
+
+### T-242 新增 evolution 配置段与默认阈值
+- Status: Todo
+- Covers: AC-073-1, AC-073-2, AC-073-3
+- Design: MOD-09, IF-010, ADR-045
+- Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go
+- Depends: T-236
+
+在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `evolution` 配置段并在 `LoadConfig` 中统一填充默认值：`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`；补充 `internal/workspace/workspace_test.go` 单元测试验证缺省填充与显式覆盖。
+
+### T-243 实现演进耦合与模块认知负载计算接口 IF-071 Evolution
+- Status: Todo
+- Covers: AC-073-1, AC-073-2
+- Design: MOD-19, IF-071, IF-070, IF-044, ADR-045
+- Scope: internal/metrics/evolution.go, internal/metrics/evolution_test.go
+- Depends: T-241, T-242
+
+在 MOD-19 引入 MOD-07 与 MOD-14 依赖，新增 evolution.go 实现 `IF-071` `AnalyzeEvolution(s, opt)` 与 `Evolution(root, opt)`（加 `// harness:IF-071` 锚点）：经 `IF-070` 批量拉取窗口提交历史、经 `IF-003` 区分非测试源文件统计文件数与代码行数、经本模块 `IF-044` 统计近 30 天拦截次数 `blocks30d`；自动排除 `Kind: mechanical` 任务提交及单次触达活跃模块数超过 `maxModulesPerCommit` 的大范围提交，默认按 `task` 维度聚合（无 `Task:` 尾注回退单提交）并支持 `--by commit`；确定性输出模块演进与结构事实及满足 `minCoChanges` 与 `couplingThreshold` 的变更共现对（标注 `implicit` 与 `crossOwner`），非 git、无提交或有效样本低于 `minSamples` 时返回明确 `InsufficientReason` 与空列表，严格只列事实不打分；更新 `docs/architecture/interfaces.txt` 并补充 `IF_071` 单元测试。
+
+### T-244 新增演进诊断非阻断告警规则 evo.01、evo.02
+- Status: Todo
+- Covers: AC-073-3
+- Design: MOD-05, IF-014, IF-071, ADR-045
+- Scope: internal/rules/builtin/evo_01.go, internal/rules/builtin/evo_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evo.01/**, internal/rules/builtin/testdata/evo.02/**
+- Depends: T-237, T-243
+
+在 MOD-05 引入 MOD-19 依赖，新增两条默认非阻断告警规则（`Warn: true`，声明 `InputGit | InputSources`，不阻断 `pre-commit` 与任务完成）并在 `internal/rules/builtin/registry.go` 注册：`evo.01` 调用 `IF-071` `AnalyzeEvolution` 对无静态 `Depends` 边的隐性变更共现与跨 `Owner` 共现输出告警；`evo.02` 对窗口变更次数达到 `minCommits` 且满足非测试源文件数 `>= maxFiles`、对外接口数 `>= maxInterfaces`、`Fan-Out >= maxFanOut - 1` 或 `blocks30d >= maxBlocks30d` 之一的模块输出告警，仅列客观事实数值与操作建议；非 git 仓库或有效样本不足 `minSamples` 时静默跳过；补充违规与合规样本通过规则样本自检。
+
+### T-245 CLI 接入 harness stats --evolution 与集成测试
+- Status: Todo
+- Covers: AC-073-1, AC-073-2, AC-073-3
+- Design: MOD-01, IF-071, FLOW-21, ADR-045
+- Scope: internal/cli/stats.go, internal/cli/cli.go, internal/cli/stats_integration_test.go
+- Depends: T-239, T-244
+
+扩展 `internal/cli/stats.go` 与 `internal/cli/cli.go` 支持 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]`：调用 `IF-071` `Evolution` 输出模块演进事实表与变更共现对，确保 Markdown 与 JSON 数值取自同一结构体完全一致；校验非法 `--format`、`--by` 或 `--commits <= 0` 参数并返回明确错误与非 0 退出码；非 git 仓库或样本不足时输出明确原因说明与空列表且退出码为 0；在 `internal/cli/stats_integration_test.go` 补充覆盖 `AC-073-1`、`AC-073-2`、`AC-073-3` 全部正常、错误与边界用例的集成测试。
+
+### T-246 架构拓扑图新增演进热力与隐性耦合叠加层
+- Status: Todo
+- Covers: AC-073-4
+- Design: MOD-24, IF-068, IF-071, FLOW-21, ADR-045
+- Scope: internal/preview/**, design/**
+- Depends: T-240, T-243
+
+在 MOD-24 引入 MOD-19 依赖并复用 `IF-071` `AnalyzeEvolution`，在架构模块依赖拓扑图新增默认关闭的演进热力与隐性耦合叠加开关：开启后在模块节点上以非纯色双重编码（窗口变更频次角标 + 热点边框阶梯样式）展示演进热度，以独立虚线弧绘制隐性变更共现边（标注共现次数、耦合度、无静态依赖或跨 `Owner` 标签），点击节点或共现边在右侧详情抽屉查看完整演进事实；非 git 仓库或提交样本不足时开关置为禁用并给出明确原因提示；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-073-4` 的单元测试与集成测试。
+
+### T-247 实体解析器识别领域事件 EVT-n 并导出
+- Status: Todo
+- Covers: AC-072-1
+- Design: MOD-03, IF-001, IF-002, IF-050, ADR-044
+- Scope: internal/model/model.go, internal/model/model_test.go
+- Depends: T-235
+
+保持 `IF-001`、`IF-002` 与 `IF-050` 签名不变，在 `internal/model/model.go` 扩展实体标题识别正则 `entityRe` 支持领域事件 `EVT` 前缀（编号格式 `EVT-\d{2,}`），自动组装入 `Project.ByKind["EVT"]` 与 `Project.ByID` 并在 `IF-050` `Export` 中确定性导出；在 `internal/model/model_test.go` 补充解析与导出单元测试。
+
+### T-248 加载可选领域事件文档、事件快照辅助与锁文件条目
+- Status: Todo
+- Covers: AC-072-1, AC-072-4
+- Design: MOD-09, IF-009, ADR-044
+- Scope: internal/workspace/events.go, internal/workspace/events_test.go, internal/workspace/lockitems.go, internal/workspace/workspace.go
+- Depends: T-242, T-247
+
+在 MOD-09 新增 events.go 提供可选产物 docs/architecture/events.md 与独立快照 docs/architecture/events.txt 的加载与格式化辅助（按 `EVT-` 前缀过滤 `Anchors()`，提供 `Events()`、`ParseEvents`、`FormatEvents`、`ExtractEvents`）；在 `internal/workspace/lockitems.go` 将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`（不存在领域事件文档与锚点时不增加任何锁文件条目）；补充单元测试。
+
+### T-249 将 EVT-n 与事件文档正文纳入设计层单位批准
+- Status: Todo
+- Covers: AC-072-1
+- Design: MOD-15, IF-027, ADR-044
+- Scope: internal/approval/approval.go, internal/approval/approval_test.go
+- Depends: T-248
+
+在 `internal/approval/approval.go` 中将领域事件实体 `EVT-n`（归 `design` 类型，批准链上游取 `Covers`）及可选产物 docs/architecture/events.md 正文纳入 `IF-027` `Units` 与批准链评估体系；不存在该可选产物时保持既有行为完全不变；在 `internal/approval/approval_test.go` 补充单元测试。
+
+### T-250 扩展 Go、TypeScript、Python、Java 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名
+- Status: Todo
+- Covers: AC-072-4
+- Design: MOD-14, IF-035, ADR-044
+- Scope: internal/lang/golang/**, internal/lang/typescript/**, internal/lang/python/**, internal/lang/java/**, internal/lang/textscan/**
+- Depends: T-247
+
+保持 `IF-035` `Analyzer` 接口签名与 `IF-n` 既有签名提取行为完全向后兼容，在 `internal/lang/textscan` 与 Go、TypeScript/JavaScript、Python、Java/Kotlin 四个语言包中扩展 `Anchors` 识别 `harness:EVT-n`（Python 为 `#`，其余为 `//`），并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（Go 提取完整 `struct`/`type` 声明，TypeScript 与 Java/Kotlin 提取配对 `{ ... }` 字段体，Python 提取缩进类体字段声明，去除注释并规范化空白）；补充四种语言的单元测试验证字段变更可触发签名变化。
+
+### T-251 扩展 C/C++、Rust、Swift、C# 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名
+- Status: Todo
+- Covers: AC-072-4
+- Design: MOD-14, IF-035, ADR-044
+- Scope: internal/lang/cpp/**, internal/lang/rust/**, internal/lang/swift/**, internal/lang/csharp/**
+- Depends: T-250
+
+保持 `IF-035` `Analyzer` 签名与 `IF-n` 既有提取行为完全不变，在 C/C++、Rust、Swift、C# 四个语言包中扩展 `Anchors` 识别 `// harness:EVT-n`，并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（配对 `{ ... }` 结构体/类/记录/枚举/接口体，去除注释并规范化空白）；补充四种语言的单元测试。
+
+### T-252 扩展既有架构与追溯规则并新增领域事件结构规则 evt.01
+- Status: Todo
+- Covers: AC-072-1, AC-072-2
+- Design: MOD-05, IF-014, ADR-044
+- Scope: internal/rules/builtin/util.go, internal/rules/builtin/arch_01.go, internal/rules/builtin/arch_03.go, internal/rules/builtin/trace_01.go, internal/rules/builtin/trace_02.go, internal/rules/builtin/trace_03.go, internal/rules/builtin/term_02.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/evt_01.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.01/**
+- Depends: T-244, T-249
+
+扩展 `internal/rules/builtin/util.go` 的 `parseSteps` 同时识别同步调用 `MOD-a -> IF-n` 与异步步骤 `MOD-a => EVT-n`、`EVT-n => MOD-b`，更新 `arch.01` 与 `arch.03` 使 `arch.03` 仅校验同步步骤的静态 `Depends` 而不对异步步骤要求发布方依赖订阅方；扩展 `trace.01` ~ `trace.03`、`term.02` 与 `doc.04` 将 `EVT-n` 纳入有效设计元素、追溯编号与 `Domain` 统一语言校验；新增 `evt.01`（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：校验 docs/architecture/events.md 中 `EVT-n` 编号格式、必填字段（`Status`/`Publisher`/`Subscribers`/`Covers`）、`// EVT-n` Payload 签名代码块与模块引用，`Subscribers` 为空且未标 `External` 时发出 `Warn: true` 孤儿告警，无事件文档且无异步流时静默通过；补充 `evt.01` 样本与回归测试。
+
+### T-253 新增异步流与逻辑环规则 evt.02、evt.03
+- Status: Todo
+- Covers: AC-072-2, AC-072-3
+- Design: MOD-05, IF-014, ADR-044
+- Scope: internal/rules/builtin/evt_02.go, internal/rules/builtin/evt_03.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.02/**, internal/rules/builtin/testdata/evt.03/**
+- Depends: T-252
+
+新增两条只读产物规则（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：`evt.02` 校验 `FLOW-n` 异步发布 `MOD-a => EVT-n`（`MOD-a` 属于 `EVT-n.Publisher`）与异步订阅 `EVT-n => MOD-b`（`MOD-b` 属于 `EVT-n.Subscribers`），支持同一事件一对多扇出且不要求静态 `Depends`；`evt.03` 基于模块发布/订阅有向图静态检测跨事件异步逻辑环，存在闭环且环上无任一事件声明指向有效已批准 ADR（经 `IF-028` 校验）的 `Exempt-Cycle` 时报告失败并输出完整环路路径；补充违规与合规样本通过样本自检。
+
+### T-254 新增领域事件源码锚点与演进保护规则 evt.04、evt.05
+- Status: Todo
+- Covers: AC-072-4
+- Design: MOD-05, IF-014, ADR-044
+- Scope: internal/rules/builtin/evt_04.go, internal/rules/builtin/evt_05.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.04/**, internal/rules/builtin/testdata/evt.05/**
+- Depends: T-251, T-253
+
+新增 `evt.04`（`InputSources`）与 `evt.05`（`InputSources`）并在 `internal/rules/builtin/registry.go` 注册：`evt.04` 校验纳入范围且非计划中的 `EVT-n` 在所属发布方模块源码中存在有效 `harness:EVT-n` 锚点，且独立事件快照 docs/architecture/events.txt 与源码、设计文档 Payload 签名规范化一致（沿用未来版本 `Release > Current-Release` 与 `Todo` 任务计划中豁免策略）；`evt.05` 对比锁文件 `snapshot:EVT-n`，修改或删除已锁定事件 Payload 签名时要求 PRD 变更日志登记 `Breaking:` 变更或有效已批准 ADR，并在失败信息中列出受影响的订阅方模块及其 `Owner`；补充违规与合规样本通过样本自检。
+
+### T-255 IF-039 Snapshot 按需写出 events.txt、Trace 纳入 EVT-n 与 pre-commit 接入
+- Status: Todo
+- Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4
+- Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044
+- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/domain_events_integration_test.go
+- Depends: T-238, T-254
+
+扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。
+
+### T-256 架构视图按需新增领域事件通道叠加层与异步虚线时序渲染
+- Status: Todo
+- Covers: AC-072-5
+- Design: MOD-24, IF-068, FLOW-20, ADR-044
+- Scope: internal/preview/**, design/**
+- Depends: T-246, T-249
+
+扩展 MOD-24 离线评审页按需支持领域事件视图：仅当项目存在 docs/architecture/events.md 时启用架构视图的领域事件通道叠加开关（无事件文档的项目静默隐藏相关空控件）；模块详情抽屉新增本模块发布与订阅的 `EVT-n` 清单；`FLOW-n` 垂直生命线时序图以虚线开放箭头与独立事件标签区分异步发布/订阅步骤（`=>`）；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-072-5` 的单元测试与集成测试。
+
+### T-257 Release 16 端到端验收集成测试与切换 Current-Release 为 16
+- Status: Todo
+- Covers: FR-071, FR-072, FR-073
+- Design: MOD-01, IF-068, IF-069, IF-071, FLOW-19, FLOW-20, FLOW-21, ADR-043, ADR-044, ADR-045
+- Scope: internal/cli/release16_integration_test.go
+- Depends: T-245, T-255, T-256
+
+新增 Release 16 端到端综合集成测试验证 `FR-071`（质量场景树 CLI 与评审页）、`FR-073`（演进耦合统计、告警与评审页叠加层）及 `FR-072`（领域事件建模、异步流、快照与评审页）全链路联动并确认 38 条验收用例全覆盖；将 `docs/PRD.md` 的 `Current-Release` 从 15 切换为 16，刷新全量测试报告、lint 报告与 unit 覆盖率报告并通过全量 `harness check`。
+
+### T-258 修复纯产物阶段会话结束时 gate.stop 误跑源码与任务全量检查
+- Status: Todo
+- Kind: fix
+- Covers: AC-012-4, AC-067-1
+- Design: MOD-11, IF-017, ADR-039
+- Scope: internal/gate/session.go, internal/gate/stage.go, internal/gate/stage_test.go, internal/gate/gate_test.go
+- Depends: T-235
+
+解决 `docs/debt.md` 中 `DEBT-029`：在 `internal/gate/session.go` 与 `internal/gate/stage.go` 中让 `gate.stop` 对齐 `pre-commit` 的治理阶段感知判定——当不存在 `InProgress` 任务且工作区变动仅涉及 Stage 1（PRD 与 `harness.lock`）或 Stage 2（架构文档、ADR 与 `harness.lock`）产物时，仅运行对应阶段的文档规则，不再执行 `deps.03`、`task.08` 等下游源码与任务全量检查，避免纯需求/架构会话误阻断并向 `docs/progress.md` 写入 `## 未完成` 段而与 `AC-067-1` 阶段提交门禁冲突；补充回归单元测试并将 `DEBT-029` 标记为 `Resolved`。

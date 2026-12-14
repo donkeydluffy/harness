@@ -4513,13 +4513,13 @@
       }
     },
     "T-029": {
-      "at": "2026-11-26T12:48:57Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:191cd90b512fc1df054388b409acd4404d407d60b52a6b2a126bea02424ece7d",
       "text": "### T-029 解析测试不再断言本仓库产物的固定数量\n- Covers: AC-003-1\n- Design: IF-001\n- Scope: internal/model/model_test.go\n- Depends: T-028\n\n`TestParseRepoArtifacts_IF_001` 用固定数字断言本仓库的需求、模块、接口、任务数量，新增 T-028 后失败。改为下限断言，测试只保证本仓库产物能无诊断地解析。",
       "upstream": {
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
-        "IF-001": "sha256:1a31becf33af95adb0f365cd64f6e9e3e96e2945538f6eac0b0225cc78728e61"
+        "IF-001": "sha256:2d3ad579f1f6e2adca847e0dd350d9b68a74e4e5239e4e302add29c201aea832"
       }
     },
     "T-030": {
@@ -4722,14 +4722,14 @@
       }
     },
     "T-046": {
-      "at": "2026-12-09T04:45:43Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:7e8ad7521db476cf7956a68345b3667cecb17ec4584a7b82dcf867a019076012",
       "text": "### T-046 启动与冒烟测试命令声明\n- Covers: AC-055-1\n- Design: IF-010, IF-014, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/workspace/**, internal/rules/builtin/smoke_01.go, internal/rules/builtin/testdata/smoke.01/**, internal/rules/builtin/registry.go, internal/app/**\n- Depends: T-045\n\n项目配置的 `start` 字段（`none: <原因>`）与规则 smoke.01；本仓库的 `harness.json` 补上 start（由人修改并登记 CHG）。",
       "upstream": {
         "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
         "FR-055": "sha256:c0093cbbf518e4e135a6ec7c338fcb1cb5db63100c5ac91716dd18d51520baf6",
-        "IF-010": "sha256:f47eeed270fa067179725e32bd56f8375d529fcb835d54affa7bac2867d55811",
+        "IF-010": "sha256:0080cbd862ceb0d13f52190c117aba24e6389c195d080ecd286b94c233cafda5",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525"
       }
     },
@@ -4751,21 +4751,21 @@
       }
     },
     "T-048": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:291c4282cfcc3531516748bab2305dbb5e176ef172f825dc03128beaf8c096c0",
       "text": "### T-048 Go 接口锚点与签名快照\n- Covers: FR-052\n- Design: IF-035, IF-039, IF-014, FLOW-01, FLOW-12\n- Flow: FLOW-01\n- Scope: internal/lang/**, internal/app/**, internal/cli/**, internal/workspace/**, internal/lock/**, internal/model/**, internal/rules/engine/**, internal/rules/builtin/**, internal/rules/custom/**, internal/vcs/**, internal/testreport/**, internal/approval/**\n- Depends: T-047\n\nGo Analyzer 的 Imports、Anchors、Resolve；`harness snapshot` 写 `docs/architecture/interfaces.txt`；规则 if.01 ~ if.04；锁文件的 `snapshot:IF-n`。补齐 FLOW-01 各模块的锚点。详细设计与代码签名不一致的接口，改设计或改代码，改设计时需人重新批准。",
       "upstream": {
         "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
-        "FLOW-12": "sha256:d4ee7c2831754ea63bba6b25b374f413dca21e21aacd1df082787dced3b5286f",
+        "FLOW-12": "sha256:ca90542c05409d9e7821059dfaf4a5fbe53b94de57bf917da54edb3dd5d3f839",
         "FR-052": "sha256:8489677566027f291fd7cd00fa595d467c7d366834c42251dbde7a8f8fa06cfb",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
-        "IF-039": "sha256:947bd93af7b4bb81619a7771d58da1f3ec9a188243731e387b212ab808b66f06"
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
+        "IF-039": "sha256:7987edf5cc222fc7da64f9c1c632757401f0f23827dbb2574ecf10cb04c12cf2"
       }
     },
     "T-049": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:6baadac58b4fc584c68498832ebc140943770a355ac3bebb7d1ebb43e86aed4d",
       "text": "### T-049 单元测试追溯\n- Covers: FR-021\n- Design: IF-031, IF-033, IF-035, IF-014, FLOW-11\n- Flow: FLOW-11\n- Scope: internal/lang/**, internal/toolrun/**, internal/testreport/**, internal/workspace/**, internal/app/**, internal/cli/**, internal/rules/builtin/unit_0*.go, internal/rules/builtin/testdata/unit.0*/**, internal/rules/builtin/registry.go\n- Depends: T-048, T-057\n\nGo Analyzer 的 Coverage；Unit 运行器按接口运行测试并统计模块覆盖率；规则 unit.01 ~ unit.03。补齐 IF-004、IF-022 ~ IF-026 的单元测试；模块覆盖率低于阈值时补测试。",
@@ -4775,11 +4775,11 @@
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
         "IF-031": "sha256:416201ee72669466a303996c35d5df5589d117b89687fa440b717cef8b70fe8a",
         "IF-033": "sha256:eb43d45dbd1ee379b4965f7714266c6730826f4cd918d4d58fa30e58005e034d",
-        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1"
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32"
       }
     },
     "T-050": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:35673e79bdadccb574225dc2694230eb116e85fe594ab88dc832b8fa499c6c1d",
       "text": "### T-050 Go 模块依赖与封装\n- Covers: FR-053, FR-035\n- Design: IF-035, IF-014, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/**, internal/rules/builtin/deps_0*.go, internal/rules/builtin/testdata/deps.0*/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/**\n- Depends: T-049, T-058\n\n规则 deps.01 ~ deps.04：跨模块 import 须在 Depends 中且指向 Public，sourcePaths 内的源文件须有归属，Depends 中的模块须被使用。",
@@ -4788,11 +4788,11 @@
         "FR-035": "sha256:eee98e32fcdfa39df20063924de8ea6930e4db644d7d742aa644beaa5f8e3b7e",
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1"
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32"
       }
     },
     "T-051": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:206b63491a0210b06b9c354d55d044a7cc72e913ae0ca60a25133d4a8a324045",
       "text": "### T-051 机械改动任务\n- Covers: FR-050\n- Design: IF-035, IF-014, FLOW-09\n- Flow: FLOW-09\n- Scope: internal/lang/**, internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_05.go, internal/rules/builtin/task_09.go, internal/rules/builtin/commit_03.go, internal/rules/builtin/commit_05.go, internal/rules/builtin/testdata/task.09/**, internal/rules/builtin/testdata/commit.05/**, internal/rules/builtin/registry.go, internal/rules/builtin/util.go, internal/app/**\n- Depends: T-050, T-059\n\n`Kind: mechanical` 与 Rewrite 的声明（task.09）；task.03、task.05、commit.03 豁免机械改动任务；commit.05 逐行校验只改 import 路径与模块声明行。",
@@ -4800,7 +4800,7 @@
         "FLOW-09": "sha256:d49fda195f7917e7bfa9c7c85ec11b56d4e27021678086dc58069876003e8603",
         "FR-050": "sha256:816ac65f0cc05099c0ea0f75ae029ef40ac4ad4b821812fa2fd60df7668f566c",
         "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
-        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1"
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32"
       }
     },
     "T-052": {
@@ -5287,17 +5287,17 @@
       }
     },
     "T-093": {
-      "at": "2026-12-09T06:59:28Z",
+      "at": "2026-12-14T09:26:56Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
       "hash": "sha256:2e0082394f46c9de746bcb5070e1a9b2047b13ba0ca3c9b27e8890af4b7c1bd4",
       "text": "### T-093 OpenAPI 契约与契约快照\n- Covers: AC-018-1, AC-018-2, AC-009-4, AC-N006-1\n- Design: IF-004, IF-035, FLOW-12, FLOW-01\n- Flow: FLOW-01\n- Scope: internal/lang/lang.go, internal/lang/spec/**, internal/lang/openapi/**, internal/lang/registry.go, internal/workspace/**, internal/app/snapshot.go, internal/rules/builtin/if_03.go, internal/app/snapshot_integration_test.go, internal/app/ext_integration_test.go\n- Depends: T-092\n\n语言增加可选的 Patterns()，ForPath 先按文件名匹配；新增 openapi 语言，按缩进截取带 `x-harness-interface` 的 operation 作为签名，不引入 YAML 库。if.03 按设计代码块的语言选择分析器规范化设计签名，非 Go 接口的设计签名与代码不一致时同样失败（AC-009-4/E1）。补充 protobuf 与 OpenAPI 的快照集成测试，以及 T-092 提交范围的扩展点测试。",
       "upstream": {
         "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
-        "FLOW-12": "sha256:d4ee7c2831754ea63bba6b25b374f413dca21e21aacd1df082787dced3b5286f",
+        "FLOW-12": "sha256:ca90542c05409d9e7821059dfaf4a5fbe53b94de57bf917da54edb3dd5d3f839",
         "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
         "FR-018": "sha256:77f5b5b6f51bff0ebf76b5f3df4415bfdca23da361b7e20c1fba3d6de1f7cf1b",
         "IF-004": "sha256:feab23fd636fd19dd3d28c0d054a657fea8a6c0c88292a4ad2769fdd87c3fba8",
-        "IF-035": "sha256:b099b374cf4873cc3bfb66d83b6b2e06eafbc8506fee0d1fb32edc6fde8303d1",
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
@@ -7166,6 +7166,309 @@
         "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
         "IF-020": "sha256:46883cfa2c89ae6a0981165da6cd693ca5270da892efe9fb9ea82497a0135c10",
         "MOD-13": "sha256:a4cffbdf82d040e1c2c3a734e5f258d3e3bcebae1565953f05d904ccccd67a35"
+      }
+    },
+    "T-236": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:22062b618e73e6b1168d3fb858ad82037840fa79745358fa4d3392d77bac5006",
+      "text": "### T-236 新增 quality 配置段与质量场景纯解析\n- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4\n- Design: MOD-09, IF-009, IF-010, ADR-043\n- Scope: internal/workspace/workspace.go, internal/workspace/quality.go, internal/workspace/quality_test.go, internal/workspace/workspace_test.go\n- Depends: T-235\n\n在 `internal/workspace/workspace.go` 的 `Config` 新增可选配置段 `quality`（`attributes` 自定义质量属性列表、`requireFitness` 布尔开关默认 `false`），由 `LoadConfig` 填充缺省值并保持存量配置向后兼容；新增 quality.go 提供共享只读纯解析函数：提取 NFR 的 `Attribute`/`Stimulus`/`Environment`/`Response`/`Fitness` 字段、合并默认 7 项枚举（`Performance`、`Reliability`、`Security`、`Modifiability`、`Maintainability`、`Usability`、`Portability`）与 `quality.attributes`、推导隐式适应度函数绑定（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`/`arch.05`）及无 `Attribute` 时的默认分类归组（`Type: Scenario` 归入 `Modifiability`）；补充单元测试验证默认枚举、自定义属性合并、隐式绑定与存量 NFR 兼容性。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "IF-009": "sha256:862a783595793175b2b67de5ee5650582890445361e42ca71715040a3ac5f96b",
+        "IF-010": "sha256:0080cbd862ceb0d13f52190c117aba24e6389c195d080ecd286b94c233cafda5",
+        "MOD-09": "sha256:e38fb7c2649983c0eb8934e3cad56ab3be7cdcdc78af5a2f1f13b64526568859"
+      }
+    },
+    "T-237": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:ca937f443e95f89827840d1762c8d8bad2db9ba3f5a87515f7119b62dc778f1f",
+      "text": "### T-237 新增质量场景与适应度函数规则 prd.13、qual.01、qual.02\n- Covers: AC-071-1, AC-071-2, AC-071-3\n- Design: MOD-05, IF-014, ADR-043\n- Scope: internal/rules/builtin/prd_13.go, internal/rules/builtin/qual_01.go, internal/rules/builtin/qual_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/prd.13/**, internal/rules/builtin/testdata/qual.01/**, internal/rules/builtin/testdata/qual.02/**\n- Depends: T-236\n\n新增三条只读产物与配置规则（均 `Needs() == 0`，自动纳入 `harness lock` 与批准前检查）并在 `internal/rules/builtin/registry.go` 注册：`prd.13` 校验 NFR 可选质量场景字段完整性（`Stimulus`/`Environment`/`Response` 声明任一项时三者须齐全）与 `Attribute` 合法枚举（默认 7 项与 `quality.attributes` 合并集合，存量未声明 NFR 兼容通过）；`qual.01` 校验 `Fitness` 指向已注册内置规则、至少匹配一条规则的前缀、`harness.json` 已登记自定义规则编号或带括号内非空原因的 `manual (<原因>)`；`qual.02` 在开启 `quality.requireFitness: true` 时校验当前 Release 范围内 Active NFR 均具备显式或隐式适应度函数绑定（`Release > Current-Release` 与 `Removed` 豁免）；为三条规则补充精简最小违规/合规样本通过规则样本自检。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
+      }
+    },
+    "T-238": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:1a26a4cf132a42fd9ba2674735e47b66d1c79d476da3f0296cbcebc370c97f86",
+      "text": "### T-238 实现 IF-069 QualityTree 与 pre-commit 接入 qual\n- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4\n- Design: MOD-02, IF-069, IF-022, FLOW-19, ADR-043\n- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go\n- Depends: T-237\n\n在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules`；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
+        "IF-069": "sha256:b732ca37dba389412df36399ccc51eeb0eb31668dc722299fa86448a04f8ed72",
+        "MOD-02": "sha256:320ba056b83a58365df066d94047b38057f0910eba24bc9b12e90a8d7050af71"
+      }
+    },
+    "T-239": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:b95bff98477e1f25157f3dd6d0ff9a5aba6b57a0ad1c5af35ac37f4dccb07318",
+      "text": "### T-239 CLI 接入 harness trace --quality 与格式校验\n- Covers: AC-071-4\n- Design: MOD-01, IF-069, FLOW-19, ADR-043\n- Scope: internal/cli/cli.go, internal/cli/cli_test.go\n- Depends: T-238\n\n扩展 `internal/cli/cli.go` 的 `trace` 子命令支持 `--quality` 与 `--format md|json`：传入 `--quality` 时调用 `app.QualityTree`（`IF-069`）输出按质量属性分组的质量场景树，传入非法格式时返回非 0 退出码并列出支持格式；未传 `--quality` 时保持既有 `app.Trace` 行为与输出逐字节不变；更新帮助文本并补充 `internal/cli/cli_test.go` 命令行测试。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "IF-069": "sha256:b732ca37dba389412df36399ccc51eeb0eb31668dc722299fa86448a04f8ed72",
+        "MOD-01": "sha256:1f7acf50fa417b19ad138aca78aedc093ae0b094a5198b2d843633f592f7ae33"
+      }
+    },
+    "T-240": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f558303cfe0af77abb49d6d90040df0c3385a24c4ad8770738fdef4ee52895d3",
+      "text": "### T-240 离线评审页新增质量场景树视图\n- Covers: AC-071-4\n- Design: MOD-24, IF-068, FLOW-19, ADR-043\n- Scope: internal/preview/**, design/**\n- Depends: T-238\n\n在 MOD-24 中接入 MOD-04 与 MOD-17 依赖，按与 `IF-069` 一致的确定性规则子集评估口径为离线评审页新增质量场景树视图标签页：按 `Attribute` 分组展示每条 NFR 的优先级、质量场景四元组、显式与隐式适应度函数列表及守护状态徽章（通过/告警/失败/人工豁免/未绑定，无 `Attribute` 时按默认分类归组并清晰标示未绑定条目）；严格遵循 `ui` skill，修改 `internal/preview/template.html`、`internal/preview/preview_render.js` 及 `design/tokens.json`（如需新增语义 token 须补齐深色主题与双主题 WCAG 2.2 AA 对比度矩阵并运行 `harness ui build`）时确保 100% 引用语义 token 且采用非纯色双重编码，通过 `harness check ui` 及覆盖 `AC-071-4` 的单元测试与集成测试。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
+      }
+    },
+    "T-241": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:d1e1f85d2b8a83ca9437d59df0d35d4e1a93c424455a0bae526f570c0560476a",
+      "text": "### T-241 实现批量历史查询接口 IF-070 History\n- Covers: AC-073-1\n- Design: MOD-07, IF-070, ADR-045\n- Scope: internal/vcs/history.go, internal/vcs/history_test.go, internal/vcs/vcs.go\n- Depends: T-235\n\n保持 `IF-007` `Repo` 接口签名零破坏性变更，在 MOD-07 新增 `CommitEntry`、`HistoryReader` 可选接口与 `RecentHistory(r Repo, limit int)`（加 `// harness:IF-070` 锚点）：在 `internal/vcs/vcs.go` 的 git 实现中通过单次 `git log -n <limit> --numstat --format=...` 批量拉取最近提交的哈希、规范化作者标识（邮箱优先，缺失回退作者名）、提交信息、尾注与文件增删行数，零第三方依赖；仓库无提交时返回 `ErrNoCommits`，`limit <= 0` 时返回明确参数错误；更新 `docs/architecture/interfaces.txt` 并补充 `IF_070` 单元测试。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-070": "sha256:943354e6737c74a4380bba71603a4f8a6ca3e103a2276ade098e44e071428ec8",
+        "MOD-07": "sha256:a3743dd3f8d183ab03361a748113204738f56d59733160807d3ac90171372289"
+      }
+    },
+    "T-242": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f7165e850890a8459b7d3bd8ebf7f75b04f1a7f68687e5475e5d6f44039ad406",
+      "text": "### T-242 新增 evolution 配置段与默认阈值\n- Covers: AC-073-1, AC-073-2, AC-073-3\n- Design: MOD-09, IF-010, ADR-045\n- Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go\n- Depends: T-236\n\n在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `evolution` 配置段并在 `LoadConfig` 中统一填充默认值：`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`；补充 `internal/workspace/workspace_test.go` 单元测试验证缺省填充与显式覆盖。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-010": "sha256:0080cbd862ceb0d13f52190c117aba24e6389c195d080ecd286b94c233cafda5",
+        "MOD-09": "sha256:e38fb7c2649983c0eb8934e3cad56ab3be7cdcdc78af5a2f1f13b64526568859"
+      }
+    },
+    "T-243": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:40b190271c5523c783b806c8ef7a411fa2b57281c92d4dbbbbf1d6540b09bdf3",
+      "text": "### T-243 实现演进耦合与模块认知负载计算接口 IF-071 Evolution\n- Covers: AC-073-1, AC-073-2\n- Design: MOD-19, IF-071, IF-070, IF-044, ADR-045\n- Scope: internal/metrics/evolution.go, internal/metrics/evolution_test.go\n- Depends: T-241, T-242\n\n在 MOD-19 引入 MOD-07 与 MOD-14 依赖，新增 evolution.go 实现 `IF-071` `AnalyzeEvolution(s, opt)` 与 `Evolution(root, opt)`（加 `// harness:IF-071` 锚点）：经 `IF-070` 批量拉取窗口提交历史、经 `IF-003` 区分非测试源文件统计文件数与代码行数、经本模块 `IF-044` 统计近 30 天拦截次数 `blocks30d`；自动排除 `Kind: mechanical` 任务提交及单次触达活跃模块数超过 `maxModulesPerCommit` 的大范围提交，默认按 `task` 维度聚合（无 `Task:` 尾注回退单提交）并支持 `--by commit`；确定性输出模块演进与结构事实及满足 `minCoChanges` 与 `couplingThreshold` 的变更共现对（标注 `implicit` 与 `crossOwner`），非 git、无提交或有效样本低于 `minSamples` 时返回明确 `InsufficientReason` 与空列表，严格只列事实不打分；更新 `docs/architecture/interfaces.txt` 并补充 `IF_071` 单元测试。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-044": "sha256:dfc1fece512234ee923a20d33294b759a3a6427aaf957c23250330df304fd450",
+        "IF-070": "sha256:943354e6737c74a4380bba71603a4f8a6ca3e103a2276ade098e44e071428ec8",
+        "IF-071": "sha256:5554429acafae52c5342d2fb0e3063c9832c87ae01c98bff28634ebbaa050b8a",
+        "MOD-19": "sha256:f33ec6c75ba5585beef65039579085e296072475a6e4a45cde11ec6b08405d21"
+      }
+    },
+    "T-244": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:33cc66f8cf5486b7d473433dde65163f60fe7ce9d1691a2378e307cfdbb6c692",
+      "text": "### T-244 新增演进诊断非阻断告警规则 evo.01、evo.02\n- Covers: AC-073-3\n- Design: MOD-05, IF-014, IF-071, ADR-045\n- Scope: internal/rules/builtin/evo_01.go, internal/rules/builtin/evo_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evo.01/**, internal/rules/builtin/testdata/evo.02/**\n- Depends: T-237, T-243\n\n在 MOD-05 引入 MOD-19 依赖，新增两条默认非阻断告警规则（`Warn: true`，声明 `InputGit | InputSources`，不阻断 `pre-commit` 与任务完成）并在 `internal/rules/builtin/registry.go` 注册：`evo.01` 调用 `IF-071` `AnalyzeEvolution` 对无静态 `Depends` 边的隐性变更共现与跨 `Owner` 共现输出告警；`evo.02` 对窗口变更次数达到 `minCommits` 且满足非测试源文件数 `>= maxFiles`、对外接口数 `>= maxInterfaces`、`Fan-Out >= maxFanOut - 1` 或 `blocks30d >= maxBlocks30d` 之一的模块输出告警，仅列客观事实数值与操作建议；非 git 仓库或有效样本不足 `minSamples` 时静默跳过；补充违规与合规样本通过规则样本自检。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "IF-071": "sha256:5554429acafae52c5342d2fb0e3063c9832c87ae01c98bff28634ebbaa050b8a",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
+      }
+    },
+    "T-245": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:996ad2a57d9926560c0d3c6d5515717b351dd53ca181d05bbd2a6f658fc366c6",
+      "text": "### T-245 CLI 接入 harness stats --evolution 与集成测试\n- Covers: AC-073-1, AC-073-2, AC-073-3\n- Design: MOD-01, IF-071, FLOW-21, ADR-045\n- Scope: internal/cli/stats.go, internal/cli/cli.go, internal/cli/stats_integration_test.go\n- Depends: T-239, T-244\n\n扩展 `internal/cli/stats.go` 与 `internal/cli/cli.go` 支持 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]`：调用 `IF-071` `Evolution` 输出模块演进事实表与变更共现对，确保 Markdown 与 JSON 数值取自同一结构体完全一致；校验非法 `--format`、`--by` 或 `--commits <= 0` 参数并返回明确错误与非 0 退出码；非 git 仓库或样本不足时输出明确原因说明与空列表且退出码为 0；在 `internal/cli/stats_integration_test.go` 补充覆盖 `AC-073-1`、`AC-073-2`、`AC-073-3` 全部正常、错误与边界用例的集成测试。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FLOW-21": "sha256:ea827e8f90114c63e551b32e540cfab4923b2812d02b3693befbef5d4d8045e5",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-071": "sha256:5554429acafae52c5342d2fb0e3063c9832c87ae01c98bff28634ebbaa050b8a",
+        "MOD-01": "sha256:1f7acf50fa417b19ad138aca78aedc093ae0b094a5198b2d843633f592f7ae33"
+      }
+    },
+    "T-246": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:41cb3c0e946c85e85868209720d192cf792cec8461559711f39a8f25e08a3759",
+      "text": "### T-246 架构拓扑图新增演进热力与隐性耦合叠加层\n- Covers: AC-073-4\n- Design: MOD-24, IF-068, IF-071, FLOW-21, ADR-045\n- Scope: internal/preview/**, design/**\n- Depends: T-240, T-243\n\n在 MOD-24 引入 MOD-19 依赖并复用 `IF-071` `AnalyzeEvolution`，在架构模块依赖拓扑图新增默认关闭的演进热力与隐性耦合叠加开关：开启后在模块节点上以非纯色双重编码（窗口变更频次角标 + 热点边框阶梯样式）展示演进热度，以独立虚线弧绘制隐性变更共现边（标注共现次数、耦合度、无静态依赖或跨 `Owner` 标签），点击节点或共现边在右侧详情抽屉查看完整演进事实；非 git 仓库或提交样本不足时开关置为禁用并给出明确原因提示；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-073-4` 的单元测试与集成测试。",
+      "upstream": {
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FLOW-21": "sha256:ea827e8f90114c63e551b32e540cfab4923b2812d02b3693befbef5d4d8045e5",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "IF-071": "sha256:5554429acafae52c5342d2fb0e3063c9832c87ae01c98bff28634ebbaa050b8a",
+        "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
+      }
+    },
+    "T-247": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:dfd3bdf0112c4d518d98ecf1c7ef49a2111b431e70ed38ca156d603a29a61dfc",
+      "text": "### T-247 实体解析器识别领域事件 EVT-n 并导出\n- Covers: AC-072-1\n- Design: MOD-03, IF-001, IF-002, IF-050, ADR-044\n- Scope: internal/model/model.go, internal/model/model_test.go\n- Depends: T-235\n\n保持 `IF-001`、`IF-002` 与 `IF-050` 签名不变，在 `internal/model/model.go` 扩展实体标题识别正则 `entityRe` 支持领域事件 `EVT` 前缀（编号格式 `EVT-\\d{2,}`），自动组装入 `Project.ByKind[\"EVT\"]` 与 `Project.ByID` 并在 `IF-050` `Export` 中确定性导出；在 `internal/model/model_test.go` 补充解析与导出单元测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-001": "sha256:2d3ad579f1f6e2adca847e0dd350d9b68a74e4e5239e4e302add29c201aea832",
+        "IF-002": "sha256:b9ab913d0fceb2645747bb5eeab02131110286653ff893958503fe6e125f1e07",
+        "IF-050": "sha256:c3cac54376701e2ec5d1de7c54921164f212e6196de1cb8adac8f0b019c2e654",
+        "MOD-03": "sha256:7f5f7d06d8a82d61b5adc6676e9edb99f18c66f6bbda16a5b7e61223ca2a4f7b"
+      }
+    },
+    "T-248": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:01c0c5d6c50b2e9c1e9760d6e11647e00dcb98a48952f7c43f5db01886ca0e50",
+      "text": "### T-248 加载可选领域事件文档、事件快照辅助与锁文件条目\n- Covers: AC-072-1, AC-072-4\n- Design: MOD-09, IF-009, ADR-044\n- Scope: internal/workspace/events.go, internal/workspace/events_test.go, internal/workspace/lockitems.go, internal/workspace/workspace.go\n- Depends: T-242, T-247\n\n在 MOD-09 新增 events.go 提供可选产物 docs/architecture/events.md 与独立快照 docs/architecture/events.txt 的加载与格式化辅助（按 `EVT-` 前缀过滤 `Anchors()`，提供 `Events()`、`ParseEvents`、`FormatEvents`、`ExtractEvents`）；在 `internal/workspace/lockitems.go` 将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`（不存在领域事件文档与锚点时不增加任何锁文件条目）；补充单元测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-009": "sha256:862a783595793175b2b67de5ee5650582890445361e42ca71715040a3ac5f96b",
+        "MOD-09": "sha256:e38fb7c2649983c0eb8934e3cad56ab3be7cdcdc78af5a2f1f13b64526568859"
+      }
+    },
+    "T-249": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:cb2c21e11e33d8953bf73077bd5dd13e27499fa404bb565820018239db969b67",
+      "text": "### T-249 将 EVT-n 与事件文档正文纳入设计层单位批准\n- Covers: AC-072-1\n- Design: MOD-15, IF-027, ADR-044\n- Scope: internal/approval/approval.go, internal/approval/approval_test.go\n- Depends: T-248\n\n在 `internal/approval/approval.go` 中将领域事件实体 `EVT-n`（归 `design` 类型，批准链上游取 `Covers`）及可选产物 docs/architecture/events.md 正文纳入 `IF-027` `Units` 与批准链评估体系；不存在该可选产物时保持既有行为完全不变；在 `internal/approval/approval_test.go` 补充单元测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-027": "sha256:00e5b4378b0ddea71745e4655bfee554ace206cbf492d0b48f2ce97c23d0a2e4",
+        "MOD-15": "sha256:6ddd091b5417cc63b0f1b014f0515a1e9195f7b999d8c4adf73e31600f3854a9"
+      }
+    },
+    "T-250": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:697976d7a58ec0557aa9c1bae65080f9209f6f4be53792a0afd7802b51c99337",
+      "text": "### T-250 扩展 Go、TypeScript、Python、Java 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名\n- Covers: AC-072-4\n- Design: MOD-14, IF-035, ADR-044\n- Scope: internal/lang/golang/**, internal/lang/typescript/**, internal/lang/python/**, internal/lang/java/**, internal/lang/textscan/**\n- Depends: T-247\n\n保持 `IF-035` `Analyzer` 接口签名与 `IF-n` 既有签名提取行为完全向后兼容，在 `internal/lang/textscan` 与 Go、TypeScript/JavaScript、Python、Java/Kotlin 四个语言包中扩展 `Anchors` 识别 `harness:EVT-n`（Python 为 `#`，其余为 `//`），并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（Go 提取完整 `struct`/`type` 声明，TypeScript 与 Java/Kotlin 提取配对 `{ ... }` 字段体，Python 提取缩进类体字段声明，去除注释并规范化空白）；补充四种语言的单元测试验证字段变更可触发签名变化。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
+        "MOD-14": "sha256:8add05a9a0426abf14d47b603e03cf3b477771c441d0c3aae62c97181d9c81f9"
+      }
+    },
+    "T-251": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:5d48258573ea802a3aa40c6c5b47b3e9b61bff78adefb3fabdf9fa8d6e76d088",
+      "text": "### T-251 扩展 C/C++、Rust、Swift、C# 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名\n- Covers: AC-072-4\n- Design: MOD-14, IF-035, ADR-044\n- Scope: internal/lang/cpp/**, internal/lang/rust/**, internal/lang/swift/**, internal/lang/csharp/**\n- Depends: T-250\n\n保持 `IF-035` `Analyzer` 签名与 `IF-n` 既有提取行为完全不变，在 C/C++、Rust、Swift、C# 四个语言包中扩展 `Anchors` 识别 `// harness:EVT-n`，并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（配对 `{ ... }` 结构体/类/记录/枚举/接口体，去除注释并规范化空白）；补充四种语言的单元测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
+        "MOD-14": "sha256:8add05a9a0426abf14d47b603e03cf3b477771c441d0c3aae62c97181d9c81f9"
+      }
+    },
+    "T-252": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:ab0e1ce2f291b29b7b37a55396e4199364f5e36fbcaec8e4d9848f1aa3218d97",
+      "text": "### T-252 扩展既有架构与追溯规则并新增领域事件结构规则 evt.01\n- Covers: AC-072-1, AC-072-2\n- Design: MOD-05, IF-014, ADR-044\n- Scope: internal/rules/builtin/util.go, internal/rules/builtin/arch_01.go, internal/rules/builtin/arch_03.go, internal/rules/builtin/trace_01.go, internal/rules/builtin/trace_02.go, internal/rules/builtin/trace_03.go, internal/rules/builtin/term_02.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/evt_01.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.01/**\n- Depends: T-244, T-249\n\n扩展 `internal/rules/builtin/util.go` 的 `parseSteps` 同时识别同步调用 `MOD-a -> IF-n` 与异步步骤 `MOD-a => EVT-n`、`EVT-n => MOD-b`，更新 `arch.01` 与 `arch.03` 使 `arch.03` 仅校验同步步骤的静态 `Depends` 而不对异步步骤要求发布方依赖订阅方；扩展 `trace.01` ~ `trace.03`、`term.02` 与 `doc.04` 将 `EVT-n` 纳入有效设计元素、追溯编号与 `Domain` 统一语言校验；新增 `evt.01`（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：校验 docs/architecture/events.md 中 `EVT-n` 编号格式、必填字段（`Status`/`Publisher`/`Subscribers`/`Covers`）、`// EVT-n` Payload 签名代码块与模块引用，`Subscribers` 为空且未标 `External` 时发出 `Warn: true` 孤儿告警，无事件文档且无异步流时静默通过；补充 `evt.01` 样本与回归测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
+      }
+    },
+    "T-253": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:5d0bcf49e152d40c19ac1d27b862aed740bff5b6748f197d8f140ad2e870e8f0",
+      "text": "### T-253 新增异步流与逻辑环规则 evt.02、evt.03\n- Covers: AC-072-2, AC-072-3\n- Design: MOD-05, IF-014, ADR-044\n- Scope: internal/rules/builtin/evt_02.go, internal/rules/builtin/evt_03.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.02/**, internal/rules/builtin/testdata/evt.03/**\n- Depends: T-252\n\n新增两条只读产物规则（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：`evt.02` 校验 `FLOW-n` 异步发布 `MOD-a => EVT-n`（`MOD-a` 属于 `EVT-n.Publisher`）与异步订阅 `EVT-n => MOD-b`（`MOD-b` 属于 `EVT-n.Subscribers`），支持同一事件一对多扇出且不要求静态 `Depends`；`evt.03` 基于模块发布/订阅有向图静态检测跨事件异步逻辑环，存在闭环且环上无任一事件声明指向有效已批准 ADR（经 `IF-028` 校验）的 `Exempt-Cycle` 时报告失败并输出完整环路路径；补充违规与合规样本通过样本自检。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
+      }
+    },
+    "T-254": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:c3dbfcaa298f74d6fdc59321204fe0f63ddd8e11e483b635ae89b716b9659f0a",
+      "text": "### T-254 新增领域事件源码锚点与演进保护规则 evt.04、evt.05\n- Covers: AC-072-4\n- Design: MOD-05, IF-014, ADR-044\n- Scope: internal/rules/builtin/evt_04.go, internal/rules/builtin/evt_05.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.04/**, internal/rules/builtin/testdata/evt.05/**\n- Depends: T-251, T-253\n\n新增 `evt.04`（`InputSources`）与 `evt.05`（`InputSources`）并在 `internal/rules/builtin/registry.go` 注册：`evt.04` 校验纳入范围且非计划中的 `EVT-n` 在所属发布方模块源码中存在有效 `harness:EVT-n` 锚点，且独立事件快照 docs/architecture/events.txt 与源码、设计文档 Payload 签名规范化一致（沿用未来版本 `Release > Current-Release` 与 `Todo` 任务计划中豁免策略）；`evt.05` 对比锁文件 `snapshot:EVT-n`，修改或删除已锁定事件 Payload 签名时要求 PRD 变更日志登记 `Breaking:` 变更或有效已批准 ADR，并在失败信息中列出受影响的订阅方模块及其 `Owner`；补充违规与合规样本通过样本自检。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
+      }
+    },
+    "T-255": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f791142c7cb6273765e3561a13b01416954cbe1e5542ac3030810e1c559a44fa",
+      "text": "### T-255 IF-039 Snapshot 按需写出 events.txt、Trace 纳入 EVT-n 与 pre-commit 接入\n- Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4\n- Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044\n- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/domain_events_integration_test.go\n- Depends: T-238, T-254\n\n扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FLOW-12": "sha256:ca90542c05409d9e7821059dfaf4a5fbe53b94de57bf917da54edb3dd5d3f839",
+        "FLOW-20": "sha256:d510d022191fbac54602196251753fb91a8d5df62b7ab2c290ea304fd6d81258",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-022": "sha256:20e7ed28e199257ff2986a8c01bcc84483f21672e9920b8097cbdb2cff4875d6",
+        "IF-039": "sha256:7987edf5cc222fc7da64f9c1c632757401f0f23827dbb2574ecf10cb04c12cf2",
+        "MOD-02": "sha256:320ba056b83a58365df066d94047b38057f0910eba24bc9b12e90a8d7050af71"
+      }
+    },
+    "T-256": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:054b6a31f9bdd687f38602042317fe2c7ec2b8b0246e74ab593b3c4ee7f5a65c",
+      "text": "### T-256 架构视图按需新增领域事件通道叠加层与异步虚线时序渲染\n- Covers: AC-072-5\n- Design: MOD-24, IF-068, FLOW-20, ADR-044\n- Scope: internal/preview/**, design/**\n- Depends: T-246, T-249\n\n扩展 MOD-24 离线评审页按需支持领域事件视图：仅当项目存在 docs/architecture/events.md 时启用架构视图的领域事件通道叠加开关（无事件文档的项目静默隐藏相关空控件）；模块详情抽屉新增本模块发布与订阅的 `EVT-n` 清单；`FLOW-n` 垂直生命线时序图以虚线开放箭头与独立事件标签区分异步发布/订阅步骤（`=>`）；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-072-5` 的单元测试与集成测试。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FLOW-20": "sha256:d510d022191fbac54602196251753fb91a8d5df62b7ab2c290ea304fd6d81258",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
+      }
+    },
+    "T-257": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:4b49ea4f6855075a17df80a99fe58a9b78bd86ded9abe6d77e1c0955297bb1e6",
+      "text": "### T-257 Release 16 端到端验收集成测试与切换 Current-Release 为 16\n- Covers: FR-071, FR-072, FR-073\n- Design: MOD-01, IF-068, IF-069, IF-071, FLOW-19, FLOW-20, FLOW-21, ADR-043, ADR-044, ADR-045\n- Scope: internal/cli/release16_integration_test.go\n- Depends: T-245, T-255, T-256\n\n新增 Release 16 端到端综合集成测试验证 `FR-071`（质量场景树 CLI 与评审页）、`FR-073`（演进耦合统计、告警与评审页叠加层）及 `FR-072`（领域事件建模、异步流、快照与评审页）全链路联动并确认 38 条验收用例全覆盖；将 `docs/PRD.md` 的 `Current-Release` 从 15 切换为 16，刷新全量测试报告、lint 报告与 unit 覆盖率报告并通过全量 `harness check`。",
+      "upstream": {
+        "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
+        "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",
+        "FLOW-20": "sha256:d510d022191fbac54602196251753fb91a8d5df62b7ab2c290ea304fd6d81258",
+        "FLOW-21": "sha256:ea827e8f90114c63e551b32e540cfab4923b2812d02b3693befbef5d4d8045e5",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "IF-069": "sha256:b732ca37dba389412df36399ccc51eeb0eb31668dc722299fa86448a04f8ed72",
+        "IF-071": "sha256:5554429acafae52c5342d2fb0e3063c9832c87ae01c98bff28634ebbaa050b8a",
+        "MOD-01": "sha256:1f7acf50fa417b19ad138aca78aedc093ae0b094a5198b2d843633f592f7ae33"
+      }
+    },
+    "T-258": {
+      "at": "2026-12-14T09:26:56Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3c0e6039a8018dcff7d0453074588cc6c8af73ad4ae48d0dcc4eb91a892b2326",
+      "text": "### T-258 修复纯产物阶段会话结束时 gate.stop 误跑源码与任务全量检查\n- Kind: fix\n- Covers: AC-012-4, AC-067-1\n- Design: MOD-11, IF-017, ADR-039\n- Scope: internal/gate/session.go, internal/gate/stage.go, internal/gate/stage_test.go, internal/gate/gate_test.go\n- Depends: T-235\n\n解决 `docs/debt.md` 中 `DEBT-029`：在 `internal/gate/session.go` 与 `internal/gate/stage.go` 中让 `gate.stop` 对齐 `pre-commit` 的治理阶段感知判定——当不存在 `InProgress` 任务且工作区变动仅涉及 Stage 1（PRD 与 `harness.lock`）或 Stage 2（架构文档、ADR 与 `harness.lock`）产物时，仅运行对应阶段的文档规则，不再执行 `deps.03`、`task.08` 等下游源码与任务全量检查，避免纯需求/架构会话误阻断并向 `docs/progress.md` 写入 `## 未完成` 段而与 `AC-067-1` 阶段提交门禁冲突；补充回归单元测试并将 `DEBT-029` 标记为 `Resolved`。",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8"
       }
     },
     "TERM": {

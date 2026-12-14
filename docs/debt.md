@@ -1,7 +1,7 @@
 # 技术债清单
 
 - Status: Draft
-- Updated: 2026-12-05
+- Updated: 2026-12-14
 
 每项格式见 `docs/architecture/formats.md` 第 3 节：`### DEBT-nnn 标题`，字段 Status（Open / Resolved）、Module。
 
@@ -231,3 +231,9 @@ doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配�
 - Module: MOD-14
 
 Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 mod:x，Resolve 在文件模块的子模块目录下查找。例如 src/store.rs 中 `mod tests { mod helper; }`，Rust 编译器查找 src/store/tests/helper.rs，harness 查找的是 src/store/helper.rs。通常找不到文件，不解析，最多漏掉一条同模块内的依赖；只有 src/store/helper.rs 恰好存在、且属于架构中的另一个模块时，才会误报（T-153 发现）。修复方向：inlineMods 同时记录内联模块名，`mod x;` 的路径前加上外层内联模块名，Resolve 按该路径查找。
+
+### DEBT-029 纯产物阶段会话结束时 gate.stop 仍执行源码与任务全量检查并写入进度文件
+- Status: Open
+- Module: MOD-11
+
+`pre-commit`（FR-067、ADR-039）已按治理阶段裁剪检查范围（仅暂存 Stage 1 PRD 或 Stage 2 架构与 ADR 时不运行下游覆盖与源码规则），`if.01`、`unit.01` 也已豁免仅覆盖未来版本（`Release > Current-Release`）的新接口；但 `gate.stop` 在无 `InProgress` 任务且仅改动产物文档的纯需求/架构会话结束时仍强制运行含 `deps.03`、`deps.05` 与 `task.08` 的全量检查。Release 16 架构设计阶段（2026-12-14）为未来版本在 `overview.md` 新增 `Depends` 尚未进入 `/plan` 拆出 `Todo` 任务时，`gate.stop` 连续阻止 3 次并自动向 `docs/progress.md` 追加“## 未完成”段，而 `AC-067-1` 阶段提交门禁又禁止在 Stage 2 架构提交中混入 `docs/progress.md`，造成流程摩擦。修复方向：在 `gate.stop` 中对齐 `pre-commit` 的阶段感知判定（无 `InProgress` 任务且工作区仅涉及 Stage 1/Stage 2 产物变动时只运行对应阶段的文档规则），或同步让 `deps.03` 对尚未规划的未来版本依赖与 `if.01`/`unit.01` 保持一致豁免口径，并补充对应回归用例。

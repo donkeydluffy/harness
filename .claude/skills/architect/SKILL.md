@@ -18,14 +18,30 @@ check: harness check arch trace adr term
 3. 自动运行 `harness trace --format md`，识别当前尚未被设计覆盖的需求缺口。
 4. 若涉及新增第三方依赖，先检查 docs/dependencies.md 现有白名单。
 
-## 设计规范：C4 分层映射
+## 设计规范：C4 抽象视角与内部架构分层
+
+严格区分两套维度，避免 C4 抽象视角与系统内部架构分层共用 `L1`–`L4` 命名导致混淆：
+
+### 1. C4 抽象视角（宏观 → 微观缩放维度）
 
 以 C4 模型组织设计，不造额外冗余文档，直接映射到 `harness` 产物：
 
-- **L1 System Context（系统上下文）**：在 `docs/architecture/overview.md` 顶部简述系统边界、外部用户/调用方与外部依赖系统。
-- **L2 Container（容器/运行时边界）**：说明进程、服务、存储或单二进制内部运行边界（单二进制 CLI 简述入口与存储边界即可，不为形式主义强拆）。
-- **L3 Component（模块层，即 `MOD-n`）**：核心受检层，通过 `MOD-n`、`IF-n`、`FLOW-n`、`EXT-n` 完整刻画模块职责、依赖方向、对外契约、跨模块协作与扩展边界。
-- **L4 Code（代码层）**：不手画冗余类图，通过 `IF-n` 首行 `// IF-n` 签名代码块与源码中的 `// harness:IF-n` 锚点保持设计与代码一致。
+- **C4-1（L1 System Context，系统上下文）**：在 `docs/architecture/overview.md` 顶部简述系统边界、外部用户/调用方与外部依赖系统。
+- **C4-2（L2 Container，容器与架构分层）**：说明进程、服务、存储或单二进制内部运行边界（单二进制 CLI 简述入口与存储边界即可，不为形式主义强拆），并按下方内部架构分层展示模块归属。
+- **C4-3（L3 Component，模块聚焦与场景时序，即 `MOD-n`）**：核心受检层，通过 `MOD-n`、`IF-n`、`FLOW-n`、`EXT-n` 完整刻画模块职责与非职责边界、依赖方向、对外契约、跨模块协作时序与扩展边界。
+- **C4-4（L4 Code，接口契约与代码锚点）**：不手画冗余类图，通过 `IF-n` 首行 `// IF-n` 签名代码块与源码中的 `// harness:IF-n` 锚点保持设计与代码一致。
+
+### 2. 内部架构分层与可衡量准入标准（`Tier 4` → `Tier 0` 单向依赖维度）
+
+在 `docs/architecture/overview.md` 明确列出项目采用的 `Tier` 分层及每层的**可衡量准入标准（硬约束）**，禁止只堆叠层名不写准入边界（以下为推荐基线，可按项目形态裁剪但须保留可量化标准）：
+
+| 架构分层 | 职责定位 | 可衡量准入标准（硬约束） |
+|---|---|---|
+| `Tier 4 入口层` | CLI / HTTP / UI 入口解析、输出渲染与退出码 | `Fan-In = 0`（严禁被任何内部模块反向依赖）；禁止承载核心业务校验逻辑 |
+| `Tier 3 编排层` | 跨能力用例编排与会话/事务协调 | 仅依赖 `Tier 2` / `Tier 1` / `Tier 0`，严禁依赖 `Tier 4`；不重复实现底层规则算法 |
+| `Tier 2 能力层` | 独立可组合的核心领域能力模块 | 仅依赖 `Tier 1` / `Tier 0` 或更稳定的同层深模块，严禁依赖 `Tier 3` / `Tier 4`；单向无环且扇出不超过 `maxFanOut` |
+| `Tier 1 加载层` | 一次性聚合读取配置、快照与外部输入 | 严格仅依赖 `Tier 0` 基础层，禁止依赖任何 `Tier 2` / `Tier 3` / `Tier 4` 模块 |
+| `Tier 0 基础层` | 纯领域模型、解析器、基础算法与薄 OS 封装 | `Fan-Out = 0`（`Depends` 必须为空）、不稳定度 `I = 0.00`，零内部模块依赖 |
 
 ## 设计原则：深模块 + SOLID 可核查清单
 
@@ -43,8 +59,10 @@ check: harness check arch trace adr term
 - `docs/architecture/overview.md`：
   - 模块 `### MOD-n 名称`，必填字段 `Status`、`Paths`、`Public`、`Depends`、`Interfaces`、`Covers`、`Core`、`Coverage`；按需填 `Owner`（`@user` / `@org/team`）、`Exempt-Stability`、`Domain`（领域代码名，须登记在 PRD 统一语言表格）。
   - 扩展点 `### EXT-01 名称`，必填字段 `Status`、`Interface`、`Paths`、`Closed`、`Relates`（指向 `Scenario` 类 NFR）。
-- `docs/architecture/modules/*.md`：接口 `### IF-n 名称`，字段 `Module`、`Covers`（可选 `Domain`），加一个首行为 `// IF-n` 的签名代码块，并写明错误语义与替换契约。
-- docs/architecture/flows.md：流程 `### FLOW-n 名称`，字段 `Covers`、`Steps`，步骤写作 `<调用方模块> -> <接口>, <调用方模块> -> <接口>`（如 `MOD-n -> IF-n`），被调用接口须属于调用方自身或其 `Depends` 中的模块。
+- `docs/architecture/modules/*.md`：
+  - 开头须明确写出**职责范围（In-Scope）**与**非职责边界（Out-of-Scope）**（说明本模块只负责什么、明确不负责什么以及归哪一模块负责），便于在 C4-3 模块聚焦视图直接审查边界是否越界。
+  - 接口 `### IF-n 名称`，字段 `Module`、`Covers`（可选 `Domain`），先用一句话说明接口语义与调用场景，再附首行为 `// IF-n` 的签名代码块，并写明错误语义与替换契约；当本模块依赖下游模块时，写清调用了下游哪些 `IF-n` 及原因。
+- docs/architecture/flows.md：流程 `### FLOW-n 名称`，字段 `Covers`、`Steps`，步骤写作 `<调用方模块> -> <接口>, <调用方模块> -> <接口>`（如 `MOD-n -> IF-n`），被调用接口须属于调用方自身或其 `Depends` 中的模块。**凡在 PRD 中带场景脉络或涉及跨模块协作的关键 `FR-n`，均须编写对应 `FLOW-n` 并在 `Covers` 中关联该需求**，供 `harness preview` 自动渲染 UML 垂直生命线时序图。
 - `docs/adr/ADR-<n>-<标题>.md`：一文件一条决策，字段 `Status`（`Proposed` / `Accepted` / `Superseded`）、`Relates`，正文含 `## 背景`、`## 决策`（须包含被否决的方案与原因）、`## 后果`。
 
 ## 硬规则

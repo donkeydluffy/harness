@@ -285,6 +285,17 @@ func TestSkills_StructureAndArchitectC4SOLID(t *testing.T) {
 			t.Errorf("architect skill 应包含 %s", want)
 		}
 	}
+	for _, want := range []string{"C4-1", "C4-2", "C4-3", "C4-4", "Tier 4", "Tier 0", "Fan-In = 0", "Fan-Out = 0", "职责范围", "非职责边界", "时序图"} {
+		if !strings.Contains(arch, want) {
+			t.Errorf("architect skill 应包含分层准入与职责/时序规范 %s", want)
+		}
+	}
+	clarify := skill(t, "clarify")
+	for _, want := range []string{"场景脉络", "不单独新增", "FLOW-n"} {
+		if !strings.Contains(clarify, want) {
+			t.Errorf("clarify skill 应包含轻量场景脉络指引 %s", want)
+		}
+	}
 }
 
 // ---- AC-070-5 产物阶段 skill 接入 preview 联动 ----

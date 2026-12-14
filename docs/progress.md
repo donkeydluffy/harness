@@ -1000,3 +1000,7 @@
 ### 2026-12-14 T-234
 - 结论：Done。依据 `docs/ui.md` 与 `docs/architecture/overview.md` 正式落地离线 HTML 评审界面的 C4 官方风格重构：新建 `design/tokens.json`（Primitive → Semantic 三层 W3C DTCG Token、`$extensions.harness.dark` 深色主题与 18 组浅/深双主题 WCAG 2.2 AA 对比度矩阵），经 `harness ui build` 生成 `design/tokens.css` 与 `design/tailwind.theme.js` 并由 `design/embed.go` 内嵌至单二进制；重构 `internal/preview/` 为三栏全屏蓝图工作台（`C4-1`~`C4-4` 缩放阶梯、Structurizr 官方 Person 轮廓、`C4-2` 按 `Tier 4`→`Tier 0` 可衡量准入标准分层且支持悬停/单击显式接口调用连线与角色标签、`C4-3` 模块职责与非职责边界、下游调用接口用途与 UML 垂直生命线时序图、`C4-4` 语法着色接口契约、修复需求影响面悬空连线并升级 UI Token 五阶瀑布与对比度展示）；`internal/preview/template.html` 100% 引用 CSS Token 变量，通过 `harness check ui`（0 违规）、`internal/preview` 单测（85.6% 覆盖率）、`TestPreview` 集成测试、`node --check`、全量测试与 `unit` 覆盖率报告及全量 `harness check`（0 违规）。因引入 `design/` 目录触发历史文档中原生输出示意路径的 `doc.02` 检查，已按占位符规范修正 `ADR-037`、`MOD-22` 与 `T-190`~`T-192` 的示意路径。
 - 遗留：可在终端执行一次 `harness approve ADR-037 docs/architecture/modules/MOD-22-tokenfmt.md#正文 T-190 T-191 T-192` 消除上述示意路径占位符修正带来的批准失效告警。
+
+### 2026-12-14 T-235
+- 结论：Done。同步强化 `internal/scaffold/templates/skills/clarify/SKILL.md`（为关键 `FR-n` 补充 1–2 行轻量场景脉络指引，不新增独立编号体系）与 `internal/scaffold/templates/skills/architect/SKILL.md`（显式区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 内部架构分层可衡量准入标准，要求模块详细设计写清职责范围与非职责边界，并为关键 `FR-n` 编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图）；在 `internal/scaffold/skills_integration_test.go` 补充契约断言并重新安装本机 `harness` 二进制，同步生成 `.agents/skills/` 与 `.claude/skills/`，刷新全量测试报告、`lint` 与 `unit` 覆盖率报告，全量 `harness check` 0 违规通过。
+- 遗留：无。

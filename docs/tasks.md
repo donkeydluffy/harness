@@ -2275,7 +2275,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 依据 `docs/ui.md` 与 `docs/architecture/overview.md` 正式落地全部离线 HTML 界面的 C4 官方风格重构：新建 `design/tokens.json`（Primitive → Semantic 三层 W3C DTCG Token、`$extensions.harness.dark` 深色主题、18 组浅/深双主题 WCAG 2.2 AA 对比度矩阵），运行 `harness ui build` 生成 `design/tokens.css` 与 `design/tailwind.theme.js` 并经 `design/embed.go` 内嵌至单二进制；重构 `internal/preview/` 为三栏全屏蓝图工作台（`C4-1`~`C4-4` 缩放阶梯、Structurizr 官方 Person 轮廓、`C4-2` 按 `Tier 4`→`Tier 0` 可衡量准入标准分层且支持悬停/单击显式接口调用连线与角色标签、`C4-3` 模块职责/非职责边界与下游调用接口用途 + UML 垂直生命线时序图、`C4-4` 语法着色接口契约、修复需求影响面悬空连线并升级 UI Token 五阶瀑布与对比度展示页）；确保 `internal/preview/template.html` 100% 引用 CSS Token 变量、通过 `harness check ui`（`ui.01`~`ui.04`）及全部既有和新增单元测试与集成测试。
 
 ### T-235 同步强化 clarify 与 architect skill 的场景脉络、Tier 准入标准与职责/非职责规范
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: FR-016, FR-070
 - Design: MOD-13, IF-020

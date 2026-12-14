@@ -1,187 +1,210 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <style>
-:root{--bg:#f4f7fb;--card:#fff;--ink:#0f172a;--muted:#475569;--line:#dbe3ef;--c4-person:#08427B;--c4-sys:#1168BD;--c4-cont:#438DD5;--c4-comp:#85BBF0;--c4-ext:#999999;--ok:#10b981;--warn:#f59e0b;--bad:#e11d48}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:80px}
-header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--c4-person)}
-.pill{font-size:11.5px;padding:2px 9px;border-radius:999px;background:#e8f1fb;color:var(--c4-sys);font-weight:600}
-.pill-warn{background:#fef3c7;color:#92400e}
-.tabs,.filters,.c4-crumbs,.sub-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:500;transition:all .14s}
-button:hover{border-color:var(--c4-cont)}
-button.active{background:var(--c4-sys);color:#fff;border-color:var(--c4-sys)}
-main{max-width:1380px;margin:0 auto;padding:16px 20px}
-.tab-panel,.c4-panel,.l3-sub{display:none}.tab-panel.active,.c4-panel.active,.l3-sub.active{display:block}
-.c4-bar{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.c4-crumbs button{background:#f8fafc;border-radius:999px;padding:6px 14px;font-weight:600}
-.c4-crumbs button.active{background:var(--c4-sys);color:#fff;border-color:var(--c4-sys)}
-.c4-sep{color:#94a3b8;font-weight:700}
-.svg-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;margin:10px 0;text-align:center}
-.svg-wrap svg{max-width:100%;height:auto}
-.hover-bar{min-height:34px;padding:7px 12px;background:#eef5fc;border:1px solid #bfdbfe;border-radius:8px;font-size:12.5px;color:#1e3a5f;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.graph-node{cursor:pointer;transition:opacity .15s}.graph-node:hover rect{filter:drop-shadow(0 3px 8px rgba(8,66,123,.22))}
-.dimmed{opacity:.16}.hl-up rect{stroke:#1168BD!important;stroke-width:2.8!important}.hl-down rect{stroke:#10b981!important;stroke-width:2.8!important}.hl-self rect{stroke:#08427B!important;stroke-width:3!important}
-.c4-meta-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px}
-.card[data-state="unapproved"]{border-left:4px solid var(--warn)}.card[data-state="invalidated"]{border-left:4px solid var(--bad)}.card[data-state="approved"]{border-left:4px solid var(--ok)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
-.split{display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start}
-@media(max-width:900px){.split{grid-template-columns:1fr}}
-.side-list{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:68vh;overflow:auto}
-.side-list input{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;margin-bottom:8px}
-.tree-group{margin-bottom:8px}.tree-head{font-size:11.5px;font-weight:700;color:var(--c4-person);padding:4px 6px;background:#eef5fc;border-radius:6px;margin-bottom:4px}
-.tree-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:6px 8px;border:0;border-radius:6px;background:transparent;font-size:12px;margin-bottom:2px}
-.tree-item:hover{background:#f1f5f9}.tree-item.active{background:var(--c4-sys);color:#fff}
-.badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:5px;font-weight:600;margin-left:5px}
-.badge-approved{background:#d1fae5;color:#065f46}.badge-unapproved{background:#fef3c7;color:#92400e}.badge-invalidated{background:#ffe4e6;color:#9f1239}.badge-breaking{background:#fee2e2;color:#b91c1c}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:#e8f1fb;color:#08427B;border:1px solid #bfdbfe;cursor:pointer;margin:2px}
-.chip:hover{background:var(--c4-cont);color:#fff}
-select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:#fff}
-pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;font-size:12px;margin:8px 0 0}
-.diff-add{color:#15803d;background:#f0fdf4;display:block;padding:2px 6px;font-family:ui-monospace,monospace;font-size:12px}.diff-del{color:#b91c1c;background:#fef2f2;display:block;padding:2px 6px;font-family:ui-monospace,monospace;font-size:12px}
-.swatch{height:36px;border-radius:6px;border:1px solid var(--line);margin-bottom:6px}.contrast-box{padding:12px;border-radius:8px;border:1px solid var(--line);font-weight:600}
-aside#drawer{position:fixed;top:0;right:0;width:420px;max-width:92vw;height:100vh;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(15,23,42,.15);padding:18px;overflow:auto;transform:translateX(100%);transition:transform .18s ease;z-index:40}
-aside#drawer.open{transform:translateX(0)}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--c4-person);color:#f8fafc;padding:10px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;z-index:30}
-footer code{background:#052c52;padding:6px 10px;border-radius:6px;font-size:12.5px;color:#93c5fd}
-.muted{color:var(--muted);font-size:12.5px}h2{font-size:15px;margin:14px 0 8px;color:var(--c4-person)}h3{font-size:13.5px;margin:0 0 6px}
-.sr-only{display:none}
+{{.TokensCSS}}
+*,*::before,*::after{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{font-family:var(--font-family-sans);background:var(--color-bg);color:var(--color-text);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+header.studio-bar{height:var(--spacing-13);flex-shrink:0;background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:0 var(--spacing-4);display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-3);z-index:30}
+.brand{display:flex;align-items:center;gap:var(--spacing-2-5);font-weight:700;font-size:var(--font-size-md);color:var(--color-c4-person);white-space:nowrap}html[data-theme="dark"] .brand{color:var(--color-text)}
+.c4-logo{width:30px;height:30px;border-radius:var(--radius-sm);background:var(--color-c4-person);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.pill{font-size:var(--font-size-xs);font-weight:600;padding:var(--spacing-0-5) var(--spacing-2);border-radius:var(--radius-pill);background:var(--color-surface-subtle);border:1px solid var(--color-border);color:var(--color-muted)}.pill-warn{background:var(--color-warn-bg);border-color:var(--color-warn-border);color:var(--color-warn);font-weight:700}
+.tabs{display:flex;align-items:center;gap:var(--spacing-1);background:var(--color-surface-subtle);padding:var(--spacing-0-5);border-radius:var(--radius-md);border:1px solid var(--color-border)}.tabs button{border:0;background:transparent;color:var(--color-muted);font-weight:600;font-size:var(--font-size-sm);padding:var(--spacing-1-5) var(--spacing-3);border-radius:var(--radius-sm);cursor:pointer;transition:all .14s ease}.tabs button:hover{color:var(--color-text);background:var(--color-surface-hover)}.tabs button.active{background:var(--color-primary);color:var(--color-on-primary)}
+.studio-actions{display:flex;align-items:center;gap:var(--spacing-2)}button,select,input{font-family:inherit}
+.btn{cursor:pointer;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-text);padding:var(--spacing-1-5) var(--spacing-2-5);border-radius:var(--radius-md);font-size:var(--font-size-xs);font-weight:600;display:inline-flex;align-items:center;gap:var(--spacing-1-5);transition:all .14s ease}.btn:hover:not(:disabled){border-color:var(--color-c4-container);background:var(--color-surface-hover)}.btn:focus-visible,.tabs button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--shadow-focus);border-color:var(--color-primary)}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.active{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}.btn-ok{background:var(--color-ok-bg);color:var(--color-ok);border-color:var(--color-ok-border)}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:274px 1fr 380px;overflow:hidden;transition:grid-template-columns .18s ease}.workspace.hide-right{grid-template-columns:274px 1fr 0}@media(max-width:1024px){html,body{overflow:auto;height:auto}.workspace{display:flex;flex-direction:column;overflow:visible}}
+aside.left-rail{background:var(--color-surface);border-right:1px solid var(--color-border);display:flex;flex-direction:column;min-height:0;overflow:hidden}.rail-section{padding:var(--spacing-3) var(--spacing-3) var(--spacing-2-5);border-bottom:1px solid var(--color-border)}.rail-title{font-size:var(--font-size-2xs);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--color-muted);margin:0 0 var(--spacing-2);display:flex;justify-content:space-between;align-items:center}.rail-scroll{flex:1;min-height:0;overflow-y:auto;padding:var(--spacing-2-5) var(--spacing-3) var(--spacing-4)}
+.c4-ladder{display:flex;flex-direction:column;gap:var(--spacing-1-5)}.ladder-btn{width:100%;text-align:left;cursor:pointer;border:1px solid var(--color-border);background:var(--color-surface-subtle);border-radius:var(--radius-md);padding:var(--spacing-2) var(--spacing-2-5);display:flex;align-items:center;gap:var(--spacing-2);color:var(--color-text)}.ladder-btn:hover{background:var(--color-surface-hover);border-color:var(--color-c4-container)}.ladder-btn.active{background:var(--color-surface-hover);border-color:var(--color-primary);box-shadow:var(--shadow-accent-left)}
+.ladder-badge{width:36px;height:26px;border-radius:var(--radius-sm);font-size:var(--font-size-2xs);font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--font-family-mono)}.lb-c1{background:var(--color-c4-system);color:var(--color-c4-on-dark)}.lb-c2{background:var(--color-c4-container);color:var(--color-c4-on-light)}.lb-c3{background:var(--color-c4-component);color:var(--color-c4-on-light)}.lb-c4{background:var(--color-c4-person);color:var(--color-c4-on-dark)}
+.ladder-meta{display:flex;flex-direction:column;min-width:0}.ladder-name{font-size:var(--font-size-sm);font-weight:700;line-height:1.25}.ladder-sub{font-size:var(--font-size-2xs);color:var(--color-muted)}
+.search-box{width:100%;padding:var(--spacing-1-5) var(--spacing-2-5);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-subtle);color:var(--color-text);font-size:var(--font-size-xs);margin-bottom:var(--spacing-2)}
+.outline-group{margin-bottom:var(--spacing-2-5)}.outline-head{font-size:var(--font-size-2xs);font-weight:700;color:var(--color-c4-person);padding:var(--spacing-1) var(--spacing-1-5);border-radius:var(--radius-sm);background:var(--color-surface-subtle);margin-bottom:var(--spacing-1);display:flex;justify-content:space-between}html[data-theme="dark"] .outline-head{color:var(--color-primary)}
+.outline-item{width:100%;text-align:left;border:0;background:transparent;color:var(--color-text);padding:var(--spacing-1-5) var(--spacing-2);border-radius:var(--radius-sm);font-size:var(--font-size-xs);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:var(--spacing-1-5)}.outline-item:hover{background:var(--color-surface-hover)}.outline-item.active{background:var(--color-primary);color:var(--color-on-primary);font-weight:600}
+.st-dot{width:8px;height:8px;border-radius:var(--radius-pill);flex-shrink:0;border:1.5px solid var(--color-surface)}.st-approved{background:var(--color-ok)}.st-unapproved{background:var(--color-warn)}.st-invalidated{background:var(--color-danger)}
+section.canvas-stage{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background-color:var(--color-bg);background-image:linear-gradient(to right,var(--color-grid-minor) 1px,transparent 1px),linear-gradient(to bottom,var(--color-grid-minor) 1px,transparent 1px),linear-gradient(to right,var(--color-grid-major) 1px,transparent 1px),linear-gradient(to bottom,var(--color-grid-major) 1px,transparent 1px);background-size:20px 20px,20px 20px,100px 100px,100px 100px;overflow:hidden}
+.canvas-hud-top{position:absolute;top:12px;left:14px;right:14px;z-index:15;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--spacing-2);pointer-events:none}.hud-pill{pointer-events:auto;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--spacing-1-5) var(--spacing-3);box-shadow:var(--shadow-float);display:inline-flex;align-items:center;gap:var(--spacing-2);font-size:var(--font-size-xs);color:var(--color-text)}
+.crumb-link{border:0;background:transparent;color:var(--color-primary);font-weight:700;font-size:var(--font-size-xs);cursor:pointer;padding:var(--spacing-0-5) var(--spacing-1);border-radius:var(--radius-sm)}.crumb-link:hover{background:var(--color-surface-hover)}.crumb-sep{color:var(--color-border-strong);font-weight:700}
+.hl-key{display:inline-flex;align-items:center;gap:var(--spacing-2-5);font-size:var(--font-size-xs);flex-wrap:wrap}.hl-swatch{display:inline-flex;align-items:center;gap:var(--spacing-1);font-weight:700}.hl-ring{width:12px;height:12px;border-radius:var(--radius-sm);border:2.5px solid var(--color-c4-person);display:inline-block}.hl-ring-up{border-color:var(--color-c4-system)}.hl-ring-dn{border-color:var(--color-ok)}
+.pan-viewport{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;display:flex;align-items:center;justify-content:center}.pan-viewport.dragging{cursor:grabbing}.pan-content{transform-origin:center center;transition:transform .08s ease-out;padding:var(--spacing-18) var(--spacing-10) var(--spacing-17)}.pan-content.no-anim{transition:none}.doc-stage{flex:1;min-height:0;overflow-y:auto;padding:var(--spacing-5) var(--spacing-6) var(--spacing-9)}
+.canvas-hud-zoom{position:absolute;bottom:14px;left:14px;z-index:15;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--spacing-1);box-shadow:var(--shadow-float);display:flex;align-items:center;gap:var(--spacing-0-5)}.canvas-hud-zoom button{border:0;background:transparent;color:var(--color-text);font-size:var(--font-size-xs);font-weight:700;padding:var(--spacing-1) var(--spacing-2);border-radius:var(--radius-sm);cursor:pointer}.canvas-hud-zoom button:hover{background:var(--color-surface-hover)}.zoom-readout{font-family:var(--font-family-mono);font-size:var(--font-size-xs);color:var(--color-muted);min-width:44px;text-align:center}
+.canvas-hud-legend{position:absolute;bottom:14px;right:14px;z-index:15;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--spacing-1-5) var(--spacing-3);box-shadow:var(--shadow-float);display:flex;flex-wrap:wrap;align-items:center;gap:var(--spacing-2-5);font-size:var(--font-size-2xs);color:var(--color-muted)}.leg-item{display:inline-flex;align-items:center;gap:var(--spacing-1);font-weight:600}.leg-box{width:12px;height:12px;border-radius:var(--radius-sm);display:inline-block}.leg-person{background:var(--color-c4-person)}.leg-sys{background:var(--color-c4-system)}.leg-cont{background:var(--color-c4-container)}.leg-comp{background:var(--color-c4-component)}.leg-ext{background:var(--color-c4-external)}
+aside.right-inspector{background:var(--color-surface);border-left:1px solid var(--color-border);display:flex;flex-direction:column;min-height:0;overflow:hidden}.insp-header{padding:var(--spacing-3) var(--spacing-3-5);border-bottom:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2)}.insp-kicker{font-size:var(--font-size-2xs);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--color-primary)}.insp-title{font-size:var(--font-size-md);font-weight:800;margin:var(--spacing-0-5) 0 0}.insp-body{flex:1;min-height:0;overflow-y:auto;padding:var(--spacing-3-5)}
+.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--spacing-2);margin:0 0 var(--spacing-3-5)}.metric-tile{background:var(--color-surface-subtle);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--spacing-2);text-align:center}.metric-val{font-size:var(--font-size-lg);font-weight:800;font-family:var(--font-family-mono)}.metric-lbl{font-size:var(--font-size-2xs);color:var(--color-muted);margin-top:var(--spacing-0-5)}
+.insp-block{margin-bottom:var(--spacing-3-5)}.insp-block h4{font-size:var(--font-size-2xs);font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--color-muted);margin:0 0 var(--spacing-1-5)}
+.scope-box{border-radius:var(--radius-md);padding:var(--spacing-2) var(--spacing-2-5);font-size:var(--font-size-xs);line-height:1.5;margin-bottom:var(--spacing-2)}.scope-in{background:var(--color-ok-bg);border:1px solid var(--color-ok-border);color:var(--color-text)}.scope-out{background:var(--color-danger-bg);border:1px solid var(--color-danger-border);color:var(--color-text)}.scope-box strong{display:block;font-size:var(--font-size-2xs);margin-bottom:var(--spacing-1)}.scope-in strong{color:var(--color-ok)}.scope-out strong{color:var(--color-danger)}.scope-box ul{margin:0;padding-left:var(--spacing-4)}
+.dep-row,.if-detail-card{border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--spacing-2) var(--spacing-2-5);margin-bottom:var(--spacing-1-5);background:var(--color-surface-subtle);cursor:pointer}.if-detail-card{border-left:3px solid var(--color-c4-system)}.dep-row:hover,.if-detail-card:hover{border-color:var(--color-primary);background:var(--color-surface-hover)}.dep-row-head{display:flex;justify-content:space-between;align-items:center;font-size:var(--font-size-xs);font-weight:700}.dep-row-ifs{font-size:var(--font-size-2xs);color:var(--color-muted);margin-top:var(--spacing-1);font-family:var(--font-family-mono)}
+.chip{display:inline-flex;align-items:center;gap:var(--spacing-1);font-size:var(--font-size-xs);font-weight:600;padding:var(--spacing-1) var(--spacing-2-5);border-radius:var(--radius-pill);background:var(--color-surface-subtle);color:var(--color-primary);border:1px solid var(--color-border);cursor:pointer;margin:var(--spacing-0-5) var(--spacing-1) var(--spacing-0-5) 0}.chip:hover{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}
+.badge{display:inline-flex;align-items:center;gap:var(--spacing-1);font-size:var(--font-size-2xs);font-weight:700;padding:var(--spacing-0-5) var(--spacing-1-5);border-radius:var(--radius-sm);border:1px solid transparent}.badge-approved{background:var(--color-ok-bg);color:var(--color-ok);border-color:var(--color-ok-border)}.badge-unapproved{background:var(--color-warn-bg);color:var(--color-warn);border-color:var(--color-warn-border)}.badge-invalidated,.badge-breaking{background:var(--color-danger-bg);color:var(--color-danger);border-color:var(--color-danger-border)}
+pre.code-block{background:var(--color-code-bg);color:var(--color-code-text);padding:var(--spacing-3-5) var(--spacing-4);border-radius:var(--radius-md);border:1px solid var(--color-border);font-family:var(--font-family-mono);font-size:var(--font-size-sm);line-height:1.6;overflow:auto;margin:var(--spacing-2-5) 0 0}.tok-kw{color:var(--color-code-kw);font-weight:700}.tok-cm{color:var(--color-code-cm);font-style:italic}
+.diff-add{display:block;background:var(--color-ok-bg);color:var(--color-ok);border-left:3px solid var(--color-ok);padding:var(--spacing-0-5) var(--spacing-2);font-family:var(--font-family-mono);font-size:var(--font-size-xs)}.diff-del{display:block;background:var(--color-danger-bg);color:var(--color-danger);border-left:3px solid var(--color-danger);padding:var(--spacing-0-5) var(--spacing-2);font-family:var(--font-family-mono);font-size:var(--font-size-xs)}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--spacing-4);box-shadow:var(--shadow-card)}.grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--spacing-3);margin-top:var(--spacing-2-5)}.swatch{height:38px;border-radius:var(--radius-sm);border:1px solid var(--color-border);margin-bottom:var(--spacing-2)}.contrast-row{padding:var(--spacing-2-5) var(--spacing-3);border-radius:var(--radius-md);border:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center;gap:var(--spacing-2);font-weight:700;font-size:var(--font-size-xs)}.state-empty{border:1.5px dashed var(--color-c4-boundary);border-radius:var(--radius-lg);padding:var(--spacing-6) var(--spacing-4);text-align:center;color:var(--color-muted);background:var(--color-surface-subtle);font-size:var(--font-size-sm)}
+.c4-node,.graph-node{cursor:pointer;transition:opacity .16s ease}.c4-node.dimmed,.graph-node.dimmed{opacity:.16}.c4-node.hl-self rect.node-box{stroke:var(--color-c4-person)!important;stroke-width:3.2!important}.c4-node.hl-up rect.node-box{stroke:var(--color-c4-system)!important;stroke-width:2.8!important}.c4-node.hl-down rect.node-box{stroke:var(--color-ok)!important;stroke-width:2.8!important}.rel-tag{display:none}.c4-node.hl-up .rel-tag-up,.c4-node.hl-down .rel-tag-down,.c4-node.hl-self .rel-tag-self{display:block}
+footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color-footer-bg);color:var(--color-footer-text);border-top:1px solid var(--color-c4-system);padding:0 var(--spacing-4);display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-3);font-size:var(--font-size-sm);z-index:30}.kbd{display:inline-block;padding:var(--spacing-0-5) var(--spacing-1-5);font-family:var(--font-family-mono);font-size:var(--font-size-2xs);border-radius:var(--radius-sm);background:var(--color-glass-bg);border:1px solid var(--color-glass-border);margin:0 var(--spacing-0-5)}
+.approve-cmd-wrap{display:flex;align-items:center;gap:var(--spacing-2)}.approve-cmd-wrap code{background:var(--color-footer-code-bg);color:var(--color-footer-code-text);border:1px solid var(--color-c4-system);padding:var(--spacing-1) var(--spacing-2-5);border-radius:var(--radius-md);font-family:var(--font-family-mono);font-size:var(--font-size-xs)}.approve-cmd-wrap button{background:var(--color-c4-system);color:var(--color-c4-on-dark);border:1px solid var(--color-c4-container);border-radius:var(--radius-md);padding:var(--spacing-1) var(--spacing-3);font-size:var(--font-size-xs);font-weight:700;cursor:pointer}.approve-cmd-wrap button:hover{background:var(--color-c4-container);color:var(--color-c4-on-light)}.approve-cmd-wrap button.copied{background:var(--color-ok);color:var(--color-c4-on-dark);border-color:var(--color-ok-border)}
+.sub-sel{padding:var(--spacing-1) var(--spacing-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font-size:var(--font-size-xs)}.flex-col-full{display:flex;flex-direction:column;height:100%}.flex-row-gap{display:flex;gap:var(--spacing-1-5)}.flex-1-center{flex:1;justify-content:center}.hidden,.sr-only{display:none!important}.muted{color:var(--color-muted);font-size:var(--font-size-xs)}h2.sec-h{font-size:var(--font-size-lg);font-weight:800;color:var(--color-c4-person);margin:var(--spacing-5) 0 var(--spacing-2)}html[data-theme="dark"] h2.sec-h{color:var(--color-primary)}
 </style>
 </head>
 <body data-active-tab="{{.ActiveTab}}" data-c4-level="{{.Arch.InitialLevel}}">
-<header>
-  <div class="brand">C4 架构与批准评审 <span class="pill">{{if .Target}}{{.Target}}{{else}}全量视图{{end}}</span> <span class="pill{{if gt (len .PendingList) 0}} pill-warn{{end}}">待批准 {{len .PendingList}}</span></div>
+<header class="studio-bar">
+  <div class="brand">
+    <span class="c4-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="2" width="9" height="9" rx="2" fill="var(--color-c4-component)"/><rect x="13" y="2" width="9" height="9" rx="2" fill="var(--color-c4-container)"/><rect x="2" y="13" width="20" height="9" rx="2" fill="var(--color-c4-system)" stroke="var(--color-c4-on-dark)" stroke-width="1.2"/></svg>
+    </span>
+    <span>C4 Architecture Studio</span>
+    <span class="pill">{{if .Target}}{{.Target}}{{else}}{{.Arch.ProjectName}}{{end}}</span>
+    <span class="pill{{if gt (len .PendingList) 0}} pill-warn{{end}}">待批准 {{len .PendingList}}</span>
+  </div>
   <nav class="tabs" role="tablist">
-    <button type="button" data-tab="arch">C4 架构视图</button>
+    <button type="button" data-tab="arch">C4 架构</button>
     <button type="button" data-tab="tasks">任务 DAG ({{.Tasks.ActiveCount}}/{{.Tasks.TotalCount}})</button>
     <button type="button" data-tab="prd">需求影响面 ({{len .PRD.Items}})</button>
     {{if .UI.Enabled}}<button type="button" data-tab="ui">UI Token</button>{{end}}
   </nav>
-  <div class="filters">
-    <button type="button" data-filter="all" class="active">全部</button>
-    <button type="button" data-filter="pending">仅待批准/失效</button>
+  <div class="studio-actions">
+    <button type="button" class="btn" data-filter="pending" id="btn-only-pending">仅看待批</button>
+    <button type="button" class="btn" id="btn-toggle-insp">详情栏</button>
+    <button type="button" class="btn" id="btn-theme">深色模式</button>
   </div>
 </header>
-<main>
-  <section id="tab-arch" class="tab-panel">
-    <div class="c4-bar">
-      <div class="c4-crumbs" role="navigation" aria-label="C4 层级">
-        <button type="button" data-c4="l1">1. L1 系统上下文</button><span class="c4-sep">›</span>
-        <button type="button" data-c4="l2">2. L2 分层容器</button><span class="c4-sep">›</span>
-        <button type="button" data-c4="l3">3. L3 模块聚焦</button><span class="c4-sep">›</span>
-        <button type="button" data-c4="l4">4. L4 接口契约</button>
-      </div>
-      <div class="muted" id="c4-hint">由宏入微：点击中央系统或模块卡片逐层下钻</div>
-    </div>
 
-    <div id="c4-l1" class="c4-panel">
-      <div class="svg-wrap">{{.Arch.C4L1SVG}}</div>
-      <div class="c4-meta-row">
-        <div class="card"><h3>C4 L1 系统上下文</h3><p class="muted">{{.Arch.C4.L1}}</p></div>
-        <div class="card"><h3>C4 L2 容器边界</h3><p class="muted">{{.Arch.C4.L2}}</p></div>
-        <div class="card"><h3>C4 L3 模块总览</h3><p class="muted">{{.Arch.C4.Summary}}</p></div>
-      </div>
-    </div>
-
-    <div id="c4-l2" class="c4-panel">
-      <div class="hover-bar" id="l2-hover">悬停模块查看直接上下游关系 · 点击任意模块卡片下钻 L3 聚焦视图</div>
-      <div class="svg-wrap">{{.Arch.C4L2SVG}}</div>
-    </div>
-
-    <div id="c4-l3" class="c4-panel">
-      <div class="c4-bar" style="margin-bottom:10px">
-        <div class="sub-tabs">
-          <button type="button" data-l3="mod" class="active">🎯 模块三列聚焦</button>
-          <button type="button" data-l3="flow">🔀 调用流程 ({{len .Arch.Flows}})</button>
-          <button type="button" data-l3="ext">🧩 扩展点 OCP ({{len .Arch.Exts}})</button>
-          <button type="button" data-l3="full">🕸️ 展开全量拓扑</button>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <select id="l3-mod-sel" aria-label="选择聚焦模块"></select>
-          <button type="button" id="l3-open-drawer">查看详情 / Diff</button>
+<div class="workspace" id="workspace">
+  <aside class="left-rail">
+    <div id="rail-arch" class="flex-col-full">
+      <div class="rail-section">
+        <div class="rail-title"><span>C4 抽象视角（由宏入微）</span><span>键 1–4</span></div>
+        <div class="c4-ladder">
+          <button type="button" class="ladder-btn" data-c4="l1"><span class="ladder-badge lb-c1">C4-1</span><span class="ladder-meta"><span class="ladder-name">系统上下文</span><span class="ladder-sub">Person · System · External</span></span></button>
+          <button type="button" class="ladder-btn" data-c4="l2"><span class="ladder-badge lb-c2">C4-2</span><span class="ladder-meta"><span class="ladder-name">容器与架构分层</span><span class="ladder-sub">Tier 准入标准 · 悬停显式调用线</span></span></button>
+          <button type="button" class="ladder-btn" data-c4="l3"><span class="ladder-badge lb-c3">C4-3</span><span class="ladder-meta"><span class="ladder-name">模块聚焦 / 时序图 / OCP</span><span class="ladder-sub">职责边界 · 调用接口理由 · 时序</span></span></button>
+          <button type="button" class="ladder-btn" data-c4="l4"><span class="ladder-badge lb-c4">C4-4</span><span class="ladder-meta"><span class="ladder-name">接口契约代码</span><span class="ladder-sub">签名 · 语义说明 · Diff</span></span></button>
         </div>
       </div>
-      <div id="l3-mod" class="l3-sub active">
-        <div class="svg-wrap" id="l3-mod-svg"></div>
-        <div class="c4-meta-row" id="l3-related"></div>
-      </div>
-      <div id="l3-flow" class="l3-sub">
-        <div style="margin-bottom:8px"><select id="l3-flow-sel" aria-label="选择调用流程"></select></div>
-        <div class="svg-wrap" id="l3-flow-svg"></div>
-      </div>
-      <div id="l3-ext" class="l3-sub">
-        <div style="margin-bottom:8px"><select id="l3-ext-sel" aria-label="选择扩展点"></select></div>
-        <div class="svg-wrap" id="l3-ext-svg"></div>
-      </div>
-      <div id="l3-full" class="l3-sub">
-        <div class="svg-wrap">{{.Arch.GraphSVG}}</div>
+      <div class="rail-scroll">
+        <div class="rail-title"><span>按架构分层大纲</span><span id="mod-count">{{len .Arch.Modules}}</span></div>
+        <input type="search" class="search-box" id="mod-search" placeholder="筛选 MOD-n / 名称…">
+        <div id="mod-outline"></div>
       </div>
     </div>
-
-    <div id="c4-l4" class="c4-panel">
-      <div class="split">
-        <div class="side-list">
-          <input id="if-search" type="search" placeholder="搜索接口 IF-n / 名称 / 模块…">
-          <label class="muted" style="display:flex;gap:6px;margin-bottom:8px"><input type="checkbox" id="if-only-warn"> 仅看待批准 / Breaking</label>
-          <div id="if-tree"></div>
+    <div id="rail-tasks" class="flex-col-full hidden">
+      <div class="rail-section">
+        <div class="rail-title">任务范围模式</div>
+        <div class="flex-row-gap">
+          <button type="button" class="btn active flex-1-center" data-tmode="active">活跃/近期</button>
+          <button type="button" class="btn flex-1-center" data-tmode="all">全量历史</button>
         </div>
-        <div class="card" id="if-detail"><p class="muted">请从左侧选择接口查看签名契约与变更 Diff。</p></div>
       </div>
-      <div class="sr-only">
-        {{range .Arch.Interfaces}}<article class="if-card" data-id="{{.ID}}" data-state="{{.State}}">{{.ID}} {{.Title}}{{if .Breaking}}<span class="badge-breaking">Breaking</span>{{end}}<pre>{{.Signature}}</pre></article>{{end}}
-        {{range .Arch.Flows}}<article class="flow-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.StepsText}}</article>{{end}}
-        {{range .Arch.Exts}}<article class="ext-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.Interface}} {{.Relates}}</article>{{end}}
-        {{range .Arch.ADRs}}<article class="adr-card" data-id="{{.ID}}">{{.ID}} {{.Title}}</article>{{end}}
+      <div class="rail-scroll">
+        <div class="rail-title"><span>任务列表</span><span>{{.Tasks.TotalCount}}</span></div>
+        <input type="search" class="search-box" id="task-search" placeholder="筛选 T-n / 标题…">
+        <div id="task-outline"></div>
       </div>
+    </div>
+    <div id="rail-prd" class="flex-col-full hidden">
+      <div class="rail-scroll">
+        <div class="rail-title"><span>需求清单</span><span>{{len .PRD.Items}}</span></div>
+        <input type="search" class="search-box" id="prd-search" placeholder="筛选 FR-n / NFR-n…">
+        <div id="prd-outline"></div>
+      </div>
+    </div>
+    {{if .UI.Enabled}}
+    <div id="rail-ui" class="flex-col-full hidden">
+      <div class="rail-scroll">
+        <div class="rail-title">UI Token 规范</div>
+        <button type="button" class="outline-item active" data-ui-jump="ui-colors"><span>1. 颜色 Token</span></button>
+        <button type="button" class="outline-item" data-ui-jump="ui-contrasts"><span>2. WCAG 2.2 AA 对比度</span></button>
+        <button type="button" class="outline-item" data-ui-jump="ui-scales"><span>3. 字号 / 间距 / 圆角</span></button>
+      </div>
+    </div>
+    {{end}}
+  </aside>
+
+  <section class="canvas-stage">
+    <div class="canvas-hud-top" id="canvas-hud-top">
+      <div class="hud-pill" id="hud-breadcrumb"></div>
+      <div class="hud-pill hidden" id="hud-l2-legend">
+        <span class="hl-key">
+          <span class="hl-swatch"><span class="hl-ring"></span>当前聚焦</span>
+          <span class="hl-swatch"><span class="hl-ring hl-ring-up"></span>← 上游调我</span>
+          <span class="hl-swatch"><span class="hl-ring hl-ring-dn"></span>→ 我依赖下游</span>
+          <span class="muted">悬停/单击显式绘线，双击下钻 C4-3</span>
+        </span>
+      </div>
+      <div class="hud-pill hidden" id="hud-l3-modes">
+        <button type="button" class="btn active" data-l3="mod">模块聚焦与接口理由</button>
+        <button type="button" class="btn" data-l3="flow">场景时序图 ({{len .Arch.Flows}})</button>
+        <button type="button" class="btn" data-l3="ext">扩展点 OCP ({{len .Arch.Exts}})</button>
+        <button type="button" class="btn" data-l3="full">全局拓扑</button>
+        <select id="hud-sub-sel" class="sub-sel hidden" aria-label="选择视图对象"></select>
+      </div>
+    </div>
+
+    <div class="pan-viewport" id="pan-viewport">
+      <div class="pan-content" id="pan-content">
+        <div id="ssr-l1" class="hidden">{{.Arch.C4L1SVG}}</div>
+        <div id="ssr-l2" class="hidden">{{.Arch.C4L2SVG}}</div>
+        <div id="ssr-full" class="hidden">{{.Arch.GraphSVG}}</div>
+        <div id="ssr-task-active" class="hidden">{{.Tasks.ActiveGraphSVG}}</div>
+        <div id="ssr-task-all" class="hidden">{{.Tasks.GraphSVG}}</div>
+        <div id="ssr-prd-full" class="hidden">{{.PRD.GraphSVG}}</div>
+        <div id="dyn-canvas"></div>
+      </div>
+    </div>
+
+    <div class="doc-stage hidden" id="doc-stage">
+      <div id="doc-l4" class="hidden"></div>
+      {{if .UI.Enabled}}
+      <div id="doc-ui" class="hidden">
+        <h2 class="sec-h" id="ui-colors">1. 颜色 Token（浅色 / 深色）</h2>
+        <div class="grid-cards">{{range .UI.Colors}}<article class="card"><div class="swatch" style="background:{{.Value}}"></div><div><strong>{{.Path}}</strong></div><div class="muted">{{.Value}}{{if .Dark}} · dark: {{.Dark}}{{end}}</div></article>{{end}}</div>
+        <h2 class="sec-h" id="ui-contrasts">2. 对比度组合（WCAG 2.2 AA）</h2>
+        <div class="grid-cards">{{range .UI.Contrasts}}<article class="card"><div class="contrast-row" style="color:{{.FgVal}};background:{{.BgVal}}"><span>{{.FgPath}} on {{.BgPath}}</span><span class="badge {{if .Pass}}badge-approved{{else}}badge-invalidated{{end}}">{{.Ratio}} {{if .Pass}}PASS{{else}}FAIL{{end}}</span></div>{{if .HasDark}}<div class="contrast-row" style="color:{{.DarkFg}};background:{{.DarkBg}}"><span>Dark 模式</span><span class="badge {{if .DarkPass}}badge-approved{{else}}badge-invalidated{{end}}">{{.DarkRatio}} {{if .DarkPass}}PASS{{else}}FAIL{{end}}</span></div>{{end}}</article>{{end}}</div>
+        <h2 class="sec-h" id="ui-scales">3. 字号 / 间距 / 圆角与阴影标尺</h2>
+        <div class="grid-cards">{{range .UI.Scales}}<article class="card"><div><strong>{{.Path}}</strong></div><div class="muted">{{.Type}}: {{.Value}}</div></article>{{end}}</div>
+      </div>
+      {{end}}
+    </div>
+
+    <div class="canvas-hud-zoom" id="hud-zoom">
+      <button type="button" id="z-out">−</button>
+      <span class="zoom-readout" id="z-val">100%</span>
+      <button type="button" id="z-in">+</button>
+      <button type="button" id="z-fit">适应</button>
+    </div>
+
+    <div class="canvas-hud-legend" id="hud-legend">
+      <span class="leg-item"><span class="leg-box leg-person"></span>Person</span>
+      <span class="leg-item"><span class="leg-box leg-sys"></span>System</span>
+      <span class="leg-item"><span class="leg-box leg-cont"></span>Container</span>
+      <span class="leg-item"><span class="leg-box leg-comp"></span>Component</span>
+      <span class="leg-item"><span class="leg-box leg-ext"></span>External</span>
     </div>
   </section>
 
-  <section id="tab-tasks" class="tab-panel">
-    <div class="c4-bar">
-      <div><strong>任务依赖 DAG</strong> <span class="muted">（默认聚焦活跃与近期任务 {{.Tasks.ActiveCount}} / 共 {{.Tasks.TotalCount}}）</span></div>
-      <div class="sub-tabs">
-        <button type="button" data-task-mode="active" class="active">活跃 / 近期视图</button>
-        <button type="button" data-task-mode="all">展开全部历史 ({{.Tasks.TotalCount}})</button>
-      </div>
+  <aside class="right-inspector" id="drawer">
+    <div class="insp-header">
+      <div><div class="insp-kicker" id="insp-kicker">C4 INSPECTOR</div><h3 class="insp-title" id="drawer-title">{{.Arch.ProjectName}}</h3></div>
+      <span id="insp-badge"></span>
     </div>
-    <div id="task-svg-active" class="svg-wrap">{{.Tasks.ActiveGraphSVG}}</div>
-    <div id="task-svg-all" class="svg-wrap" style="display:none">{{.Tasks.GraphSVG}}</div>
-  </section>
+    <div class="insp-body" id="drawer-body"></div>
+  </aside>
+</div>
 
-  <section id="tab-prd" class="tab-panel">
-    <div class="split">
-      <div class="side-list">
-        <input id="prd-search" type="search" placeholder="搜索需求 FR-n / NFR-n / 标题…">
-        <div id="prd-list"></div>
-      </div>
-      <div>
-        <div class="card"><h3>选中需求影响面（需求 → 设计元素 → 任务）</h3><div class="svg-wrap" id="prd-focus-svg"></div></div>
-        <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">展开全局需求追溯图</summary><div class="svg-wrap">{{.PRD.GraphSVG}}</div></details>
-      </div>
-    </div>
-  </section>
+<div class="sr-only">
+  <div>C4 L1: {{.Arch.C4.L1}}</div><div>C4 L2: {{.Arch.C4.L2}}</div>
+  {{range .Arch.Interfaces}}<article class="if-card" data-id="{{.ID}}" data-state="{{.State}}">{{.ID}} {{.Title}}{{if .Breaking}}<span class="badge-breaking">Breaking</span>{{end}}<pre>{{.Signature}}</pre></article>{{end}}
+  {{range .Arch.Flows}}<article class="flow-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.StepsText}}</article>{{end}}
+  {{range .Arch.Exts}}<article class="ext-card" data-id="{{.ID}}">{{.ID}} {{.Title}} {{.Interface}} {{.Relates}}</article>{{end}}
+  {{range .Arch.ADRs}}<article class="adr-card" data-id="{{.ID}}">{{.ID}} {{.Title}}</article>{{end}}
+</div>
 
-  {{if .UI.Enabled}}
-  <section id="tab-ui" class="tab-panel">
-    <h2>颜色 Token</h2>
-    <div class="grid">{{range .UI.Colors}}<article class="card"><div class="swatch" style="background:{{.Value}}"></div><h3>{{.Path}}</h3><div class="muted">{{.Value}}{{if .Dark}} / dark: {{.Dark}}{{end}}</div></article>{{end}}</div>
-    <h2>对比度组合（WCAG 2.2 AA）</h2>
-    <div class="grid">{{range .UI.Contrasts}}<article class="card"><div class="contrast-box" style="color:{{.FgVal}};background:{{.BgVal}}">{{.FgPath}} on {{.BgPath}}（{{.Ratio}} · {{if .Pass}}PASS{{else}}FAIL{{end}}）</div></article>{{end}}</div>
-    <h2>字号 / 间距 / 圆角与其余 Token</h2>
-    <div class="grid">{{range .UI.Scales}}<article class="card"><h3>{{.Path}}</h3><div class="muted">{{.Type}}: {{.Value}}</div></article>{{end}}</div>
-  </section>
-  {{end}}
-</main>
-<aside id="drawer"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="drawer-title">详情</h3><button type="button" id="drawer-close">关闭</button></div><div id="drawer-body" class="muted"></div></aside>
-<footer>
-  <div><strong>只读评审页</strong> · 待批准 {{len .PendingList}} 项（请在终端确认）</div>
-  <div style="display:flex;gap:8px;align-items:center"><code id="approve-cmd">{{.ApproveCmd}}</code><button type="button" id="copy-cmd">复制命令</button></div>
+<footer class="approve-bar">
+  <div><strong>只读评审工作台</strong> · 待批准 {{len .PendingList}} 项 · 快捷键 <span class="kbd">1</span>–<span class="kbd">4</span> 切换 C4 层 · 滚轮缩放 · 拖拽平移</div>
+  <div class="approve-cmd-wrap"><code id="approve-cmd">{{.ApproveCmd}}</code><button type="button" id="copy-cmd">复制命令</button></div>
 </footer>
-<script>{{template "preview.js" .}}</script>
+<script>{{template "preview_render.js" .}}
+{{template "preview.js" .}}</script>
 </body>
 </html>

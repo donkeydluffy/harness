@@ -8,14 +8,15 @@
 |---|---|
 | `harness init [--lang go,...] [--ci github|gitlab] [--ci-version <版本>]` | IF-037 取版本 → IF-026 |
 | `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |
-| `harness trace [--format md|json]` | IF-022 |
+| `harness trace [--quality] [--format md|json]` | 无 `--quality` 调用 IF-022 Trace；带 `--quality` 调用 IF-069 QualityTree（ADR-043） |
 | `harness lock` | IF-023 |
 | `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf`；lint、unit 可带 `--lang <语言>` | IF-038：先运行外部工具写报告，再运行同名区域的规则；`--lang` 只运行该语言、写分语言报告（AC-061-3） |
 | `harness audit deps` | IF-049：联网审计依赖白名单，结果写入锁文件 |
-| `harness stats [--days N] [--modules] [--format md|json]` | IF-045：`--modules` 调用 Modules，否则调用 Summarize；Markdown 为默认输出 |
-| `harness check pre-commit` | IF-022，规则固定为 prd、term、arch.01 ~ arch.04、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |
-| `harness snapshot` | IF-039 |
-| `harness approve <产物路径、prd 或单位编号>` | IF-024 |
+| `harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit]] [--format md|json]` | `--evolution` 调用 IF-071 Evolution（参数校验非法 `--format`/`--by`/`--commits <= 0` 返回非 0）；`--modules` 调用 IF-045 Modules；否则调用 IF-045 Summarize；Markdown 为默认输出（ADR-024、ADR-045） |
+| `harness check pre-commit` | IF-022，规则固定为 prd、qual、term、arch.01 ~ arch.04、evt.01 ~ evt.03、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |
+| `harness snapshot` | IF-039（同时按需生成领域事件快照 docs/architecture/events.txt，ADR-044） |
+| `harness preview [<target>] [--open]` | IF-068（ADR-042） |
+| `harness approve [--view] [--cascade] <产物路径、prd 或单位编号>` | 带 `--view` 时先调用 IF-068 打开评审页，再调用 IF-024 由人在终端确认 |
 | `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |
 | `harness phase ...` | 已删除：输出"阶段已取消，改由批准状态判定（FR-048）"，退出码 1 |
 | `harness gate <代理> <事件>` | IF-019 解码 → IF-025 → IF-019 编码 |

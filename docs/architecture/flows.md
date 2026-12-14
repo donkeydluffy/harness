@@ -74,11 +74,11 @@ Release 2：锁文件为 Release 1 格式时经 IF-029 Migrate 迁移为按单�
 
 `harness check lint|unit|smoke|mutation`：app 按 kind 调用 toolrun；toolrun 按语言配置包（或项目覆盖）运行工具，unit 用 IF-040 采集覆盖率，mutation 经 IF-007 取相对基线改动的文件，写报告；app 重新加载快照，运行同名区域的规则。
 
-### FLOW-12 接口快照
-- Covers: FR-018
+### FLOW-12 接口与领域事件快照
+- Covers: FR-018, FR-072
 - Steps: MOD-01 -> IF-039, MOD-02 -> IF-009, MOD-09 -> IF-035
 
-`harness snapshot`：app 经 workspace 对 sourcePaths 内实现 IF-035 的语言文件（含 protobuf 与 OpenAPI 契约）提取锚点声明，按接口编号排序写入 `docs/architecture/interfaces.txt`。
+`harness snapshot`：app 经 workspace 对 sourcePaths 内实现 IF-035 的语言文件（含 protobuf 与 OpenAPI 契约）提取接口与领域事件锚点声明；按接口编号排序写入 `docs/architecture/interfaces.txt`；当存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时，同步按事件编号排序写入独立快照文件 docs/architecture/events.txt（ADR-044）。
 
 ### FLOW-13 生成 CODEOWNERS
 - Covers: FR-009
@@ -115,3 +115,21 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-068, MOD-01 -> IF-024
 
 单独执行 preview 子命令时，cli 调用 preview.Build（IF-068）生成离线单文件 HTML 并按 `--open` 尝试打开浏览器；执行 `harness approve --view`（可与 `--cascade` 组合）时，cli 先验证交互终端并调用 IF-068 生成并打开评审页，再调用 app.Approve / ApproveCascade（IF-024）由人在终端确认写入锁文件（ADR-042）。
+
+### FLOW-19 质量场景树与适应度评估
+- Covers: FR-071
+- Steps: MOD-01 -> IF-069, MOD-02 -> IF-009, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-012, MOD-01 -> IF-068, MOD-24 -> IF-009, MOD-24 -> IF-036, MOD-24 -> IF-012
+
+执行 `harness trace --quality [--format md|json]` 时，cli 调用 app.QualityTree（IF-069）：app 加载快照（含 NFR 质量场景字段、隐式绑定规则与 `quality` 配置），注册内置规则与项目自定义规则后，仅针对被 NFR 绑定的规则子集运行 engine.Run（IF-012）判定每条质量场景的适应度函数状态（通过/告警/失败/人工豁免/未绑定）并输出质量场景树。执行 `harness preview` 时，preview（MOD-24）经相同快照与规则子集评估逻辑渲染离线质量场景树视图（ADR-043）。
+
+### FLOW-20 领域事件建模与异步流校验
+- Covers: FR-072
+- Steps: MOD-01 -> IF-039, MOD-02 -> IF-009, MOD-09 -> IF-001, MOD-09 -> IF-035, MOD-01 -> IF-022, MOD-02 -> IF-012, MOD-05 -> IF-035, MOD-05 -> IF-028, MOD-01 -> IF-068
+
+存在可选产物 docs/architecture/events.md 时：workspace 经 IF-001 解析 `EVT-n` 实体，经 IF-035 在 8 种编程语言源码中提取 `harness:EVT-n` 锚点及完整 Payload 字段签名；`harness snapshot`（IF-039）按需写出独立快照 docs/architecture/events.txt；全量检查（IF-022）经 `evt.01` ~ `evt.05` 校验事件结构、孤儿告警、FLOW 异步 `=>` 发布/订阅一致性、跨事件异步逻辑环（经 IF-028 核验 `Exempt-Cycle` 引用的 ADR 已批准）、源码签名一致性与 Breaking CHG 保护；`harness preview`（IF-068）按需渲染领域事件通道叠加层与虚线异步时序箭头（ADR-044）。
+
+### FLOW-21 演进耦合观测与热点诊断
+- Covers: FR-073
+- Steps: MOD-01 -> IF-071, MOD-19 -> IF-009, MOD-19 -> IF-070, MOD-19 -> IF-044, MOD-01 -> IF-022, MOD-02 -> IF-012, MOD-05 -> IF-071, MOD-01 -> IF-068, MOD-24 -> IF-071
+
+执行 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]` 时，cli 直接调用 metrics（IF-071）：metrics 加载快照（IF-009）、单次批量拉取滑动窗口 Git 提交历史与作者/增删行（IF-070）并读取近 30 天事件日志拦截次数（IF-044），排除机械改动与大范围提交后按任务或提交聚合输出模块演进事实与变更共现对（标注 `implicit` 与 `crossOwner`）。全量检查（IF-022）中的 `evo.01`、`evo.02` 与 `harness preview`（IF-068）的演进热力/隐性耦合叠加层均直接复用 IF-071，确保规则告警、命令行统计与评审页数据单一来源且只列事实不打分（ADR-045）。

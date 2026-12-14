@@ -36,6 +36,7 @@
 | CHG | 变更记录 | `CHG-\d{3,}` | PRD 变更日志表格的第一列；同一编号可占多行 |
 | MOD / EXT | 模块 / 扩展点 | `MOD-\d{2,}` / `EXT-\d{2,}` | `docs/architecture/overview.md` |
 | IF | 接口 | `IF-\d{3,}` | `docs/architecture/modules/*.md` |
+| EVT | 领域事件 | `EVT-\d{2,}` | docs/architecture/events.md（可选产物） |
 | FLOW | 调用流程 | `FLOW-\d{2,}` | `docs/architecture/flows.md` |
 | ADR | 架构决策 | `ADR-\d{3,}` | `docs/adr/ADR-*.md`，一文件一条 |
 | T | 任务 | `T-\d{3,}` | `docs/tasks.md` |
@@ -52,12 +53,14 @@
 | NFR | Type | Quantitative / Constraint / Scenario |
 | FR / NFR（可选） | Replaces, Replaced-By | Replaces 列出被取代的需求或验收标准编号；被取代的需求用 Replaced-By 指回取代者，两边须互相对应（prd.12）。取代者的 Release 不大于 Current-Release 时，被取代的条目按 Removed 判定：覆盖类规则（trace.01、task.02、test.02）不再要求它，trace.03 报告对它的引用；在此之前被取代的条目照常有效 |
 | NFR（Scenario） | Adds, Allowed-Paths, Closed-Modules | 文字 |
+| NFR（质量场景，可选） | Attribute, Stimulus, Environment, Response, Fitness | Attribute 取内置 7 项枚举（`Performance`、`Reliability`、`Security`、`Modifiability`、`Maintainability`、`Usability`、`Portability`）或 `harness.json` `quality.attributes` 中的扩展值；Stimulus/Environment/Response 声明任一项时三者须齐全（prd.13）；Fitness 为逗号分隔的规则编号/前缀、自定义规则编号或 `manual (<原因>)`（qual.01）；含 Measure+Threshold 隐式绑定 perf.01，Type 为 Scenario 隐式绑定 arch.04、arch.05 |
 | OQ | Status；Closed 时 Resolution；可选 Relates（关联的需求编号，task.07 据此判定） | Open / Closed |
 | MOD | Status, Paths, Public, Depends, Interfaces, Covers, Core, Coverage | Paths/Public 为 glob 列表；Core 为 true/false；Coverage 为 0-100 |
 | IF | Module, Covers，及一个首行为 `// IF-xxx` 的代码块（签名） | |
+| EVT | Status, Publisher, Subscribers, Covers，及一个首行为 `// EVT-n` 的代码块（Payload 签名）；可选 Domain, Channel, Delivery, Exempt-Cycle | Status: Active / Removed；Publisher 为单个或逗号分隔 MOD-n；Subscribers 为逗号分隔 MOD-n 或 `External`（空列表触发孤儿事件告警）；Domain 须在统一语言代码名列中；Exempt-Cycle 指向有效已批准 ADR 编号（豁免 evt.03 异步环检测） |
 | MOD（可选） | Owner, Exempt-Stability | Owner：逗号分隔的代码托管平台用户或团队（`@user`、`@org/team`），harness codeowners 命令 与 if.04 使用（AC-009-2、AC-009-6）；Exempt-Stability：逗号分隔的 `MOD-n (ADR-n)`，豁免 deps.05 对这些被依赖模块的检查（AC-036-2） |
-| MOD / IF（可选） | Domain | 该模块或接口使用的领域概念代码名，逗号分隔；每个名称必须出现在统一语言表格的"代码名"列（规则 term.02） |
-| FLOW | Covers, Steps | Steps 为 `MOD-a -> IF-xxx` 的有序列表，见第 4 节 |
+| MOD / IF / EVT（可选） | Domain | 该模块、接口或领域事件使用的领域概念代码名，逗号分隔；每个名称必须出现在统一语言表格的"代码名"列（规则 term.02） |
+| FLOW | Covers, Steps | Steps 为同步调用 `MOD-a -> IF-xxx`、异步发布 `MOD-a => EVT-n` 与异步订阅 `EVT-n => MOD-b` 的有序列表，见第 4 节 |
 | EXT | Status, Interface, Paths, Closed, Relates | Relates 必须是 Scenario 类 NFR |
 | ADR | Status, Relates；正文含 `## 背景`、`## 决策`、`## 后果` | Proposed / Accepted / Superseded；Superseded 时 Superseded-By |
 | T | Status, Covers, Design, Scope, Depends；可选 Extends, Flow | Status: Todo / InProgress / Done / Blocked；Covers: FR、NFR 或 AC 编号；Scope: 仓库相对路径 glob |
@@ -75,7 +78,10 @@
 - Steps: MOD-12 -> IF-017, MOD-11 -> IF-016, MOD-11 -> IF-012
 ```
 
-每一步读作"调用方模块 -> 被调用接口"。规则 `arch.03` 检查：接口存在，且接口所属模块是调用方自身或在调用方的 Depends 中。
+每一步支持三种形式：
+- 同步调用：`MOD-a -> IF-xxx`（调用方模块 -> 被调用接口）。规则 `arch.03` 检查：接口存在，且接口所属模块是调用方自身或在调用方的 Depends 中。
+- 异步发布：`MOD-a => EVT-n`（发布方模块 => 领域事件）。规则 `evt.02` 检查：事件存在，且 `MOD-a` 在该事件的 `Publisher` 中，不要求发布方静态 `Depends` 订阅方。
+- 异步订阅：`EVT-n => MOD-b`（领域事件 => 订阅方模块）。规则 `evt.02` 检查：事件存在，且 `MOD-b` 在该事件的 `Subscribers` 中；同一事件可连续扇出至多个订阅方。
 
 ## 5. 测试引用编号
 
@@ -135,6 +141,22 @@ Release 10 新增的字段：
 
 - `uiFormats`：要生成与检查的 UI design token 输出格式列表（如 `["swift"]`、`["xaml"]`、`["compose"]`、`["css", "tailwind"]`）；缺省或为空时默认 `["css", "tailwind"]`，未声明的格式不生成（AC-064-1，规则 cfg.03 校验名称已登记）。
 
+Release 16 新增的字段：
+
+- `quality`：质量场景与适应度函数配置（FR-071，ADR-043），可选：
+  - `attributes`：字符串列表，在内置 7 项质量属性枚举之外追加的项目自定义质量属性（如 `["Compliance"]`）；
+  - `requireFitness`：布尔值，默认 `false`；开启为 `true` 时规则 `qual.02` 要求当前 Release 范围内每条 Active NFR 具备显式或隐式适应度函数绑定（或 `manual (<原因>)`）。
+- `evolution`：演进耦合与模块认知负载观测阈值（FR-073，ADR-045），可选，缺省值如下：
+  - `windowCommits`：滑动窗口提交数，默认 `200`；
+  - `minSamples`：最小有效逻辑变更样本数，默认 `10`；
+  - `maxModulesPerCommit`：单次提交/任务触达活跃模块数上限，默认 `5`（超过视为大范围机械重构并自动排除）；
+  - `minCoChanges`：变更共现对最小共现次数，默认 `5`；
+  - `couplingThreshold`：变更共现耦合度下限 `C_AB / min(C_A, C_B)`，默认 `0.50`；
+  - `minCommits`：`evo.02` 热点判定的窗口最小变更次数，默认 `8`；
+  - `maxFiles`：`evo.02` 非测试源文件数阈值，默认 `15`；
+  - `maxInterfaces`：`evo.02` 对外接口数阈值，默认 `8`；
+  - `maxBlocks30d`：`evo.02` 近 30 天门禁/检查拦截次数阈值，默认 `5`。
+
 ## 7. 锁文件 `harness.lock`
 
 JSON，键按字典序排序，两次生成逐字节一致。
@@ -161,10 +183,12 @@ JSON，键按字典序排序，两次生成逐字节一致。
 | FR / NFR 编号 | 需求实体的哈希；需求为 Removed 时值前加 `removed:` |
 | 用例编号 | 用例所在行文字的哈希；用例已删除时值前加 `removed:` |
 | IF 编号 | 接口实体的哈希 |
+| EVT 编号 | 领域事件实体的哈希（存在 docs/architecture/events.md 时） |
 | CHG 编号 | 该编号全部表格行的哈希，用于判断哪些变更记录是锁定之后新增的 |
 | ADR 编号 | ADR 实体的哈希，用于判断哪些 ADR 是锁定之后新增的 |
 | `config` | `harness.json` 的规范化哈希（文件存在时，见第 6 节） |
 | `snapshot:IF-n` | 接口快照中该接口签名的哈希（AC-009-1） |
+| `snapshot:EVT-n` | 领域事件快照中该事件 Payload 签名的哈希（AC-072-4） |
 | `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；command 规则另含 `files` 匹配的文件；定义、样本或脚本变化都要重新执行 `harness lock`（AC-046-3、AC-046-3） |
 
 `units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。
@@ -192,6 +216,8 @@ func Check(root string, opt CheckOptions) (engine.Report, error)
 详细设计中接口代码块里同名声明经相同规范化后与快照比对（规则 if.03）；代码块中的说明注释不参与比对。
 
 Release 3 起锚点用各语言的行注释：Go、TypeScript/JavaScript、Java/Kotlin、C/C++、protobuf 为 `// harness:IF-n`，Python 为 `# harness:IF-n`；各语言的签名截取规则见 MOD-14。OpenAPI 契约在 operation 下写一行 `x-harness-interface: IF-n`，文件名须为 `openapi*.yaml|yml|json` 或 `*.openapi.yaml|yml|json`。详细设计的代码块按语言标记（如 ` ```ts `、` ```proto `、` ```yaml `）选择解析方式。
+
+Release 16 领域事件锚点与快照（FR-072，ADR-044）：在 8 种已注册编程语言（Go、TypeScript/JavaScript、Python、Java/Kotlin、C/C++、Rust、Swift、C#）源码事件类型声明紧前一行写 `harness:EVT-n` 注释（按各语言行注释语法如 `// harness:EVT-01` 或 `# harness:EVT-01`）。`harness snapshot` 提取包含完整 Payload 字段定义的规范化签名，**仅当项目存在 docs/architecture/events.md 或源码中存在 `harness:EVT-n` 锚点时**，按事件编号排序写出独立快照文件 docs/architecture/events.txt（格式与 `docs/architecture/interfaces.txt` 对称，每段首行为 `EVT-n`、次行为规范化 Payload 签名）；未使用领域事件的项目不生成该文件。修改或删除已锁定事件的 Payload 签名须在 PRD 变更日志登记 `Breaking:` 变更或有效已批准 ADR（规则 evt.05）。
 
 ## 9. 外部工具报告
 

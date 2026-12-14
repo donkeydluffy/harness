@@ -64,11 +64,11 @@ func Agents() []AgentFiles
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061
+- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073
 
 ```go
 // IF-010
-type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner */ }
+type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段 */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 ```
 
@@ -131,3 +131,9 @@ Release 4：产物另含依赖白名单 `docs/dependencies.md`；WithTests 时�
 Release 8（ADR-033）：WithTests 时另读 `.harness/reports/` 下的 lint-<语言>.json 与 unit-<语言>.json，语言名取文件名中的部分，不在 languages 中的忽略。LangSourceHash 与 SourceHash 用同一种哈希方式，只是文件集合为 SourceFile.Lang 等于该语言的源文件。全量报告只要对整个源码未过期就覆盖全部语言；它过期时逐语言回落到分语言报告。
 
 Release 10（FR-064，ADR-037）：Config 新增 `UIFormats []string`（JSON 字段 `uiFormats`），缺省或为空时由 `tokenfmt.Select` 使用默认 `["css", "tailwind"]`（AC-064-1）。
+
+Release 16（FR-071、FR-072、FR-073，ADR-043、ADR-044、ADR-045）：
+
+- `Config` 新增可选配置段 `Quality`（`attributes` 自定义质量属性列表、`requireFitness` 布尔开关默认 `false`）与 `Evolution`（`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`），缺省字段由 `LoadConfig` 统一填充默认值。
+- **质量场景纯解析**：在 `MOD-09` 内提供共享只读解析函数（提取 NFR 的 `Attribute`/`Stimulus`/`Environment`/`Response`/`Fitness`、合并默认 7 项枚举与 `quality.attributes`、推导隐式绑定 `Measure`+`Threshold` → `perf.01` 与 `Type: Scenario` → `arch.04`/`arch.05`，以及无 `Attribute` 时的默认分类归组），供 `MOD-05` 规则、`MOD-02` `IF-069` 与 `MOD-24` 评审页复用同一口径。
+- **领域事件加载与快照**：`ArtifactGlobs` 已包含 `docs/architecture/*.md`，自动加载可选产物 docs/architecture/events.md；新增事件快照辅助（常量路径 docs/architecture/events.txt、`Events()`/`ParseEvents`/`FormatEvents`/`ExtractEvents`，按 `EVT-` 前缀过滤 `Anchors()`），并将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`。

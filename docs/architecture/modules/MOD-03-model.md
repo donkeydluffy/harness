@@ -10,7 +10,7 @@
 
 ### IF-001 ParseMarkdown
 - Module: MOD-03
-- Covers: FR-003, FR-006, FR-019
+- Covers: FR-003, FR-006, FR-019, FR-072
 
 ```go
 // IF-001
@@ -41,7 +41,7 @@ type Diagnostic struct{ File string; Line int; Msg string }
 
 ### IF-002 Build
 - Module: MOD-03
-- Covers: FR-003, FR-006, FR-010, FR-011, FR-031, FR-033
+- Covers: FR-003, FR-006, FR-010, FR-011, FR-031, FR-033, FR-072
 
 ```go
 // IF-002
@@ -75,3 +75,4 @@ func Export(p *Project) ([]byte, error)
 
 - 逐行扫描的状态机：标题 → 字段区 → 正文（列表项、表格、代码块）。不引入 Markdown 库。
 - 代码格式（反引号、代码块）中的文字单独标记，供模糊词、禁用别名等规则跳过。
+- Release 16（FR-072，ADR-044）：实体标题识别正则 `entityRe` 扩展支持 `EVT` 前缀（编号如 `EVT-01`），组装入 `Project.ByKind["EVT"]` 与 `Project.ByID`，并在 `IF-050 Export` 自动导出；`IF-001`/`IF-002`/`IF-050` 签名保持不变。

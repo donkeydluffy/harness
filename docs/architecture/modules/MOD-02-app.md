@@ -111,11 +111,13 @@ func Run(root, kind, lang string) (engine.Report, error)
 
 ### IF-039 Snapshot
 - Module: MOD-02
-- Covers: FR-018
+- Covers: FR-018, FR-072
 
 ```go
 // IF-039
-// Snapshot 从源码锚点提取接口签名（IF-035），写入接口快照文件 docs/architecture/interfaces.txt（AC-018-1）。
+// Snapshot 从源码锚点提取接口签名（IF-035），写入接口快照文件 docs/architecture/interfaces.txt（AC-018-1）；
+// 当项目存在 docs/architecture/events.md 或源码中含 harness:EVT-n 锚点时，同步按事件编号排序写入
+// docs/architecture/events.txt（AC-072-4，ADR-044）；不使用领域事件的项目不生成该文件。
 func Snapshot(root string) error
 ```
 
@@ -142,6 +144,24 @@ func Codeowners(root string) (path string, err error)
 // fetch 由 cli 传入 IF-051，app 不引入网络包（NFR-001）；参数写作函数类型，与 IF-046 的 Fetch 底层类型相同，app 不必依赖 MOD-14。
 func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error)
 ```
+
+### IF-069 QualityTree
+- Module: MOD-02
+- Covers: FR-071
+
+用于 `harness trace --quality [--format md|json]` 输出按质量属性分组的质量场景树与适应度函数守护状态（ADR-043）。
+
+```go
+// IF-069
+// QualityTree 加载项目快照（含 NFR 质量场景四元组、显式与隐式 Fitness 绑定），注册内置规则与项目自定义规则，
+// 仅针对被 NFR 绑定的规则子集运行确定性检查（不执行外部工具命令，性能阈值直接读 perf 报告），
+// 按 Attribute 分组输出 Markdown 或 JSON 格式的质量场景树及每条 NFR 的守护状态（pass / warn / fail / manual / unbound）。
+// 前置条件：format 必须为 "md" 或 "json"（否则返回参数错误）；root 为合法仓库目录。
+// 后置条件：相同快照与报告输入产生逐字节一致的输出（NFR-001）；不修改任何仓库文件。
+func QualityTree(root, format string) ([]byte, error)
+```
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载快照并提取质量场景与隐式绑定，经 `IF-014`（`MOD-05`）注册内置规则，经 `IF-036`（`MOD-17`）加载已登记的自定义规则，经 `IF-012`（`MOD-04`）评估已绑定规则状态。`Trace`（无 `--quality`）保持原格式与行数不变（AC-007-4），并将有效 `EVT-n` 纳入设计元素覆盖列（AC-072-1）。
 
 ## 审批前检查（Release 9）
 

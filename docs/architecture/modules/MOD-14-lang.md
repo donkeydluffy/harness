@@ -104,24 +104,24 @@ func ManifesterForEcosystem(ecosystem string) (Manifester, bool)
 
 ### IF-035 Analyzer
 - Module: MOD-14
-- Covers: FR-008, FR-009, FR-018, FR-050, FR-059, FR-062, FR-063
+- Covers: FR-008, FR-009, FR-018, FR-050, FR-059, FR-062, FR-063, FR-072
 
 ```go
 // IF-035
 type Import struct{ Path string; Line int }
 type Decl struct {
-	ID        string // 锚点上的接口编号
+	ID        string // 锚点上的编号（IF-n 或 EVT-n）
 	File      string
 	Line      int    // 锚点行
 	EntryLine int    // 函数或方法体的第一行；类型声明与契约为 0
-	Signature string // 去掉注释与函数体、空白规范化后的声明
+	Signature string // 去掉注释与函数体、空白规范化后的声明；EVT-n 含完整 Payload 字段定义
 }
-// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019）。
+// Analyzer 是语言的可选接口：import 与锚点声明的静态提取（ADR-019、ADR-044）。
 type Analyzer interface {
 	Imports(src []byte) []Import
 	// ModuleDecl 返回模块声明文件（如 go.mod）中的模块路径及其行号；不是该文件时 ok 为 false。
 	ModuleDecl(path string, src []byte) (mod string, line int, ok bool)
-	// Anchors 返回 harness:IF-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。
+	// Anchors 返回 harness:IF-n 与 harness:EVT-n 锚点紧随的声明；锚点后不是声明时 Signature 为空。
 	Anchors(path string, src []byte) []Decl
 	// Resolve 把文件 from 中的 import 路径解析为仓库相对路径（目录或文件）；标准库与第三方包 ok 为 false。
 	// 相对 import（如 ./a、../b）按 from 所在目录解析。
@@ -281,3 +281,6 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
     - Analyzer：Imports 对 `.cs` 提取 `using` 指令、对 `.csproj` 提取 `<ProjectReference Include="...">`；Resolve 扫描各 `.csproj` 的 `<RootNamespace>`（缺省取项目名）把命名空间最长前缀解析到项目目录，对 `ProjectReference` 按相对路径解析到被引用项目目录，系统与 NuGet 命名空间不解析；ModuleDecl 取 `.csproj` 的项目名（或 `AssemblyName`）；Anchors 提取锚点后的 `public` 类型或成员声明到 `{`、`=>` 或 `;` 为止，EntryLine 为方法体 `{` 后第一行或 `=>` 所在行。
     - Manifester：解析 `*.csproj` 的 `<PackageReference>` 与 `Directory.Packages.props` 的 `<PackageVersion>`，生态 `nuget`；Lookup 经 Fetch 请求 NuGet v3 Registration API 取最早版本的 `published` 时间，404 为不存在。
     - Coverer：运行 `dotnet test --collect:"XPlat Code Coverage" --results-directory <临时目录> --logger "junit;LogFilePath=<临时目录>/junit.xml"`（按接口运行时将 `pattern` 转为字面量传给 `--filter "FullyQualifiedName~<token>"` 并按原正则过滤 JUnit 测试名），用标准库 `encoding/xml` 解析 Cobertura XML 得到 statements 与 executed 行。
+- Release 16 领域事件锚点与 Payload 签名提取（FR-072，ADR-044）：
+  - 复用 `IF-035 Analyzer.Anchors`（接口签名保持不变），在全部 8 种编程语言（Go、TypeScript/JavaScript、Python、Java/Kotlin、C/C++、Rust、Swift、C#）中将锚点正则扩展为匹配 `harness:(IF-\d+|EVT-\d+)`（Python 用 `#`，其余用 `//`）。
+  - 针对 `IF-n` 锚点保持既有截取规则完全向后兼容；针对 `EVT-n` 锚点，按各语言提取包含完整 Payload 字段定义的规范化类型签名（Go 提取完整 `struct`/`type` 声明；TypeScript 提取 `interface`/`type`/`class`/`enum` 配对 `{ ... }` 字段体；Python 提取 `class`/`@dataclass`/`TypedDict` 缩进类体中的字段声明；Java/Kotlin、C/C++、Rust、Swift、C# 提取 `struct`/`class`/`record`/`enum`/`interface` 配对 `{ ... }` 字段体，去除注释并规范化空白），确保任意 Payload 字段增删改都能被 `evt.04` 与 `evt.05` 确定性捕获。未来新增语言的事件锚点支持随 `NFR-006`（`EXT-01`）演进，不新增扩展点。

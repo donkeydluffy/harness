@@ -46,6 +46,35 @@ DiffFiles 由 `git diff --numstat -M <rev>` 加 `git ls-files --others --exclude
 func DefaultBaseline(dir string) string
 ```
 
+### IF-070 History
+- Module: MOD-07
+- Covers: FR-073
+
+面向演进耦合观测的滑动窗口批量历史读取接口（ADR-045），与 `IF-007 Repo` 隔离以保持既有 `IF-007` 签名零破坏性变更，并支持单测注入替换。
+
+```go
+// IF-070
+type CommitEntry struct {
+	Hash    string
+	Author  string // 规范化提交作者标识（邮箱优先，缺失时回退作者名）
+	Message string
+	Trailers map[string][]string
+	Changes []FileChange
+}
+
+// HistoryReader 是 Repo 的可选扩展接口：单次调用 git log -n <limit> --numstat 批量返回最近 limit 条提交的
+// 作者、尾注与文件增删行数，避免逐提交派生 git 进程导致的性能退化（NFR-003）。
+type HistoryReader interface {
+	RecentHistory(limit int) ([]CommitEntry, error)
+}
+
+// RecentHistory 从 Repo 读取最近 limit 条提交历史；若 r 实现 HistoryReader 则走批量路径，
+// 否则返回错误；仓库尚无提交时返回 ErrNoCommits，limit <= 0 时返回参数错误。
+func RecentHistory(r Repo, limit int) ([]CommitEntry, error)
+```
+
 ## 内部设计
 
-调用系统 `git`（`git log --format`、`git diff --numstat`、`git interpret-trailers --parse`），不引入 git 库。
+- **职责范围（In-Scope）**：封装全部只读 `git` 子进程调用（提交范围、暂存区、文件历史、合并基点与滑动窗口批量历史）。
+- **非职责边界（Out-of-Scope）**：不做模块归属映射、机械改动过滤或变更共现统计（归 `MOD-19 metrics`）；不执行任何写库/提交操作。
+- 内部实现：调用系统 `git`（`git log --format`、`git log -n <N> --numstat`、`git diff --numstat`、`git interpret-trailers --parse`），不引入第三方 git 库（ADR-003）。

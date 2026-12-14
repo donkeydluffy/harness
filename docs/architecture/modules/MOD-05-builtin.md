@@ -183,3 +183,24 @@ Release 14（FR-069，ADR-041）：
 - `ui.03`、`pkg.01`：改用 `s.Ignore.Ignored`（`IF-067`）全局忽略 `.gitignore`、语言构建/依赖缓存目录与工具元数据目录，移除分散的硬编码目录表（AC-069-1）。
 - `test.01`、`test.02`：报告测试名归一化与集成测试归类统一委托 `lang.ReportMatcherFor`（`IF-066`），支持 Vitest `<suite> > <testName>` 含 `/` 与 Swift Testing 顶层 `@Test` 目标名匹配并保持 Go/Rust 兼容（AC-069-3）。
 - `commit.03`：统计 400 行提交上限时自动豁免 `lang.IsLockfile`（`IF-065`）匹配的依赖锁文件与首行含 `@generated`/`DO NOT EDIT`/`Code generated` 的自动生成文件（AC-069-4）。
+
+## 规则目录（Release 16 新增与扩展）
+
+| 规则 | 检查 | 覆盖的验收标准 |
+|---|---|---|
+| prd.13 | NFR 可选质量场景字段完整性（`Stimulus`/`Environment`/`Response` 声明任一项时三者须齐全）与 `Attribute` 枚举校验（默认 7 项 ∪ `harness.json` `quality.attributes`）；存量未声明字段的 NFR 兼容通过 | AC-071-1 |
+| qual.01 | NFR `Fitness` 绑定有效性：指向已注册内置规则、至少匹配一条已注册规则的前缀、`harness.json` 已登记自定义规则编号，或带括号内非空原因的 `manual (<原因>)`；隐式绑定（`Measure`+`Threshold` → `perf.01`、`Type: Scenario` → `arch.04`、`arch.05`）免于显式重复声明 | AC-071-2 |
+| qual.02 | 当 `harness.json` 开启 `quality.requireFitness: true` 时，当前 Release 范围内每条 Active NFR 须具备显式或隐式适应度函数绑定（或 `manual (<原因>)`）；`Release > Current-Release` 或 `Status: Removed` 的 NFR 豁免 | AC-071-3 |
+| evt.01 | 领域事件 `EVT-n`（docs/architecture/events.md）编号格式、必填字段（`Status`/`Publisher`/`Subscribers`/`Covers`）、`// EVT-n` Payload 签名代码块与模块引用有效性；`Subscribers` 为空且未标 `External` 时输出 `Warn: true` 孤儿事件告警；无事件文档且无异步流时静默通过 | AC-072-1 |
+| evt.02 | 校验 `FLOW-n` 异步步骤 `MOD-a => EVT-n`（`MOD-a` ∈ `EVT-n.Publisher`）与 `EVT-n => MOD-b`（`MOD-b` ∈ `EVT-n.Subscribers`），支持一对多扇出且不要求发布方静态 `Depends` 订阅方 | AC-072-2 |
+| evt.03 | 静态检测跨事件异步逻辑环（发布方 → `EVT-n` → 订阅方构成的模块有向图）；存在闭环且环上无任一事件声明指向有效已批准 ADR（IF-028）的 `Exempt-Cycle` 时失败并输出完整环路路径 | AC-072-3 |
+| evt.04 | 源码 `harness:EVT-n` 锚点（复用 `IF-035 Analyzer.Anchors`，覆盖全部 8 种编程语言）、独立事件快照 docs/architecture/events.txt 与 docs/architecture/events.md Payload 签名一致性校验；沿用既有未来版本与计划中（`Todo` 任务）豁免策略 | AC-072-4 |
+| evt.05 | 对比锁文件 `snapshot:EVT-n`：修改或删除已锁定事件 Payload 签名时要求 PRD 变更日志登记 `Breaking:` CHG 或有效已批准 ADR，并列出受影响的订阅方模块及其 `Owner` | AC-072-4 |
+| evo.01 | 经 `IF-071 AnalyzeEvolution`（`MOD-19`）读取变更共现对，对无静态 `Depends` 边的隐性变更共现与跨 `Owner` 共现输出非阻断告警（`Warn: true`）；非 git 仓库或有效样本低于 `minSamples` 时静默跳过 | AC-073-3 |
+| evo.02 | 经 `IF-071 AnalyzeEvolution`（`MOD-19`）识别模块热点与高认知负载事实：窗口变更提交数 `>= minCommits`（默认 8）且满足非测试源文件数 `>= 15`、对外接口数 `>= 8`、`Fan-Out >= maxFanOut - 1` 或近 30 天拦截次数 `blocks30d >= 5` 之一时输出 `Warn: true` 告警，仅列客观事实数值与操作建议 | AC-073-3 |
+
+Release 16 既有规则扩展：
+
+- `arch.01`、`arch.03`：识别 `FLOW-n` 中的同步 `->` 与异步 `=>` 混合步骤，`arch.03` 仅校验同步步骤的静态 `Depends` 关系，异步步骤交由 `evt.02` 校验（ADR-044）。
+- `trace.01` ~ `trace.03`、`term.02`、`doc.04`：将 `EVT-n` 纳入有效设计元素与追溯编号集合，支持 `EVT-n` 的 `Domain` 字段统一语言校验（ADR-044）。
+- `pre-commit` 与 `harness lock`：`prd.13`、`qual.01`、`qual.02`、`evt.01` ~ `evt.03` 均只读产物文档与配置（`Needs() == 0`），自动纳入 `harness lock` 与 `pre-commit`；`evt.04` 声明 `InputSources`，`evo.01`/`evo.02` 声明 `InputGit | InputSources` 且默认 `Warn: true`（不阻断提交与任务完成）。

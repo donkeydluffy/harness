@@ -47,6 +47,6 @@ func Build(t *design.Tokens) (map[string][]byte, error)
 - 保持 IF-056 `TokenFormat` 不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），供需产出多个文件的格式（如 Swift 资源目录）实现。
 - 提供 `DefaultFormats = []string{"css", "tailwind"}`、`Files(f TokenFormat, t *design.Tokens)`、`Select(names []string)`（为空时取默认格式，未知格式名返回错误）与 `BuildFor(t *design.Tokens, names []string)`。
 - 经 EXT-05 新增三种格式，均在 `registry.go` 登记：
-  - `swift`：产出 `design/Tokens.xcassets/Contents.json`、每个颜色的 `design/Tokens.xcassets/<PascalCase>.colorset/Contents.json`（含浅色与深色外观）与尺寸常量 `design/DesignTokens.swift`。
-  - `xaml`：产出 `design/Tokens.xaml`（`ResourceDictionary` 的 `ThemeDictionaries` 含 `Light` 与 `Dark` 颜色，另含尺寸 `x:Double` 资源）。
-  - `compose`：产出 `design/DesignTokens.kt`（`DesignTokens.LightColors`、`DesignTokens.DarkColors` 与 `DesignTokens.Dimensions`）。
+  - `swift`：产出 `<design>/Tokens.xcassets/Contents.json`、每个颜色的 `<design>/Tokens.xcassets/<PascalCase>.colorset/Contents.json`（含浅色与深色外观）与尺寸常量 `<design>/DesignTokens.swift`。
+  - `xaml`：产出 `<design>/Tokens.xaml`（`ResourceDictionary` 的 `ThemeDictionaries` 含 `Light` 与 `Dark` 颜色，另含尺寸 `x:Double` 资源）。
+  - `compose`：产出 `<design>/DesignTokens.kt`（`DesignTokens.LightColors`、`DesignTokens.DarkColors` 与 `DesignTokens.Dimensions`）。

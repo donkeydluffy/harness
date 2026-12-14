@@ -13,9 +13,9 @@ Release 10 把 FR-015 的设计 token 扩展到原生界面（SwiftUI / UIKit、
 - **双外观对比度判定（MOD-21，IF-054，MOD-05 `ui.04`）**：`ContrastFailure` 新增 `Mode string` 字段（双方都无深色值时为空字符串，沿用原输出；任一方声明了深色值时分别按浅色 `"light"` 与深色 `"dark"` 判定）。`ui.04` 在 `Mode` 非空时于失败信息中注明“浅色”或“深色”（AC-064-2）。
 - **按项目配置启用输出格式（MOD-09，IF-010）**：`harness.json` 新增 `uiFormats` 字符串数组；缺省或为空时默认为 `["css", "tailwind"]`，保持 Release 6 全部行为兼容。`harness ui build`、`ui.02` 与 `ui.03` 只按 `uiFormats` 处理声明的格式，未声明的格式不生成也不检查；`cfg.03` 校验 `uiFormats` 中每个名称均已在 `tokenfmt` 登记。
 - **多文件输出格式扩展（MOD-22，IF-056，EXT-05）**：保持 `TokenFormat`（IF-056）不变，新增可选接口 `MultiFormat`（`GenerateFiles(t *design.Tokens) (map[string][]byte, error)`），并由 `tokenfmt.Files(f, t)`、`tokenfmt.Select(names)`、`tokenfmt.BuildFor(t, names)` 统一支持单文件与多文件格式：
-  - `swift`：输出 `design/Tokens.xcassets/Contents.json`、每个颜色 token 的 `design/Tokens.xcassets/<PascalCaseName>.colorset/Contents.json`（含浅色默认条目与 `luminosity: dark` 深色条目）及尺寸/数值常量的 `design/DesignTokens.swift`。
-  - `xaml`：输出 `design/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 下的 `Light` 与 `Dark` 两套颜色资源（`#AARRGGBB` 与 `SolidColorBrush`）以及尺寸 `x:Double` 资源。
-  - `compose`：输出 `design/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。
+  - `swift`：输出 `<design>/Tokens.xcassets/Contents.json`、每个颜色 token 的 `<design>/Tokens.xcassets/<PascalCaseName>.colorset/Contents.json`（含浅色默认条目与 `luminosity: dark` 深色条目）及尺寸/数值常量的 `<design>/DesignTokens.swift`。
+  - `xaml`：输出 `<design>/Tokens.xaml`，包含 `ResourceDictionary.ThemeDictionaries` 下的 `Light` 与 `Dark` 两套颜色资源（`#AARRGGBB` 与 `SolidColorBrush`）以及尺寸 `x:Double` 资源。
+  - `compose`：输出 `<design>/DesignTokens.kt`，包含 `DesignTokens.LightColors`、`DesignTokens.DarkColors`（`Color(0xAARRGGBB)`）与 `DesignTokens.Dimensions`（`.dp` / `.sp`）。
   - 三种格式各自作为 `EXT-05` 独立扩展子包在 `internal/tokenfmt/registry.go` 登记。`ui.03` 跳过所有已启用格式生成的文件路径（以及各格式声明的 `Output()`），确保生成的原生 token 文件本身不被扫描（AC-064-3/B2）。
 - **可扩展样式扫描器登记表（MOD-21，IF-055）**：在 `design` 包新增 `Scanner` 接口（`Exts() []string`、`Scan(ext string, src []byte) []Finding`）与 `RegisterScanner(sc Scanner)`，在登记文件中一行登记一个扫描器并自动维护有序的 `StyleExts`；`Scan(ext, src)` 按扩展名分派。原有 Web 扩展名（`.css` ~ `.svelte`）作为 Web 扫描器登记，新增 `.swift`、`.xaml`、`.cs`、`.kt` 四个原生扫描器，全部复用同一套 `harness:ignore-ui` + `DEBT-n` 豁免逻辑与注释行跳过逻辑：
   - `.swift`：报告 `Color(red:/white:/hue:/.sRGB/.displayP3...)`、`UIColor(...)`/`NSColor(...)`（排除 `named:` 资源目录引用）、`Color.<颜色名>`，以及非零 `.padding(...)`、`.cornerRadius(...)`、`cornerRadius:`、`.system(size:)`、`systemFont(ofSize:)`、`spacing:` 数值字面量；`Color("...")` 与 `DesignTokens.*` 不报告。

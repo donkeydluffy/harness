@@ -201,3 +201,6 @@ func QualityTree(root, format string) ([]byte, error)
 
 IF-070
 func RecentHistory(r Repo, limit int) ([]CommitEntry, error)
+
+IF-071
+func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionReport, error)

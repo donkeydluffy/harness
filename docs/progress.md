@@ -1016,3 +1016,7 @@
 ### 2026-12-14 T-238
 - 结论：Done。在 `internal/app/quality.go` 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点并同步 `docs/architecture/interfaces.txt`）：复用 `MOD-09` 质量场景解析与默认归组、注册内置规则与 `MOD-17` 项目自定义规则，仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（跳过外部 `command` 规则并向上透传 `rep.Errors`，避免静默吞错；按规则编号去重聚合 `Details`），输出 `md`/`json` 格式质量场景树与五类守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），保持既有 `Trace` 与 `AC-007-4` 逐字节兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules` 并经人工批准扩展 `Scope` 后同步更新 `internal/app/ci_integration_test.go`（`DEBT-030` 保留 Open 供 `T-255` 同步 `evt.01`~`evt.03`）；补充 `TestQualityTree_IF_069` 单测与 `AC-071-1`~`AC-071-3` 全部 13 条集成测试，经独立只读双轴评审修复 `rep.Errors` 阻塞项与详情去重建议后，刷新测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check` 0 违规通过。
 - 遗留：无。
+
+### 2026-12-15 T-239
+- 结论：Done。在 `internal/cli/cli.go` 扩展 `trace` 子命令支持 `--quality` 与 `--format md|json`（含 `--format=<fmt>`、缺参、非法格式与未知参数校验），传入 `--quality` 时调用 `app.QualityTree`（`IF-069`）输出按质量属性分组的质量场景树，非法格式返回非 0 退出码并列出支持格式，未传 `--quality` 时保持 `app.Trace` 行为与输出逐字节不变；同步更新 `usage` 帮助文本，并在 `preview` 与 `approve --view` 入口预置 `app.RegisterRules()` 供 `T-240`（`MOD-24` 不依赖 `MOD-05`）在命令行路径读取全部已注册内置规则；补充 `internal/cli/cli_test.go` 的 `TestTraceCmd_Quality` 测试，经独立只读双轴评审通过，刷新测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（87 条规则）0 违规通过。
+- 遗留：无。

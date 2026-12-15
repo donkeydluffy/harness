@@ -44,7 +44,8 @@ const usage = `用法：harness <命令> [参数]
                                    由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游，--view 批准前生成并打开图文评审页
   preview [目标] [--open] [--cascade]
                                    生成离线单文件 HTML 图文评审页至 .harness/preview/，--open 尝试用系统浏览器打开
-  trace [--format md|json]         输出需求 × 设计元素覆盖矩阵
+  trace [--quality] [--format md|json]
+                                   输出需求 × 设计元素覆盖矩阵；--quality 输出按质量属性分组的质量场景树与适应度状态
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
                                    生成项目骨架；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
   gate <代理> <事件>               代理 hook 入口：从标准输入读取 hook 输入，输出门禁判定
@@ -87,6 +88,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	case "approve":
 		return approveCmd(root, args[1:], stdout, stderr)
 	case "preview":
+		app.RegisterRules()
 		return previewCmd(root, args[1:], stdout, stderr)
 	case "phase":
 		return phaseCmd(stderr)
@@ -187,10 +189,16 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func traceCmd(root string, args []string, stdout, stderr io.Writer) int {
-	format := "md"
+	format, quality := "md", false
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
-		case a == "--format" && i+1 < len(args):
+		case a == "--quality":
+			quality = true
+		case a == "--format":
+			if i+1 >= len(args) {
+				fmt.Fprintln(stderr, "harness trace: --format 需要参数（支持：md, json）")
+				return ExitInternal
+			}
 			format = args[i+1]
 			i++
 		case strings.HasPrefix(a, "--format="):
@@ -200,7 +208,15 @@ func traceCmd(root string, args []string, stdout, stderr io.Writer) int {
 			return ExitInternal
 		}
 	}
-	out, err := app.Trace(root, format)
+	var (
+		out []byte
+		err error
+	)
+	if quality {
+		out, err = app.QualityTree(root, format)
+	} else {
+		out, err = app.Trace(root, format)
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, "harness trace:", err)
 		return ExitInternal
@@ -282,6 +298,7 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "harness approve:", app.ErrNotInteractive)
 			return ExitViolated
 		}
+		app.RegisterRules()
 		res, perr := buildPreview(root, preview.Options{Target: targets[0], Cascade: cascade, Open: true})
 		if perr != nil {
 			fmt.Fprintln(stderr, "harness approve: 生成评审页失败：", perr)

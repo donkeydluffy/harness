@@ -7194,10 +7194,10 @@
       }
     },
     "T-238": {
-      "at": "2026-12-14T09:26:56Z",
+      "at": "2026-12-14T14:48:44Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1a26a4cf132a42fd9ba2674735e47b66d1c79d476da3f0296cbcebc370c97f86",
-      "text": "### T-238 实现 IF-069 QualityTree 与 pre-commit 接入 qual\n- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4\n- Design: MOD-02, IF-069, IF-022, FLOW-19, ADR-043\n- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go\n- Depends: T-237\n\n在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules`；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。",
+      "hash": "sha256:f12a90e2a94bef206db205df55a3dff3044850851181f1c31b87ecf479987d50",
+      "text": "### T-238 实现 IF-069 QualityTree 与 pre-commit 接入 qual\n- Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4\n- Design: MOD-02, IF-069, IF-022, FLOW-19, ADR-043\n- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go, internal/app/ci_integration_test.go\n- Depends: T-237\n\n在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules` 并同步更新 `internal/app/ci_integration_test.go`（解决 `DEBT-030`）；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。",
       "upstream": {
         "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
         "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",

@@ -237,3 +237,9 @@ Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 m
 - Module: MOD-11
 
 `pre-commit`（FR-067、ADR-039）已按治理阶段裁剪检查范围（仅暂存 Stage 1 PRD 或 Stage 2 架构与 ADR 时不运行下游覆盖与源码规则），`if.01`、`unit.01` 也已豁免仅覆盖未来版本（`Release > Current-Release`）的新接口；但 `gate.stop` 在无 `InProgress` 任务且仅改动产物文档的纯需求/架构会话结束时仍强制运行含 `deps.03`、`deps.05` 与 `task.08` 的全量检查。Release 16 架构设计阶段（2026-12-14）为未来版本在 `overview.md` 新增 `Depends` 尚未进入 `/plan` 拆出 `Todo` 任务时，`gate.stop` 连续阻止 3 次并自动向 `docs/progress.md` 追加“## 未完成”段，而 `AC-067-1` 阶段提交门禁又禁止在 Stage 2 架构提交中混入 `docs/progress.md`，造成流程摩擦。修复方向：在 `gate.stop` 中对齐 `pre-commit` 的阶段感知判定（无 `InProgress` 任务且工作区仅涉及 Stage 1/Stage 2 产物变动时只运行对应阶段的文档规则），或同步让 `deps.03` 对尚未规划的未来版本依赖与 `if.01`/`unit.01` 保持一致豁免口径，并补充对应回归用例。
+
+### DEBT-030 pre-commit 集成测试硬编码旧规则清单导致新增文档规则接入受阻
+- Status: Open
+- Module: MOD-02
+
+`internal/app/ci_integration_test.go` 中的 `TestCheck_AC_013_3_N3` 硬编码了 Release 15 的 11 项 `preCommitAllRules` 规则列表（不含 `qual` 与后续 `evt.01`~`evt.03`），并与 `harness check pre-commit --json` 输出逐字节比对。`T-238` 已将 `qual` 接入 `internal/app/check.go` 并同步更新 `TestCheck_AC_013_3_N3`；后续 `T-255` 接入 `evt.01`~`evt.03` 时仍需同步扩展其 `Scope` 并更新该测试后再标为 `Resolved`。

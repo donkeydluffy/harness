@@ -2303,13 +2303,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增三条只读产物与配置规则（均 `Needs() == 0`，自动纳入 `harness lock` 与批准前检查）并在 `internal/rules/builtin/registry.go` 注册：`prd.13` 校验 NFR 可选质量场景字段完整性（`Stimulus`/`Environment`/`Response` 声明任一项时三者须齐全）与 `Attribute` 合法枚举（默认 7 项与 `quality.attributes` 合并集合，存量未声明 NFR 兼容通过）；`qual.01` 校验 `Fitness` 指向已注册内置规则、至少匹配一条规则的前缀、`harness.json` 已登记自定义规则编号或带括号内非空原因的 `manual (<原因>)`；`qual.02` 在开启 `quality.requireFitness: true` 时校验当前 Release 范围内 Active NFR 均具备显式或隐式适应度函数绑定（`Release > Current-Release` 与 `Removed` 豁免）；为三条规则补充精简最小违规/合规样本通过规则样本自检。
 
 ### T-238 实现 IF-069 QualityTree 与 pre-commit 接入 qual
-- Status: Todo
+- Status: Done
 - Covers: AC-071-1, AC-071-2, AC-071-3, AC-071-4
 - Design: MOD-02, IF-069, IF-022, FLOW-19, ADR-043
-- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go
+- Scope: internal/app/quality.go, internal/app/quality_test.go, internal/app/check.go, internal/app/quality_integration_test.go, internal/app/ci_integration_test.go
 - Depends: T-237
 
-在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules`；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。
+在 MOD-02 新增 quality.go 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点）：复用 MOD-09 质量场景与隐式绑定解析，注册内置规则与项目自定义规则（MOD-17 `IF-036`），仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（不执行外部命令，性能指标读取已有报告），按 `Attribute` 分组输出 Markdown 或 JSON 格式的质量场景树与守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），不改动既有 `Trace` 输出以保持 `AC-007-4` 逐字节向后兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules` 并同步更新 `internal/app/ci_integration_test.go`（解决 `DEBT-030`）；更新 `docs/architecture/interfaces.txt`，补充 `IF_069` 单元测试及覆盖 `AC-071-1` ~ `AC-071-3` 的集成测试。
 
 ### T-239 CLI 接入 harness trace --quality 与格式校验
 - Status: Todo

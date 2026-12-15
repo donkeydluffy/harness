@@ -54,7 +54,7 @@ func TestCheck_AC_013_3_N3(t *testing.T) {
 	if !strings.Contains(b, "check pre-commit\n") || strings.Contains(b, " prd ") {
 		t.Fatalf("pre-commit 钩子应只调用 harness check pre-commit：\n%s", b)
 	}
-	rules := []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
+	rules := []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
 	same := func() result {
 		got := runHarness(t, dir, "check", "pre-commit", "--json")
 		want := runHarness(t, dir, append(append([]string{"check"}, rules...), "--json")...)

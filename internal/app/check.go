@@ -108,9 +108,9 @@ func run(root string, sel engine.Selector, opt workspace.LoadOptions) (engine.Re
 }
 
 var (
-	preCommitAllRules    = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
-	preCommitStage1Rules = []string{"prd", "term", "approve"}
-	preCommitStage2Rules = []string{"prd", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "approve"}
+	preCommitAllRules    = []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "debt", "task", "approve"}
+	preCommitStage1Rules = []string{"prd", "qual", "term", "approve"}
+	preCommitStage2Rules = []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "trace", "adr", "approve"}
 	preCommitLockRules   = []string{"approve"}
 )
 

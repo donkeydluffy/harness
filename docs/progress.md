@@ -1012,3 +1012,7 @@
 ### 2026-12-14 T-237
 - 结论：Done。在 `internal/rules/builtin/` 新增三条只读规则（均 `Needs() == 0`）并注册至 `registry.go`：`prd.13` 校验 NFR 质量场景四元组完整性与 `Attribute` 枚举（默认 7 项 ∪ `quality.attributes`，存量 NFR 兼容）；`qual.01` 校验 `Fitness` 指向已注册内置规则、有效前缀、`harness.json` 已登记自定义规则或带括号非空原因的 `manual (<原因>)`；`qual.02` 在开启 `quality.requireFitness: true` 时校验当前 Release 范围内 Active NFR 均具备显式或隐式适应度绑定（`Release > Current-Release`、`Removed` 与已生效取代豁免）。补充精简最小违规/合规样本（`testdata/{prd.13,qual.01,qual.02}/`）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`，经独立只读双轴评审通过并吸收全部 3 条样本完善建议，刷新全量测试报告并通过 `lint`、`unit` 与全量 `harness check`（0 违规）。
 - 遗留：无。
+
+### 2026-12-14 T-238
+- 结论：Done。在 `internal/app/quality.go` 实现 `IF-069` `QualityTree(root, format string) ([]byte, error)`（加 `// harness:IF-069` 锚点并同步 `docs/architecture/interfaces.txt`）：复用 `MOD-09` 质量场景解析与默认归组、注册内置规则与 `MOD-17` 项目自定义规则，仅对被 NFR 绑定的规则子集运行确定性 `engine.Run`（跳过外部 `command` 规则并向上透传 `rep.Errors`，避免静默吞错；按规则编号去重聚合 `Details`），输出 `md`/`json` 格式质量场景树与五类守护状态（`pass`/`warn`/`fail`/`manual`/`unbound`），保持既有 `Trace` 与 `AC-007-4` 逐字节兼容；在 `internal/app/check.go` 将 `qual` 纳入 `preCommitAllRules`、`preCommitStage1Rules` 与 `preCommitStage2Rules` 并经人工批准扩展 `Scope` 后同步更新 `internal/app/ci_integration_test.go`（`DEBT-030` 保留 Open 供 `T-255` 同步 `evt.01`~`evt.03`）；补充 `TestQualityTree_IF_069` 单测与 `AC-071-1`~`AC-071-3` 全部 13 条集成测试，经独立只读双轴评审修复 `rep.Errors` 阻塞项与详情去重建议后，刷新测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check` 0 违规通过。
+- 遗留：无。

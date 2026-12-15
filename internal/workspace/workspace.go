@@ -207,6 +207,18 @@ type Config struct {
 	UIFormats []string `json:"uiFormats"`
 	// Quality 是质量场景与适应度函数配置（FR-071，ADR-043）。
 	Quality QualityConfig `json:"quality"`
+	// Evolution 是演进耦合与模块认知负载观测阈值配置（FR-073，ADR-045）。
+	Evolution struct {
+		WindowCommits       int     `json:"windowCommits"`
+		MinSamples          int     `json:"minSamples"`
+		MaxModulesPerCommit int     `json:"maxModulesPerCommit"`
+		MinCoChanges        int     `json:"minCoChanges"`
+		CouplingThreshold   float64 `json:"couplingThreshold"`
+		MinCommits          int     `json:"minCommits"`
+		MaxFiles            int     `json:"maxFiles"`
+		MaxInterfaces       int     `json:"maxInterfaces"`
+		MaxBlocks30d        int     `json:"maxBlocks30d"`
+	} `json:"evolution"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。
@@ -217,7 +229,7 @@ type Stability struct {
 
 // DefaultConfig 返回全部字段取默认值的配置。
 func DefaultConfig() *Config {
-	return &Config{
+	cfg := &Config{
 		Languages:         []string{},
 		SourcePaths:       []string{},
 		TestReports:       []string{".harness/reports/*.xml", ".harness/reports/*.jsonl"},
@@ -232,6 +244,16 @@ func DefaultConfig() *Config {
 		Baseline:          "origin/main",
 		CooldownDays:      30,
 	}
+	cfg.Evolution.WindowCommits = 200
+	cfg.Evolution.MinSamples = 10
+	cfg.Evolution.MaxModulesPerCommit = 5
+	cfg.Evolution.MinCoChanges = 5
+	cfg.Evolution.CouplingThreshold = 0.50
+	cfg.Evolution.MinCommits = 8
+	cfg.Evolution.MaxFiles = 15
+	cfg.Evolution.MaxInterfaces = 8
+	cfg.Evolution.MaxBlocks30d = 5
+	return cfg
 }
 
 // LoadConfig 读取配置，缺省字段填默认值；文件不存在时返回默认配置（IF-010）。

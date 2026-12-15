@@ -2339,7 +2339,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-007` `Repo` 接口签名零破坏性变更，在 MOD-07 新增 `CommitEntry`、`HistoryReader` 可选接口与 `RecentHistory(r Repo, limit int)`（加 `// harness:IF-070` 锚点）：在 `internal/vcs/vcs.go` 的 git 实现中通过单次 `git log -n <limit> --numstat --format=...` 批量拉取最近提交的哈希、规范化作者标识（邮箱优先，缺失回退作者名）、提交信息、尾注与文件增删行数，零第三方依赖；仓库无提交时返回 `ErrNoCommits`，`limit <= 0` 时返回明确参数错误；更新 `docs/architecture/interfaces.txt` 并补充 `IF_070` 单元测试。
 
 ### T-242 新增 evolution 配置段与默认阈值
-- Status: Todo
+- Status: Done
 - Covers: AC-073-1, AC-073-2, AC-073-3
 - Design: MOD-09, IF-010, ADR-045
 - Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go

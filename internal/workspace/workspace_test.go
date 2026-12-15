@@ -172,3 +172,69 @@ func TestLoadConfig_Quality_IF_010(t *testing.T) {
 		t.Fatalf("quality 全字段解析错误：%+v %v", cfg, err)
 	}
 }
+
+func TestLoadConfig_Evolution_IF_010(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, ConfigFile)
+
+	// 1. 文件不存在时全部使用默认值
+	cfg, err := LoadConfig(p)
+	if err != nil {
+		t.Fatalf("missing config: %v", err)
+	}
+	ev := cfg.Evolution
+	if ev.WindowCommits != 200 || ev.MinSamples != 10 || ev.MaxModulesPerCommit != 5 ||
+		ev.MinCoChanges != 5 || ev.CouplingThreshold != 0.50 || ev.MinCommits != 8 ||
+		ev.MaxFiles != 15 || ev.MaxInterfaces != 8 || ev.MaxBlocks30d != 5 {
+		t.Fatalf("missing config evolution defaults mismatch: %+v", ev)
+	}
+
+	// 2. 配置存在但省略 evolution 段时保持默认值
+	write(t, dir, ConfigFile, `{"commitMaxLines": 300}`)
+	cfg, err = LoadConfig(p)
+	if err != nil {
+		t.Fatalf("no evolution section: %v", err)
+	}
+	ev = cfg.Evolution
+	if ev.WindowCommits != 200 || ev.MinSamples != 10 || ev.MaxModulesPerCommit != 5 ||
+		ev.MinCoChanges != 5 || ev.CouplingThreshold != 0.50 || ev.MinCommits != 8 ||
+		ev.MaxFiles != 15 || ev.MaxInterfaces != 8 || ev.MaxBlocks30d != 5 {
+		t.Fatalf("omitted evolution defaults mismatch: %+v", ev)
+	}
+
+	// 3. 部分覆盖时未指定字段保持默认值
+	write(t, dir, ConfigFile, `{"evolution": {"windowCommits": 100, "couplingThreshold": 0.65, "maxFiles": 20}}`)
+	cfg, err = LoadConfig(p)
+	if err != nil {
+		t.Fatalf("partial override: %v", err)
+	}
+	ev = cfg.Evolution
+	if ev.WindowCommits != 100 || ev.CouplingThreshold != 0.65 || ev.MaxFiles != 20 ||
+		ev.MinSamples != 10 || ev.MaxModulesPerCommit != 5 || ev.MinCoChanges != 5 ||
+		ev.MinCommits != 8 || ev.MaxInterfaces != 8 || ev.MaxBlocks30d != 5 {
+		t.Fatalf("partial override mismatch: %+v", ev)
+	}
+
+	// 4. 全字段显式覆盖
+	write(t, dir, ConfigFile, `{"evolution": {
+		"windowCommits": 50,
+		"minSamples": 3,
+		"maxModulesPerCommit": 4,
+		"minCoChanges": 2,
+		"couplingThreshold": 0.80,
+		"minCommits": 6,
+		"maxFiles": 12,
+		"maxInterfaces": 6,
+		"maxBlocks30d": 3
+	}}`)
+	cfg, err = LoadConfig(p)
+	if err != nil {
+		t.Fatalf("full override: %v", err)
+	}
+	ev = cfg.Evolution
+	if ev.WindowCommits != 50 || ev.MinSamples != 3 || ev.MaxModulesPerCommit != 4 ||
+		ev.MinCoChanges != 2 || ev.CouplingThreshold != 0.80 || ev.MinCommits != 6 ||
+		ev.MaxFiles != 12 || ev.MaxInterfaces != 6 || ev.MaxBlocks30d != 3 {
+		t.Fatalf("full override mismatch: %+v", ev)
+	}
+}

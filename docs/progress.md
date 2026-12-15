@@ -1029,3 +1029,8 @@
 ### 2026-12-15 T-241
 - 结论：Done。保持 `IF-007 Repo` 零破坏性变更，在 `internal/vcs/history.go` 新增 `CommitEntry`、`HistoryReader` 可选接口与 `RecentHistory(r Repo, limit int)`（加 `// harness:IF-070` 锚点并同步 `docs/architecture/interfaces.txt`），在 `internal/vcs/vcs.go` 通过单次 `git log -n <limit> --numstat -M --format=...` 批量拉取提交哈希、规范化作者标识（邮箱优先小写去空，缺失回退作者名）、提交信息、尾注与文件增删行数（无提交返回 `ErrNoCommits`，`limit <= 0` 返回明确参数错误），并修复 `renamed` 对 `{sub => }/a.go` 移回根目录的前导斜杠处理；补充 `internal/vcs/history_test.go`（`TestRecentHistory_IF_070`）覆盖正常、错误、替换契约、空提交与重命名边界，经独立只读双轴评审通过并吸收全部 2 条改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-242
+- 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `evolution` 配置段（保持 `if.05` 公开导出面零违规），在 `DefaultConfig`/`LoadConfig` 统一填充全部 9 项默认阈值（`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`）；补充 `internal/workspace/workspace_test.go`（`TestLoadConfig_Evolution_IF_010`）验证文件缺失、省略配置段、部分字段覆盖与全字段显式覆盖，经独立只读双轴评审通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
+- 遗留：无。

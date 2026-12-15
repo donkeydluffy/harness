@@ -2402,7 +2402,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 MOD-09 新增 events.go 提供可选产物 docs/architecture/events.md 与独立快照 docs/architecture/events.txt 的加载与格式化辅助（按 `EVT-` 前缀过滤 `Anchors()`，提供 `Events()`、`ParseEvents`、`FormatEvents`、`ExtractEvents`）；在 `internal/workspace/lockitems.go` 将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`（不存在领域事件文档与锚点时不增加任何锁文件条目）；补充单元测试。
 
 ### T-249 将 EVT-n 与事件文档正文纳入设计层单位批准
-- Status: Todo
+- Status: Done
 - Covers: AC-072-1
 - Design: MOD-15, IF-027, ADR-044
 - Scope: internal/approval/approval.go, internal/approval/approval_test.go

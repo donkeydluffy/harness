@@ -59,7 +59,7 @@ func (u Unit) Owns(file string, line int) bool {
 
 var kinds = map[string]UnitKind{
 	"FR": Requirement, "NFR": Requirement, "OQ": Question,
-	"MOD": Design, "EXT": Design, "IF": Design, "FLOW": Design, "ADR": ADR, "T": Task,
+	"MOD": Design, "EXT": Design, "IF": Design, "EVT": Design, "FLOW": Design, "ADR": ADR, "T": Task,
 }
 
 // unitFile 判断文件中的内容是否按单位批准：PRD、设计、ADR、任务列表、依赖白名单。
@@ -161,6 +161,9 @@ func upstreamRefs(e *model.Entity, k UnitKind) []string {
 	case Design, ADR:
 		refs := append(e.List("Covers"), e.List("Relates")...)
 		for _, ex := range e.List("Exempt-Stability") {
+			refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
+		}
+		for _, ex := range e.List("Exempt-Cycle") {
 			refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
 		}
 		return refs

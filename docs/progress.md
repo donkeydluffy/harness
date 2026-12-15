@@ -1064,3 +1064,8 @@
 ### 2026-12-15 T-248
 - 结论：Done。在 `MOD-09` 新增 `internal/workspace/events.go` 提供可选产物 `docs/architecture/events.md`（`EventsDoc`、`Snapshot.EventsDoc()`）与独立领域事件快照 `docs/architecture/events.txt`（`EventsFile`、`Snapshot.Events()`、`ParseEvents`、`FormatEvents`、`Snapshot.EventAnchors()`、`Snapshot.ExtractEvents()`），按 `EVT-` 前缀过滤 `Anchors()` 并保证快照确定性排序与 CRLF 兼容；更新 `internal/workspace/lockitems.go` 将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`（无领域事件文档与快照时零新增条目）；补充 `internal/workspace/events_test.go` 单元测试覆盖缺省零侵入、读写解析、过滤去重及与 `interfaces.txt` 共存场景；针对不在 `T-248` 范围内的跨模块隔离隐患已在 `docs/debt.md` 登记 `DEBT-031`（`interfaces.go` `ExtractInterfaces()` 按 `IF-` 过滤）与 `DEBT-032`（`if_01.go`/`if_04.go` 按 `IF-`/`snapshot:IF-` 隔离）；经独立只读双轴评审整改并复核双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：`DEBT-031`（`internal/workspace/interfaces.go`）与 `DEBT-032`（`internal/rules/builtin/if_01.go`、`if_04.go`）已登记至 `docs/debt.md`，留待 `T-255` 端到端集成前与 `DEBT-030` 一并闭环解决。
+
+
+### 2026-12-15 T-249
+- 结论：Done。保持 `IF-027`、`IF-028`、`IF-029` 接口签名不变，在 `internal/approval/approval.go` 中将 `EVT` 纳入 `kinds`（`Design` 类型）并在 `upstreamRefs` 同步解析 `Exempt-Cycle` 中的 `ADR-n` 引用，使 `EVT-n`（上游含 `Covers` 与 `Exempt-Cycle` ADR，忽略 `Status` 字段）与可选产物 `docs/architecture/events.md#正文`（设计层 `Body` 单位）自动纳入 `Units`、`Evaluate`、`Chain` 与 `PendingIn` 批准链；不存在 `docs/architecture/events.md` 时零回归不变；在 `internal/approval/approval_test.go` 补充 `TestUnits_DomainEvents_IF_027` 验证缺省零侵入、单位归类、`PendingIn`、上游级联失效及 Payload 变更自身失效；经独立只读双轴评审双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

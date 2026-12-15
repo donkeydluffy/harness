@@ -296,3 +296,97 @@ func TestUnits_ADRUpstream_AC_068_6(t *testing.T) {
 		t.Fatalf("T-001 Relates 引用的 ADR-001 应纳入上游：%v", u["T-001"].Upstream)
 	}
 }
+
+func TestUnits_DomainEvents_IF_027(t *testing.T) {
+	// 1. 无可选产物 docs/architecture/events.md 时行为完全不变。
+	dir := demo(t)
+	baseUnits := byID(Units(load(t, dir)))
+	for id := range baseUnits {
+		if strings.HasPrefix(id, "EVT-") || strings.HasPrefix(id, workspace.EventsDoc) {
+			t.Fatalf("无事件文档时不应出现事件批准单位：%s", id)
+		}
+	}
+
+	// 2. 存在 docs/architecture/events.md 时，EVT-n 归 design（上游取 Covers 与 Exempt-Cycle ADR），正文归 body（设计层）。
+	if err := os.MkdirAll(filepath.Join(dir, "docs/adr"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "docs/adr/ADR-001-cycle.md"),
+		[]byte("# ADR-001 环路终止\n\n- Status: Accepted\n- Relates: FR-002\n\n## 背景\n无。\n\n## 决策\n幂等终止。\n\n## 后果\n无。\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	eventsDoc := `# 领域事件
+
+- Status: Draft
+
+订单领域异步事件目录。
+
+### EVT-01 订单已创建
+- Status: Active
+- Publisher: MOD-01
+- Subscribers: External
+- Covers: FR-001
+- Exempt-Cycle: ADR-001
+
+` + "```go\n// EVT-01\ntype OrderCreated struct { ID string }\n```\n"
+	if err := os.WriteFile(filepath.Join(dir, workspace.EventsDoc), []byte(eventsDoc), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	s := load(t, dir)
+	u := byID(Units(s))
+	evt, ok := u["EVT-01"]
+	if !ok || evt.Kind != Design || layer(evt) != "design" {
+		t.Fatalf("EVT-01 应作为 design 单位纳入批准：%+v", evt)
+	}
+	if got := strings.Join(evt.Upstream, ","); got != "ADR-001,FR-001" {
+		t.Fatalf("EVT-01 上游应含 Covers 与 Exempt-Cycle ADR：got=%q", got)
+	}
+	if strings.Contains(evt.Text, "Status:") {
+		t.Fatalf("EVT-01 规范化内容不应含 Status 行：%q", evt.Text)
+	}
+	bodyID := workspace.EventsDoc + BodySuffix
+	evBody, ok := u[bodyID]
+	if !ok || evBody.Kind != Body || layer(evBody) != "design" || !strings.Contains(evBody.Text, "订单领域异步事件目录。") {
+		t.Fatalf("events.md 正文应作为设计层 Body 单位：%+v", evBody)
+	}
+
+	// PendingIn 支持按文件与按 EVT-01 编号查询。
+	pendFile, err := PendingIn(s, workspace.EventsDoc)
+	if err != nil || len(pendFile) != 2 {
+		t.Fatalf("PendingIn(events.md) 应返回正文与 EVT-01：%v %+v", err, pendFile)
+	}
+	pendEvt, err := PendingIn(s, "EVT-01")
+	if err != nil || len(pendEvt) != 1 || pendEvt[0].Unit.ID != "EVT-01" {
+		t.Fatalf("PendingIn(EVT-01) 不符：%v %+v", err, pendEvt)
+	}
+
+	// 批准后，上游 FR-001 变更会级联使 EVT-01 失效，且不影响 events.md 正文。
+	approveAll(t, dir)
+	edit(t, dir, "docs/PRD.md", "下单成功。", "下单成功并发布事件。")
+	st := Evaluate(load(t, dir))
+	if st["EVT-01"].State != Stale || strings.Join(st["EVT-01"].Cause, ",") != "FR-001" {
+		t.Fatalf("上游 FR-001 修改后 EVT-01 应失效：%+v", st["EVT-01"])
+	}
+	if st[bodyID].State != Approved {
+		t.Fatalf("events.md 正文不应因 FR-001 修改而失效：%+v", st[bodyID])
+	}
+
+	// 上游 Exempt-Cycle ADR-001 变更同样使 EVT-01 级联失效。
+	approveAll(t, dir)
+	edit(t, dir, "docs/adr/ADR-001-cycle.md", "幂等终止。", "幂等键去重终止。")
+	if st := Evaluate(load(t, dir))["EVT-01"]; st.State != Stale || strings.Join(st.Cause, ",") != "ADR-001" {
+		t.Fatalf("上游 ADR-001 修改后 EVT-01 应失效：%+v", st)
+	}
+
+	// 重新批准后，仅改 EVT-01 的 Status 不影响哈希；修改 Payload 字段使 EVT-01 自身失效。
+	approveAll(t, dir)
+	edit(t, dir, workspace.EventsDoc, "- Status: Active", "- Status: Removed")
+	if st := Evaluate(load(t, dir))["EVT-01"]; st.State != Approved {
+		t.Fatalf("仅修改 EVT-01 的 Status 不应使批准失效：%+v", st)
+	}
+	edit(t, dir, workspace.EventsDoc, "ID string", "ID string; Total int64")
+	if st := Evaluate(load(t, dir))["EVT-01"]; st.State != Stale || strings.Join(st.Cause, ",") != "EVT-01" {
+		t.Fatalf("修改 EVT-01 Payload 后应自身失效：%+v", st)
+	}
+}

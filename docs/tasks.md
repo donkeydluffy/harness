@@ -2411,7 +2411,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/approval/approval.go` 中将领域事件实体 `EVT-n`（归 `design` 类型，批准链上游取 `Covers`）及可选产物 docs/architecture/events.md 正文纳入 `IF-027` `Units` 与批准链评估体系；不存在该可选产物时保持既有行为完全不变；在 `internal/approval/approval_test.go` 补充单元测试。
 
 ### T-250 扩展 Go、TypeScript、Python、Java 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名
-- Status: Todo
+- Status: Done
 - Covers: AC-072-4
 - Design: MOD-14, IF-035, ADR-044
 - Scope: internal/lang/golang/**, internal/lang/typescript/**, internal/lang/python/**, internal/lang/java/**, internal/lang/textscan/**

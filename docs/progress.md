@@ -1069,3 +1069,8 @@
 ### 2026-12-15 T-249
 - 结论：Done。保持 `IF-027`、`IF-028`、`IF-029` 接口签名不变，在 `internal/approval/approval.go` 中将 `EVT` 纳入 `kinds`（`Design` 类型）并在 `upstreamRefs` 同步解析 `Exempt-Cycle` 中的 `ADR-n` 引用，使 `EVT-n`（上游含 `Covers` 与 `Exempt-Cycle` ADR，忽略 `Status` 字段）与可选产物 `docs/architecture/events.md#正文`（设计层 `Body` 单位）自动纳入 `Units`、`Evaluate`、`Chain` 与 `PendingIn` 批准链；不存在 `docs/architecture/events.md` 时零回归不变；在 `internal/approval/approval_test.go` 补充 `TestUnits_DomainEvents_IF_027` 验证缺省零侵入、单位归类、`PendingIn`、上游级联失效及 Payload 变更自身失效；经独立只读双轴评审双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-250
+- 结论：Done。保持 `IF-035 Analyzer` 接口签名与 `IF-n` 既有提取行为完全不变，在 `internal/lang/textscan` 新增 `NormalizeSpace` 与支持括号/泛型尖括号配对的 `BlockSignature`，并扩展 Go、TypeScript/JavaScript、Python、Java/Kotlin 四个语言包的 `Anchors` 识别 `harness:EVT-n`（Python 为 `#`，其余为 `//`，`EntryLine` 恒为 0）并提取含完整 Payload 字段定义的规范化签名（Go 保留完整 `struct`/`type` 声明，TS 兼容泛型内联对象/`Readonly<{...}> & {...}`/无分号风格 `type`，Python 跳过含低缩进多行与 `r"""..."""` 原始 docstring 并合并跨行括号字段，Java/Kotlin 兼容注解、`permits`/`constructor` 续行、头体间注释行与无花括号 `data class`）；补充 5 个包单元测试验证注释/空白不变性与字段变更敏感性；经独立只读双轴评审整改两项阻塞问题与全部建议项并复核双轴通过，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

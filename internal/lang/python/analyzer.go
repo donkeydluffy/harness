@@ -98,15 +98,16 @@ func (Lang) Resolve(root, from, importPath string) (string, bool) {
 }
 
 var (
-	anchorRe = regexp.MustCompile(`^#\s*harness:(IF-\d+)\s*$`)
+	anchorRe = regexp.MustCompile(`^#\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	declRe   = regexp.MustCompile(`^(?:@|(?:async\s+)?def\b|class\b)`)
 	spaceRe  = regexp.MustCompile(`\s+`)
 )
 
-// Anchors 返回 `# harness:IF-n` 锚点后的声明：跳过紧随的注释行，下一行须是装饰器、def、async def 或 class；
-// 签名含装饰器，到声明行末括号外的 :（不含）为止。
+// Anchors 返回 `# harness:IF-n` 与 `# harness:EVT-n` 锚点后的声明：跳过紧随的注释行，下一行须是装饰器、def、
+// async def 或 class；IF-n 签名含装饰器到声明行末括号外的 :（不含）为止，EVT-n 额外提取缩进类体字段声明（ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	stripped := syntax.Strip(src)
+	var code string
 	orig := strings.Split(string(src), "\n")
 	spans := lineStarts(stripped)
 	var out []spec.Decl
@@ -123,12 +124,133 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 		if j < len(spans) {
 			text := strings.TrimLeft(stripped[spans[j].off:spans[j].end], " \t")
 			if declRe.MatchString(text) {
-				d.Signature, d.EntryLine = header(stripped, spans[j].end-len(text))
+				start := spans[j].end - len(text)
+				if strings.HasPrefix(d.ID, "EVT-") {
+					if code == "" {
+						code = syntax.Code(src)
+					}
+					d.Signature = eventSignature(stripped, code, spans, start)
+				} else {
+					d.Signature, d.EntryLine = header(stripped, start)
+				}
 			}
 		}
 		out = append(out, d)
 	}
 	return out
+}
+
+// eventSignature 提取领域事件类声明及其缩进字段体，跳过注释与文档字符串并合并跨行括号字段。
+func eventSignature(stripped, code string, spans []lineSpan, start int) string {
+	depth, colonIdx, classOff := 0, -1, -1
+	seenDecl, isClass := false, false
+	for i := start; i < len(code); i++ {
+		c := code[i]
+		switch {
+		case c == '(' || c == '[' || c == '{':
+			depth++
+		case c == ')' || c == ']' || c == '}':
+			if depth > 0 {
+				depth--
+			}
+		case depth == 0 && !seenDecl && (i == start || code[i-1] == ' ' || code[i-1] == '\t' || code[i-1] == '\n'):
+			rest := code[i:]
+			if strings.HasPrefix(rest, "class ") || strings.HasPrefix(rest, "class(") || strings.HasPrefix(rest, "class:") {
+				seenDecl, isClass, classOff = true, true, i
+			} else if strings.HasPrefix(rest, "def ") || strings.HasPrefix(rest, "async ") {
+				seenDecl = true
+			}
+		case depth == 0 && seenDecl && c == ':':
+			colonIdx = i
+			goto afterHeader
+		}
+	}
+afterHeader:
+	if colonIdx < 0 {
+		return textscan.NormalizeSpace(stripped[start:])
+	}
+	hdr := textscan.NormalizeSpace(stripped[start:colonIdx])
+	if !isClass {
+		return hdr
+	}
+	classLineIdx := textscan.Line(code, classOff) - 1
+	classIndent := indentWidth(code[spans[classLineIdx].off:spans[classLineIdx].end])
+	colonLineIdx := textscan.Line(code, colonIdx) - 1
+	inline := textscan.NormalizeSpace(stripped[colonIdx+1 : spans[colonLineIdx].end])
+	if inline != "" {
+		return hdr + ": " + inline
+	}
+	var stmts []string
+	var cur strings.Builder
+	bdepth := 0
+	for k := colonLineIdx + 1; k < len(spans); k++ {
+		sLine := stripped[spans[k].off:spans[k].end]
+		cLine := code[spans[k].off:spans[k].end]
+		trimS := strings.TrimSpace(sLine)
+		trimC := strings.TrimSpace(cLine)
+		if bdepth == 0 {
+			if trimS == "" || isDocstringLine(trimS, trimC) {
+				continue // 跳过空行、注释行与独立文档字符串行（含低缩进多行 docstring 与 r"""..."""）
+			}
+			if indentWidth(sLine) <= classIndent {
+				break
+			}
+		}
+		if cur.Len() > 0 && trimS != "" {
+			cur.WriteByte(' ')
+		}
+		cur.WriteString(trimS)
+		for idx := 0; idx < len(cLine); idx++ {
+			switch cLine[idx] {
+			case '(', '[', '{':
+				bdepth++
+			case ')', ']', '}':
+				if bdepth > 0 {
+					bdepth--
+				}
+			}
+		}
+		if bdepth == 0 {
+			if stmt := textscan.NormalizeSpace(cur.String()); stmt != "" {
+				stmts = append(stmts, stmt)
+			}
+			cur.Reset()
+		}
+	}
+	if stmt := textscan.NormalizeSpace(cur.String()); stmt != "" {
+		stmts = append(stmts, stmt)
+	}
+	if len(stmts) == 0 {
+		return hdr
+	}
+	return hdr + ": " + strings.Join(stmts, "; ")
+}
+
+func indentWidth(line string) int {
+	n := 0
+	for i := 0; i < len(line); i++ {
+		switch line[i] {
+		case ' ':
+			n++
+		case '\t':
+			n += 4
+		default:
+			return n
+		}
+	}
+	return n
+}
+
+func isDocstringLine(trimS, trimC string) bool {
+	if trimC == "" {
+		return true
+	}
+	switch strings.ToLower(trimC) {
+	case "r", "u", "b", "f", "rb", "br", "rf", "fr":
+		rest := strings.TrimLeft(trimS, "rRuUbBfF")
+		return strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, `'`)
+	}
+	return false
 }
 
 // header 从 start 扫描装饰器与 def/class 行，到 def/class 之后括号外的 : 为止；返回规范化的签名，

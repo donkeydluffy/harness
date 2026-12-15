@@ -133,3 +133,63 @@ fun <T> keep(v: T): T {
 		t.Fatal("kotlin anchors 不符")
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	javaSrc := []byte(`package com.acme;
+
+// harness:EVT-01
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class OrderCreated {
+    public String orderId; // 订单号
+    public long amount;
+}
+
+// harness:EVT-02
+public record PaymentSettled(String paymentId, long amount) {
+    public PaymentSettled {
+        if (amount < 0) { throw new IllegalArgumentException("}"); }
+    }
+}
+`)
+	got := (Lang{}).Anchors("src/main/java/com/acme/Events.java", javaSrc)
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "src/main/java/com/acme/Events.java", Line: 3, Signature: "@JsonIgnoreProperties(ignoreUnknown = true) public class OrderCreated { public String orderId; public long amount; }"},
+		{ID: "EVT-02", File: "src/main/java/com/acme/Events.java", Line: 10, Signature: `public record PaymentSettled(String paymentId, long amount) { public PaymentSettled { if (amount < 0) { throw new IllegalArgumentException("}"); } } }`},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Java EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	// 仅改注释、空白与头体间注释行，签名保持一致。
+	same := (Lang{}).Anchors("Events.java", []byte("// harness:EVT-01\n@JsonIgnoreProperties(ignoreUnknown = true)\npublic class OrderCreated\n// 头与体之间的注释\n{\n  public String orderId; public long amount;\n}\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：\n got %q\nwant %q", same[0].Signature, want[0].Signature)
+	}
+	diff := (Lang{}).Anchors("Events.java", []byte("// harness:EVT-01\n@JsonIgnoreProperties(ignoreUnknown = true)\npublic class OrderCreated {\n    public String orderId;\n    public BigDecimal amount;\n}\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("Java 字段类型变更后签名必须变化：%q", diff[0].Signature)
+	}
+
+	ktSrc := []byte(`// harness:EVT-03
+data class OrderCancelled(
+    val orderId: String,
+    val reason: String
+)
+
+// harness:EVT-04
+data class OrderShipped(val orderId: String) {
+    val carrier: String = "SF"
+}
+`)
+	ktGot := (Lang{}).Anchors("Events.kt", ktSrc)
+	ktWant := []spec.Decl{
+		{ID: "EVT-03", File: "Events.kt", Line: 1, Signature: "data class OrderCancelled( val orderId: String, val reason: String )"},
+		{ID: "EVT-04", File: "Events.kt", Line: 7, Signature: `data class OrderShipped(val orderId: String) { val carrier: String = "SF" }`},
+	}
+	if !reflect.DeepEqual(ktGot, ktWant) {
+		t.Fatalf("Kotlin EVT 锚点不符：\n got %+v\nwant %+v", ktGot, ktWant)
+	}
+	sealed := (Lang{}).Anchors("Events.java", []byte("// harness:EVT-05\npublic sealed interface DomainEvent\n    permits OrderCreated {\n    String id();\n}\n"))
+	if len(sealed) != 1 || sealed[0].Signature != "public sealed interface DomainEvent permits OrderCreated { String id(); }" {
+		t.Fatalf("Java sealed permits 跨行签名不符：%+v", sealed)
+	}
+}

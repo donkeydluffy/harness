@@ -82,19 +82,20 @@ func hasSources(dir string) bool {
 const modifiers = `(?:(?:public|protected|private|static|final|abstract|sealed|open|data|internal|override|suspend|default|synchronized|native|inline|inner|enum|annotation|value|const|lateinit|operator|infix|tailrec|external|strictfp)\s+)*`
 
 var (
-	anchorRe   = regexp.MustCompile(`^//\s*harness:(IF-\d+)\s*$`)
+	anchorRe   = regexp.MustCompile(`^//\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	classRe    = regexp.MustCompile(`^` + modifiers + `(?:class|interface|enum|record|object|@interface)\b`)
 	funRe      = regexp.MustCompile(`^` + modifiers + `fun\b`)
 	methodRe   = regexp.MustCompile(`^` + modifiers + `(?:<[^>]*>\s*)?([\w.]+)[\w.<>\[\]?, ]*\s+\w+\s*\(`)
 	notType    = map[string]bool{"return": true, "throw": true, "new": true, "else": true, "case": true}
-	continueRe = regexp.MustCompile(`^(?:\{|throws\b|extends\b|implements\b|:|where\b|,|\.)`)
+	continueRe = regexp.MustCompile(`^(?:\{|throws\b|extends\b|implements\b|permits\b|constructor\b|:|where\b|,|\.)`)
 	spaceRe    = regexp.MustCompile(`\s+`)
 )
 
-// Anchors 返回 `// harness:IF-n` 锚点后的声明：跳过紧随的注释行，之后是注解行与类、接口、方法或 Kotlin fun 的声明；
-// 签名含注解，到括号外的 {、;、=（Kotlin 表达式体）或声明结束的换行为止。
+// Anchors 返回 `// harness:IF-n` 与 `// harness:EVT-n` 锚点后的声明：跳过紧随的注释行，之后是注解行与类、接口、
+// 方法或 Kotlin fun 的声明；IF-n 签名到括号外的 {、;、= 或声明结束的换行为止，EVT-n 保留完整 Payload 字段体（ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	stripped := syntax.Strip(src)
+	var code string
 	orig := strings.Split(string(src), "\n")
 	lines := strings.Split(stripped, "\n")
 	offsets := make([]int, len(lines)+1)
@@ -123,15 +124,68 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 			class := classRe.MatchString(decl)
 			if class || funRe.MatchString(decl) || (mm != nil && !notType[mm[1]]) {
 				start := offsets[j] + len(lines[j]) - len(strings.TrimLeft(lines[j], " \t"))
-				d.Signature, d.EntryLine = signature(stripped, start, offsets[k])
-				if class {
-					d.EntryLine = 0
+				if strings.HasPrefix(d.ID, "EVT-") {
+					if code == "" {
+						code = syntax.Code(src)
+					}
+					d.Signature = eventSignature(stripped, code, start, offsets[k])
+				} else {
+					d.Signature, d.EntryLine = signature(stripped, start, offsets[k])
+					if class {
+						d.EntryLine = 0
+					}
 				}
 			}
 		}
 		out = append(out, d)
 	}
 	return out
+}
+
+// eventSignature 提取 Java/Kotlin 领域事件声明与配对 `{ ... }` 字段体；无 `{}` 的 Kotlin data class 在声明换行处结束。
+func eventSignature(stripped, code string, start, declStart int) string {
+	pdepth, bdepth, end := 0, 0, len(code)
+	for i := start; i < len(code); i++ {
+		c := code[i]
+		if bdepth > 0 {
+			switch c {
+			case '{':
+				bdepth++
+			case '}':
+				bdepth--
+				if bdepth == 0 {
+					end = i + 1
+					goto done
+				}
+			}
+			continue
+		}
+		switch {
+		case c == '(' || c == '[':
+			pdepth++
+		case c == ')' || c == ']':
+			if pdepth > 0 {
+				pdepth--
+			}
+		case pdepth == 0 && c == '{':
+			bdepth = 1
+		case pdepth == 0 && c == ';':
+			end = i
+			goto done
+		case pdepth == 0 && c == '\n' && i >= declStart:
+			next := strings.TrimLeft(stripped[i+1:], " \t\r\n")
+			if n := strings.IndexByte(next, '\n'); n >= 0 {
+				next = next[:n]
+			}
+			prev := strings.TrimRight(stripped[start:i], " \t\r")
+			if !continueRe.MatchString(strings.TrimSpace(next)) && !strings.HasSuffix(prev, ",") && !strings.HasSuffix(prev, ":") {
+				end = i
+				goto done
+			}
+		}
+	}
+done:
+	return textscan.NormalizeSpace(stripped[start:end])
 }
 
 func isComment(l string) bool {

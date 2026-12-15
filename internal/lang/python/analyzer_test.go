@@ -108,3 +108,49 @@ x = 1
 		t.Fatal("anchors 不符")
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := []byte(`# harness:EVT-01
+@dataclass(frozen=True)
+class OrderCreated:
+    """订单已创建事件。
+详细说明顶格写也不应截断字段体。
+    """
+    order_id: str  # 订单号
+    meta: dict[
+        str,
+        int,
+    ]
+    currency: str = "CNY"
+
+
+# harness:EVT-02
+class Heartbeat: pass
+
+# harness:EVT-03
+class RawDocEvent(TypedDict):
+    r"""原始文档字符串不应进入签名。"""
+    event_id: str
+
+def unrelated():
+    return 1
+`)
+	got := (Lang{}).Anchors("src/events.py", src)
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "src/events.py", Line: 1, Signature: `@dataclass(frozen=True) class OrderCreated: order_id: str; meta: dict[ str, int, ]; currency: str = "CNY"`},
+		{ID: "EVT-02", File: "src/events.py", Line: 15, Signature: "class Heartbeat: pass"},
+		{ID: "EVT-03", File: "src/events.py", Line: 18, Signature: "class RawDocEvent(TypedDict): event_id: str"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Python EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	// 仅改注释、文档字符串、空行与字段内空白签名不变；新增字段签名变化。
+	same := (Lang{}).Anchors("src/events.py", []byte("# harness:EVT-01\n@dataclass(frozen=True)\nclass OrderCreated:\n    order_id:   str\n\n    meta: dict[\n        str,\n        int,\n    ]\n    currency: str = \"CNY\"\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释、docstring 与空白签名不应变化：\n got %q\nwant %q", same[0].Signature, want[0].Signature)
+	}
+	diff := (Lang{}).Anchors("src/events.py", []byte("# harness:EVT-01\n@dataclass(frozen=True)\nclass OrderCreated:\n    order_id: str\n    amount: int\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("字段变更后签名必须变化：%q", diff[0].Signature)
+	}
+}

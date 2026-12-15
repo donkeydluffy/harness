@@ -1024,3 +1024,8 @@
 ### 2026-12-15 T-240
 - 结论：Done。在 `MOD-24`（`internal/preview/` 与 `design/`）引入 `MOD-04` 与 `MOD-17` 依赖，新增离线评审页「质量场景树」视图标签页：在 `design/tokens.json` 新增 `color.info`、`color.info-bg`、`color.info-border` 语义 token（补齐浅/深双主题与 WCAG 2.2 AA 对比度矩阵，实测浅色 9.04:1、深色 9.93:1）并经 `harness ui build` 生成 `design/tokens.css` 与 `design/tailwind.theme.js`；在 `internal/preview/quality.go` 按与 `IF-069` 一致的确定性规则子集口径评估纳入范围 Active NFR（跳过外部 `command` 规则标为 `warn`，将 `rep.Errors` 降级标为对应规则 `fail`），按 `Attribute` 分组与默认分类归组；更新 `preview.go`、`template.html`、`preview_render.js` 与 `preview.js`，100% 引用语义 CSS token 并以非纯色双重编码（图标 + 双语标签 + 边框线型 + 语义配色）呈现 `pass`/`warn`/`fail`/`manual`/`unbound` 五态，补齐筛选、搜索、右侧详情检查器、空态占位及 `.qual-card` 键盘焦点可达性；补充 `quality_test.go` 与覆盖 `AC-071-4/N1`、`AC-071-4/B1` 的 `quality_integration_test.go`（`internal/preview` 覆盖率 87.2%），经独立只读双轴评审修复反空心绿灯断言并复核通过；按 `commit.03` 拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint`、`unit`、`ui` 报告并通过全量 `harness check`（87 条规则 0 违规）。
 - 遗留：无（`docs/ui.md` 不在 `T-240` 范围内，后续文档维护窗口可同步补充 `color.info` 与质量场景树视图说明；本地可运行 `go install ./cmd/harness` 更新本机二进制以在命令行直接使用 `harness trace --quality` 与新评审页）。
+
+
+### 2026-12-15 T-241
+- 结论：Done。保持 `IF-007 Repo` 零破坏性变更，在 `internal/vcs/history.go` 新增 `CommitEntry`、`HistoryReader` 可选接口与 `RecentHistory(r Repo, limit int)`（加 `// harness:IF-070` 锚点并同步 `docs/architecture/interfaces.txt`），在 `internal/vcs/vcs.go` 通过单次 `git log -n <limit> --numstat -M --format=...` 批量拉取提交哈希、规范化作者标识（邮箱优先小写去空，缺失回退作者名）、提交信息、尾注与文件增删行数（无提交返回 `ErrNoCommits`，`limit <= 0` 返回明确参数错误），并修复 `renamed` 对 `{sub => }/a.go` 移回根目录的前导斜杠处理；补充 `internal/vcs/history_test.go`（`TestRecentHistory_IF_070`）覆盖正常、错误、替换契约、空提交与重命名边界，经独立只读双轴评审通过并吸收全部 2 条改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
+- 遗留：无。

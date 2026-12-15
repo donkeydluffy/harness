@@ -2330,7 +2330,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 MOD-24 中接入 MOD-04 与 MOD-17 依赖，按与 `IF-069` 一致的确定性规则子集评估口径为离线评审页新增质量场景树视图标签页：按 `Attribute` 分组展示每条 NFR 的优先级、质量场景四元组、显式与隐式适应度函数列表及守护状态徽章（通过/告警/失败/人工豁免/未绑定，无 `Attribute` 时按默认分类归组并清晰标示未绑定条目）；严格遵循 `ui` skill，修改 `internal/preview/template.html`、`internal/preview/preview_render.js` 及 `design/tokens.json`（如需新增语义 token 须补齐深色主题与双主题 WCAG 2.2 AA 对比度矩阵并运行 `harness ui build`）时确保 100% 引用语义 token 且采用非纯色双重编码，通过 `harness check ui` 及覆盖 `AC-071-4` 的单元测试与集成测试。
 
 ### T-241 实现批量历史查询接口 IF-070 History
-- Status: Todo
+- Status: Done
 - Covers: AC-073-1
 - Design: MOD-07, IF-070, ADR-045
 - Scope: internal/vcs/history.go, internal/vcs/history_test.go, internal/vcs/vcs.go

@@ -152,8 +152,10 @@ func (r *repo) changes(args ...string) ([]FileChange, error) {
 
 func renamed(p string) string {
 	if i, j := strings.Index(p, "{"), strings.Index(p, "}"); i >= 0 && j > i {
-		_, to, _ := strings.Cut(p[i+1:j], " => ")
-		return strings.ReplaceAll(p[:i]+to+p[j+1:], "//", "/")
+		if _, to, ok := strings.Cut(p[i+1:j], " => "); ok {
+			res := strings.ReplaceAll(p[:i]+to+p[j+1:], "//", "/")
+			return strings.TrimPrefix(res, "/")
+		}
 	}
 	_, to, _ := strings.Cut(p, " => ")
 	return to
@@ -240,4 +242,19 @@ func (r *repo) DiffFiles(rev string) ([]FileChange, error) {
 		out = append(out, FileChange{Path: p, Added: bytes.Count(b, []byte("\n")), Status: "A"})
 	}
 	return out, nil
+}
+
+// RecentHistory 通过单次 git log -n <limit> --numstat 批量读取最近 limit 条提交历史（IF-070）。
+func (r *repo) RecentHistory(limit int) ([]CommitEntry, error) {
+	if limit <= 0 {
+		return nil, fmt.Errorf("提交窗口 limit 必须大于 0，实际为 %d", limit)
+	}
+	out, err := run(r.root, "log", "-n", strconv.Itoa(limit), "--numstat", "-M", "--format=%x1e%H%x00%aE%x00%aN%x00%B%x1f")
+	if err != nil {
+		if _, headErr := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); headErr != nil {
+			return nil, ErrNoCommits
+		}
+		return nil, err
+	}
+	return parseHistoryOutput(out), nil
 }

@@ -198,3 +198,6 @@ func Build(root string, opt Options) (Result, error)
 
 IF-069
 func QualityTree(root, format string) ([]byte, error)
+
+IF-070
+func RecentHistory(r Repo, limit int) ([]CommitEntry, error)

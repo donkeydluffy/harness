@@ -2321,7 +2321,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 `internal/cli/cli.go` 的 `trace` 子命令支持 `--quality` 与 `--format md|json`：传入 `--quality` 时调用 `app.QualityTree`（`IF-069`）输出按质量属性分组的质量场景树，传入非法格式时返回非 0 退出码并列出支持格式；未传 `--quality` 时保持既有 `app.Trace` 行为与输出逐字节不变；更新帮助文本并补充 `internal/cli/cli_test.go` 命令行测试。
 
 ### T-240 离线评审页新增质量场景树视图
-- Status: Todo
+- Status: Done
 - Covers: AC-071-4
 - Design: MOD-24, IF-068, FLOW-19, ADR-043
 - Scope: internal/preview/**, design/**

@@ -183,3 +183,38 @@ function renderL4Doc(){
   document.getElementById('l4-jump-l3')?.addEventListener('click',()=>{curMod=x.module;c4Level='l3';l3Mode='mod';renderAll();});
   docL4.querySelectorAll('.l4-flow-chip').forEach(el=>el.addEventListener('click',()=>{curFlow=el.dataset.flow;c4Level='l3';l3Mode='flow';renderAll();}));
 }
+
+function matchQualFilter(q,query){
+  if(qualFilter==='unbound'&&q.status!=='unbound')return false;
+  if(qualFilter==='alert'&&q.status!=='warn'&&q.status!=='fail')return false;
+  if(!query)return true;
+  const hay=[q.id,q.title,q.attribute,q.priority,q.status,q.manual,...(q.fitness||[])].join(' ').toLowerCase();
+  return hay.includes(query);
+}
+
+function renderQualityView(){
+  if(!docQual)return;
+  const qStr=(document.getElementById('qual-search')?.value||'').trim().toLowerCase();
+  let visible=0;
+  docQual.querySelectorAll('.qual-group').forEach(sec=>{
+    let gVis=0;
+    sec.querySelectorAll('.qual-card').forEach(card=>{
+      const q=qualById[card.dataset.qualId],ok=q&&matchQualFilter(q,qStr);
+      card.classList.toggle('hidden',!ok);
+      card.classList.toggle('active',card.dataset.qualId===curQual);
+      if(ok){gVis++;visible++;}
+    });
+    sec.classList.toggle('hidden',gVis===0);
+  });
+  document.getElementById('qual-empty-filter')?.classList.toggle('hidden',visible>0);
+}
+
+function renderQualityInspector(q){
+  const imp=new Set(q.implicit||[]);
+  const fitHTML=(q.fitness||[]).length?(q.fitness||[]).map(r=>`<span class="qual-tag${imp.has(r)?' qual-tag-imp':''}">${esc(r)}${imp.has(r)?' (隐式)':''}</span>`).join(' '):(q.manual?`<span class="muted">manual (${esc(q.manual)})</span>`:'<span class="muted">未绑定自动适应度函数</span>');
+  const quadHTML=(q.stimulus||q.environment||q.response)?`<div class="qual-quad"><div><strong>刺激源：</strong>${esc(q.stimulus||'—')}</div><div><strong>环境：</strong>${esc(q.environment||'—')}</div><div><strong>响应：</strong>${esc(q.response||'—')}</div></div>`:'<span class="muted">存量 NFR 未声明四元组</span>';
+  const detHTML=(q.details||[]).length?`<div class="insp-block"><h4>规则诊断详情 (${q.details.length})</h4>${q.details.map(d=>`<div class="muted">${esc(d)}</div>`).join('')}</div>`:'';
+  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${esc(q.priority||'—')}</div><div class="metric-lbl">优先级</div></div><div class="metric-tile"><div class="metric-val">${esc(q.type||'—')}</div><div class="metric-lbl">类型</div></div><div class="metric-tile"><div class="metric-val">${(q.fitness||[]).length}</div><div class="metric-lbl">绑定规则</div></div></div>`+
+    `<div class="insp-block"><h4>质量场景四元组</h4>${quadHTML}</div>`+
+    `<div class="insp-block"><h4>适应度函数绑定</h4><div class="qual-fit">${fitHTML}</div></div>`+detHTML;
+}

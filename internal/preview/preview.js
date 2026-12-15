@@ -2,6 +2,7 @@ const DETAILS={{.DrawerJSON}};
 const ARCH={{.ArchJSON}};
 const PRD={{.PRDJSON}};
 const TASKS={{.TasksJSON}};
+const QUALITY={{.QualityJSON}};
 
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const trim=(s,n)=>{const a=[...String(s||'')];return a.length<=n?a.join(''):a.slice(0,n-1).join('')+'…';};
@@ -10,6 +11,8 @@ const modById=Object.fromEntries((ARCH.modules||[]).map(m=>[m.id,m]));
 const ifById=Object.fromEntries((ARCH.interfaces||[]).map(x=>[x.id,x]));
 const taskById=Object.fromEntries((TASKS||[]).map(t=>[t.id,t]));
 const prdById=Object.fromEntries((PRD||[]).map(r=>[r.id,r]));
+const qualItems=(QUALITY.groups||[]).flatMap(g=>g.items||[]);
+const qualById=Object.fromEntries(qualItems.map(q=>[q.id,q]));
 
 let activeTab=document.body.dataset.activeTab||'arch';
 let c4Level=ARCH.initialLevel||document.body.dataset.c4Level||'l1';
@@ -24,12 +27,15 @@ if((ARCH.initialFocus||'').startsWith('EXT-'))l3Mode='ext';
 let curTaskMode='active';
 let curTask=(TASKS||[]).find(t=>t.state!=='approved')?.id||(TASKS||[])[(TASKS||[]).length-1]?.id||'';
 let curPrd=(PRD||[]).find(r=>r.state!=='approved')?.id||(PRD||[])[(PRD||[]).length-1]?.id||'';
+const initTarget=document.body.dataset.target||'';
+let curQual=(initTarget&&qualById[initTarget])?initTarget:(qualItems.find(q=>q.status==='fail'||q.status==='warn'||q.status==='unbound')?.id||qualItems[0]?.id||'');
+let qualFilter='all';
 let onlyPending=false,inspOpen=true;
 
 let zoom=1,panX=0,panY=0,dragging=false,dragSX=0,dragSY=0;
 const panVP=document.getElementById('pan-viewport'),panContent=document.getElementById('pan-content');
 const dynCanvas=document.getElementById('dyn-canvas'),docStage=document.getElementById('doc-stage');
-const docL4=document.getElementById('doc-l4'),docUI=document.getElementById('doc-ui');
+const docL4=document.getElementById('doc-l4'),docQual=document.getElementById('doc-quality'),docUI=document.getElementById('doc-ui');
 const hudTop=document.getElementById('canvas-hud-top'),hudCrumb=document.getElementById('hud-breadcrumb');
 const hudL2Legend=document.getElementById('hud-l2-legend'),hudL3=document.getElementById('hud-l3-modes'),hudSubSel=document.getElementById('hud-sub-sel');
 const hudZoom=document.getElementById('hud-zoom'),hudLegend=document.getElementById('hud-legend');
@@ -94,6 +100,14 @@ function inspectEntity(kind,id){
       `<div class="insp-block"><h4>关联业务场景时序图 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ 打开时序图 ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无绑定流程</span>'}</div>`+
       (r.diff&&r.diff.length?`<div class="insp-block"><h4>变更差异</h4>${r.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'');
     body.querySelectorAll('.insp-flow').forEach(el=>el.addEventListener('click',()=>{activeTab='arch';c4Level='l3';l3Mode='flow';curFlow=el.dataset.flow;renderAll();}));
+    return;
+  }
+  if(kind==='quality'){
+    const q=qualById[id];
+    if(!q){kEl.textContent='QUALITY SCENARIO TREE';tEl.textContent='质量场景树';bEl.innerHTML='';body.innerHTML='<div class="state-empty">暂无非功能需求</div>';return;}
+    kEl.textContent=`QUALITY · ${q.attribute}`;tEl.textContent=`${q.id} ${q.title}`;
+    bEl.innerHTML=`<span class="badge badge-q-${esc(q.status)}">${esc(q.statusLabel)}</span>`;
+    body.innerHTML=renderQualityInspector(q);
   }
 }
 
@@ -116,15 +130,23 @@ function renderOutlines(){
     po.innerHTML=(PRD||[]).filter(r=>(!pq||(r.id+' '+r.title).toLowerCase().includes(pq))&&(!onlyPending||r.state!=='approved')).slice(-80).reverse().map(r=>`<button type="button" class="outline-item${r.id===curPrd?' active':''}" data-prd="${esc(r.id)}"><span>${esc(r.id)} ${esc(trim(r.title,13))}</span><span class="badge badge-${esc(r.state)}">R${esc(r.release)}</span></button>`).join('')||'<div class="state-empty">无匹配需求</div>';
     po.querySelectorAll('[data-prd]').forEach(b=>b.addEventListener('click',()=>{curPrd=b.dataset.prd;renderAll();}));
   }
+  const qq=(document.getElementById('qual-search')?.value||'').trim().toLowerCase(),qo=document.getElementById('qual-outline');
+  if(qo){
+    qo.innerHTML=(QUALITY.groups||[]).map(g=>{
+      const items=(g.items||[]).filter(q=>matchQualFilter(q,qq));
+      return items.length?`<div class="outline-group"><div class="outline-head"><span>${esc(g.attribute)}</span><span>${items.length}</span></div>`+items.map(q=>`<button type="button" class="outline-item${q.id===curQual?' active':''}" data-qual="${esc(q.id)}"><span>${esc(q.id)} ${esc(trim(q.title,11))}</span><span class="badge badge-q-${esc(q.status)}">${esc(q.status)}</span></button>`).join('')+`</div>`:'';
+    }).join('')||'<div class="state-empty">无匹配质量场景</div>';
+    qo.querySelectorAll('[data-qual]').forEach(b=>b.addEventListener('click',()=>{curQual=b.dataset.qual;renderAll();[...(docQual?.querySelectorAll('.qual-card')||[])].find(el=>el.dataset.qualId===curQual)?.scrollIntoView({behavior:'smooth',block:'nearest'});}));
+  }
 }
 
 function renderAll(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));
-  ['arch','tasks','prd','ui'].forEach(t=>document.getElementById('rail-'+t)?.classList.toggle('hidden',t!==activeTab));
+  ['arch','tasks','prd','quality','ui'].forEach(t=>document.getElementById('rail-'+t)?.classList.toggle('hidden',t!==activeTab));
   document.querySelectorAll('.ladder-btn').forEach(b=>b.classList.toggle('active',b.dataset.c4===c4Level));
-  const isDoc=(activeTab==='arch'&&c4Level==='l4')||activeTab==='ui';
+  const isDoc=(activeTab==='arch'&&c4Level==='l4')||activeTab==='ui'||activeTab==='quality';
   panVP.classList.toggle('hidden',isDoc);hudZoom.classList.toggle('hidden',isDoc);hudLegend.classList.toggle('hidden',isDoc);hudTop.classList.toggle('hidden',isDoc);
-  docStage.classList.toggle('hidden',!isDoc);docL4?.classList.toggle('hidden',!(activeTab==='arch'&&c4Level==='l4'));docUI?.classList.toggle('hidden',activeTab!=='ui');
+  docStage.classList.toggle('hidden',!isDoc);docL4?.classList.toggle('hidden',!(activeTab==='arch'&&c4Level==='l4'));docQual?.classList.toggle('hidden',activeTab!=='quality');docUI?.classList.toggle('hidden',activeTab!=='ui');
   document.getElementById('workspace').classList.toggle('hide-right',!inspOpen||activeTab==='ui');
   renderOutlines();
   if(activeTab==='arch'){
@@ -159,6 +181,8 @@ function renderAll(){
     dynCanvas.querySelectorAll('.c4-prd-jump').forEach(el=>el.addEventListener('click',()=>{if(modById[el.dataset.id]){activeTab='arch';curMod=el.dataset.id;c4Level='l3';renderAll();}}));
     dynCanvas.querySelectorAll('.c4-task-node').forEach(el=>el.addEventListener('click',()=>{activeTab='tasks';curTask=el.dataset.task;renderAll();}));
     inspectEntity('prd',curPrd);fitCanvas();
+  }else if(activeTab==='quality'){
+    renderQualityView();inspectEntity('quality',curQual);
   }
 }
 
@@ -177,7 +201,9 @@ document.querySelectorAll('#ssr-full .graph-node').forEach(g=>g.addEventListener
 document.querySelectorAll('[data-l3]').forEach(b=>b.addEventListener('click',()=>{l3Mode=b.dataset.l3;renderAll();}));
 hudSubSel.addEventListener('change',()=>{if(l3Mode==='flow')curFlow=hudSubSel.value;else curExt=hudSubSel.value;renderAll();});
 document.querySelectorAll('[data-tmode]').forEach(b=>b.addEventListener('click',()=>{curTaskMode=b.dataset.tmode;document.querySelectorAll('[data-tmode]').forEach(x=>x.classList.toggle('active',x===b));renderAll();}));
-['mod-search','task-search','prd-search'].forEach(id=>document.getElementById(id)?.addEventListener('input',renderOutlines));
+['mod-search','task-search','prd-search','qual-search'].forEach(id=>document.getElementById(id)?.addEventListener('input',()=>{renderOutlines();if(activeTab==='quality')renderQualityView();}));
+document.querySelectorAll('[data-qfilter]').forEach(b=>b.addEventListener('click',()=>{qualFilter=b.dataset.qfilter;document.querySelectorAll('[data-qfilter]').forEach(x=>x.classList.toggle('active',x===b));renderAll();}));
+document.querySelectorAll('.qual-card').forEach(c=>{const pick=()=>{curQual=c.dataset.qualId;renderQualityView();renderOutlines();inspectEntity('quality',curQual);};c.addEventListener('click',pick);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});});
 document.querySelectorAll('[data-ui-jump]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-ui-jump]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById(b.dataset.uiJump)?.scrollIntoView({behavior:'smooth'});}));
 document.getElementById('btn-only-pending').addEventListener('click',e=>{onlyPending=!onlyPending;e.currentTarget.classList.toggle('active',onlyPending);document.querySelectorAll('.graph-node').forEach(el=>el.classList.toggle('dimmed',onlyPending&&el.dataset.state==='approved'));renderOutlines();});
 document.getElementById('btn-toggle-insp').addEventListener('click',e=>{inspOpen=!inspOpen;e.currentTarget.classList.toggle('active',!inspOpen);document.getElementById('workspace').classList.toggle('hide-right',!inspOpen||activeTab==='ui');setTimeout(fitCanvas,220);});

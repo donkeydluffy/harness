@@ -22,7 +22,7 @@ var openURL = func(string) error { return nil }
 //
 // harness:IF-068
 func Build(root string, opt Options) (Result, error) {
-	s, err := workspace.Load(root, workspace.LoadOptions{})
+	s, err := workspace.Load(root, workspace.LoadOptions{WithSources: true, WithTests: true})
 	if err != nil {
 		return Result{}, err
 	}
@@ -94,7 +94,9 @@ func defaultTab(target string) string {
 	t := strings.TrimSpace(target)
 	low := strings.ToLower(t)
 	switch {
-	case low == "prd" || strings.HasPrefix(t, "FR-") || strings.HasPrefix(t, "NFR-") ||
+	case low == "quality" || strings.HasPrefix(t, "NFR-"):
+		return "quality"
+	case low == "prd" || strings.HasPrefix(t, "FR-") ||
 		strings.HasPrefix(t, "OQ-") || strings.HasPrefix(t, "TERM-") ||
 		low == "docs/prd.md" || strings.HasPrefix(low, "docs/prd/"):
 		return "prd"
@@ -116,11 +118,13 @@ type pageData struct {
 	Arch        archView
 	Tasks       taskView
 	PRD         prdView
+	Quality     qualityView
 	UI          uiView
 	DrawerJSON  template.JS
 	ArchJSON    template.JS
 	PRDJSON     template.JS
 	TasksJSON   template.JS
+	QualityJSON template.JS
 	TokensCSS   template.CSS
 }
 
@@ -163,6 +167,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	arch := buildArchView(root, s, states, pMap, opt.Target)
 	tasks := buildTaskView(s, states, pMap)
 	prd := buildPRDView(s, states, pMap)
+	qual := buildQualityView(s)
 	ui := buildUIView(root)
 	details := map[string]any{}
 	for _, m := range arch.Modules {
@@ -200,6 +205,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	})
 	prdPayload, _ := json.Marshal(prd.Items)
 	tasksPayload, _ := json.Marshal(tasks.Items)
+	qualPayload, _ := json.Marshal(qual)
 	return pageData{
 		Title:       "harness 批准评审",
 		Target:      opt.Target,
@@ -209,10 +215,12 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		Arch:        arch,
 		Tasks:       tasks,
 		PRD:         prd,
+		Quality:     qual,
 		UI:          ui,
 		DrawerJSON:  template.JS(rawJSON),
 		ArchJSON:    template.JS(archPayload),
 		PRDJSON:     template.JS(prdPayload),
 		TasksJSON:   template.JS(tasksPayload),
+		QualityJSON: template.JS(qualPayload),
 	}
 }

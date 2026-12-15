@@ -37,7 +37,8 @@ aside.right-inspector{background:var(--color-surface);border-left:1px solid var(
 .scope-box{border-radius:var(--radius-md);padding:var(--spacing-2) var(--spacing-2-5);font-size:var(--font-size-xs);line-height:1.5;margin-bottom:var(--spacing-2)}.scope-in{background:var(--color-ok-bg);border:1px solid var(--color-ok-border);color:var(--color-text)}.scope-out{background:var(--color-danger-bg);border:1px solid var(--color-danger-border);color:var(--color-text)}.scope-box strong{display:block;font-size:var(--font-size-2xs);margin-bottom:var(--spacing-1)}.scope-in strong{color:var(--color-ok)}.scope-out strong{color:var(--color-danger)}.scope-box ul{margin:0;padding-left:var(--spacing-4)}
 .dep-row,.if-detail-card{border:1px solid var(--color-border);border-radius:var(--radius-md);padding:var(--spacing-2) var(--spacing-2-5);margin-bottom:var(--spacing-1-5);background:var(--color-surface-subtle);cursor:pointer}.if-detail-card{border-left:3px solid var(--color-c4-system)}.dep-row:hover,.if-detail-card:hover{border-color:var(--color-primary);background:var(--color-surface-hover)}.dep-row-head{display:flex;justify-content:space-between;align-items:center;font-size:var(--font-size-xs);font-weight:700}.dep-row-ifs{font-size:var(--font-size-2xs);color:var(--color-muted);margin-top:var(--spacing-1);font-family:var(--font-family-mono)}
 .chip{display:inline-flex;align-items:center;gap:var(--spacing-1);font-size:var(--font-size-xs);font-weight:600;padding:var(--spacing-1) var(--spacing-2-5);border-radius:var(--radius-pill);background:var(--color-surface-subtle);color:var(--color-primary);border:1px solid var(--color-border);cursor:pointer;margin:var(--spacing-0-5) var(--spacing-1) var(--spacing-0-5) 0}.chip:hover{background:var(--color-primary);color:var(--color-on-primary);border-color:var(--color-primary)}
-.badge{display:inline-flex;align-items:center;gap:var(--spacing-1);font-size:var(--font-size-2xs);font-weight:700;padding:var(--spacing-0-5) var(--spacing-1-5);border-radius:var(--radius-sm);border:1px solid transparent}.badge-approved{background:var(--color-ok-bg);color:var(--color-ok);border-color:var(--color-ok-border)}.badge-unapproved{background:var(--color-warn-bg);color:var(--color-warn);border-color:var(--color-warn-border)}.badge-invalidated,.badge-breaking{background:var(--color-danger-bg);color:var(--color-danger);border-color:var(--color-danger-border)}
+.badge{display:inline-flex;align-items:center;gap:var(--spacing-1);font-size:var(--font-size-2xs);font-weight:700;padding:var(--spacing-0-5) var(--spacing-1-5);border-radius:var(--radius-sm);border:1px solid transparent}.badge-approved,.badge-q-pass{background:var(--color-ok-bg);color:var(--color-ok);border-color:var(--color-ok-border)}.badge-unapproved,.badge-q-warn{background:var(--color-warn-bg);color:var(--color-warn);border-color:var(--color-warn-border)}.badge-invalidated,.badge-breaking,.badge-q-fail{background:var(--color-danger-bg);color:var(--color-danger);border-color:var(--color-danger-border)}.badge-q-manual{background:var(--color-info-bg);color:var(--color-info);border-color:var(--color-info-border);border-style:dotted}.badge-q-unbound{background:var(--color-surface-subtle);color:var(--color-muted);border-color:var(--color-border-strong);border-style:dashed}
+.qual-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--spacing-2);margin-bottom:var(--spacing-3)}@media(max-width:768px){.qual-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}.qual-card{cursor:pointer;display:flex;flex-direction:column;gap:var(--spacing-2)}.qual-card:hover{border-color:var(--color-c4-container);background:var(--color-surface-hover)}.qual-card:focus-visible{outline:none;box-shadow:var(--shadow-focus);border-color:var(--color-primary)}.qual-card.active{border-color:var(--color-primary);box-shadow:var(--shadow-accent-left)}.qual-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--spacing-2)}.qual-meta,.qual-fit{display:flex;flex-wrap:wrap;gap:var(--spacing-1);align-items:center}.qual-quad{font-size:var(--font-size-xs);color:var(--color-text);background:var(--color-surface-subtle);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:var(--spacing-1-5) var(--spacing-2);display:flex;flex-direction:column;gap:var(--spacing-0-5)}.qual-tag{font-family:var(--font-family-mono);font-size:var(--font-size-2xs);font-weight:700;padding:var(--spacing-0-5) var(--spacing-1-5);border-radius:var(--radius-sm);background:var(--color-surface-subtle);border:1px solid var(--color-border);color:var(--color-primary)}.qual-tag-imp{border-style:dashed;color:var(--color-c4-person)}html[data-theme="dark"] .qual-tag-imp{color:var(--color-info)}
 pre.code-block{background:var(--color-code-bg);color:var(--color-code-text);padding:var(--spacing-3-5) var(--spacing-4);border-radius:var(--radius-md);border:1px solid var(--color-border);font-family:var(--font-family-mono);font-size:var(--font-size-sm);line-height:1.6;overflow:auto;margin:var(--spacing-2-5) 0 0}.tok-kw{color:var(--color-code-kw);font-weight:700}.tok-cm{color:var(--color-code-cm);font-style:italic}
 .diff-add{display:block;background:var(--color-ok-bg);color:var(--color-ok);border-left:3px solid var(--color-ok);padding:var(--spacing-0-5) var(--spacing-2);font-family:var(--font-family-mono);font-size:var(--font-size-xs)}.diff-del{display:block;background:var(--color-danger-bg);color:var(--color-danger);border-left:3px solid var(--color-danger);padding:var(--spacing-0-5) var(--spacing-2);font-family:var(--font-family-mono);font-size:var(--font-size-xs)}
 .card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--spacing-4);box-shadow:var(--shadow-card)}.grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--spacing-3);margin-top:var(--spacing-2-5)}.swatch{height:38px;border-radius:var(--radius-sm);border:1px solid var(--color-border);margin-bottom:var(--spacing-2)}.contrast-row{padding:var(--spacing-2-5) var(--spacing-3);border-radius:var(--radius-md);border:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center;gap:var(--spacing-2);font-weight:700;font-size:var(--font-size-xs)}.state-empty{border:1.5px dashed var(--color-c4-boundary);border-radius:var(--radius-lg);padding:var(--spacing-6) var(--spacing-4);text-align:center;color:var(--color-muted);background:var(--color-surface-subtle);font-size:var(--font-size-sm)}
@@ -47,7 +48,7 @@ footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color
 .sub-sel{padding:var(--spacing-1) var(--spacing-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);font-size:var(--font-size-xs)}.flex-col-full{display:flex;flex-direction:column;height:100%}.flex-row-gap{display:flex;gap:var(--spacing-1-5)}.flex-1-center{flex:1;justify-content:center}.hidden,.sr-only{display:none!important}.muted{color:var(--color-muted);font-size:var(--font-size-xs)}h2.sec-h{font-size:var(--font-size-lg);font-weight:800;color:var(--color-c4-person);margin:var(--spacing-5) 0 var(--spacing-2)}html[data-theme="dark"] h2.sec-h{color:var(--color-primary)}
 </style>
 </head>
-<body data-active-tab="{{.ActiveTab}}" data-c4-level="{{.Arch.InitialLevel}}">
+<body data-active-tab="{{.ActiveTab}}" data-c4-level="{{.Arch.InitialLevel}}" data-target="{{.Target}}">
 <header class="studio-bar">
   <div class="brand">
     <span class="c4-logo" aria-hidden="true">
@@ -61,6 +62,7 @@ footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color
     <button type="button" data-tab="arch">C4 架构</button>
     <button type="button" data-tab="tasks">任务 DAG ({{.Tasks.ActiveCount}}/{{.Tasks.TotalCount}})</button>
     <button type="button" data-tab="prd">需求影响面 ({{len .PRD.Items}})</button>
+    <button type="button" data-tab="quality">质量场景树 ({{.Quality.TotalCount}})</button>
     {{if .UI.Enabled}}<button type="button" data-tab="ui">UI Token</button>{{end}}
   </nav>
   <div class="studio-actions">
@@ -109,6 +111,21 @@ footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color
         <div id="prd-outline"></div>
       </div>
     </div>
+    <div id="rail-quality" class="flex-col-full hidden">
+      <div class="rail-section">
+        <div class="rail-title"><span>守护状态筛选</span><span>{{.Quality.TotalCount}}</span></div>
+        <div class="flex-row-gap">
+          <button type="button" class="btn active flex-1-center" data-qfilter="all">全部</button>
+          <button type="button" class="btn flex-1-center" data-qfilter="unbound">未绑定</button>
+          <button type="button" class="btn flex-1-center" data-qfilter="alert">告警/失败</button>
+        </div>
+      </div>
+      <div class="rail-scroll">
+        <div class="rail-title"><span>按质量属性大纲</span><span>{{len .Quality.Groups}}</span></div>
+        <input type="search" class="search-box" id="qual-search" placeholder="筛选 NFR-n / 属性 / 规则…">
+        <div id="qual-outline"></div>
+      </div>
+    </div>
     {{if .UI.Enabled}}
     <div id="rail-ui" class="flex-col-full hidden">
       <div class="rail-scroll">
@@ -155,6 +172,26 @@ footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color
 
     <div class="doc-stage hidden" id="doc-stage">
       <div id="doc-l4" class="hidden"></div>
+      <div id="doc-quality" class="hidden">
+        <div class="qual-sum">
+          <div class="metric-tile"><div class="metric-val">{{index .Quality.Counts "pass"}}</div><div class="metric-lbl">✓ 通过 (pass)</div></div>
+          <div class="metric-tile"><div class="metric-val">{{index .Quality.Counts "warn"}}</div><div class="metric-lbl">▲ 告警 (warn)</div></div>
+          <div class="metric-tile"><div class="metric-val">{{index .Quality.Counts "fail"}}</div><div class="metric-lbl">✕ 失败 (fail)</div></div>
+          <div class="metric-tile"><div class="metric-val">{{index .Quality.Counts "manual"}}</div><div class="metric-lbl">◎ 人工豁免</div></div>
+          <div class="metric-tile"><div class="metric-val">{{index .Quality.Counts "unbound"}}</div><div class="metric-lbl">○ 未绑定</div></div>
+        </div>
+        {{if eq (len .Quality.Groups) 0}}<div class="state-empty">当前范围暂无纳入评审的 Active 非功能需求（NFR）</div>{{else}}{{range .Quality.Groups}}
+        <section class="qual-group" data-attribute="{{.Attribute}}">
+          <h2 class="sec-h">{{.Attribute}} <span class="pill">{{len .Items}}</span></h2>
+          <div class="grid-cards">{{range .Items}}<article class="card qual-card" tabindex="0" data-qual-id="{{.ID}}" data-qual-status="{{.Status}}">
+            <div class="qual-head"><strong>{{.ID}} {{.Title}}</strong><span class="badge badge-q-{{.Status}}">{{.StatusLabel}}</span></div>
+            <div class="qual-meta"><span class="pill">{{.Priority}}</span><span class="pill">{{.Type}}</span></div>
+            {{if or .Stimulus .Environment .Response}}<div class="qual-quad"><div><strong>刺激源：</strong>{{.Stimulus}}</div><div><strong>环境：</strong>{{.Environment}}</div><div><strong>响应：</strong>{{.Response}}</div></div>{{end}}
+            <div class="qual-fit">{{if .Fitness}}{{range .Fitness}}<span class="qual-tag">{{.}}</span>{{end}}{{if .Implicit}}<span class="qual-tag qual-tag-imp">隐式:{{range $i, $r := .Implicit}}{{if $i}},{{end}}{{$r}}{{end}}</span>{{end}}{{else if .Manual}}<span class="muted">manual ({{.Manual}})</span>{{else}}<span class="muted">未绑定自动适应度函数</span>{{end}}</div>
+            {{if .Details}}<div class="muted">{{range .Details}}<div>{{.}}</div>{{end}}</div>{{end}}
+          </article>{{end}}</div>
+        </section>{{end}}<div class="state-empty hidden" id="qual-empty-filter">当前筛选条件下无匹配质量场景</div>{{end}}
+      </div>
       {{if .UI.Enabled}}
       <div id="doc-ui" class="hidden">
         <h2 class="sec-h" id="ui-colors">1. 颜色 Token（浅色 / 深色）</h2>

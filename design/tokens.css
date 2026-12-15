@@ -27,6 +27,9 @@
   --color-glass-border: #ffffff38;
   --color-grid-major: #1168bd1b;
   --color-grid-minor: #1168bd0e;
+  --color-info: #08427b;
+  --color-info-bg: #ebf3fc;
+  --color-info-border: #85bbf0;
   --color-muted: #475569;
   --color-ok: #047857;
   --color-ok-bg: #ecfdf5;

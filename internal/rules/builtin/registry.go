@@ -98,6 +98,8 @@ func Rules() []engine.Rule {
 		evt01{},
 		evt02{},
 		evt03{},
+		evt04{},
+		evt05{},
 		evo01{},
 		evo02{},
 		smoke01{},

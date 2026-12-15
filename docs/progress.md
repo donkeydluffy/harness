@@ -1089,3 +1089,8 @@
 ### 2026-12-15 T-253
 - 结论：Done。新增并注册两条只读产物规则（均 `Needs() == 0`，无事件/异步步骤时静默通过）：`evt.02`（`internal/rules/builtin/evt_02.go`）校验 `FLOW-n` 异步发布 `MOD-a => EVT-n`（`MOD-a` ∈ `Publisher`）与异步订阅 `EVT-n => MOD-b`（`MOD-b` ∈ `Subscribers`），报告流程编号与 1-based 步骤序号，支持一对多扇出与混合同步/异步流程且不要求静态 `Depends`；`evt.03`（`internal/rules/builtin/evt_03.go`）构建模块发布/订阅有向图并跳过 `External`、非 Active 模块及声明指向有效已批准 ADR（经 `IF-028` 校验）的 `Exempt-Cycle` 事件，确定性检测自环与跨事件异步逻辑环并按最小 `(MOD, EVT)` 规范旋转输出完整路径；补充 `testdata/evt.02/**`（正常、扇出、非法发布、非法订阅）与 `testdata/evt.03/**`（无环、含真实第 2 版 `harness.lock` 的已批准 ADR 豁免、跨事件环、自环、未批准 ADR 豁免失败），经独立只读双轴评审整改空心锁文件阻塞项并复核双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（95 条规则）0 违规通过。
 - 遗留：无（`AC-072-2`/`AC-072-3` 跨命令端到端集成测试将在 `T-255` `domain_events_integration_test.go` 中补充）。
+
+
+### 2026-12-15 T-254
+- 结论：Done。新增并注册两条源码/演进保护规则（`Needs() == engine.InputSources`，无事件文档/锚点/快照时静默通过）：`evt.04`（`internal/rules/builtin/evt_04.go`）校验纳入范围且非计划中的 `EVT-n` 在所属发布方模块路径内存在唯一有效 `harness:EVT-n` 锚点（复用 `IF-035` 并沿用未来版本与 `Todo` 计划中豁免）、独立快照 `docs/architecture/events.txt` 与 `s.ExtractEvents()` 一致，以及 `// EVT-n` 设计 Payload 签名与代码/快照签名规范化一致（兼容 Go 与多语言 `blockLangs`）；`evt.05`（`internal/rules/builtin/evt_05.go`）严格按 `snapshot:EVT-` 前缀比对锁文件基线，修改或删除已锁定事件 Payload 签名要求锁定后新增 `Breaking:` CHG 或新增经 `IF-028` 校验的有效已批准 ADR，并在违规信息中列出受影响订阅方及 `Owner`（含 `External（外部系统）` 与 `无负责人`）；补充 `testdata/evt.04/**`（6 组样本）与 `testdata/evt.05/**`（5 组样本，含真实第 2 版 `harness.lock` 已批准 ADR 样本）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`；经独立只读双轴评审双轴通过（0 阻塞项），拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
+- 遗留：无（跨模块 `IF-` 前缀隔离已登记为 `DEBT-031`/`DEBT-032`，留待 `T-255` 端到端集成验收前闭环）。

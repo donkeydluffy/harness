@@ -1079,3 +1079,8 @@
 ### 2026-12-15 T-251
 - 结论：Done。保持 `IF-035 Analyzer` 接口签名与 `IF-n` 既有提取行为完全不变，复用 `internal/lang/textscan.BlockSignature` 扩展 C/C++、Rust、Swift、C# 四个语言包的 `Anchors` 识别 `// harness:EVT-n`（`EntryLine` 恒为 0）并提取含完整 Payload 字段定义的规范化类型签名（C/C++ 支持 `struct`/`class`/`enum`/`using` 及 `typedef struct { ... } Alias;` 别名保留；Rust 补齐 EOF 无换行切片越界保护；Swift 支持 `struct`/`class`/`enum`/`protocol`/`actor`；C# 兼容位置式 `record(...)` 与含嵌套属性/字符串字面量的 `{ ... }` 体）；在 4 个语言包补充 `TestAnchors_DomainEvents_IF_035` 验证空白/注释不变性、字段修改敏感性、私有/非声明空签名与边界语法；经独立只读双轴评审通过并吸收全部 2 条改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-252
+- 结论：Done。扩展 `internal/rules/builtin/util.go` 的 `parseSteps` 同时识别同步调用（`MOD-a -> IF-xxx`）与异步步骤（`MOD-a => EVT-n`、`EVT-n => MOD-b`，严格拒绝混用/链式/非法编号），将 `EVT` 纳入 `designKinds`、`flowModules`、`taskModules`、`planned` 与 `headAnchoredIFs`（同步读取 `HEAD` `docs/architecture/events.txt`）；更新 `arch.01`/`arch.03` 使 `arch.03` 仅校验同步步骤的静态 `Depends`；更新 `trace.01`~`trace.03`（含 `Publisher`/`Subscribers`/`Exempt-Cycle` 引用字段）、`term.02` 与 `doc.04`（未启用领域事件的项目忽略文档内 `EVT-n` 语法示例，零误报）；新增并注册只读产物规则 `evt.01`（`Needs() == 0`，无事件文档且无 `EVT` 实体静默通过，仅跳过 `Status: Removed`，校验 `^EVT-\d{2,}$`/`Status`/`Publisher`/`Subscribers`/`Covers`/`// EVT-n` 签名代码块与有效模块引用，`Subscribers` 为空发出 `Warn: true` 孤儿告警，`External` 放行）；补充 `testdata/evt.01/**` 6 组样本（含 `ok`/`ok-external`/`ok-no-events`/`Removed` 跳过与 3 组违规/孤儿告警样本）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`；经独立只读双轴评审双轴通过并吸收全部 4 条改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（93 条规则）0 违规通过。
+- 遗留：无（`AC-072-1/B1` 孤儿事件 `Warn: true` 且退出码为 0 的端到端断言将在 `T-255` `domain_events_integration_test.go` 中覆盖）。

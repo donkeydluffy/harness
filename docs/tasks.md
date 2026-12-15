@@ -2429,7 +2429,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-035` `Analyzer` 签名与 `IF-n` 既有提取行为完全不变，在 C/C++、Rust、Swift、C# 四个语言包中扩展 `Anchors` 识别 `// harness:EVT-n`，并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（配对 `{ ... }` 结构体/类/记录/枚举/接口体，去除注释并规范化空白）；补充四种语言的单元测试。
 
 ### T-252 扩展既有架构与追溯规则并新增领域事件结构规则 evt.01
-- Status: Todo
+- Status: Done
 - Covers: AC-072-1, AC-072-2
 - Design: MOD-05, IF-014, ADR-044
 - Scope: internal/rules/builtin/util.go, internal/rules/builtin/arch_01.go, internal/rules/builtin/arch_03.go, internal/rules/builtin/trace_01.go, internal/rules/builtin/trace_02.go, internal/rules/builtin/trace_03.go, internal/rules/builtin/term_02.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/evt_01.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.01/**

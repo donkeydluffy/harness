@@ -11,7 +11,7 @@ type trace01 struct{}
 func (trace01) ID() string       { return "trace.01" }
 func (trace01) Covers() []string { return []string{"AC-007-1", "AC-003-5"} }
 func (trace01) Fix() string {
-	return "在覆盖该需求的模块、接口或流程的 Covers 字段中加入需求编号（Superseded 的 ADR 不计入覆盖）"
+	return "在覆盖该需求的模块、接口、领域事件或流程的 Covers 字段中加入需求编号（Superseded 的 ADR 不计入覆盖）"
 }
 
 func (trace01) Check(s *workspace.Snapshot) []engine.Violation {

@@ -215,25 +215,60 @@ func globsOverlap(a, b string) bool {
 	}
 }
 
-// flowStep 是调用流程的一步：调用方模块 -> 被调用接口。
-type flowStep struct{ Caller, IF string }
+// flowStep 是调用流程的一步：
+// 同步调用：MOD-a -> IF-xxx（Async 为 false，Caller 为调用方模块，IF 为被调用接口）；
+// 异步发布/订阅：MOD-a => EVT-n 或 EVT-n => MOD-b（Async 为 true，Caller 为左端，IF 为右端）。
+type flowStep struct {
+	Caller, IF string
+	Async      bool
+}
 
-// parseSteps 解析 Steps 字段；格式错误的步骤返回其序号（从 1 开始）。
+var (
+	stepModRe = regexp.MustCompile(`^MOD-\d+$`)
+	stepEvtRe = regexp.MustCompile(`^EVT-\d+$`)
+)
+
+// parseSteps 解析 Steps 字段；同时识别同步调用（->）与异步发布/订阅（=>），格式错误的步骤返回其序号（从 1 开始）。
 func parseSteps(v string) (steps []flowStep, bad []int) {
 	for i, st := range model.SplitList(v) {
+		hasSync := strings.Contains(st, "->")
+		hasAsync := strings.Contains(st, "=>")
+		if hasSync && hasAsync {
+			bad = append(bad, i+1)
+			steps = append(steps, flowStep{})
+			continue
+		}
+		if hasAsync {
+			parts := strings.Split(st, "=>")
+			if len(parts) != 2 {
+				bad = append(bad, i+1)
+				steps = append(steps, flowStep{})
+				continue
+			}
+			left, right := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+			validPub := stepModRe.MatchString(left) && stepEvtRe.MatchString(right)
+			validSub := stepEvtRe.MatchString(left) && stepModRe.MatchString(right)
+			if !validPub && !validSub {
+				bad = append(bad, i+1)
+				steps = append(steps, flowStep{})
+				continue
+			}
+			steps = append(steps, flowStep{Caller: left, IF: right, Async: true})
+			continue
+		}
 		parts := strings.Split(st, "->")
 		if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
 			bad = append(bad, i+1)
 			steps = append(steps, flowStep{})
 			continue
 		}
-		steps = append(steps, flowStep{strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])})
+		steps = append(steps, flowStep{Caller: strings.TrimSpace(parts[0]), IF: strings.TrimSpace(parts[1])})
 	}
 	return steps, bad
 }
 
-// designKinds 是设计元素的类型（TERM-011，含扩展点）。
-var designKinds = []string{"MOD", "IF", "FLOW", "EXT", "ADR"}
+// designKinds 是设计元素的类型（TERM-011，含扩展点与领域事件）。
+var designKinds = []string{"MOD", "IF", "EVT", "FLOW", "EXT", "ADR"}
 
 // designElements 返回架构文档与 ADR 中的全部设计元素。
 func designElements(s *workspace.Snapshot) []*model.Entity {
@@ -521,6 +556,15 @@ func flowModules(s *workspace.Snapshot, flow string) map[string]bool {
 	}
 	steps, _ := parseSteps(f.Fields["Steps"])
 	for _, st := range steps {
+		if st.Async {
+			if strings.HasPrefix(st.Caller, "MOD-") {
+				out[st.Caller] = true
+			}
+			if strings.HasPrefix(st.IF, "MOD-") {
+				out[st.IF] = true
+			}
+			continue
+		}
 		if st.Caller != "" {
 			out[st.Caller] = true
 		}
@@ -553,6 +597,10 @@ func taskModules(s *workspace.Snapshot, t *model.Entity) map[string]bool {
 			out[d] = true
 		case e.Kind == "IF" && e.Fields["Module"] != "":
 			out[e.Fields["Module"]] = true
+		case e.Kind == "EVT":
+			for _, m := range e.List("Publisher") {
+				out[m] = true
+			}
 		}
 	}
 	for _, f := range taskFlows(t) {
@@ -844,6 +892,13 @@ func planned(s *workspace.Snapshot) map[string]bool {
 				}
 				continue
 			}
+			if e := s.Project.ByID[id]; e != nil && e.Kind == "EVT" {
+				if anchoredInHead[id] {
+					continue // HEAD 源码或事件快照中已有锚点的领域事件不再因新 Todo 任务豁免（AC-068-4/B1）
+				}
+				out[id] = true
+				continue
+			}
 			out[id] = true
 		}
 		for _, id := range t.List("Covers") {
@@ -895,6 +950,11 @@ func headAnchoredIFs(s *workspace.Snapshot) map[string]bool {
 			if strings.HasPrefix(line, "IF-") {
 				out[line] = true
 			}
+		}
+	}
+	if b, err := s.Repo.FileAt("HEAD", workspace.EventsFile); err == nil {
+		for id := range workspace.ParseEvents(b) {
+			out[id] = true
 		}
 	}
 	diffs, err := s.Repo.DiffFiles("HEAD")

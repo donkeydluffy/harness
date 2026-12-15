@@ -24,8 +24,8 @@ func (doc04) Fix() string {
 var (
 	// docRefRe 只匹配编号本身，两侧须是分隔字符由 refBoundary 判断：分隔字符若作为匹配的一部分会被消耗，
 	// "FR-001、FR-002" 中的后一个编号就匹配不到。
-	docRefRe  = regexp.MustCompile(`((?:FR|NFR|IF|MOD|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)`)
-	defLineRe = regexp.MustCompile(`^\s*(?:#+\s+|-\s+)((?:FR|NFR|IF|MOD|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)\b`)
+	docRefRe  = regexp.MustCompile(`((?:FR|NFR|IF|MOD|EVT|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)`)
+	defLineRe = regexp.MustCompile(`^\s*(?:#+\s+|-\s+)((?:FR|NFR|IF|MOD|EVT|FLOW|ADR|T|DEBT)-\d+|AC-N?\d+-\d+(?:/[NEB]\d+)?)\b`)
 )
 
 func (doc04) Check(s *workspace.Snapshot) []engine.Violation {
@@ -102,6 +102,9 @@ func refProblem(s *workspace.Snapshot, id string) string {
 		return ""
 	}
 	kind, _, _ := strings.Cut(id, "-")
+	if kind == "EVT" && s.EventsDoc() == nil && len(s.Project.ByKind["EVT"]) == 0 {
+		return "" // 未启用领域事件建模的项目忽略文档中的 EVT-n 语法示例（ADR-044）
+	}
 	e := s.Project.ByID[id]
 	for _, x := range entityRefs(s, id) { // T、DEBT 按数值归一（T-3 与 T-003 相同）
 		if x.Kind == kind {

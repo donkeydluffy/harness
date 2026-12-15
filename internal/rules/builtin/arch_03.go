@@ -5,7 +5,8 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// arch03：调用流程每一步"调用方模块 -> 接口"中，接口存在，且接口所属模块是调用方自身或在调用方的 Depends 中。
+// arch03：调用流程每一步同步调用"调用方模块 -> 接口"中，接口存在，且接口所属模块是调用方自身或在调用方的 Depends 中。
+// 异步发布/订阅步骤（=>）不要求发布方静态 Depends 订阅方，由 evt.02 校验（ADR-044）。
 type arch03 struct{}
 
 func (arch03) ID() string       { return "arch.03" }
@@ -19,8 +20,8 @@ func (arch03) Check(s *workspace.Snapshot) []engine.Violation {
 	for _, f := range archEntities(s, "FLOW") {
 		steps, _ := parseSteps(f.Fields["Steps"])
 		for i, st := range steps {
-			if st.Caller == "" {
-				continue // 格式错误由 arch.01 报告
+			if st.Caller == "" || st.Async {
+				continue // 格式错误由 arch.01 报告；异步步骤由 evt.02 校验
 			}
 			caller := s.Project.ByID[st.Caller]
 			if caller == nil || caller.Kind != "MOD" {

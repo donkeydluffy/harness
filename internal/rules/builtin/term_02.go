@@ -7,7 +7,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// term02：架构声明中以 Domain 字段标注的领域概念必须出现在统一语言表格的"代码名"列。
+// term02：架构声明（MOD、IF、EVT 等）中以 Domain 字段标注的领域概念必须出现在统一语言表格的"代码名"列。
 type term02 struct{}
 
 func (term02) ID() string       { return "term.02" }

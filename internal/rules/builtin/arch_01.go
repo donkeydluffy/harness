@@ -92,7 +92,7 @@ func (arch01) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	for _, e := range liveArch(s, "FLOW") {
 		if _, bad := parseSteps(e.Fields["Steps"]); len(bad) > 0 {
-			out = append(out, at(e, "%s 第 %v 步格式错误，应为 MOD-a -> IF-xxx", e.ID, bad))
+			out = append(out, at(e, "%s 第 %v 步格式错误，应为 MOD-a -> IF-xxx、MOD-a => EVT-n 或 EVT-n => MOD-b", e.ID, bad))
 		}
 	}
 	for _, e := range liveArch(s, "EXT") {

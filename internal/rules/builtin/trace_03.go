@@ -18,9 +18,9 @@ func (trace03) Fix() string {
 }
 
 // 引用字段，Superseded-By 单独检查存在性（adr.02）。
-var refFields = []string{"Covers", "Relates", "Depends", "Interfaces", "Closed", "Interface", "Module"}
+var refFields = []string{"Covers", "Relates", "Depends", "Interfaces", "Closed", "Interface", "Module", "Publisher", "Subscribers", "Exempt-Cycle"}
 
-var refIDRe = regexp.MustCompile(`^(FR|NFR|MOD|IF|FLOW|EXT|ADR)-\d+$|^AC-N?\d+-\d+$`)
+var refIDRe = regexp.MustCompile(`^(FR|NFR|MOD|IF|EVT|FLOW|EXT|ADR)-\d+$|^AC-N?\d+-\d+$`)
 
 func (trace03) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation

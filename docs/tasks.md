@@ -2366,7 +2366,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 MOD-05 引入 MOD-19 依赖，新增两条默认非阻断告警规则（`Warn: true`，声明 `InputGit | InputSources`，不阻断 `pre-commit` 与任务完成）并在 `internal/rules/builtin/registry.go` 注册：`evo.01` 调用 `IF-071` `AnalyzeEvolution` 对无静态 `Depends` 边的隐性变更共现与跨 `Owner` 共现输出告警；`evo.02` 对窗口变更次数达到 `minCommits` 且满足非测试源文件数 `>= maxFiles`、对外接口数 `>= maxInterfaces`、`Fan-Out >= maxFanOut - 1` 或 `blocks30d >= maxBlocks30d` 之一的模块输出告警，仅列客观事实数值与操作建议；非 git 仓库或有效样本不足 `minSamples` 时静默跳过；补充违规与合规样本通过规则样本自检。
 
 ### T-245 CLI 接入 harness stats --evolution 与集成测试
-- Status: Todo
+- Status: Done
 - Covers: AC-073-1, AC-073-2, AC-073-3
 - Design: MOD-01, IF-071, FLOW-21, ADR-045
 - Scope: internal/cli/stats.go, internal/cli/cli.go, internal/cli/stats_integration_test.go

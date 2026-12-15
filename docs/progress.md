@@ -1044,3 +1044,8 @@
 ### 2026-12-15 T-244
 - 结论：Done。在 `MOD-05`（`internal/rules/builtin/`）引入 `MOD-19` 依赖，新增非阻断告警规则 `evo.01`（`evo_01.go`）与 `evo.02`（`evo_02.go`）（均 `Warn: true`，`Needs() == engine.InputGit | engine.InputSources`，不阻断 `pre-commit` 与任务完成）并注册至 `registry.go`：调用 `IF-071 AnalyzeEvolution`，`evo.01` 报告无静态 `Depends` 的隐性共现与跨 `Owner` 共现，`evo.02` 报告窗口变更数 `>= minCommits` 且触达非测试源文件数/对外接口数/`Fan-Out >= maxFanOut-1`/近 30 天拦截任一阈值的客观事实与操作建议（不打分），非 git 或样本不足静默跳过，真实分析错误以 `Warn: true` 显式诊断不静默吞错；补充最小违规与合规样本（`testdata/evo.01/**`、`testdata/evo.02/**`）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`，经独立只读双轴评审通过并吸收错误处理改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-245
+- 结论：Done。在 `internal/cli/stats.go` 与 `internal/cli/cli.go` 接入 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]`（支持 `--flag val` 与 `--flag=val`、参数互斥与合法性校验、非法参数非 0 退出、非 git/无提交/样本不足退出码 0 并明确说明原因，Markdown 与 JSON 严格取自同一 `metrics.EvolutionReport` 结构体，并同步更新 `usage` 帮助文本）；在 `internal/cli/stats_integration_test.go` 补充覆盖 `AC-073-1`、`AC-073-2`、`AC-073-3` 全部 11 条正常、错误与边界用例的集成测试，经独立只读双轴评审通过并吸收全部 4 条断言增强建议，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

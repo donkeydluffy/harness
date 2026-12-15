@@ -2393,7 +2393,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-001`、`IF-002` 与 `IF-050` 签名不变，在 `internal/model/model.go` 扩展实体标题识别正则 `entityRe` 支持领域事件 `EVT` 前缀（编号格式 `EVT-\d{2,}`），自动组装入 `Project.ByKind["EVT"]` 与 `Project.ByID` 并在 `IF-050` `Export` 中确定性导出；在 `internal/model/model_test.go` 补充解析与导出单元测试。
 
 ### T-248 加载可选领域事件文档、事件快照辅助与锁文件条目
-- Status: Todo
+- Status: Done
 - Covers: AC-072-1, AC-072-4
 - Design: MOD-09, IF-009, ADR-044
 - Scope: internal/workspace/events.go, internal/workspace/events_test.go, internal/workspace/lockitems.go, internal/workspace/workspace.go

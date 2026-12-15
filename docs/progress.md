@@ -1059,3 +1059,8 @@
 ### 2026-12-15 T-247
 - 结论：Done。保持 `IF-001`、`IF-002`、`IF-050` 签名不变，扩展 `internal/model/model.go` 的实体标题识别正则 `entityRe` 支持领域事件 `EVT` 前缀（宽松识别 `EVT-n` 交由下游规则校验格式），自动组装入 `Project.ByKind["EVT"]`（确定性排序）与 `Project.ByID` 并经 `IF-050 Export` 确定性导出；在 `internal/model/model_test.go` 补充领域事件解析、多值/可选字段与 `// EVT-01` 代码块提取、重复编号诊断、`ByKind["EVT"]` 排序及 `Export` 确定性单元测试；经独立只读双轴评审通过并吸收全部断言补强建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-248
+- 结论：Done。在 `MOD-09` 新增 `internal/workspace/events.go` 提供可选产物 `docs/architecture/events.md`（`EventsDoc`、`Snapshot.EventsDoc()`）与独立领域事件快照 `docs/architecture/events.txt`（`EventsFile`、`Snapshot.Events()`、`ParseEvents`、`FormatEvents`、`Snapshot.EventAnchors()`、`Snapshot.ExtractEvents()`），按 `EVT-` 前缀过滤 `Anchors()` 并保证快照确定性排序与 CRLF 兼容；更新 `internal/workspace/lockitems.go` 将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`（无领域事件文档与快照时零新增条目）；补充 `internal/workspace/events_test.go` 单元测试覆盖缺省零侵入、读写解析、过滤去重及与 `interfaces.txt` 共存场景；针对不在 `T-248` 范围内的跨模块隔离隐患已在 `docs/debt.md` 登记 `DEBT-031`（`interfaces.go` `ExtractInterfaces()` 按 `IF-` 过滤）与 `DEBT-032`（`if_01.go`/`if_04.go` 按 `IF-`/`snapshot:IF-` 隔离）；经独立只读双轴评审整改并复核双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：`DEBT-031`（`internal/workspace/interfaces.go`）与 `DEBT-032`（`internal/rules/builtin/if_01.go`、`if_04.go`）已登记至 `docs/debt.md`，留待 `T-255` 端到端集成前与 `DEBT-030` 一并闭环解决。

@@ -5,11 +5,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/lock"
+	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -183,4 +185,216 @@ func TestReopenHeadDoneTask_AC_068_3(t *testing.T) {
 	if d := Decide(s, Request{Kind: Write, Root: dir, Paths: []string{"docs/tasks.md"}, Content: editTextOnly}); !d.Allow {
 		t.Fatalf("不改变 Done 状态仅补充说明应放行：%s", d.Reason)
 	}
+}
+
+type stubStopRule struct{ id string }
+
+func (r stubStopRule) ID() string       { return r.id }
+func (r stubStopRule) Covers() []string { return nil }
+func (r stubStopRule) Fix() string      { return "fix " + r.id }
+func (r stubStopRule) Check(*workspace.Snapshot) []engine.Violation {
+	stubStopMu.RLock()
+	fail := stubStopFail[r.id]
+	stubStopMu.RUnlock()
+	if fail {
+		return []engine.Violation{{File: "docs/PRD.md", Line: 1, Msg: "fail " + r.id}}
+	}
+	return nil
+}
+
+var (
+	stubStopOnce sync.Once
+	stubStopMu   sync.RWMutex
+	stubStopFail = map[string]bool{}
+)
+
+func setStubStopFail(m map[string]bool) {
+	stubStopMu.Lock()
+	stubStopFail = m
+	stubStopMu.Unlock()
+}
+
+func setStubStopRule(id string, fail bool) {
+	stubStopMu.Lock()
+	if fail {
+		stubStopFail[id] = true
+	} else {
+		delete(stubStopFail, id)
+	}
+	stubStopMu.Unlock()
+}
+
+func ensureStopStubRules() {
+	stubStopOnce.Do(func() {
+		for _, id := range []string{
+			"prd.01", "qual.01", "term.01",
+			"arch.01", "arch.05", "evt.01", "evt.04", "evt.05", "trace.01", "adr.01",
+			"approve.01",
+			"deps.03", "task.08", "lint.01",
+		} {
+			if _, ok := engine.Lookup(id); !ok {
+				engine.Register(stubStopRule{id: id})
+			}
+		}
+	})
+}
+
+func TestStopStageAware_AC_067_1(t *testing.T) {
+	ensureStopStubRules()
+	t.Cleanup(func() { setStubStopFail(map[string]bool{}) })
+
+	baseFiles := map[string]string{
+		"docs/PRD.md":                   "# PRD\n\n- Status: Approved\n- Current-Release: 1\n\n### FR-001 示例\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md": "# 架构\n\n- Status: Approved\n\n### MOD-01 a\n- Status: Active\n- Paths: a/**\n- Covers: FR-001\n",
+		"docs/tasks.md":                 "# 任务列表\n\n### T-000 历史任务\n- Status: Done\n- Covers: FR-001\n- Design: MOD-01\n- Scope: a/**\n\n### T-001 任务一\n- Status: Todo\n- Covers: FR-001\n- Design: MOD-01\n- Scope: a/**\n",
+		"docs/progress.md":              "# 进度\n\n### 2026-12-15 T-000\n- 结论：Done。\n- 遗留：无。\n",
+		"a/a.go":                        "package a\n",
+	}
+	dir := initStageRepo(t, baseFiles)
+
+	setDownstreamFail := func() {
+		setStubStopFail(map[string]bool{"deps.03": true, "task.08": true, "lint.01": true, "arch.05": true, "evt.04": true, "evt.05": true})
+	}
+	checkNoUnfinished := func() {
+		t.Helper()
+		b, err := os.ReadFile(filepath.Join(dir, "docs/progress.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "## 未完成") {
+			t.Fatalf("纯产物阶段不应向 docs/progress.md 写入未完成段：\n%s", b)
+		}
+	}
+
+	// 1. Stage 1（含 Done 任务但无 InProgress、仅改 PRD/docs/prd/*.md + .harness）：跳过下游与 arch.01/arch.05/evt.04/05。
+	setDownstreamFail()
+	setStubStopRule("arch.01", true)
+	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(baseFiles["docs/PRD.md"]+"\n<!-- s1 -->\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "docs/prd"), 0o755)
+	os.WriteFile(filepath.Join(dir, "docs/prd/01-domain.md"), []byte("# 域需求\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, ".harness/preview"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".harness/preview/all.html"), []byte("<html></html>"), 0o644)
+	s := load(t, dir)
+	if _, label := stopSelector(s); label != "需求阶段检查" {
+		t.Fatalf("Stage 1 标签应为需求阶段检查，实际 %q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage1"}); !d.Allow {
+		t.Fatalf("Stage 1 仅改 PRD 时不应因下游规则阻塞：%+v", d)
+	}
+	checkNoUnfinished()
+
+	// Stage 1 触发 prd.01 / qual.01 时正常阻止，修复通过后计数清零且不改写 progress.md。
+	setStubStopRule("prd.01", true)
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage1"}); d.Allow || d.Rule != "gate.stop" || !strings.Contains(d.Reason, "需求阶段检查") || !strings.Contains(d.Reason, "[prd.01]") {
+		t.Fatalf("Stage 1 触发 prd.01 应阻塞：%+v", d)
+	}
+	setStubStopRule("prd.01", false)
+	setStubStopRule("qual.01", true)
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage1"}); d.Allow || !strings.Contains(d.Reason, "[qual.01]") {
+		t.Fatalf("Stage 1 触发 qual.01 应阻塞：%+v", d)
+	}
+	setStubStopRule("qual.01", false)
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage1"}); !d.Allow {
+		t.Fatalf("Stage 1 修复违规后应放行并清零计数：%+v", d)
+	}
+	st, _ := loadSession(dir, "s-stage1")
+	if st.Blocks != 0 {
+		t.Fatalf("Stage 1 通过后连续阻止计数应清零，实际 %d", st.Blocks)
+	}
+	checkNoUnfinished()
+
+	// 2. Stage 2（修改架构、嵌套模块文档并新增未跟踪 ADR/events.md）：跳过 deps.03/task.08/lint.01/arch.05/evt.04/evt.05。
+	setDownstreamFail()
+	os.WriteFile(filepath.Join(dir, "docs/architecture/overview.md"), []byte(baseFiles["docs/architecture/overview.md"]+"\n<!-- s2 -->\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "docs/architecture/modules"), 0o755)
+	os.WriteFile(filepath.Join(dir, "docs/architecture/modules/MOD-01.md"), []byte("# MOD-01\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "docs/adr"), 0o755)
+	os.WriteFile(filepath.Join(dir, "docs/adr/ADR-001.md"), []byte("# ADR-001 决策\n\n- Status: Proposed\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "docs/architecture/events.md"), []byte("# 事件\n"), 0o644)
+	s = load(t, dir)
+	if _, label := stopSelector(s); label != "架构设计阶段检查" {
+		t.Fatalf("Stage 2 标签应为架构设计阶段检查，实际 %q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage2"}); !d.Allow {
+		t.Fatalf("Stage 2 纯架构/ADR 改动不应因下游或源码规则阻塞：%+v", d)
+	}
+	checkNoUnfinished()
+
+	// Stage 2 触发 arch.01 / evt.01 / adr.01 时正常阻止。
+	for _, rid := range []string{"arch.01", "evt.01", "adr.01"} {
+		setDownstreamFail()
+		setStubStopRule(rid, true)
+		if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage2-" + rid}); d.Allow || !strings.Contains(d.Reason, "架构设计阶段检查") || !strings.Contains(d.Reason, "["+rid+"]") {
+			t.Fatalf("Stage 2 触发 %s 应阻塞：%+v", rid, d)
+		}
+	}
+
+	// 3. 锁文件阶段（仅改 harness.lock）：仅跑 approve.*，跳过 prd.01 与 deps.03。
+	gitRun(t, dir, "checkout", "--", "docs/PRD.md", "docs/architecture/overview.md")
+	os.RemoveAll(filepath.Join(dir, "docs/prd"))
+	os.RemoveAll(filepath.Join(dir, "docs/architecture/modules"))
+	os.Remove(filepath.Join(dir, "docs/adr/ADR-001.md"))
+	os.Remove(filepath.Join(dir, "docs/architecture/events.md"))
+	os.WriteFile(filepath.Join(dir, "harness.lock"), []byte("{\"version\":2,\"units\":{}}\n"), 0o644)
+	setDownstreamFail()
+	setStubStopRule("prd.01", true)
+	s = load(t, dir)
+	if _, label := stopSelector(s); label != "锁文件阶段检查" {
+		t.Fatalf("锁文件阶段标签不符：%q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-lock"}); !d.Allow {
+		t.Fatalf("仅改 harness.lock 不应因 prd/deps 阻塞：%+v", d)
+	}
+	setStubStopRule("approve.01", true)
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-lock"}); d.Allow || !strings.Contains(d.Reason, "锁文件阶段检查") || !strings.Contains(d.Reason, "[approve.01]") {
+		t.Fatalf("锁文件阶段触发 approve.01 应阻塞：%+v", d)
+	}
+
+	// 4. 回退全量检查场景：干净工作区、嵌套过深 PRD、interfaces.txt、tasks.md、源码改动、存在 InProgress 任务、非 git 仓库、无 HEAD 仓库。
+	gitRun(t, dir, "checkout", "--", "harness.lock")
+	setDownstreamFail()
+	assertFullCheck := func(name string, snap *workspace.Snapshot) {
+		t.Helper()
+		if _, label := stopSelector(snap); label != "全量检查" {
+			t.Fatalf("%s 应回退全量检查，实际 %q", name, label)
+		}
+		if d := Decide(snap, Request{Kind: Stop, Root: snap.Root, SessionID: "s-full-" + name}); d.Allow || !strings.Contains(d.Reason, "全量检查") || !strings.Contains(d.Reason, "[deps.03]") {
+			t.Fatalf("%s 应按全量检查阻断 deps.03：%+v", name, d)
+		}
+	}
+	assertFullCheck("clean", load(t, dir))
+
+	os.MkdirAll(filepath.Join(dir, "docs/prd/sub"), 0o755)
+	os.WriteFile(filepath.Join(dir, "docs/prd/sub/deep.md"), []byte("# deep\n"), 0o644)
+	assertFullCheck("deep-prd", load(t, dir))
+	os.RemoveAll(filepath.Join(dir, "docs/prd"))
+
+	os.WriteFile(filepath.Join(dir, "docs/architecture/interfaces.txt"), []byte("IF-001\nfunc A()\n"), 0o644)
+	assertFullCheck("interfaces-txt", load(t, dir))
+	os.Remove(filepath.Join(dir, "docs/architecture/interfaces.txt"))
+
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(baseFiles["docs/tasks.md"]+"\n<!-- t -->\n"), 0o644)
+	assertFullCheck("tasks-dirty", load(t, dir))
+	gitRun(t, dir, "checkout", "--", "docs/tasks.md")
+
+	os.WriteFile(filepath.Join(dir, "a/a.go"), []byte("package a\n// x\n"), 0o644)
+	assertFullCheck("source-dirty", load(t, dir))
+	gitRun(t, dir, "checkout", "--", "a/a.go")
+
+	// 存在 InProgress 任务时即使工作区仅改 PRD 也必须走全量检查。
+	inProgTasks := strings.Replace(baseFiles["docs/tasks.md"], "- Status: Todo", "- Status: InProgress", 1)
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(inProgTasks), 0o644)
+	gitRun(t, dir, "add", "docs/tasks.md")
+	gitRun(t, dir, "commit", "-m", "start task")
+	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(baseFiles["docs/PRD.md"]+"\n<!-- with-inprog -->\n"), 0o644)
+	assertFullCheck("with-inprogress", load(t, dir))
+
+	// 非 git 仓库回退全量检查。
+	noGitDir := project(t, baseFiles)
+	assertFullCheck("non-git", load(t, noGitDir))
+
+	// 尚无 HEAD 提交的 git 仓库回退全量检查。
+	noHeadDir := project(t, baseFiles)
+	gitRun(t, noHeadDir, "init")
+	assertFullCheck("no-head", load(t, noHeadDir))
 }

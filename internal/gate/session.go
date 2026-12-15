@@ -79,11 +79,13 @@ func sessionFile(root, id string) string {
 	return filepath.Join(root, ".harness", "session", filepath.Base(id)+".json")
 }
 
-// stop 在会话结束前运行全量检查（AC-012-4）。未通过时阻止结束；同一会话连续阻止 stopMaxBlocks 次后放行，
+// stop 在会话结束前运行检查（AC-012-4）：无 InProgress 任务且仅改动纯产物阶段文档时按治理阶段裁剪规则集
+// （ADR-039、AC-067-1），其余情况运行全量检查。未通过时阻止结束；同一会话连续阻止 stopMaxBlocks 次后放行，
 // 未通过项写入进度文件的"未完成"段，下次会话开始时优先注入。检查通过时计数清零、清除"未完成"段。
 func stop(s *workspace.Snapshot, req Request) Decision {
 	st, save := loadSession(s.Root, req.SessionID)
-	rep := engine.Run(s, engine.FullCheck())
+	sel, label := stopSelector(s)
+	rep := engine.Run(s, sel)
 	if len(rep.Violations) == 0 && len(rep.Errors) == 0 {
 		st.Blocks = 0
 		if err := save(); err != nil {
@@ -100,7 +102,7 @@ func stop(s *workspace.Snapshot, req Request) Decision {
 	}
 	list = strings.TrimLeft(list, "\n")
 	return block(s.Root, req.SessionID, s.Config.StopMaxBlocks, st, save,
-		fmt.Sprintf("全量检查有 %d 条未通过", len(rep.Violations)+len(rep.Errors)), list)
+		fmt.Sprintf("%s有 %d 条未通过", label, len(rep.Violations)+len(rep.Errors)), list)
 }
 
 // loadSession 读取会话的连续阻止次数，save 把它写回 .harness/session/<会话>.json。

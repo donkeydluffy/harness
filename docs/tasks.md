@@ -2483,7 +2483,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增 Release 16 端到端综合集成测试验证 `FR-071`（质量场景树 CLI 与评审页）、`FR-073`（演进耦合统计、告警与评审页叠加层）及 `FR-072`（领域事件建模、异步流、快照与评审页）全链路联动并确认 38 条验收用例全覆盖；将 `docs/PRD.md` 的 `Current-Release` 从 15 切换为 16，刷新全量测试报告、lint 报告与 unit 覆盖率报告并通过全量 `harness check`。
 
 ### T-258 修复纯产物阶段会话结束时 gate.stop 误跑源码与任务全量检查
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-012-4, AC-067-1
 - Design: MOD-11, IF-017, ADR-039

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/model"
+	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -184,4 +185,63 @@ func headDoneTasks(s *workspace.Snapshot) map[string]bool {
 		}
 	}
 	return out
+}
+
+// stopSelector 为 gate.stop 选择治理阶段感知的规则集（ADR-039、AC-067-1）：
+// 当不存在 InProgress 任务且 git 工作区相对 HEAD 的非 .harness/ 改动全部属于 Stage 1（PRD）、
+// Stage 2（架构/ADR .md）或 harness.lock 时，与 pre-commit 对齐裁剪为对应阶段文档规则；
+// 存在 InProgress 任务、工作区干净、非 git 仓库或涉及任务/源码/其他文件时回退全量检查。
+func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
+	for _, t := range tasks(s) {
+		if t.Fields["Status"] == "InProgress" {
+			return engine.FullCheck(), "全量检查"
+		}
+	}
+	if s.Repo == nil {
+		return engine.FullCheck(), "全量检查"
+	}
+	diffs, err := s.Repo.DiffFiles("HEAD")
+	if err != nil {
+		return engine.FullCheck(), "全量检查"
+	}
+	seen := 0
+	maxStage := 0
+	for _, fc := range diffs {
+		p := fc.Path
+		if strings.HasPrefix(p, ".harness/") {
+			continue
+		}
+		switch {
+		case p == "harness.lock":
+			seen++
+		case workspace.IsPRDPath(p):
+			seen++
+			if maxStage < 1 {
+				maxStage = 1
+			}
+		case (strings.HasPrefix(p, "docs/architecture/") || strings.HasPrefix(p, "docs/adr/")) && strings.HasSuffix(p, ".md"):
+			seen++
+			if maxStage < 2 {
+				maxStage = 2
+			}
+		default:
+			return engine.FullCheck(), "全量检查"
+		}
+	}
+	if seen == 0 {
+		return engine.FullCheck(), "全量检查"
+	}
+	switch maxStage {
+	case 0:
+		return engine.Selector{Prefixes: []string{"approve"}}, "锁文件阶段检查"
+	case 1:
+		return engine.Selector{Prefixes: []string{"prd", "qual", "term", "approve"}}, "需求阶段检查"
+	case 2:
+		return engine.Selector{
+			IDs:      []string{"arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03"},
+			Prefixes: []string{"prd", "qual", "term", "trace", "adr", "approve"},
+		}, "架构设计阶段检查"
+	default:
+		return engine.FullCheck(), "全量检查"
+	}
 }

@@ -110,22 +110,24 @@ func defaultTab(target string) string {
 }
 
 type pageData struct {
-	Title       string
-	Target      string
-	ActiveTab   string
-	ApproveCmd  string
-	PendingList []pendingItem
-	Arch        archView
-	Tasks       taskView
-	PRD         prdView
-	Quality     qualityView
-	UI          uiView
-	DrawerJSON  template.JS
-	ArchJSON    template.JS
-	PRDJSON     template.JS
-	TasksJSON   template.JS
-	QualityJSON template.JS
-	TokensCSS   template.CSS
+	Title         string
+	Target        string
+	ActiveTab     string
+	ApproveCmd    string
+	PendingList   []pendingItem
+	Arch          archView
+	Tasks         taskView
+	PRD           prdView
+	Quality       qualityView
+	Evolution     evolutionView
+	UI            uiView
+	DrawerJSON    template.JS
+	ArchJSON      template.JS
+	PRDJSON       template.JS
+	TasksJSON     template.JS
+	QualityJSON   template.JS
+	EvolutionJSON template.JS
+	TokensCSS     template.CSS
 }
 
 type pendingItem struct {
@@ -168,6 +170,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	tasks := buildTaskView(s, states, pMap)
 	prd := buildPRDView(s, states, pMap)
 	qual := buildQualityView(s)
+	evo := buildEvolutionView(s)
 	ui := buildUIView(root)
 	details := map[string]any{}
 	for _, m := range arch.Modules {
@@ -206,21 +209,24 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	prdPayload, _ := json.Marshal(prd.Items)
 	tasksPayload, _ := json.Marshal(tasks.Items)
 	qualPayload, _ := json.Marshal(qual)
+	evoPayload, _ := json.Marshal(evo)
 	return pageData{
-		Title:       "harness 批准评审",
-		Target:      opt.Target,
-		ActiveTab:   defaultTab(opt.Target),
-		ApproveCmd:  cmd,
-		PendingList: pItems,
-		Arch:        arch,
-		Tasks:       tasks,
-		PRD:         prd,
-		Quality:     qual,
-		UI:          ui,
-		DrawerJSON:  template.JS(rawJSON),
-		ArchJSON:    template.JS(archPayload),
-		PRDJSON:     template.JS(prdPayload),
-		TasksJSON:   template.JS(tasksPayload),
-		QualityJSON: template.JS(qualPayload),
+		Title:         "harness 批准评审",
+		Target:        opt.Target,
+		ActiveTab:     defaultTab(opt.Target),
+		ApproveCmd:    cmd,
+		PendingList:   pItems,
+		Arch:          arch,
+		Tasks:         tasks,
+		PRD:           prd,
+		Quality:       qual,
+		Evolution:     evo,
+		UI:            ui,
+		DrawerJSON:    template.JS(rawJSON),
+		ArchJSON:      template.JS(archPayload),
+		PRDJSON:       template.JS(prdPayload),
+		TasksJSON:     template.JS(tasksPayload),
+		QualityJSON:   template.JS(qualPayload),
+		EvolutionJSON: template.JS(evoPayload),
 	}
 }

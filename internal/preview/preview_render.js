@@ -218,3 +218,101 @@ function renderQualityInspector(q){
     `<div class="insp-block"><h4>质量场景四元组</h4>${quadHTML}</div>`+
     `<div class="insp-block"><h4>适应度函数绑定</h4><div class="qual-fit">${fitHTML}</div></div>`+detHTML;
 }
+
+function updateL2EvoOverlay(){
+  const root=document.getElementById('l2-svg-root');
+  const btn=document.getElementById('btn-evo-overlay');
+  const keyEl=document.getElementById('evo-key');
+  const on=!!(evoEnabled&&EVOLUTION&&EVOLUTION.available);
+  if(btn){btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',on?'true':'false');}
+  if(keyEl)keyEl.classList.toggle('hidden',!on);
+  if(!root)return;
+  root.classList.toggle('evo-active',on);
+  const badgeLayer=root.querySelector('#l2-evo-badges');
+  const edgeLayer=root.querySelector('#l2-evo-edges');
+  const nodes=root.querySelectorAll('.c4-comp');
+  const coords={};
+  nodes.forEach(o=>{
+    o.classList.remove('evo-tier-0','evo-tier-1','evo-tier-2','evo-tier-3');
+    const oid=o.dataset.nodeId;
+    coords[oid]={x:+o.dataset.x,y:+o.dataset.y,w:+o.dataset.w,h:+o.dataset.h,mx:+o.dataset.x+(+o.dataset.w)/2,my:+o.dataset.y+(+o.dataset.h)/2};
+    if(on){const em=evoByMod[oid];o.classList.add('evo-tier-'+(em?em.heatTier:0));}
+  });
+  if(!on){
+    if(badgeLayer)badgeLayer.innerHTML='';
+    if(edgeLayer)edgeLayer.innerHTML='';
+    return;
+  }
+  if(badgeLayer){
+    let bh='';
+    nodes.forEach(o=>{
+      const oid=o.dataset.nodeId,c=coords[oid],em=evoByMod[oid];if(!c||!em)return;
+      const tier=em.heatTier||0,lbl=(em.hotspot?'▲ ':'')+'Δ'+em.commits;
+      const bw=Math.max(40,lbl.length*7.4+12),bx=c.x+c.w-bw-8,by=c.y+c.h-22;
+      bh+=`<g class="evo-badge" data-evo-mod="${esc(oid)}"><rect class="evo-badge-box evo-tier-bg-${tier}" x="${bx}" y="${by}" width="${bw}" height="17" rx="8.5"/><text class="evo-tier-fg-${tier}" x="${bx+bw/2}" y="${by+12}" text-anchor="middle" font-size="9.5" font-weight="800">${esc(lbl)}</text></g>`;
+    });
+    badgeLayer.innerHTML=bh;
+  }
+  if(edgeLayer){
+    let eh='';
+    (EVOLUTION.couplings||[]).forEach((cp,idx)=>{
+      if(!cp.implicit&&!cp.crossOwner)return;
+      const a=coords[cp.moduleA],b=coords[cp.moduleB];if(!a||!b)return;
+      const dx=b.mx-a.mx,dy=b.my-a.my,dist=Math.hypot(dx,dy)||1;
+      const bend=Math.min(96,Math.max(38,dist*0.24))*(idx%2===0?1:-1);
+      const qx=(a.mx+b.mx)/2-(dy/dist)*bend,qy=(a.my+b.my)/2+(dx/dist)*bend;
+      const lx=0.25*a.mx+0.5*qx+0.25*b.mx,ly=0.25*a.my+0.5*qy+0.25*b.my;
+      const tags=[];
+      if(cp.implicit)tags.push('无静态依赖');
+      if(cp.crossOwner)tags.push('跨Owner');
+      const lbl=`共现 ${cp.coChanges} · ${Number(cp.coupling||0).toFixed(2)}${tags.length?' · '+tags.join('/'):''}`;
+      const lw=Math.max(96,lbl.length*7.2+18),cls=cp.implicit?'evo-arc evo-arc-implicit':'evo-arc evo-arc-cross';
+      const d=`M${a.mx} ${a.my} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${b.mx} ${b.my}`;
+      eh+=`<g class="${cls}" data-coupling-idx="${idx}" tabindex="0" role="button" aria-label="${esc(cp.moduleA+' 与 '+cp.moduleB+' '+lbl)}">`+
+        `<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`+
+        `<path class="evo-arc-line" d="${d}" fill="none" stroke-width="2.2" stroke-dasharray="7,4"/>`+
+        `<rect class="evo-arc-pill-bg" x="${(lx-lw/2).toFixed(1)}" y="${(ly-10).toFixed(1)}" width="${lw}" height="20" rx="10" stroke-width="1.3"/>`+
+        `<text class="evo-arc-pill-fg" x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800">${esc(lbl)}</text></g>`;
+    });
+    edgeLayer.innerHTML=eh;
+    edgeLayer.querySelectorAll('.evo-arc').forEach(el=>{
+      const open=()=>inspectEntity('coupling',Number(el.dataset.couplingIdx));
+      el.addEventListener('click',e=>{e.stopPropagation();open();});
+      el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+    });
+  }
+}
+
+function renderModEvolutionSection(id){
+  if(!EVOLUTION||!EVOLUTION.available){
+    return `<div class="insp-block"><h4>演进与认知负载事实</h4><div class="muted">${esc(EVOLUTION?.insufficientReason||'暂无演进数据')}</div></div>`;
+  }
+  const em=evoByMod[id];
+  if(!em)return'';
+  const trig=em.triggers&&em.triggers.length?`<div class="evo-trigger-box"><strong>▲ 达到热点与结构承载阈值（不打分，仅列事实）</strong><ul>${em.triggers.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  const pairs=(EVOLUTION.couplings||[]).map((c,i)=>({c,i})).filter(x=>x.c.moduleA===id||x.c.moduleB===id);
+  const pairHTML=pairs.length?pairs.map(({c,i})=>{
+    const other=c.moduleA===id?c.moduleB:c.moduleA;
+    const badges=(c.implicit?'<span class="badge badge-evo">无静态依赖</span> ':'')+(c.crossOwner?'<span class="badge badge-q-warn">跨 Owner</span>':'');
+    return `<div class="dep-row insp-coupling" data-coupling-idx="${i}"><div class="dep-row-head"><span>┄ ${esc(other)} ${esc(modById[other]?.title||'')}</span><span>共现 ${c.coChanges} · ${Number(c.coupling||0).toFixed(2)}</span></div><div class="dep-row-ifs">${badges||'有静态依赖且同 Owner'}</div></div>`;
+  }).join(''):'<span class="muted">窗口内无达到阈值的变更共现对</span>';
+  return `<div class="insp-block"><h4>演进与认知负载事实（近 ${EVOLUTION.windowCommits} 次提交 · ${esc(EVOLUTION.by)}）</h4>`+
+    `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${em.commits}</div><div class="metric-lbl">窗口变更</div></div><div class="metric-tile"><div class="metric-val">${em.tasks}</div><div class="metric-lbl">触达任务</div></div><div class="metric-tile"><div class="metric-val">${em.linesChanged}</div><div class="metric-lbl">增删行数</div></div></div>`+
+    `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${em.nonTestFiles}</div><div class="metric-lbl">非测试文件</div></div><div class="metric-tile"><div class="metric-val">${em.loc}</div><div class="metric-lbl">代码行数</div></div><div class="metric-tile"><div class="metric-val">${em.blocks30d}</div><div class="metric-lbl">30天拦截</div></div></div>`+
+    `<div class="muted">窗口作者数：<strong>${em.authors}</strong> · 对外接口：<strong>${em.interfaces}</strong> · Owner：<strong>${esc((em.owners||[]).join(', ')||'未声明')}</strong></div>`+
+    trig+`</div><div class="insp-block"><h4>关联变更共现对 (${pairs.length})</h4>${pairHTML}</div>`;
+}
+
+function renderCouplingInspector(idx){
+  const c=(EVOLUTION.couplings||[])[idx];if(!c)return'<div class="state-empty">未找到共现记录</div>';
+  const ma=evoByMod[c.moduleA],mb=evoByMod[c.moduleB];
+  const tags=[];
+  if(c.implicit)tags.push('<span class="badge badge-evo">无静态依赖 (implicit)</span>');
+  if(c.crossOwner)tags.push('<span class="badge badge-q-warn">跨 Owner (crossOwner)</span>');
+  if(!tags.length)tags.push('<span class="badge badge-approved">已声明静态依赖且同 Owner</span>');
+  const modRow=(id,em)=>`<div class="dep-row insp-mod" data-mod="${esc(id)}"><div class="dep-row-head"><span>→ ${esc(id)} ${esc(modById[id]?.title||'')}</span><span class="muted">聚焦</span></div><div class="dep-row-ifs">变更 ${em?em.commits:0} 次 · 文件 ${em?em.nonTestFiles:0} · 30天拦截 ${em?em.blocks30d:0} · Owner: ${esc((em?.owners||[]).join(', ')||'未声明')}</div></div>`;
+  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${c.coChanges}</div><div class="metric-lbl">共现次数</div></div><div class="metric-tile"><div class="metric-val">${Number(c.coupling||0).toFixed(2)}</div><div class="metric-lbl">耦合度</div></div><div class="metric-tile"><div class="metric-val">${EVOLUTION.samples}</div><div class="metric-lbl">有效样本</div></div></div>`+
+    `<div class="insp-block"><h4>耦合特征标签</h4><div class="qual-fit">${tags.join(' ')}</div></div>`+
+    `<div class="insp-block"><h4>涉及模块演进事实</h4>${modRow(c.moduleA,ma)}${modRow(c.moduleB,mb)}</div>`+
+    `<div class="insp-block"><h4>观测口径（只列事实不打分）</h4><div class="muted">窗口：近 ${EVOLUTION.windowCommits} 次提交 · 聚合维度：${esc(EVOLUTION.by)} · 耦合度 = C_AB / min(C_A, C_B)</div></div>`;
+}

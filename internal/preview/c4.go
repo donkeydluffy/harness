@@ -357,6 +357,6 @@ func renderC4L2SVG(s *workspace.Snapshot, arch archView) string {
 		}
 		b.WriteString(`</g>`)
 	}
-	b.WriteString(`<g id="l2-dynamic-edges" style="pointer-events:none"></g></svg>`)
+	b.WriteString(`<g id="l2-evo-badges" style="pointer-events:none"></g><g id="l2-evo-edges"></g><g id="l2-dynamic-edges" style="pointer-events:none"></g></svg>`)
 	return b.String()
 }

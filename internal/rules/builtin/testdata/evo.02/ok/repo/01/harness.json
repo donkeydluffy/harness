@@ -1,0 +1,1 @@
+{"languages":["go"],"sourcePaths":["internal/**"],"evolution":{"minSamples":2,"minCommits":2,"maxFiles":2,"maxInterfaces":2}}

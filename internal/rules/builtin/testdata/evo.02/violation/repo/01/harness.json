@@ -1,0 +1,1 @@
+{"languages":["go"],"sourcePaths":["internal/**"],"stability":{"maxFanOut":2},"evolution":{"minSamples":2,"minCommits":2,"maxFiles":2,"maxInterfaces":1}}

@@ -1039,3 +1039,8 @@
 ### 2026-12-15 T-243
 - 结论：Done。在 `MOD-19`（`internal/metrics/evolution.go`）引入 `MOD-07` 与 `MOD-14` 依赖，实现 `IF-071` `AnalyzeEvolution(s, opt)`（加 `// harness:IF-071` 锚点并同步 `docs/architecture/interfaces.txt`）与 `Evolution(root, opt)`：经 `IF-070` 批量拉取窗口提交历史、经 `IF-003`（`lang.NotTest`）区分非测试源文件统计文件数与代码行数、经 `IF-044` 统计近 30 天拦截次数 `blocks30d`；自动排除 `Kind: mechanical` 任务提交与单次触达活跃模块数超过 `maxModulesPerCommit` 的大范围提交，默认按 `task` 维度聚合（无 `Task:` 尾注回退单提交）并支持 `--by commit`；确定性输出模块演进/结构事实及满足 `minCoChanges` 与 `couplingThreshold` 的变更共现对（标注 `implicit` 与 `crossOwner`），非 git/无提交/样本不足返回明确 `InsufficientReason` 与空列表，严格只列事实不打分；补充 `internal/metrics/evolution_test.go`（`IF_071` 单测，覆盖 `LinesChanged`、`implicit`/`crossOwner` 双态、窗口覆盖、多对排序及 `task`/`commit` 聚合模式），经独立只读双轴评审通过并吸收全部 2 条改进建议，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-244
+- 结论：Done。在 `MOD-05`（`internal/rules/builtin/`）引入 `MOD-19` 依赖，新增非阻断告警规则 `evo.01`（`evo_01.go`）与 `evo.02`（`evo_02.go`）（均 `Warn: true`，`Needs() == engine.InputGit | engine.InputSources`，不阻断 `pre-commit` 与任务完成）并注册至 `registry.go`：调用 `IF-071 AnalyzeEvolution`，`evo.01` 报告无静态 `Depends` 的隐性共现与跨 `Owner` 共现，`evo.02` 报告窗口变更数 `>= minCommits` 且触达非测试源文件数/对外接口数/`Fan-Out >= maxFanOut-1`/近 30 天拦截任一阈值的客观事实与操作建议（不打分），非 git 或样本不足静默跳过，真实分析错误以 `Warn: true` 显式诊断不静默吞错；补充最小违规与合规样本（`testdata/evo.01/**`、`testdata/evo.02/**`）通过 `TestRulesSamples_IF_014` 与 `TestRuleSamples_AC_028_1_N1`，经独立只读双轴评审通过并吸收错误处理改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

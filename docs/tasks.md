@@ -2357,7 +2357,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 MOD-19 引入 MOD-07 与 MOD-14 依赖，新增 evolution.go 实现 `IF-071` `AnalyzeEvolution(s, opt)` 与 `Evolution(root, opt)`（加 `// harness:IF-071` 锚点）：经 `IF-070` 批量拉取窗口提交历史、经 `IF-003` 区分非测试源文件统计文件数与代码行数、经本模块 `IF-044` 统计近 30 天拦截次数 `blocks30d`；自动排除 `Kind: mechanical` 任务提交及单次触达活跃模块数超过 `maxModulesPerCommit` 的大范围提交，默认按 `task` 维度聚合（无 `Task:` 尾注回退单提交）并支持 `--by commit`；确定性输出模块演进与结构事实及满足 `minCoChanges` 与 `couplingThreshold` 的变更共现对（标注 `implicit` 与 `crossOwner`），非 git、无提交或有效样本低于 `minSamples` 时返回明确 `InsufficientReason` 与空列表，严格只列事实不打分；更新 `docs/architecture/interfaces.txt` 并补充 `IF_071` 单元测试。
 
 ### T-244 新增演进诊断非阻断告警规则 evo.01、evo.02
-- Status: Todo
+- Status: Done
 - Covers: AC-073-3
 - Design: MOD-05, IF-014, IF-071, ADR-045
 - Scope: internal/rules/builtin/evo_01.go, internal/rules/builtin/evo_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evo.01/**, internal/rules/builtin/testdata/evo.02/**

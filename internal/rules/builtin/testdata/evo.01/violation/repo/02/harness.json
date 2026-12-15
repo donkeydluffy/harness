@@ -1,0 +1,1 @@
+{"languages":["go"],"sourcePaths":["internal/**"],"evolution":{"minSamples":2,"minCoChanges":2,"couplingThreshold":0.50}}

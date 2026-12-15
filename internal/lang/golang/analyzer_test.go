@@ -69,6 +69,39 @@ func TestAnchors_IF_035(t *testing.T) {
 	}
 }
 
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := []byte(`package order
+
+// harness:EVT-01
+type OrderCreated struct {
+	OrderID string ` + "`json:\"order_id\"`" + ` // 订单号
+	Amount  int64
+}
+
+// harness:EVT-02
+
+type Detached struct{}
+`)
+	got := (Lang{}).Anchors("order/events.go", src)
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "order/events.go", Line: 3, Signature: "type OrderCreated struct { OrderID string; Amount int64 }"},
+		{ID: "EVT-02", File: "order/events.go", Line: 9},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	// 仅改空白、注释与结构体标签，签名保持一致。
+	reformatted := []byte("package order\n// harness:EVT-01\ntype OrderCreated struct { OrderID string; Amount int64 /* 金额 */ }\n")
+	if sig := (Lang{}).Anchors("order/events.go", reformatted)[0].Signature; sig != want[0].Signature {
+		t.Fatalf("仅改空白与注释签名不应变化：%q", sig)
+	}
+	// 增删或修改 Payload 字段必须触发签名变化。
+	mutated := []byte("package order\n// harness:EVT-01\ntype OrderCreated struct {\n\tOrderID string\n\tAmount int64\n\tCurrency string\n}\n")
+	if sig := (Lang{}).Anchors("order/events.go", mutated)[0].Signature; sig == want[0].Signature {
+		t.Fatalf("新增字段后签名必须变化：%q", sig)
+	}
+}
+
 func TestImports_IF_035(t *testing.T) {
 	src := []byte("package a\n\nimport (\n\t\"fmt\"\n\tx \"example.com/m/b\"\n)\n")
 	want := []spec.Import{{Path: "fmt", Line: 4}, {Path: "example.com/m/b", Line: 5}}

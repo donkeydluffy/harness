@@ -117,3 +117,63 @@ const local = 1;
 		t.Fatalf("规范化：%q", again[0].Signature)
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := []byte(`// harness:EVT-01
+export interface OrderCreated {
+  orderId: string; // 订单号
+  meta: { tag: "a}b"; amount: number };
+}
+
+// harness:EVT-02
+export type PaymentSettled = {
+  paymentId: string;
+} & {
+  settledAt: number;
+};
+
+// harness:EVT-03
+export type OrderCancelled = {
+  orderId: string
+}
+
+// harness:EVT-04
+export interface GenericEvent<T extends { id: string }> extends DomainEvent<{ source: string }> {
+  orderId: string;
+  payload: T;
+}
+
+// harness:EVT-05
+export type AuditedOrder = Readonly<{ orderId: string }> & { timestamp: number };
+
+// harness:EVT-06
+export type OrderStatus = "created" | "paid"
+
+export const after = 1;
+`)
+	got := (Lang{}).Anchors("src/events.ts", src)
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "src/events.ts", Line: 1, Signature: `export interface OrderCreated { orderId: string; meta: { tag: "a}b"; amount: number }; }`},
+		{ID: "EVT-02", File: "src/events.ts", Line: 7, Signature: "export type PaymentSettled = { paymentId: string; } & { settledAt: number; }"},
+		{ID: "EVT-03", File: "src/events.ts", Line: 14, Signature: "export type OrderCancelled = { orderId: string }"},
+		{ID: "EVT-04", File: "src/events.ts", Line: 19, Signature: "export interface GenericEvent<T extends { id: string }> extends DomainEvent<{ source: string }> { orderId: string; payload: T; }"},
+		{ID: "EVT-05", File: "src/events.ts", Line: 25, Signature: "export type AuditedOrder = Readonly<{ orderId: string }> & { timestamp: number }"},
+		{ID: "EVT-06", File: "src/events.ts", Line: 28, Signature: `export type OrderStatus = "created" | "paid"`},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("TS EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	// 仅改注释与换行签名不变；修改字段类型则签名变化。
+	same := (Lang{}).Anchors("src/events.ts", []byte("// harness:EVT-01\nexport interface OrderCreated { orderId: string; /* x */ meta: { tag: \"a}b\"; amount: number }; }\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：%q", same[0].Signature)
+	}
+	diff := (Lang{}).Anchors("src/events.ts", []byte("// harness:EVT-01\nexport interface OrderCreated { orderId: string; meta: { tag: \"a}b\"; amount: bigint }; }\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("字段类型变更后签名必须变化：%q", diff[0].Signature)
+	}
+	ns := (Lang{}).Anchors("src/events.ts", []byte("declare namespace Events {\n  // harness:EVT-07\n  export type OrderStatus = \"created\" | \"paid\"\n}\n"))
+	if len(ns) != 1 || ns[0].Signature != `export type OrderStatus = "created" | "paid"` {
+		t.Fatalf("namespace 末尾无分号 type 不应吞并外层花括号：%+v", ns)
+	}
+}

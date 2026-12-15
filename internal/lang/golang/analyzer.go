@@ -53,9 +53,10 @@ func (Lang) ModuleDecl(p string, src []byte) (string, int, bool) {
 	return "", 0, false
 }
 
-var anchorRe = regexp.MustCompile(`^//\s*harness:(IF-\d+)\s*$`)
+var anchorRe = regexp.MustCompile(`^//\s*harness:((?:IF|EVT)-\d+)\s*$`)
 
 // Anchors 返回锚点注释紧随的顶层声明：锚点的下一行须是声明的首行（func 或 type、var、const 关键字所在行）。
+// 同时识别 `// harness:IF-n` 与领域事件 `// harness:EVT-n`（ADR-044）；EVT-n 不记录入口行，类型声明保留完整字段定义。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "", src, parser.ParseComments|parser.SkipObjectResolution)
@@ -79,9 +80,11 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 				start, end := fset.Position(d.Pos()).Offset, fset.Position(d.End()).Offset
 				if fn, ok := d.(*ast.FuncDecl); ok && fn.Body != nil {
 					end = fset.Position(fn.Body.Lbrace).Offset
-					dc.EntryLine = fset.Position(fn.Body.Lbrace).Line
-					if len(fn.Body.List) > 0 { // 覆盖率的语句块从第一条语句开始
-						dc.EntryLine = fset.Position(fn.Body.List[0].Pos()).Line
+					if !strings.HasPrefix(dc.ID, "EVT-") {
+						dc.EntryLine = fset.Position(fn.Body.Lbrace).Line
+						if len(fn.Body.List) > 0 { // 覆盖率的语句块从第一条语句开始
+							dc.EntryLine = fset.Position(fn.Body.List[0].Pos()).Line
+						}
 					}
 				}
 				dc.Signature = Normalize(src[start:end])

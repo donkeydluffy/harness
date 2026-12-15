@@ -54,6 +54,57 @@ func Line(s string, off int) int {
 	return strings.Count(s[:off], "\n") + 1
 }
 
+// NormalizeSpace 把 s 中的连续空白压缩为单个空格并去掉首尾空白。
+func NormalizeSpace(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// BlockSignature 从 start 扫描含完整 `{ ... }` 字段体的类型/事件声明，返回规范化后的签名与结束偏移。
+// stripped 仅清空注释（切片时保留字面量），code 同时清空注释与字符串（用于括号、尖括号与花括号配对），两者须具有相同字节偏移。
+// 遇到括号与泛型尖括号外首个配对 `{ ... }` 时包含至对应 `}`；若未出现 `{` 则扫描至外层 `;`（不含）。
+func BlockSignature(stripped, code string, start int) (string, int) {
+	pdepth, bdepth, end := 0, 0, len(code)
+	for i := start; i < len(code); i++ {
+		c := code[i]
+		if bdepth > 0 {
+			switch c {
+			case '{':
+				bdepth++
+			case '}':
+				bdepth--
+				if bdepth == 0 {
+					end = i + 1
+					goto done
+				}
+			}
+			continue
+		}
+		switch c {
+		case '(', '[', '<':
+			pdepth++
+		case ')', ']':
+			if pdepth > 0 {
+				pdepth--
+			}
+		case '>':
+			if pdepth > 0 && (i == start || (code[i-1] != '=' && code[i-1] != '-')) {
+				pdepth--
+			}
+		case '{':
+			if pdepth == 0 {
+				bdepth = 1
+			}
+		case ';':
+			if pdepth == 0 {
+				end = i
+				goto done
+			}
+		}
+	}
+done:
+	return NormalizeSpace(stripped[start:end]), end
+}
+
 type span struct {
 	start, end, line int
 	str              bool // 字符串字面量；否则为注释

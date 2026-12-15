@@ -1054,3 +1054,8 @@
 ### 2026-12-15 T-246
 - 结论：Done。在 `MOD-24`（`internal/preview/` 与 `design/`）引入 `MOD-19` 依赖并复用 `IF-071 AnalyzeEvolution`，为 C4-2 架构模块依赖拓扑图新增默认关闭的「演进热力与隐性耦合」叠加开关与完整只读交互体验：在 `design/tokens.json` 新增 `evo` 紫色阶与 `color.evo`/`color.evo-bg`/`color.evo-border` 浅/深双主题语义 token，补齐 `{color.evo}`/`{color.evo-bg}` 与 `{color.on-primary}`/`{color.evo}` 两组双主题 WCAG 2.2 AA 对比度矩阵并经 `harness ui build` 重新生成 `design/tokens.css` 与 `design/tailwind.theme.js`；在 `internal/preview/evolution.go`、`preview.go`、`c4.go`、`template.html`、`preview_render.js` 与 `preview.js` 实现 4 级非纯色双重编码热度展示（窗口变更频次角标 + 热点边框阶梯样式）、仅针对隐性或跨 `Owner` 共现绘制的可点击虚线弧（标注共现次数、耦合度与 `隐性`/`跨Owner` 标签，补齐 `:focus-visible` 焦点环并从画布拖拽命中排除）、右侧详情抽屉完整演进事实（模块演进节与共现详情节，准确区分 `隐性耦合`/`跨 Owner`/`显式共现`），以及非 git 仓库或样本不足时的开关禁用态与明确原因提示；补充 `evolution_test.go` 与覆盖 `AC-073-4/N1`、`AC-073-4/B1` 的 `evolution_integration_test.go`（`internal/preview` 覆盖率 88.3%），验证 `node --check` 与实仓 `harness preview` 生成页面 JS 语法无误；经独立只读双轴评审修复 2 项阻塞问题与 3 项一般建议并复核双轴通过，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint`、`unit`、`ui` 报告并通过全量 `harness check`（92 条规则 0 违规）。
 - 遗留：无（`docs/ui.md` 不在 `T-246` 范围内，后续文档维护窗口可同步补充 `color.evo` 语义 token 与演进热力叠加层说明）。
+
+
+### 2026-12-15 T-247
+- 结论：Done。保持 `IF-001`、`IF-002`、`IF-050` 签名不变，扩展 `internal/model/model.go` 的实体标题识别正则 `entityRe` 支持领域事件 `EVT` 前缀（宽松识别 `EVT-n` 交由下游规则校验格式），自动组装入 `Project.ByKind["EVT"]`（确定性排序）与 `Project.ByID` 并经 `IF-050 Export` 确定性导出；在 `internal/model/model_test.go` 补充领域事件解析、多值/可选字段与 `// EVT-01` 代码块提取、重复编号诊断、`ByKind["EVT"]` 排序及 `Export` 确定性单元测试；经独立只读双轴评审通过并吸收全部断言补强建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

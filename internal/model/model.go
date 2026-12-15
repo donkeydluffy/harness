@@ -29,7 +29,7 @@ type Heading struct {
 // Entity 是带编号的标题及其字段、列表项和代码块。
 type Entity struct {
 	ID     string // 按书写原样保存，格式是否合法由规则判断
-	Kind   string // 编号前缀：FR、NFR、OQ、MOD、EXT、IF、FLOW、ADR、T、DEBT
+	Kind   string // 编号前缀：FR、NFR、OQ、MOD、EXT、IF、EVT、FLOW、ADR、T、DEBT
 	Title  string
 	Level  int
 	Fields map[string]string
@@ -102,7 +102,7 @@ func SplitList(v string) []string {
 var (
 	headingRe = regexp.MustCompile(`^(#{1,6})\s+(.*?)\s*$`)
 	// 宽松匹配编号，格式错误（如 FR-3、FR003）也识别为实体，交给规则报告。
-	entityRe = regexp.MustCompile(`^(FR|NFR|OQ|MOD|EXT|IF|FLOW|ADR|T|DEBT)(-?\d+)(?:\s+(.*))?$`)
+	entityRe = regexp.MustCompile(`^(FR|NFR|OQ|MOD|EXT|IF|EVT|FLOW|ADR|T|DEBT)(-?\d+)(?:\s+(.*))?$`)
 	fieldRe  = regexp.MustCompile(`^- ([A-Za-z][A-Za-z-]*):(?:\s(.*))?$`)
 	itemRe   = regexp.MustCompile(`^- (AC-[^:\s]+):\s*(.*)$`)
 	childRe  = regexp.MustCompile(`^  - (AC-[^:\s]+):\s*(.*)$`)

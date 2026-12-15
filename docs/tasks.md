@@ -2384,7 +2384,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 MOD-24 引入 MOD-19 依赖并复用 `IF-071` `AnalyzeEvolution`，在架构模块依赖拓扑图新增默认关闭的演进热力与隐性耦合叠加开关：开启后在模块节点上以非纯色双重编码（窗口变更频次角标 + 热点边框阶梯样式）展示演进热度，以独立虚线弧绘制隐性变更共现边（标注共现次数、耦合度、无静态依赖或跨 `Owner` 标签），点击节点或共现边在右侧详情抽屉查看完整演进事实；非 git 仓库或提交样本不足时开关置为禁用并给出明确原因提示；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-073-4` 的单元测试与集成测试。
 
 ### T-247 实体解析器识别领域事件 EVT-n 并导出
-- Status: Todo
+- Status: Done
 - Covers: AC-072-1
 - Design: MOD-03, IF-001, IF-002, IF-050, ADR-044
 - Scope: internal/model/model.go, internal/model/model_test.go

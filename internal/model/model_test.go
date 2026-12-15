@@ -1,6 +1,8 @@
 package model
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -132,5 +134,99 @@ func TestParseRepoArtifacts_IF_001(t *testing.T) {
 	// 下限：产物会随项目增长，测试只保证本仓库产物能无诊断地解析且没有漏读整类实体。
 	if len(p.ByKind["FR"]) < 46 || len(p.ByKind["MOD"]) < 14 || len(p.ByKind["IF"]) < 26 || len(p.ByKind["T"]) < 29 {
 		t.Errorf("counts FR=%d MOD=%d IF=%d T=%d", len(p.ByKind["FR"]), len(p.ByKind["MOD"]), len(p.ByKind["IF"]), len(p.ByKind["T"]))
+	}
+}
+
+func TestParseAndBuildDomainEvents_IF_001_IF_002_IF_050(t *testing.T) {
+	src := `# 领域事件
+
+- Status: Draft
+
+### EVT-02 订单已取消
+- Status: Active
+- Publisher: MOD-01
+- Subscribers: External
+- Covers: FR-001
+
+` + "```go\n// EVT-02\ntype OrderCancelled struct{ ID string }\n```\n\n" + `### EVT-01 订单已创建
+- Status: Active
+- Publisher: MOD-01
+- Subscribers: MOD-02, MOD-03
+- Covers: FR-001
+- Domain: Order
+- Channel: order.created
+- Delivery: at-least-once
+- Exempt-Cycle: ADR-001
+
+` + "```go\n// EVT-01\ntype OrderCreated struct{ ID string; Total int64 }\n```\n\n" + `### EVT-1 编号不足两位
+- Status: Active
+- Subscribers:
+`
+	doc, diags := ParseMarkdown("docs/architecture/events.md", []byte(src))
+	if len(diags) != 0 {
+		t.Fatalf("unexpected parse diags: %v", diags)
+	}
+	if len(doc.Entities) != 3 {
+		t.Fatalf("want 3 EVT entities, got %d: %+v", len(doc.Entities), doc.Entities)
+	}
+	if doc.Entities[0].ID != "EVT-02" || doc.Entities[0].Kind != "EVT" {
+		t.Fatalf("first entity: %+v", doc.Entities[0])
+	}
+	evt01 := doc.Entities[1]
+	if evt01.ID != "EVT-01" || evt01.Kind != "EVT" || evt01.Fields["Publisher"] != "MOD-01" ||
+		evt01.Fields["Channel"] != "order.created" || evt01.Fields["Delivery"] != "at-least-once" ||
+		evt01.Fields["Exempt-Cycle"] != "ADR-001" || len(evt01.Code) != 1 {
+		t.Fatalf("second entity: %+v", evt01)
+	}
+	if subs := evt01.List("Subscribers"); len(subs) != 2 || subs[0] != "MOD-02" || subs[1] != "MOD-03" {
+		t.Fatalf("EVT-01 Subscribers: %v", subs)
+	}
+	if evt01.Code[0].Text != "// EVT-01\ntype OrderCreated struct{ ID string; Total int64 }" {
+		t.Fatalf("EVT-01 code text: %q", evt01.Code[0].Text)
+	}
+	if doc.Entities[2].ID != "EVT-1" || doc.Entities[2].Kind != "EVT" || len(doc.Entities[2].List("Subscribers")) != 0 {
+		t.Fatalf("loose malformed EVT entity: %+v", doc.Entities[2])
+	}
+
+	dupDoc, _ := ParseMarkdown("docs/architecture/events-dup.md", []byte("### EVT-01 重复事件\n- Status: Active\n"))
+	p, buildDiags := Build([]*Doc{doc, dupDoc})
+	if len(buildDiags) != 1 {
+		t.Fatalf("want 1 duplicate EVT diag, got %v", buildDiags)
+	}
+	if p.ByID["EVT-01"] == nil || p.ByID["EVT-01"].Title != "订单已创建" {
+		t.Fatalf("ByID[EVT-01]: %+v", p.ByID["EVT-01"])
+	}
+	evts := p.ByKind["EVT"]
+	if len(evts) != 4 || evts[0].ID != "EVT-01" || evts[1].ID != "EVT-01" || evts[2].ID != "EVT-02" || evts[3].ID != "EVT-1" {
+		t.Fatalf("ByKind[EVT] order: %+v", evts)
+	}
+
+	// 验证 IF-050 Export 确定性包含 EVT 实体。
+	pClean, _ := Build([]*Doc{doc})
+	raw1, err := Export(pClean)
+	if err != nil {
+		t.Fatalf("Export failed: %v", err)
+	}
+	raw2, err := Export(pClean)
+	if err != nil {
+		t.Fatalf("Export second call failed: %v", err)
+	}
+	if !bytes.Equal(raw1, raw2) {
+		t.Fatalf("Export output is not deterministic")
+	}
+	var exported struct {
+		Entities []struct {
+			ID     string            `json:"id"`
+			Kind   string            `json:"kind"`
+			Title  string            `json:"title"`
+			Fields map[string]string `json:"fields"`
+			File   string            `json:"file"`
+		} `json:"entities"`
+	}
+	if err := json.Unmarshal(raw1, &exported); err != nil {
+		t.Fatalf("unmarshal export: %v", err)
+	}
+	if len(exported.Entities) != 3 || exported.Entities[0].Kind != "EVT" || exported.Entities[1].ID != "EVT-01" || exported.Entities[1].Fields["Domain"] != "Order" {
+		t.Fatalf("exported EVT entities: %+v", exported.Entities)
 	}
 }

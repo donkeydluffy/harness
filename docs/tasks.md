@@ -2375,7 +2375,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 `internal/cli/stats.go` 与 `internal/cli/cli.go` 支持 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]`：调用 `IF-071` `Evolution` 输出模块演进事实表与变更共现对，确保 Markdown 与 JSON 数值取自同一结构体完全一致；校验非法 `--format`、`--by` 或 `--commits <= 0` 参数并返回明确错误与非 0 退出码；非 git 仓库或样本不足时输出明确原因说明与空列表且退出码为 0；在 `internal/cli/stats_integration_test.go` 补充覆盖 `AC-073-1`、`AC-073-2`、`AC-073-3` 全部正常、错误与边界用例的集成测试。
 
 ### T-246 架构拓扑图新增演进热力与隐性耦合叠加层
-- Status: Todo
+- Status: Done
 - Covers: AC-073-4
 - Design: MOD-24, IF-068, IF-071, FLOW-21, ADR-045
 - Scope: internal/preview/**, design/**

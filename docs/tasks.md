@@ -2348,7 +2348,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `evolution` 配置段并在 `LoadConfig` 中统一填充默认值：`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`；补充 `internal/workspace/workspace_test.go` 单元测试验证缺省填充与显式覆盖。
 
 ### T-243 实现演进耦合与模块认知负载计算接口 IF-071 Evolution
-- Status: Todo
+- Status: Done
 - Covers: AC-073-1, AC-073-2
 - Design: MOD-19, IF-071, IF-070, IF-044, ADR-045
 - Scope: internal/metrics/evolution.go, internal/metrics/evolution_test.go

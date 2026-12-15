@@ -1034,3 +1034,8 @@
 ### 2026-12-15 T-242
 - 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 新增可选 `evolution` 配置段（保持 `if.05` 公开导出面零违规），在 `DefaultConfig`/`LoadConfig` 统一填充全部 9 项默认阈值（`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`）；补充 `internal/workspace/workspace_test.go`（`TestLoadConfig_Evolution_IF_010`）验证文件缺失、省略配置段、部分字段覆盖与全字段显式覆盖，经独立只读双轴评审通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-243
+- 结论：Done。在 `MOD-19`（`internal/metrics/evolution.go`）引入 `MOD-07` 与 `MOD-14` 依赖，实现 `IF-071` `AnalyzeEvolution(s, opt)`（加 `// harness:IF-071` 锚点并同步 `docs/architecture/interfaces.txt`）与 `Evolution(root, opt)`：经 `IF-070` 批量拉取窗口提交历史、经 `IF-003`（`lang.NotTest`）区分非测试源文件统计文件数与代码行数、经 `IF-044` 统计近 30 天拦截次数 `blocks30d`；自动排除 `Kind: mechanical` 任务提交与单次触达活跃模块数超过 `maxModulesPerCommit` 的大范围提交，默认按 `task` 维度聚合（无 `Task:` 尾注回退单提交）并支持 `--by commit`；确定性输出模块演进/结构事实及满足 `minCoChanges` 与 `couplingThreshold` 的变更共现对（标注 `implicit` 与 `crossOwner`），非 git/无提交/样本不足返回明确 `InsufficientReason` 与空列表，严格只列事实不打分；补充 `internal/metrics/evolution_test.go`（`IF_071` 单测，覆盖 `LinesChanged`、`implicit`/`crossOwner` 双态、窗口覆盖、多对排序及 `task`/`commit` 聚合模式），经独立只读双轴评审通过并吸收全部 2 条改进建议，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（90 条规则）0 违规通过。
+- 遗留：无。

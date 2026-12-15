@@ -41,18 +41,21 @@ func (Lang) Resolve(root, from, include string) (string, bool) {
 }
 
 var (
-	anchorRe   = regexp.MustCompile(`^//\s*harness:(IF-\d+)\s*$`)
+	anchorRe   = regexp.MustCompile(`^//\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	templateRe = regexp.MustCompile(`^template\s*<[^;{}]*>\s*`)
 	typeRe     = regexp.MustCompile(`^(?:typedef|struct|class|union|enum)\b`)
+	usingRe    = regexp.MustCompile(`^using\b`)
 	funcRe     = regexp.MustCompile(`^(?:(?:static|inline|extern|virtual|constexpr|explicit|const|unsigned|signed|long|short)\s+)*([\w:]+)(?:<[^;{}()]*>)?[\s*&]+[\w:~]+\s*\(`)
 	notType    = map[string]bool{"return": true, "if": true, "while": true, "for": true, "switch": true, "else": true, "case": true, "new": true, "delete": true, "throw": true}
 	spaceRe    = regexp.MustCompile(`\s+`)
 )
 
-// Anchors 返回 `// harness:IF-n` 锚点后的声明：跳过紧随的注释行，下一行须是函数原型或定义、struct、class、
-// union、enum、typedef 或 template；签名到括号外的 { 或 ; 为止。
+// Anchors 返回 `// harness:IF-n` 与 `// harness:EVT-n` 锚点后的声明：跳过紧随的注释行，下一行须是函数原型或定义、
+// struct、class、union、enum、typedef 或 template；IF-n 签名到括号外的 { 或 ; 为止，
+// EVT-n 提取包含完整 Payload 字段定义的 `{ ... }`（含 typedef 别名）规范化签名（ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	stripped := syntax.Strip(src)
+	var code string
 	orig := strings.Split(string(src), "\n")
 	lines := strings.Split(stripped, "\n")
 	offsets := make([]int, len(lines)+1)
@@ -73,16 +76,38 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 		if j < len(lines) {
 			text := strings.TrimLeft(lines[j], " \t")
 			fm := funcRe.FindStringSubmatch(text)
-			if templateRe.MatchString(text) || typeRe.MatchString(text) || (fm != nil && !notType[fm[1]]) {
-				d.Signature, d.EntryLine = signature(stripped, offsets[j]+len(lines[j])-len(text))
-				if typeRe.MatchString(templateRe.ReplaceAllString(d.Signature, "")) {
-					d.EntryLine = 0 // 类型声明没有入口行
+			isEvt := strings.HasPrefix(d.ID, "EVT-")
+			if templateRe.MatchString(text) || typeRe.MatchString(text) || (isEvt && usingRe.MatchString(text)) || (fm != nil && !notType[fm[1]]) {
+				start := offsets[j] + len(lines[j]) - len(text)
+				if isEvt {
+					if code == "" {
+						code = syntax.Code(src)
+					}
+					d.Signature = eventSignature(stripped, code, start)
+				} else {
+					d.Signature, d.EntryLine = signature(stripped, start)
+					if typeRe.MatchString(templateRe.ReplaceAllString(d.Signature, "")) {
+						d.EntryLine = 0 // 类型声明没有入口行
+					}
 				}
 			}
 		}
 		out = append(out, d)
 	}
 	return out
+}
+
+// eventSignature 提取 C/C++ 领域事件完整 `{ ... }` 字段体；若为 `typedef struct { ... } Alias;` 同时保留尾部别名。
+func eventSignature(stripped, code string, start int) string {
+	sig, end := textscan.BlockSignature(stripped, code, start)
+	if end > start && end <= len(code) && code[end-1] == '}' && strings.HasPrefix(sig, "typedef ") {
+		if semi := strings.IndexByte(code[end:], ';'); semi >= 0 {
+			if alias := textscan.NormalizeSpace(stripped[end : end+semi]); alias != "" {
+				return sig + " " + alias
+			}
+		}
+	}
+	return sig
 }
 
 func isComment(l string) bool {

@@ -153,3 +153,47 @@ private func hidden() {}
 		t.Fatalf("private func should produce empty signature: %+v", ds[3])
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := `// harness:EVT-01
+@available(macOS 14, *)
+public struct OrderCreated<T: Codable>: Codable {
+    public let orderId: String // 订单号
+    public var tag: String { get }
+    public let payload: T
+}
+
+// harness:EVT-02
+public enum OrderEvent {
+    case created(id: String)
+    case cancelled(reason: String)
+}
+
+// harness:EVT-03
+public actor EventChannel {
+    public var tag: String = "}"
+    public var seq: Int = 0
+}
+
+// harness:EVT-04
+private struct HiddenEvent { let x: Int }
+`
+	got := (Lang{}).Anchors("Sources/Core/Events.swift", []byte(src))
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "Sources/Core/Events.swift", Line: 1, Signature: "public struct OrderCreated<T: Codable>: Codable { public let orderId: String public var tag: String { get } public let payload: T }"},
+		{ID: "EVT-02", File: "Sources/Core/Events.swift", Line: 9, Signature: "public enum OrderEvent { case created(id: String) case cancelled(reason: String) }"},
+		{ID: "EVT-03", File: "Sources/Core/Events.swift", Line: 15, Signature: `public actor EventChannel { public var tag: String = "}" public var seq: Int = 0 }`},
+		{ID: "EVT-04", File: "Sources/Core/Events.swift", Line: 21},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Swift EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	same := (Lang{}).Anchors("Sources/Core/Events.swift", []byte("// harness:EVT-01\n@available(macOS 14, *)\npublic struct OrderCreated<T: Codable>: Codable { /* c */ public let orderId: String public var tag: String { get } public let payload: T }\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：%q", same[0].Signature)
+	}
+	diff := (Lang{}).Anchors("Sources/Core/Events.swift", []byte("// harness:EVT-01\npublic struct OrderCreated<T: Codable>: Codable { public let orderId: String public let amount: Int }\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("字段变更后签名必须变化：%q", diff[0].Signature)
+	}
+}

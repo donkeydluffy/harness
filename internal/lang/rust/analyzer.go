@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang/spec"
+	"github.com/donkeydluffy/harness/internal/lang/textscan"
 )
 
 // 手写的轻量扫描（ADR-019、ADR-031）：在去掉注释与字面量的源码上识别 use 与 mod 声明。
@@ -382,12 +383,13 @@ func depDir(root, crate, name string) (string, bool) {
 }
 
 var (
-	anchorRe = regexp.MustCompile(`^//[/!]?\s*harness:(IF-\d+)\s*$`)
+	anchorRe = regexp.MustCompile(`^//[/!]?\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	declRe   = regexp.MustCompile(`^pub(?:\s*\([^)]*\))?\s+(?:(?:const|async|unsafe|extern(?:\s+"[^"]*")?)\s+)*(fn|trait|struct|enum|type)\b`)
 )
 
-// Anchors 返回 `// harness:IF-n` 锚点后的声明：跳过紧随的注释与属性（#[…]），下一个条目须是 pub（含 pub(crate)）的
-// fn、trait、struct、enum 或 type；签名到括号外的 `{` 或 `;` 为止，fn 的入口行为 `{` 之后第一个字符所在的行。
+// Anchors 返回 `// harness:IF-n` 与 `// harness:EVT-n` 锚点后的声明：跳过紧随的注释与属性（#[…]），下一个条目须是
+// pub（含 pub(crate)）的 fn、trait、struct、enum 或 type；IF-n 签名到括号外的 `{` 或 `;` 为止，
+// EVT-n 提取包含完整 Payload 字段定义的 `{ ... }`（或元组结构体/类型别名至 `;`）规范化签名（ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	orig := strings.Split(string(src), "\n")
 	stripped := stripComments(src) // 去掉注释，保留字符串（如 extern "C"）
@@ -404,8 +406,14 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 		}
 		d := spec.Decl{ID: m[1], File: p, Line: i + 1}
 		at := skipAttrs(cd, offs[i+1])
-		if loc := declRe.FindStringSubmatchIndex(stripped[at:]); loc != nil && loc[0] == 0 {
-			d.Signature, d.EntryLine = signature(stripped, cd, at, stripped[at+loc[2]:at+loc[3]] == "fn")
+		if at < len(stripped) {
+			if loc := declRe.FindStringSubmatchIndex(stripped[at:]); loc != nil && loc[0] == 0 {
+				if strings.HasPrefix(d.ID, "EVT-") {
+					d.Signature, _ = textscan.BlockSignature(stripped, cd, at)
+				} else {
+					d.Signature, d.EntryLine = signature(stripped, cd, at, stripped[at+loc[2]:at+loc[3]] == "fn")
+				}
+			}
 		}
 		out = append(out, d)
 	}
@@ -418,7 +426,7 @@ func skipAttrs(cd string, off int) int {
 		for off < len(cd) && strings.ContainsRune(" \t\r\n", rune(cd[off])) {
 			off++
 		}
-		if !strings.HasPrefix(cd[off:], "#[") {
+		if off >= len(cd) || !strings.HasPrefix(cd[off:], "#[") {
 			return off
 		}
 		depth := 0

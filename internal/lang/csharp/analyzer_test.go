@@ -130,3 +130,43 @@ func TestAnchors_IF_035(t *testing.T) {
 		t.Fatalf("private method should have empty signature: %+v", ds[3])
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := `// harness:EVT-01
+public record OrderCreated(string OrderId, decimal Amount);
+
+// harness:EVT-02
+[Serializable]
+public class PaymentSettled<T> where T : class {
+    public string PaymentId { get; set; } = "}"; // 支付号
+    public T Payload { get; init; }
+}
+
+// harness:EVT-03
+public enum OrderStatus {
+    Created,
+    Paid
+}
+
+// harness:EVT-04
+private class HiddenEvent { public int X { get; set; } }
+`
+	got := (Lang{}).Anchors("src/Core/Events.cs", []byte(src))
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "src/Core/Events.cs", Line: 1, Signature: "public record OrderCreated(string OrderId, decimal Amount)"},
+		{ID: "EVT-02", File: "src/Core/Events.cs", Line: 4, Signature: `public class PaymentSettled<T> where T : class { public string PaymentId { get; set; } = "}"; public T Payload { get; init; } }`},
+		{ID: "EVT-03", File: "src/Core/Events.cs", Line: 11, Signature: "public enum OrderStatus { Created, Paid }"},
+		{ID: "EVT-04", File: "src/Core/Events.cs", Line: 17},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("C# EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	same := (Lang{}).Anchors("src/Core/Events.cs", []byte("// harness:EVT-02\n[Serializable]\npublic class PaymentSettled<T> where T : class { /* c */ public string PaymentId { get; set; } = \"}\"; public T Payload { get; init; } }\n"))
+	if same[0].Signature != want[1].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：%q", same[0].Signature)
+	}
+	diff := (Lang{}).Anchors("src/Core/Events.cs", []byte("// harness:EVT-01\npublic record OrderCreated(string OrderId, decimal Amount, string Currency);\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("新增字段后签名必须变化：%q", diff[0].Signature)
+	}
+}

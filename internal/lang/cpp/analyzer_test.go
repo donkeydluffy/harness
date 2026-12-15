@@ -104,3 +104,51 @@ return compute(1);
 		t.Fatal("anchors 不符")
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := []byte(`// harness:EVT-01
+struct OrderCreated {
+    std::string order_id; // 订单号
+    std::string tag = "a}b";
+    int64_t amount;
+};
+
+// harness:EVT-02
+typedef struct {
+    const char* payment_id;
+    int64_t cents;
+} PaymentSettled;
+
+// harness:EVT-03
+template <typename T>
+class Envelope : public Base<int> {
+public:
+    T payload;
+};
+
+// harness:EVT-04
+using OrderId = std::string;
+`)
+	got := (Lang{}).Anchors("include/events.hpp", src)
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "include/events.hpp", Line: 1, Signature: `struct OrderCreated { std::string order_id; std::string tag = "a}b"; int64_t amount; }`},
+		{ID: "EVT-02", File: "include/events.hpp", Line: 8, Signature: "typedef struct { const char* payment_id; int64_t cents; } PaymentSettled"},
+		{ID: "EVT-03", File: "include/events.hpp", Line: 14, Signature: "template <typename T> class Envelope : public Base<int> { public: T payload; }"},
+		{ID: "EVT-04", File: "include/events.hpp", Line: 21, Signature: "using OrderId = std::string"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("C/C++ EVT 锚点不符：\n got %+v\nwant %+v", got, want)
+	}
+	same := (Lang{}).Anchors("include/events.hpp", []byte("// harness:EVT-01\nstruct OrderCreated { /* c */ std::string order_id; std::string tag = \"a}b\"; int64_t amount; };\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：%q", same[0].Signature)
+	}
+	diff := (Lang{}).Anchors("include/events.hpp", []byte("// harness:EVT-01\nstruct OrderCreated { std::string order_id; double amount; };\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("字段变更后签名必须变化：%q", diff[0].Signature)
+	}
+	nonDecl := (Lang{}).Anchors("include/events.hpp", []byte("// harness:EVT-05\nint x = 1;\n"))
+	if len(nonDecl) != 1 || nonDecl[0].Signature != "" {
+		t.Fatalf("非类型声明锚点应返回空签名：%+v", nonDecl)
+	}
+}

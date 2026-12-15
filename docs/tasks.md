@@ -2420,7 +2420,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-035` `Analyzer` 接口签名与 `IF-n` 既有签名提取行为完全向后兼容，在 `internal/lang/textscan` 与 Go、TypeScript/JavaScript、Python、Java/Kotlin 四个语言包中扩展 `Anchors` 识别 `harness:EVT-n`（Python 为 `#`，其余为 `//`），并对 `EVT-` 锚点提取包含完整 Payload 字段定义的规范化类型签名（Go 提取完整 `struct`/`type` 声明，TypeScript 与 Java/Kotlin 提取配对 `{ ... }` 字段体，Python 提取缩进类体字段声明，去除注释并规范化空白）；补充四种语言的单元测试验证字段变更可触发签名变化。
 
 ### T-251 扩展 C/C++、Rust、Swift、C# 四种语言 IF-035 支持 EVT-n 锚点与 Payload 签名
-- Status: Todo
+- Status: Done
 - Covers: AC-072-4
 - Design: MOD-14, IF-035, ADR-044
 - Scope: internal/lang/cpp/**, internal/lang/rust/**, internal/lang/swift/**, internal/lang/csharp/**

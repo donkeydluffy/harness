@@ -210,3 +210,47 @@ pub type Id = u64;
 		t.Errorf("Anchors:\n got  %+v\n want %+v", got, want)
 	}
 }
+
+func TestAnchors_DomainEvents_IF_035(t *testing.T) {
+	src := `// harness:EVT-01
+#[derive(Debug, Clone)]
+pub struct OrderCreated<'a, T: Clone> where T: Send {
+    pub order_id: &'a str, // 订单号
+    pub payload: T,
+}
+
+// harness:EVT-02
+pub enum OrderEvent {
+    Created { id: String, amount: i64 },
+    Cancelled(String),
+}
+
+// harness:EVT-03
+pub struct OrderId(pub String);
+
+// harness:EVT-04
+struct PrivateEvent { x: i32 }
+`
+	got := Lang{}.Anchors("src/events.rs", []byte(src))
+	want := []spec.Decl{
+		{ID: "EVT-01", File: "src/events.rs", Line: 1, Signature: "pub struct OrderCreated<'a, T: Clone> where T: Send { pub order_id: &'a str, pub payload: T, }"},
+		{ID: "EVT-02", File: "src/events.rs", Line: 8, Signature: "pub enum OrderEvent { Created { id: String, amount: i64 }, Cancelled(String), }"},
+		{ID: "EVT-03", File: "src/events.rs", Line: 14, Signature: "pub struct OrderId(pub String)"},
+		{ID: "EVT-04", File: "src/events.rs", Line: 17},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Rust EVT 锚点不符：\n got  %+v\n want %+v", got, want)
+	}
+	same := Lang{}.Anchors("src/events.rs", []byte("// harness:EVT-01\n#[derive(Debug, Clone)]\npub struct OrderCreated<'a, T: Clone> where T: Send { /* c */ pub order_id: &'a str, pub payload: T, }\n"))
+	if same[0].Signature != want[0].Signature {
+		t.Fatalf("仅改注释与空白签名不应变化：%q", same[0].Signature)
+	}
+	diff := Lang{}.Anchors("src/events.rs", []byte("// harness:EVT-01\npub struct OrderCreated<'a, T: Clone> where T: Send { pub order_id: &'a str, pub payload: T, pub seq: u64, }\n"))
+	if diff[0].Signature == want[0].Signature {
+		t.Fatalf("新增字段后签名必须变化：%q", diff[0].Signature)
+	}
+	eof := Lang{}.Anchors("src/events.rs", []byte("// harness:EVT-05"))
+	if len(eof) != 1 || eof[0].ID != "EVT-05" || eof[0].Signature != "" {
+		t.Fatalf("文件末尾无换行锚点不应越界并应返回空签名：%+v", eof)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang/spec"
+	"github.com/donkeydluffy/harness/internal/lang/textscan"
 )
 
 var (
@@ -16,8 +17,9 @@ var (
 	pkgPathRe    = regexp.MustCompile(`\bpath\s*:\s*"([^"]+)"`)
 	pkgTargetsRe = regexp.MustCompile(`\btargets\s*:\s*\[([^\]]*)\]`)
 	quotedRe     = regexp.MustCompile(`"([^"]+)"`)
-	anchorRe     = regexp.MustCompile(`^///?\s*harness:(IF-\d+)\s*$`)
+	anchorRe     = regexp.MustCompile(`^///?\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	declRe       = regexp.MustCompile(`^(?:public|open)\s+(?:(?:final|indirect|static|class|override|mutating|nonmutating|nonisolated|distributed)\s+)*(func|protocol|struct|class|enum)\b`)
+	evtDeclRe    = regexp.MustCompile(`^(?:public|open)\s+(?:(?:final|indirect|nonisolated|distributed)\s+)*actor\b`)
 )
 
 // Imports 提取 Swift 源码中的 import 语句（含 @testable import）（IF-035，AC-062-5）。
@@ -253,8 +255,9 @@ func matchParen(s string, open int) int {
 	return 0
 }
 
-// Anchors 返回 `// harness:IF-n` 锚点后的声明：跳过注释与 `@属性`，下一个条目须是 public 或 open 的
-// func、protocol、struct、class、enum，签名到括号外的 `{` 为止，func 的入口行为 `{` 后首行（IF-035，AC-062-5）。
+// Anchors 返回 `// harness:IF-n` 与 `// harness:EVT-n` 锚点后的声明：跳过注释与 `@属性`，下一个条目须是
+// public 或 open 的 func、protocol、struct、class、enum（EVT-n 另含 actor）；IF-n 签名到括号外的 `{` 为止，
+// EVT-n 提取包含完整 Payload 字段定义的 `{ ... }` 规范化签名（IF-035，AC-062-5，ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	orig := strings.Split(string(src), "\n")
 	stripped := stripComments(src)
@@ -272,8 +275,15 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 		d := spec.Decl{ID: m[1], File: p, Line: i + 1}
 		at := skipSwiftAttrs(cd, offs[i+1])
 		if at < len(stripped) {
+			isEvt := strings.HasPrefix(d.ID, "EVT-")
 			if loc := declRe.FindStringSubmatchIndex(stripped[at:]); loc != nil && loc[0] == 0 {
-				d.Signature, d.EntryLine = signature(stripped, cd, at, stripped[at+loc[2]:at+loc[3]] == "func")
+				if isEvt {
+					d.Signature, _ = textscan.BlockSignature(stripped, cd, at)
+				} else {
+					d.Signature, d.EntryLine = signature(stripped, cd, at, stripped[at+loc[2]:at+loc[3]] == "func")
+				}
+			} else if isEvt && evtDeclRe.MatchString(stripped[at:]) {
+				d.Signature, _ = textscan.BlockSignature(stripped, cd, at)
 			}
 		}
 		out = append(out, d)

@@ -1074,3 +1074,8 @@
 ### 2026-12-15 T-250
 - 结论：Done。保持 `IF-035 Analyzer` 接口签名与 `IF-n` 既有提取行为完全不变，在 `internal/lang/textscan` 新增 `NormalizeSpace` 与支持括号/泛型尖括号配对的 `BlockSignature`，并扩展 Go、TypeScript/JavaScript、Python、Java/Kotlin 四个语言包的 `Anchors` 识别 `harness:EVT-n`（Python 为 `#`，其余为 `//`，`EntryLine` 恒为 0）并提取含完整 Payload 字段定义的规范化签名（Go 保留完整 `struct`/`type` 声明，TS 兼容泛型内联对象/`Readonly<{...}> & {...}`/无分号风格 `type`，Python 跳过含低缩进多行与 `r"""..."""` 原始 docstring 并合并跨行括号字段，Java/Kotlin 兼容注解、`permits`/`constructor` 续行、头体间注释行与无花括号 `data class`）；补充 5 个包单元测试验证注释/空白不变性与字段变更敏感性；经独立只读双轴评审整改两项阻塞问题与全部建议项并复核双轴通过，拆为两笔 ≤ 400 行独立提交，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-15 T-251
+- 结论：Done。保持 `IF-035 Analyzer` 接口签名与 `IF-n` 既有提取行为完全不变，复用 `internal/lang/textscan.BlockSignature` 扩展 C/C++、Rust、Swift、C# 四个语言包的 `Anchors` 识别 `// harness:EVT-n`（`EntryLine` 恒为 0）并提取含完整 Payload 字段定义的规范化类型签名（C/C++ 支持 `struct`/`class`/`enum`/`using` 及 `typedef struct { ... } Alias;` 别名保留；Rust 补齐 EOF 无换行切片越界保护；Swift 支持 `struct`/`class`/`enum`/`protocol`/`actor`；C# 兼容位置式 `record(...)` 与含嵌套属性/字符串字面量的 `{ ... }` 体）；在 4 个语言包补充 `TestAnchors_DomainEvents_IF_035` 验证空白/注释不变性、字段修改敏感性、私有/非声明空签名与边界语法；经独立只读双轴评审通过并吸收全部 2 条改进建议，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（92 条规则）0 违规通过。
+- 遗留：无。

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang/spec"
+	"github.com/donkeydluffy/harness/internal/lang/textscan"
 )
 
 var (
@@ -16,7 +17,7 @@ var (
 	projRefRe      = regexp.MustCompile(`<ProjectReference\b[^>]*\bInclude\s*=\s*"([^"]+)"`)
 	rootNsRe       = regexp.MustCompile(`<RootNamespace>\s*([^<\s]+)\s*</RootNamespace>`)
 	assemblyNameRe = regexp.MustCompile(`<AssemblyName>\s*([^<\s]+)\s*</AssemblyName>`)
-	anchorRe       = regexp.MustCompile(`^///?\s*harness:(IF-\d+)\s*$`)
+	anchorRe       = regexp.MustCompile(`^///?\s*harness:((?:IF|EVT)-\d+)\s*$`)
 	publicRe       = regexp.MustCompile(`^public\b`)
 	typeDeclRe     = regexp.MustCompile(`^public\s+(?:(?:static|abstract|sealed|partial|readonly|ref|unsafe|new)\s+)*(?:class|interface|struct|enum|record|delegate)\b`)
 )
@@ -125,8 +126,9 @@ func projectNamespace(fileName string, src []byte) string {
 	return fileName[:len(fileName)-len(path.Ext(fileName))]
 }
 
-// Anchors 返回 `// harness:IF-n` 锚点后的 public 类型或成员声明，签名到 `{`、`=>` 或 `;` 为止，
-// 方法与表达式体成员的入口行为 `{` 或 `=>` 后的首行（IF-035，AC-063-5）。
+// Anchors 返回 `// harness:IF-n` 与 `// harness:EVT-n` 锚点后的 public 类型或成员声明：
+// IF-n 签名到 `{`、`=>` 或 `;` 为止，方法与表达式体成员记录入口行；
+// EVT-n 提取包含完整 Payload 字段定义的 `{ ... }`（或分号结尾位置 record）规范化签名（IF-035，AC-063-5，ADR-044）。
 func (Lang) Anchors(p string, src []byte) []spec.Decl {
 	if !strings.EqualFold(path.Ext(p), ".cs") {
 		return nil
@@ -147,8 +149,12 @@ func (Lang) Anchors(p string, src []byte) []spec.Decl {
 		d := spec.Decl{ID: m[1], File: p, Line: i + 1}
 		at := skipCSAttrs(cd, offs[i+1])
 		if at < len(stripped) && publicRe.MatchString(stripped[at:]) {
-			isType := typeDeclRe.MatchString(stripped[at:])
-			d.Signature, d.EntryLine = csSignature(stripped, cd, at, !isType)
+			if strings.HasPrefix(d.ID, "EVT-") {
+				d.Signature, _ = textscan.BlockSignature(stripped, cd, at)
+			} else {
+				isType := typeDeclRe.MatchString(stripped[at:])
+				d.Signature, d.EntryLine = csSignature(stripped, cd, at, !isType)
+			}
 		}
 		out = append(out, d)
 	}

@@ -2438,7 +2438,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 `internal/rules/builtin/util.go` 的 `parseSteps` 同时识别同步调用 `MOD-a -> IF-n` 与异步步骤 `MOD-a => EVT-n`、`EVT-n => MOD-b`，更新 `arch.01` 与 `arch.03` 使 `arch.03` 仅校验同步步骤的静态 `Depends` 而不对异步步骤要求发布方依赖订阅方；扩展 `trace.01` ~ `trace.03`、`term.02` 与 `doc.04` 将 `EVT-n` 纳入有效设计元素、追溯编号与 `Domain` 统一语言校验；新增 `evt.01`（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：校验 docs/architecture/events.md 中 `EVT-n` 编号格式、必填字段（`Status`/`Publisher`/`Subscribers`/`Covers`）、`// EVT-n` Payload 签名代码块与模块引用，`Subscribers` 为空且未标 `External` 时发出 `Warn: true` 孤儿告警，无事件文档且无异步流时静默通过；补充 `evt.01` 样本与回归测试。
 
 ### T-253 新增异步流与逻辑环规则 evt.02、evt.03
-- Status: Todo
+- Status: Done
 - Covers: AC-072-2, AC-072-3
 - Design: MOD-05, IF-014, ADR-044
 - Scope: internal/rules/builtin/evt_02.go, internal/rules/builtin/evt_03.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.02/**, internal/rules/builtin/testdata/evt.03/**

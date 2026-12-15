@@ -12,32 +12,88 @@ import (
 	"github.com/donkeydluffy/harness/internal/metrics"
 )
 
-// statsCmd 输出规则统计（IF-045，AC-028-3）。
+// statsCmd 输出规则统计、模块健康或演进耦合观测（IF-045、IF-071，AC-028-3、AC-032-1、AC-073-1）。
 func statsCmd(root string, args []string, stdout, stderr io.Writer) int {
-	days, modules, format := 30, false, "md"
+	days, commits, modules, evolution, format, by := 30, 0, false, false, "md", ""
+	const statsUsage = "harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit]] [--format md|json]"
+	nextVal := func(flag string, i *int) (string, bool) {
+		if strings.Contains(args[*i], "=") {
+			_, v, _ := strings.Cut(args[*i], "=")
+			return v, true
+		}
+		if *i+1 >= len(args) {
+			fmt.Fprintf(stderr, "harness stats: %s 需要参数\n", flag)
+			return "", false
+		}
+		*i++
+		return args[*i], true
+	}
 	for i := 0; i < len(args); i++ {
+		a := args[i]
 		switch {
-		case args[i] == "--modules":
+		case a == "--modules":
 			modules = true
-		case args[i] == "--format" && i+1 < len(args):
-			format, i = args[i+1], i+1
-			if format != "md" && format != "json" {
-				fmt.Fprintf(stderr, "harness stats: 不支持的格式 %q，支持的格式：md, json\n", format)
+		case a == "--evolution":
+			evolution = true
+		case a == "--format" || strings.HasPrefix(a, "--format="):
+			v, ok := nextVal("--format", &i)
+			if !ok {
 				return ExitInternal
 			}
-		case args[i] == "--days" && i+1 < len(args):
-			n, err := strconv.Atoi(args[i+1])
+			if v != "md" && v != "json" {
+				fmt.Fprintf(stderr, "harness stats: 不支持的格式 %q，支持的格式：md, json\n", v)
+				return ExitInternal
+			}
+			format = v
+		case a == "--days" || strings.HasPrefix(a, "--days="):
+			v, ok := nextVal("--days", &i)
+			if !ok {
+				return ExitInternal
+			}
+			n, err := strconv.Atoi(v)
 			if err != nil || n <= 0 {
-				fmt.Fprintf(stderr, "harness stats: --days 需要正整数，得到 %q\n", args[i+1])
+				fmt.Fprintf(stderr, "harness stats: --days 需要正整数，得到 %q\n", v)
 				return ExitInternal
 			}
-			days, i = n, i+1
+			days = n
+		case a == "--commits" || strings.HasPrefix(a, "--commits="):
+			v, ok := nextVal("--commits", &i)
+			if !ok {
+				return ExitInternal
+			}
+			n, err := strconv.Atoi(v)
+			if err != nil || n <= 0 {
+				fmt.Fprintf(stderr, "harness stats: --commits 需要正整数，得到 %q\n", v)
+				return ExitInternal
+			}
+			commits = n
+		case a == "--by" || strings.HasPrefix(a, "--by="):
+			v, ok := nextVal("--by", &i)
+			if !ok {
+				return ExitInternal
+			}
+			if v != "task" && v != "commit" {
+				fmt.Fprintf(stderr, "harness stats: 不支持的聚合维度 %q，支持：task, commit\n", v)
+				return ExitInternal
+			}
+			by = v
 		default:
-			fmt.Fprintf(stderr, "harness stats: 未知参数 %q（用法：harness stats [--days N] [--modules] [--format md|json]）\n", args[i])
+			fmt.Fprintf(stderr, "harness stats: 未知参数 %q（用法：%s）\n", a, statsUsage)
 			return ExitInternal
 		}
 	}
+	if modules && evolution {
+		fmt.Fprintln(stderr, "harness stats: --modules 与 --evolution 不能同时使用")
+		return ExitInternal
+	}
+	if !evolution && (commits > 0 || by != "") {
+		fmt.Fprintln(stderr, "harness stats: --commits 与 --by 仅与 --evolution 配合使用")
+		return ExitInternal
+	}
 	app.RegisterRules()
+	if evolution {
+		return evolutionReport(root, commits, by, format, stdout, stderr)
+	}
 	if modules {
 		return modulesReport(root, format, stdout, stderr)
 	}
@@ -89,6 +145,53 @@ func modulesReport(root, format string, stdout, stderr io.Writer) int {
 			cov = fmt.Sprintf("%g%%", *h.Coverage)
 		}
 		fmt.Fprintf(&b, "| %s | %s | %g | %d | %d | %d | %d | %d |\n", h.Module, cov, h.Threshold, h.DepViolations, h.IneffectiveTests, h.OpenDebts, h.FailingCases, h.Blocks)
+	}
+	io.WriteString(stdout, b.String())
+	return ExitOK
+}
+
+// evolutionReport 输出演进耦合与模块认知负载观测报告（IF-071，AC-073-1、AC-073-2）：Markdown 与 JSON 取自同一份结构体。
+func evolutionReport(root string, commits int, by, format string, stdout, stderr io.Writer) int {
+	rep, err := metrics.Evolution(root, metrics.EvolutionOptions{Commits: commits, By: by, Now: time.Now().UTC()})
+	if err != nil {
+		fmt.Fprintln(stderr, "harness stats:", err)
+		return ExitInternal
+	}
+	if format == "json" {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(rep); err != nil {
+			fmt.Fprintln(stderr, "harness stats:", err)
+			return ExitInternal
+		}
+		return ExitOK
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "# 模块演进与耦合观测（近 %d 次提交，维度：%s，有效样本：%d）\n", rep.WindowCommits, rep.By, rep.Samples)
+	if rep.InsufficientReason != "" {
+		fmt.Fprintf(&b, "\n原因：%s\n\n模块列表：空\n变更共现对：空\n", rep.InsufficientReason)
+		io.WriteString(stdout, b.String())
+		return ExitOK
+	}
+	b.WriteString("\n## 模块演进与结构事实\n\n| 模块 | 变更数 | 任务数 | 增删行 | 非测试文件 | 代码行 | 接口数 | Fan-In | Fan-Out | 不稳定度 I | Owner | 作者数 | 近 30 天拦截 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+	for _, m := range rep.Modules {
+		owners := "—"
+		if len(m.Owners) > 0 {
+			owners = strings.Join(m.Owners, ", ")
+		}
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %d | %d | %d | %.2f | %s | %d | %d |\n",
+			m.Module, m.Commits, m.Tasks, m.LinesChanged, m.NonTestFiles, m.LOC, m.Interfaces,
+			m.FanIn, m.FanOut, m.Instability, owners, m.Authors, m.Blocks30d)
+	}
+	b.WriteString("\n## 模块变更共现对\n\n")
+	if len(rep.Couplings) == 0 {
+		b.WriteString("无满足阈值的变更共现对\n")
+	} else {
+		b.WriteString("| 模块 A | 模块 B | 共现次数 | 耦合度 | 隐性耦合 (implicit) | 跨 Owner (crossOwner) |\n|---|---|---|---|---|---|\n")
+		for _, c := range rep.Couplings {
+			fmt.Fprintf(&b, "| %s | %s | %d | %.2f | %t | %t |\n", c.ModuleA, c.ModuleB, c.CoChanges, c.Coupling, c.Implicit, c.CrossOwner)
+		}
 	}
 	io.WriteString(stdout, b.String())
 	return ExitOK

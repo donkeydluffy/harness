@@ -52,6 +52,8 @@ const usage = `用法：harness <命令> [参数]
   stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
   stats --modules [--format md|json]
                                    按模块输出覆盖率与阈值、依赖违规、无效测试、Open 技术债、未通过的验收用例与近 30 天拦截次数
+  stats --evolution [--commits N] [--by task|commit] [--format md|json]
+                                   按滑动窗口提交历史输出模块演进事实表与变更共现对（只列事实、不打分）
   audit deps                       联网查询包仓库，审计依赖白名单中的包（存在、首次发布早于冷却期），结果写入 harness.lock
   ui build                         由 design/tokens.json 生成 CSS 变量 design/tokens.css 与 Tailwind 主题 design/tailwind.theme.js
   version                          输出 harness 版本（也可写作 --version）

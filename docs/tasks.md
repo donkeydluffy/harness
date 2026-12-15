@@ -2447,7 +2447,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增两条只读产物规则（`Needs() == 0`）并在 `internal/rules/builtin/registry.go` 注册：`evt.02` 校验 `FLOW-n` 异步发布 `MOD-a => EVT-n`（`MOD-a` 属于 `EVT-n.Publisher`）与异步订阅 `EVT-n => MOD-b`（`MOD-b` 属于 `EVT-n.Subscribers`），支持同一事件一对多扇出且不要求静态 `Depends`；`evt.03` 基于模块发布/订阅有向图静态检测跨事件异步逻辑环，存在闭环且环上无任一事件声明指向有效已批准 ADR（经 `IF-028` 校验）的 `Exempt-Cycle` 时报告失败并输出完整环路路径；补充违规与合规样本通过样本自检。
 
 ### T-254 新增领域事件源码锚点与演进保护规则 evt.04、evt.05
-- Status: Todo
+- Status: InProgress
 - Covers: AC-072-4
 - Design: MOD-05, IF-014, ADR-044
 - Scope: internal/rules/builtin/evt_04.go, internal/rules/builtin/evt_05.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/evt.04/**, internal/rules/builtin/testdata/evt.05/**

@@ -120,6 +120,7 @@ type pageData struct {
 	PRD           prdView
 	Quality       qualityView
 	Evolution     evolutionView
+	Events        eventsView
 	UI            uiView
 	DrawerJSON    template.JS
 	ArchJSON      template.JS
@@ -127,6 +128,7 @@ type pageData struct {
 	TasksJSON     template.JS
 	QualityJSON   template.JS
 	EvolutionJSON template.JS
+	EventsJSON    template.JS
 	TokensCSS     template.CSS
 }
 
@@ -171,6 +173,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	prd := buildPRDView(s, states, pMap)
 	qual := buildQualityView(s)
 	evo := buildEvolutionView(s)
+	evts := buildEventsView(s, states, pMap, breakingChanges(s))
 	ui := buildUIView(root)
 	details := map[string]any{}
 	for _, m := range arch.Modules {
@@ -210,6 +213,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	tasksPayload, _ := json.Marshal(tasks.Items)
 	qualPayload, _ := json.Marshal(qual)
 	evoPayload, _ := json.Marshal(evo)
+	evtPayload, _ := json.Marshal(evts)
 	return pageData{
 		Title:         "harness 批准评审",
 		Target:        opt.Target,
@@ -221,6 +225,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		PRD:           prd,
 		Quality:       qual,
 		Evolution:     evo,
+		Events:        evts,
 		UI:            ui,
 		DrawerJSON:    template.JS(rawJSON),
 		ArchJSON:      template.JS(archPayload),
@@ -228,5 +233,6 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		TasksJSON:     template.JS(tasksPayload),
 		QualityJSON:   template.JS(qualPayload),
 		EvolutionJSON: template.JS(evoPayload),
+		EventsJSON:    template.JS(evtPayload),
 	}
 }

@@ -2465,7 +2465,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。
 
 ### T-256 架构视图按需新增领域事件通道叠加层与异步虚线时序渲染
-- Status: Todo
+- Status: InProgress
 - Covers: AC-072-5
 - Design: MOD-24, IF-068, FLOW-20, ADR-044
 - Scope: internal/preview/**, design/**

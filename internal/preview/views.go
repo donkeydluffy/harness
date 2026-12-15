@@ -159,7 +159,7 @@ func buildPRDView(s *workspace.Snapshot, states map[string]approval.Status, pend
 		}
 		down[reqID] = append(down[reqID], elemID)
 	}
-	for _, kind := range []string{"MOD", "IF", "FLOW", "EXT", "ADR", "T"} {
+	for _, kind := range []string{"MOD", "IF", "EVT", "FLOW", "EXT", "ADR", "T"} {
 		for _, e := range s.Project.ByKind[kind] {
 			if st := e.Fields["Status"]; st == "Removed" || st == "Superseded" {
 				continue

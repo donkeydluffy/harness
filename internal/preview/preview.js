@@ -4,6 +4,7 @@ const PRD={{.PRDJSON}};
 const TASKS={{.TasksJSON}};
 const QUALITY={{.QualityJSON}};
 const EVOLUTION={{.EvolutionJSON}};
+const EVENTS={{.EventsJSON}};
 
 const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const trim=(s,n)=>{const a=[...String(s||'')];return a.length<=n?a.join(''):a.slice(0,n-1).join('')+'…';};
@@ -15,6 +16,7 @@ const prdById=Object.fromEntries((PRD||[]).map(r=>[r.id,r]));
 const qualItems=(QUALITY.groups||[]).flatMap(g=>g.items||[]);
 const qualById=Object.fromEntries(qualItems.map(q=>[q.id,q]));
 const evoByMod=Object.fromEntries((EVOLUTION.modules||[]).map(m=>[m.module,m]));
+const evtById=Object.fromEntries((EVENTS.items||[]).map(e=>[e.id,e]));
 
 let activeTab=document.body.dataset.activeTab||'arch';
 let c4Level=ARCH.initialLevel||document.body.dataset.c4Level||'l1';
@@ -32,14 +34,14 @@ let curPrd=(PRD||[]).find(r=>r.state!=='approved')?.id||(PRD||[])[(PRD||[]).leng
 const initTarget=document.body.dataset.target||'';
 let curQual=(initTarget&&qualById[initTarget])?initTarget:(qualItems.find(q=>q.status==='fail'||q.status==='warn'||q.status==='unbound')?.id||qualItems[0]?.id||'');
 let qualFilter='all';
-let onlyPending=false,inspOpen=true,evoEnabled=false;
+let onlyPending=false,inspOpen=true,evoEnabled=false,evtEnabled=!!((ARCH.initialFocus||'').startsWith('EVT-')&&EVENTS&&EVENTS.enabled);
 
 let zoom=1,panX=0,panY=0,dragging=false,dragSX=0,dragSY=0;
 const panVP=document.getElementById('pan-viewport'),panContent=document.getElementById('pan-content');
 const dynCanvas=document.getElementById('dyn-canvas'),docStage=document.getElementById('doc-stage');
 const docL4=document.getElementById('doc-l4'),docQual=document.getElementById('doc-quality'),docUI=document.getElementById('doc-ui');
 const hudTop=document.getElementById('canvas-hud-top'),hudCrumb=document.getElementById('hud-breadcrumb');
-const hudL2Legend=document.getElementById('hud-l2-legend'),hudL2Evo=document.getElementById('hud-l2-evo'),hudL3=document.getElementById('hud-l3-modes'),hudSubSel=document.getElementById('hud-sub-sel');
+const hudL2Legend=document.getElementById('hud-l2-legend'),hudL2Evo=document.getElementById('hud-l2-evo'),hudL2Evt=document.getElementById('hud-l2-evt'),hudL3=document.getElementById('hud-l3-modes'),hudSubSel=document.getElementById('hud-sub-sel');
 const hudZoom=document.getElementById('hud-zoom'),hudLegend=document.getElementById('hud-legend');
 
 function applyTransform(noAnim){panContent.classList.toggle('no-anim',!!noAnim);panContent.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;document.getElementById('z-val').textContent=Math.round(zoom*100)+'%';}
@@ -53,7 +55,7 @@ document.getElementById('z-in').addEventListener('click',()=>{zoom=Math.min(2.2,
 document.getElementById('z-out').addEventListener('click',()=>{zoom=Math.max(0.35,Number((zoom-0.12).toFixed(2)));applyTransform();});
 document.getElementById('z-fit').addEventListener('click',fitCanvas);
 panVP.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.35,Math.min(2.2,Number((zoom+(e.deltaY<0?0.08:-0.08)).toFixed(2))));applyTransform(true);},{passive:false});
-panVP.addEventListener('mousedown',e=>{if(e.target.closest('.c4-node,.graph-node,.evo-arc,button,select'))return;dragging=true;dragSX=e.clientX-panX;dragSY=e.clientY-panY;panVP.classList.add('dragging');});
+panVP.addEventListener('mousedown',e=>{if(e.target.closest('.c4-node,.graph-node,.evo-arc,.evt-arc,button,select'))return;dragging=true;dragSX=e.clientX-panX;dragSY=e.clientY-panY;panVP.classList.add('dragging');});
 window.addEventListener('mousemove',e=>{if(!dragging)return;panX=e.clientX-dragSX;panY=e.clientY-dragSY;applyTransform(true);});
 window.addEventListener('mouseup',()=>{dragging=false;panVP.classList.remove('dragging');});
 
@@ -78,12 +80,23 @@ function inspectEntity(kind,id){
       `<div class="insp-block"><h4>对外接口详细说明 (${(m.interfaces||[]).length})</h4>${(m.interfaces||[]).map(iid=>{const ix=ifById[iid];return`<div class="if-detail-card insp-if" data-if="${esc(iid)}"><strong>${esc(iid)} ${esc(ix?.title||'')}</strong><div class="muted">${esc(trim(ix?.desc||'',64))}</div></div>`;}).join('')||'<span class="muted">无直接导出接口</span>'}</div>`+
       `<div class="insp-block"><h4>依赖下游模块及调用接口 (${(m.depends||[]).length})</h4>${(m.depends||[]).map(did=>{const dm=modById[did],calls=(m.depCalls||{})[did]||[];return`<div class="dep-row insp-mod" data-mod="${esc(did)}"><div class="dep-row-head"><span>→ ${esc(did)} ${esc(dm?.title||'')}</span><span class="muted">聚焦</span></div><div class="dep-row-ifs">调用：${calls.map(c=>`${esc(c.id)} (${esc(c.reason)})`).join('；')||'基础依赖'}</div></div>`;}).join('')||'<span class="muted">无下游依赖（基础层）</span>'}</div>`+
       (m.diff&&m.diff.length?`<div class="insp-block"><h4>变更差异</h4>${m.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
+      renderModEventsSection(id)+
       renderModEvolutionSection(id)+
       `<div class="insp-block"><h4>相关场景时序图 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无</span>'}</div>`;
     body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
     body.querySelectorAll('.insp-if').forEach(el=>el.addEventListener('click',()=>{curIf=el.dataset.if;c4Level='l4';renderAll();}));
+    body.querySelectorAll('.insp-evt').forEach(el=>el.addEventListener('click',()=>inspectEntity('evt',el.dataset.evt)));
     body.querySelectorAll('.insp-flow').forEach(el=>el.addEventListener('click',()=>{curFlow=el.dataset.flow;c4Level='l3';l3Mode='flow';renderAll();}));
     body.querySelectorAll('.insp-coupling').forEach(el=>el.addEventListener('click',()=>inspectEntity('coupling',Number(el.dataset.couplingIdx))));
+    return;
+  }
+  if(kind==='evt'){
+    const ev=evtById[id];if(!ev)return;
+    kEl.textContent='DOMAIN EVENT · ASYNC CONTRACT';tEl.textContent=`${ev.id} ${ev.title}`;
+    bEl.innerHTML=stBadgeHTML(ev.state)+(ev.breaking?' <span class="badge badge-breaking">Breaking</span>':'');
+    body.innerHTML=renderEvtInspector(id);
+    body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
+    body.querySelectorAll('.insp-flow').forEach(el=>el.addEventListener('click',()=>{curFlow=el.dataset.flow;c4Level='l3';l3Mode='flow';renderAll();}));
     return;
   }
   if(kind==='coupling'){
@@ -162,9 +175,9 @@ function renderAll(){
   document.getElementById('workspace').classList.toggle('hide-right',!inspOpen||activeTab==='ui');
   renderOutlines();
   if(activeTab==='arch'){
-    hudL2Legend.classList.toggle('hidden',c4Level!=='l2');hudL2Evo?.classList.toggle('hidden',c4Level!=='l2');hudL3.classList.toggle('hidden',c4Level!=='l3');
+    hudL2Legend.classList.toggle('hidden',c4Level!=='l2');hudL2Evo?.classList.toggle('hidden',c4Level!=='l2');hudL2Evt?.classList.toggle('hidden',c4Level!=='l2');hudL3.classList.toggle('hidden',c4Level!=='l3');
     if(c4Level==='l1'){hudCrumb.innerHTML=`<strong>${esc(ARCH.projectName||'系统')}</strong><span class="crumb-sep">›</span><span>C4-1 系统上下文</span>`;showStageSlot('ssr-l1');inspectEntity('system');}
-    else if(c4Level==='l2'){hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><strong>C4-2 容器与分层</strong>`;showStageSlot('ssr-l2');if(l2PinnedMod)updateL2FocusOverlay(l2PinnedMod);updateL2EvoOverlay();inspectEntity('mod',l2PinnedMod||curMod);}
+    else if(c4Level==='l2'){hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><strong>C4-2 容器与分层</strong>`;showStageSlot('ssr-l2');if(l2PinnedMod)updateL2FocusOverlay(l2PinnedMod);updateL2EvoOverlay();updateL2EvtOverlay();if(!l2PinnedMod&&(ARCH.initialFocus||'').startsWith('EVT-')&&evtById[ARCH.initialFocus])inspectEntity('evt',ARCH.initialFocus);else inspectEntity('mod',l2PinnedMod||curMod);}
     else if(c4Level==='l3'){
       hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><button type="button" class="crumb-link" data-jump="l2">C4-2</button><span class="crumb-sep">›</span><strong>C4-3 ${l3Mode==='flow'?esc(curFlow):l3Mode==='ext'?esc(curExt):esc(curMod)}</strong>`;
       document.querySelectorAll('[data-l3]').forEach(b=>b.classList.toggle('active',b.dataset.l3===l3Mode));
@@ -177,20 +190,21 @@ function renderAll(){
         else{hudSubSel.innerHTML=(ARCH.exts||[]).map(e=>`<option value="${esc(e.id)}"${e.id===curExt?' selected':''}>${esc(e.id)} ${esc(e.title)}</option>`).join('');dynCanvas.innerHTML=renderExtSVG();}
         dynCanvas.querySelectorAll('.c4-focus-jump').forEach(el=>el.addEventListener('click',()=>{if(modById[el.dataset.mod]){curMod=el.dataset.mod;l3Mode='mod';renderAll();}}));
         dynCanvas.querySelectorAll('.c4-if-pill').forEach(el=>el.addEventListener('click',()=>{if(ifById[el.dataset.if]){curIf=el.dataset.if;c4Level='l4';renderAll();}}));
+        dynCanvas.querySelectorAll('.c4-evt-pill').forEach(el=>{const open=()=>{if(evtById[el.dataset.evt])inspectEntity('evt',el.dataset.evt);};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
       }
       inspectEntity('mod',curMod);
     }else{renderL4Doc();inspectEntity('mod',ifById[curIf]?.module||curMod);}
     hudCrumb.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{c4Level=b.dataset.jump;renderAll();}));
     if(!isDoc)fitCanvas();
   }else if(activeTab==='tasks'){
-    hudL2Legend.classList.add('hidden');hudL2Evo?.classList.add('hidden');hudL3.classList.add('hidden');
+    hudL2Legend.classList.add('hidden');hudL2Evo?.classList.add('hidden');hudL2Evt?.classList.add('hidden');hudL3.classList.add('hidden');
     hudCrumb.innerHTML=`<strong>任务依赖 DAG</strong><span class="crumb-sep">›</span><span>${curTaskMode==='active'?'活跃/近期视图':'全部历史'}</span>`;
     showStageSlot(curTaskMode==='active'?'ssr-task-active':'ssr-task-all');inspectEntity('task',curTask);fitCanvas();
   }else if(activeTab==='prd'){
-    hudL2Legend.classList.add('hidden');hudL2Evo?.classList.add('hidden');hudL3.classList.add('hidden');
+    hudL2Legend.classList.add('hidden');hudL2Evo?.classList.add('hidden');hudL2Evt?.classList.add('hidden');hudL3.classList.add('hidden');
     hudCrumb.innerHTML=`<strong>需求影响面</strong><span class="crumb-sep">›</span><span>${esc(curPrd||'全部')}</span>`;
     showStageSlot('dyn-canvas');dynCanvas.innerHTML=renderPRDFocusSVG();
-    dynCanvas.querySelectorAll('.c4-prd-jump').forEach(el=>el.addEventListener('click',()=>{if(modById[el.dataset.id]){activeTab='arch';curMod=el.dataset.id;c4Level='l3';renderAll();}}));
+    dynCanvas.querySelectorAll('.c4-prd-jump').forEach(el=>el.addEventListener('click',()=>{const did=el.dataset.id;if(modById[did]){activeTab='arch';curMod=did;c4Level='l3';renderAll();}else if(evtById[did]){activeTab='arch';c4Level='l2';evtEnabled=true;renderAll();inspectEntity('evt',did);}}));
     dynCanvas.querySelectorAll('.c4-task-node').forEach(el=>el.addEventListener('click',()=>{activeTab='tasks';curTask=el.dataset.task;renderAll();}));
     inspectEntity('prd',curPrd);fitCanvas();
   }else if(activeTab==='quality'){
@@ -219,6 +233,7 @@ document.querySelectorAll('.qual-card').forEach(c=>{const pick=()=>{curQual=c.da
 document.querySelectorAll('[data-ui-jump]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-ui-jump]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById(b.dataset.uiJump)?.scrollIntoView({behavior:'smooth'});}));
 document.getElementById('btn-only-pending').addEventListener('click',e=>{onlyPending=!onlyPending;e.currentTarget.classList.toggle('active',onlyPending);document.querySelectorAll('.graph-node').forEach(el=>el.classList.toggle('dimmed',onlyPending&&el.dataset.state==='approved'));renderOutlines();});
 document.getElementById('btn-evo-overlay')?.addEventListener('click',()=>{if(!EVOLUTION||!EVOLUTION.available)return;evoEnabled=!evoEnabled;updateL2EvoOverlay();});
+document.getElementById('btn-evt-overlay')?.addEventListener('click',()=>{if(!EVENTS||!EVENTS.enabled)return;evtEnabled=!evtEnabled;updateL2EvtOverlay();});
 document.getElementById('btn-toggle-insp').addEventListener('click',e=>{inspOpen=!inspOpen;e.currentTarget.classList.toggle('active',!inspOpen);document.getElementById('workspace').classList.toggle('hide-right',!inspOpen||activeTab==='ui');setTimeout(fitCanvas,220);});
 document.getElementById('btn-theme').addEventListener('click',e=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;e.currentTarget.textContent=n==='dark'?'浅色模式':'深色模式';renderAll();});
 document.getElementById('copy-cmd').addEventListener('click',e=>{const b=e.currentTarget;if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById('approve-cmd').textContent).catch(()=>{});b.textContent='✓ 已复制';b.classList.add('copied');setTimeout(()=>{b.textContent='复制命令';b.classList.remove('copied');},1800);});

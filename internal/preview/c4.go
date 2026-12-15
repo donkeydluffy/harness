@@ -300,10 +300,16 @@ func renderC4L2SVG(s *workspace.Snapshot, arch archView) string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg id="l2-svg-root" viewBox="0 0 %d %d" width="%d" height="%d" class="c4-svg c4-l2-svg">`, totalW, totalH, totalW, totalH)
+	evtEnabled := s != nil && s.EventsDoc() != nil
+	evtMarker := ""
+	if evtEnabled {
+		evtMarker = `<marker id="l2-evt-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="var(--color-evt)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>`
+	}
 	b.WriteString(`<defs>` +
 		`<marker id="l2-arr-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1168BD"/></marker>` +
 		`<marker id="l2-arr-dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#047857"/></marker>` +
 		`<marker id="l2-tier-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="` + c4RelStroke + `"/></marker>` +
+		evtMarker +
 		`</defs>`)
 
 	fmt.Fprintf(&b, `<rect x="14" y="10" width="%d" height="%d" rx="12" fill="#FFFFFF" stroke="%s" stroke-width="1.8" stroke-dasharray="8,6"/>`, totalW-28, totalH-22, c4BoundaryStroke)
@@ -357,6 +363,10 @@ func renderC4L2SVG(s *workspace.Snapshot, arch archView) string {
 		}
 		b.WriteString(`</g>`)
 	}
-	b.WriteString(`<g id="l2-evo-badges" style="pointer-events:none"></g><g id="l2-evo-edges"></g><g id="l2-dynamic-edges" style="pointer-events:none"></g></svg>`)
+	b.WriteString(`<g id="l2-evo-badges" style="pointer-events:none"></g><g id="l2-evo-edges"></g>`)
+	if evtEnabled {
+		b.WriteString(`<g id="l2-evt-edges"></g>`)
+	}
+	b.WriteString(`<g id="l2-dynamic-edges" style="pointer-events:none"></g></svg>`)
 	return b.String()
 }

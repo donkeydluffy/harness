@@ -95,33 +95,58 @@ function renderSequenceSVG(){
   if(!f)return'<div class="state-empty">暂无调用流程</div>';
   const dark=isDark(),steps=f.steps||[],parts=[];
   const addP=p=>{if(p&&!parts.includes(p))parts.push(p);};
-  steps.forEach(st=>{const[caller,iface]=st.split('->').map(x=>x.trim());addP(caller);addP(ifById[iface]?.module||iface);});
+  const parsed=steps.map(st=>{
+    if(st.includes('=>')){
+      const[l,r]=st.split('=>').map(x=>x.trim());
+      const isPub=l.startsWith('MOD-')&&r.startsWith('EVT-');
+      return{async:true,from:l,to:r,evt:isPub?r:l,kind:isPub?'pub':'sub'};
+    }
+    const[caller,iface]=st.split('->').map(x=>x.trim());
+    return{async:false,from:caller,to:ifById[iface]?.module||iface,iface};
+  });
+  parsed.forEach(p=>{addP(p.from);addP(p.to);});
   if(!parts.length)return'<div class="state-empty">该流程无步骤</div>';
   const colW=210,padX=56,topY=58,boxW=168,boxH=54,stepH=68;
-  const w=Math.max(820,padX*2+parts.length*colW),h=topY+boxH+steps.length*stepH+74,px={};
+  const w=Math.max(820,padX*2+parts.length*colW),h=topY+boxH+parsed.length*stepH+74,px={};
   parts.forEach((p,i)=>px[p]=padX+i*colW+colW/2);
   const relC=dark?'#58A6EE':'#1168BD',retC=dark?'#94A3B8':'#707070',pillBg=dark?'#0F1A2B':'#FFFFFF';
   let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>`+
     `<marker id="seq-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${relC}"/></marker>`+
-    `<marker id="seq-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${retC}"/></marker></defs>`+
+    `<marker id="seq-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="${retC}"/></marker>`+
+    `<marker id="seq-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="var(--color-evt)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`+
     `<rect x="14" y="10" width="${w-28}" height="${h-20}" rx="12" fill="${dark?'#0F1A2B':'#FFFFFF'}" stroke="${dark?'#64748B':'#666666'}" stroke-width="1.6" stroke-dasharray="8,6"/>`+
     `<path d="M14 10 H360 L344 40 H14 Z" fill="#08427B"/><text x="28" y="30" fill="#FFFFFF" font-size="12.5" font-weight="800">sd ${esc(f.id)} · ${esc(trim(f.title,22))}</text>`+
     `<text x="${w-28}" y="30" text-anchor="end" fill="${dark?'#94A3B8':'#475569'}" font-size="11">关联需求：${esc((f.covers||[]).join(', ')||'通用流程')} · [Sequence]</text>`;
   parts.forEach((p,idx)=>{
-    const x=px[p],m=modById[p],fill=idx===0?'#1168BD':'#85BBF0',fg=idx===0?'#FFFFFF':'#081E38',sub=idx===0?'#DBEAFE':'#1E3A5F';
+    const x=px[p];
+    if(p.startsWith('EVT-')){
+      const ev=evtById[p];
+      s+=`<line x1="${x}" y1="${topY+boxH}" x2="${x}" y2="${h-26}" stroke="var(--color-evt-border)" stroke-width="1.6" stroke-dasharray="4,4"/>`+
+        `<g class="c4-node c4-evt-pill seq-evt-node" data-evt="${esc(p)}" tabindex="0" role="button" aria-label="${esc(p+' '+(ev?ev.title:'领域事件'))}" transform="translate(${x-boxW/2},${topY})"><rect class="node-box seq-evt-box" width="${boxW}" height="${boxH}" rx="8"/><text class="seq-evt-fg" x="${boxW/2}" y="22" text-anchor="middle" font-size="12" font-weight="800">⇄ ${esc(p)}</text><text class="seq-evt-fg" x="${boxW/2}" y="40" text-anchor="middle" font-size="10.5">${esc(trim(ev?ev.title:'领域事件',14))}</text></g>`;
+      return;
+    }
+    const m=modById[p],fill=idx===0?'#1168BD':'#85BBF0',fg=idx===0?'#FFFFFF':'#081E38',sub=idx===0?'#DBEAFE':'#1E3A5F';
     s+=`<line x1="${x}" y1="${topY+boxH}" x2="${x}" y2="${h-26}" stroke="${dark?'#475E7E':'#94A3B8'}" stroke-width="1.6" stroke-dasharray="6,5"/>`+
       `<g class="c4-node c4-focus-jump" data-mod="${esc(p)}" transform="translate(${x-boxW/2},${topY})"><rect class="node-box" width="${boxW}" height="${boxH}" rx="8" fill="${fill}" stroke="#08427B" stroke-width="1.8"/><text x="${boxW/2}" y="23" text-anchor="middle" fill="${fg}" font-size="12.5" font-weight="800">${esc(p)}</text><text x="${boxW/2}" y="41" text-anchor="middle" fill="${sub}" font-size="10.5">${esc(trim(m?m.title:'参与者',14))}</text></g>`;
   });
-  steps.forEach((st,i)=>{
-    const[caller,iface]=st.split('->').map(x=>x.trim()),target=ifById[iface]?.module||iface;
-    const x1=px[caller],x2=px[target],y=topY+boxH+34+i*stepH,ix=ifById[iface],lbl=`${i+1}. ${iface} ${ix?ix.title:''}`;
+  parsed.forEach((p,i)=>{
+    const x1=px[p.from],x2=px[p.to],y=topY+boxH+34+i*stepH;
+    if(p.async){
+      const ev=evtById[p.evt],lbl=`${i+1}. [${p.kind}] ${p.evt}${ev?' '+ev.title:''}`;
+      s+=`<rect class="seq-evt-act" x="${x2-5}" y="${y-4}" width="10" height="24" rx="3"/>`;
+      const dir=x2>=x1?1:-1,sx=x1+dir*5,ex=x2-dir*7,mx=(sx+ex)/2,lw=Math.min(Math.max(110,Math.abs(ex-sx)-16),Math.max(110,lbl.length*7.8+20));
+      s+=`<line class="seq-async-line" x1="${sx}" y1="${y}" x2="${ex}" y2="${y}" marker-end="url(#seq-async)"/>`+
+        `<g class="c4-node c4-evt-pill" data-evt="${esc(p.evt)}" tabindex="0" role="button" aria-label="${esc(lbl)}"><rect class="seq-async-pill-bg" x="${mx-lw/2}" y="${y-22}" width="${lw}" height="20" rx="10"/><text class="seq-async-pill-fg" x="${mx}" y="${y-8}" text-anchor="middle" font-size="10.5" font-weight="800">${esc(trim(lbl,24))}</text></g>`;
+      return;
+    }
+    const ix=ifById[p.iface],lbl=`${i+1}. ${p.iface} ${ix?ix.title:''}`;
     s+=`<rect x="${x2-5}" y="${y-4}" width="10" height="32" rx="3" fill="#438DD5" stroke="#08427B" stroke-width="1.2"/>`;
     if(x1===x2){
       s+=`<path d="M${x1+5} ${y} H${x1+56} V${y+22} H${x1+7}" fill="none" stroke="${relC}" stroke-width="2" marker-end="url(#seq-c)"/><text x="${x1+62}" y="${y+14}" fill="${relC}" font-size="11" font-weight="800">${esc(trim(lbl,22))}</text>`;
     }else{
       const dir=x2>x1?1:-1,sx=x1+dir*5,ex=x2-dir*7,mx=(sx+ex)/2,lw=Math.min(Math.abs(ex-sx)-16,Math.max(110,lbl.length*8+20));
       s+=`<line x1="${sx}" y1="${y}" x2="${ex}" y2="${y}" stroke="${relC}" stroke-width="2" marker-end="url(#seq-c)"/>`+
-        `<g class="c4-node c4-if-pill" data-if="${esc(iface)}"><rect x="${mx-lw/2}" y="${y-22}" width="${lw}" height="20" rx="6" fill="${pillBg}" stroke="${relC}" stroke-width="1.2"/><text x="${mx}" y="${y-8}" text-anchor="middle" fill="${relC}" font-size="10.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`+
+        `<g class="c4-node c4-if-pill" data-if="${esc(p.iface)}"><rect x="${mx-lw/2}" y="${y-22}" width="${lw}" height="20" rx="6" fill="${pillBg}" stroke="${relC}" stroke-width="1.2"/><text x="${mx}" y="${y-8}" text-anchor="middle" fill="${relC}" font-size="10.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`+
         `<line x1="${ex}" y1="${y+24}" x2="${sx}" y2="${y+24}" stroke="${retC}" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#seq-r)"/>`;
     }
   });
@@ -158,7 +183,7 @@ function renderPRDFocusSVG(){
     else if(designs.length){const dp=designPos[designs[0]];s+=`<path d="M608 ${dp.cy} C670 ${dp.cy},670 ${tp.cy},732 ${tp.cy}" fill="none" stroke="${rel}" stroke-width="1.3" stroke-dasharray="3,4" marker-end="url(#pr-a)"/>`;}
     else{s+=`<path d="M250 ${cy} C480 ${cy},480 ${tp.cy},732 ${tp.cy}" fill="none" stroke="${rel}" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#pr-a)"/>`;}
   });
-  designs.forEach(d=>{const dp=designPos[d],lbl=modById[d]?`${d} ${modById[d].title}`:ifById[d]?`${d} ${ifById[d].title}`:d;s+=`<g class="c4-node c4-prd-jump" data-id="${esc(d)}" transform="translate(${dp.x},${dp.y})"><rect class="node-box" width="240" height="38" rx="7" fill="#85BBF0" stroke="#5D9AD4" stroke-width="1.6"/><text x="120" y="23" text-anchor="middle" fill="#081E38" font-size="11.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`;});
+  designs.forEach(d=>{const dp=designPos[d],lbl=modById[d]?`${d} ${modById[d].title}`:ifById[d]?`${d} ${ifById[d].title}`:evtById[d]?`${d} ${evtById[d].title}`:d;s+=`<g class="c4-node c4-prd-jump" data-id="${esc(d)}" transform="translate(${dp.x},${dp.y})"><rect class="node-box" width="240" height="38" rx="7" fill="#85BBF0" stroke="#5D9AD4" stroke-width="1.6"/><text x="120" y="23" text-anchor="middle" fill="#081E38" font-size="11.5" font-weight="800">${esc(trim(lbl,22))}</text></g>`;});
   if(!designs.length)s+=`<text x="488" y="${cy}" text-anchor="middle" fill="${rel}" font-size="12">暂无直接关联设计元素</text>`;
   tasks.forEach(tk=>{const tp=taskPos[tk],tObj=taskById[tk];s+=`<g class="c4-node c4-task-node" data-task="${esc(tk)}" transform="translate(${tp.x},${tp.y})"><rect class="node-box" width="240" height="38" rx="7" fill="#438DD5" stroke="#08427B" stroke-width="1.6"/><text x="120" y="23" text-anchor="middle" fill="#081E38" font-size="11.5" font-weight="800">${esc(trim(tk+(tObj?' '+tObj.title:''),20))}</text></g>`;});
   if(!tasks.length)s+=`<text x="854" y="${cy}" text-anchor="middle" fill="${rel}" font-size="12">暂无关联实现任务</text>`;
@@ -315,4 +340,73 @@ function renderCouplingInspector(idx){
     `<div class="insp-block"><h4>耦合特征标签</h4><div class="qual-fit">${tags.join(' ')}</div></div>`+
     `<div class="insp-block"><h4>涉及模块演进事实</h4>${modRow(c.moduleA,ma)}${modRow(c.moduleB,mb)}</div>`+
     `<div class="insp-block"><h4>观测口径（只列事实不打分）</h4><div class="muted">窗口：近 ${EVOLUTION.windowCommits} 次提交 · 聚合维度：${esc(EVOLUTION.by)} · 耦合度 = C_AB / min(C_A, C_B)</div></div>`;
+}
+
+function updateL2EvtOverlay(){
+  const root=document.getElementById('l2-svg-root');
+  const btn=document.getElementById('btn-evt-overlay');
+  const keyEl=document.getElementById('evt-key');
+  const on=!!(evtEnabled&&EVENTS&&EVENTS.enabled);
+  if(btn){btn.classList.toggle('active',on);btn.setAttribute('aria-pressed',on?'true':'false');}
+  if(keyEl)keyEl.classList.toggle('hidden',!on);
+  if(!root)return;
+  const edgeLayer=root.querySelector('#l2-evt-edges');
+  if(!edgeLayer)return;
+  if(!on){edgeLayer.innerHTML='';return;}
+  const coords={};
+  root.querySelectorAll('.c4-comp').forEach(o=>{
+    coords[o.dataset.nodeId]={x:+o.dataset.x,y:+o.dataset.y,w:+o.dataset.w,h:+o.dataset.h,mx:+o.dataset.x+(+o.dataset.w)/2,my:+o.dataset.y+(+o.dataset.h)/2};
+  });
+  let eh='';
+  (EVENTS.edges||[]).forEach((ed,idx)=>{
+    const a=coords[ed.publisher],b=coords[ed.subscriber];if(!a||!b)return;
+    const lbl=`⇄ ${ed.eventId} ${trim(ed.title,14)}`;
+    const lw=Math.max(88,lbl.length*7.4+16);
+    let d,lx,ly;
+    if(ed.publisher===ed.subscriber){
+      const sx=a.x+a.w-36,ex=a.x+a.w-12,top=a.y-46;
+      d=`M${sx.toFixed(1)} ${a.y.toFixed(1)} C${(sx-18).toFixed(1)} ${top.toFixed(1)}, ${(ex+18).toFixed(1)} ${top.toFixed(1)}, ${ex.toFixed(1)} ${a.y.toFixed(1)}`;
+      lx=(sx+ex)/2;ly=top-6;
+    }else{
+      const dx=b.mx-a.mx,dy=b.my-a.my,dist=Math.hypot(dx,dy)||1;
+      const bend=Math.min(104,Math.max(42,dist*0.26))*(idx%2===0?1:-1);
+      const qx=(a.mx+b.mx)/2-(dy/dist)*bend,qy=(a.my+b.my)/2+(dx/dist)*bend;
+      lx=0.25*a.mx+0.5*qx+0.25*b.mx;ly=0.25*a.my+0.5*qy+0.25*b.my;
+      d=`M${a.mx} ${a.my} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${b.mx} ${b.my}`;
+    }
+    eh+=`<g class="evt-arc" data-evt-id="${esc(ed.eventId)}" tabindex="0" role="button" aria-label="${esc(ed.publisher+' => '+ed.eventId+' => '+ed.subscriber)}">`+
+      `<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`+
+      `<path class="evt-arc-line" d="${d}" fill="none" stroke-width="2.2" stroke-dasharray="7,4" marker-end="url(#l2-evt-arr)"/>`+
+      `<rect class="evt-arc-pill-bg" x="${(lx-lw/2).toFixed(1)}" y="${(ly-10).toFixed(1)}" width="${lw}" height="20" rx="10" stroke-width="1.3"/>`+
+      `<text class="evt-arc-pill-fg" x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800">${esc(lbl)}</text></g>`;
+  });
+  edgeLayer.innerHTML=eh;
+  edgeLayer.querySelectorAll('.evt-arc').forEach(el=>{
+    const open=()=>inspectEntity('evt',el.dataset.evtId);
+    el.addEventListener('click',e=>{e.stopPropagation();open();});
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+  });
+}
+
+function renderModEventsSection(id){
+  if(!EVENTS||!EVENTS.enabled)return'';
+  const pubs=(EVENTS.items||[]).filter(ev=>(ev.publishers||[]).includes(id));
+  const subs=(EVENTS.items||[]).filter(ev=>(ev.subscribers||[]).includes(id));
+  const row=(ev,role)=>`<div class="dep-row evt-row insp-evt" data-evt="${esc(ev.id)}"><div class="dep-row-head"><span>⇄ ${esc(ev.id)} ${esc(ev.title)}</span><span class="badge badge-evt">${role}</span></div><div class="dep-row-ifs">${role==='发布'?'订阅方：'+esc((ev.subscribers||[]).join(', ')||'无（孤儿）'):'发布方：'+esc((ev.publishers||[]).join(', ')||'无')}</div></div>`;
+  return `<div class="insp-block"><h4>发布的领域事件 (${pubs.length})</h4>${pubs.map(e=>row(e,'发布')).join('')||'<span class="muted">不发布领域事件</span>'}</div>`+
+    `<div class="insp-block"><h4>订阅的领域事件 (${subs.length})</h4>${subs.map(e=>row(e,'订阅')).join('')||'<span class="muted">不订阅领域事件</span>'}</div>`;
+}
+
+function renderEvtInspector(id){
+  const ev=evtById[id];if(!ev)return'<div class="state-empty">未找到领域事件</div>';
+  const idRe=new RegExp('(?:^|[^A-Za-z0-9-])'+ev.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Za-z0-9-])');
+  const rFlows=(ARCH.flows||[]).filter(f=>idRe.test(f.stepsText||''));
+  const modChip=m=>m==='External'?'<span class="badge badge-evt">External（外部系统）</span>':`<span class="chip insp-mod" data-mod="${esc(m)}">${esc(m)} ${esc(modById[m]?.title||'')}</span>`;
+  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${(ev.publishers||[]).length}</div><div class="metric-lbl">发布方</div></div><div class="metric-tile"><div class="metric-val">${(ev.subscribers||[]).length}</div><div class="metric-lbl">订阅方</div></div><div class="metric-tile"><div class="metric-val">${rFlows.length}</div><div class="metric-lbl">异步流程</div></div></div>`+
+    `<div class="insp-block"><h4>发布方模块 (Publisher)</h4>${(ev.publishers||[]).map(modChip).join('')||'<span class="muted">无</span>'}</div>`+
+    `<div class="insp-block"><h4>订阅方模块 (Subscribers)</h4>${(ev.subscribers||[]).map(modChip).join('')||'<span class="badge badge-q-warn">孤儿事件（无订阅方）</span>'}</div>`+
+    `<div class="insp-block"><h4>元数据与追溯</h4><div class="muted">覆盖需求：<strong>${esc((ev.covers||[]).join(', ')||'无')}</strong>${ev.channel?' · 通道：<strong>'+esc(ev.channel)+'</strong>':''}${ev.delivery?' · 投递：<strong>'+esc(ev.delivery)+'</strong>':''}${(ev.domain||[]).length?' · 领域：<strong>'+esc(ev.domain.join(', '))+'</strong>':''}${(ev.exemptCycle||[]).length?' · 环豁免：<strong>'+esc(ev.exemptCycle.join(', '))+'</strong>':''}</div></div>`+
+    (ev.signature?`<div class="insp-block"><h4>Payload 契约签名</h4><pre class="code-block">${highlightGo(ev.signature)}</pre></div>`:'')+
+    (ev.diff&&ev.diff.length?`<div class="insp-block"><h4>变更差异</h4>${ev.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
+    `<div class="insp-block"><h4>关联异步流程 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无</span>'}</div>`;
 }

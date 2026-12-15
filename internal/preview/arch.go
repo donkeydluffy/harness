@@ -437,12 +437,13 @@ func readModuleGoSource(root string, paths []string) string {
 
 func initialC4Level(target string) string {
 	t := strings.TrimSpace(target)
+	low := strings.ToLower(t)
 	switch {
 	case strings.HasPrefix(t, "IF-"):
 		return "l4"
 	case strings.HasPrefix(t, "MOD-") || strings.HasPrefix(t, "FLOW-") || strings.HasPrefix(t, "EXT-"):
 		return "l3"
-	case strings.Contains(strings.ToLower(t), "overview.md"):
+	case strings.HasPrefix(t, "EVT-") || strings.Contains(low, "overview.md") || strings.Contains(low, "events.md"):
 		return "l2"
 	default:
 		return "l1"
@@ -451,7 +452,7 @@ func initialC4Level(target string) string {
 
 func initialC4Focus(target string) string {
 	t := strings.TrimSpace(target)
-	for _, p := range []string{"MOD-", "IF-", "FLOW-", "EXT-"} {
+	for _, p := range []string{"MOD-", "IF-", "EVT-", "FLOW-", "EXT-"} {
 		if strings.HasPrefix(t, p) {
 			return t
 		}

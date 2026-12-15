@@ -22,6 +22,9 @@
   --color-evo: #6d28d9;
   --color-evo-bg: #f5f3ff;
   --color-evo-border: #c4b5fd;
+  --color-evt: #0f766e;
+  --color-evt-bg: #f0fdfa;
+  --color-evt-border: #5eead4;
   --color-footer-bg: #08427b;
   --color-footer-code-bg: #052c52;
   --color-footer-code-text: #bfdbfe;
@@ -87,6 +90,11 @@
   --primitive-color-evo-600: #7c3aed;
   --primitive-color-evo-700: #6d28d9;
   --primitive-color-evo-950: #2e1065;
+  --primitive-color-evt-300: #5eead4;
+  --primitive-color-evt-50: #f0fdfa;
+  --primitive-color-evt-600: #0d9488;
+  --primitive-color-evt-700: #0f766e;
+  --primitive-color-evt-950: #042f2e;
   --primitive-color-glass-bg: #ffffff24;
   --primitive-color-glass-border: #ffffff38;
   --primitive-color-grid-major-d: #85bbf01b;

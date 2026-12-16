@@ -175,7 +175,7 @@ func QualityTree(root, format string) ([]byte, error)
 - Module: MOD-02
 - Covers: FR-074
 
-用于 `harness preflight [--cascade] [--json] <target>` 与只读别名 `harness approve --dry-run`，在不接收 `Terminal`、不等待 `.harness/snap/` 且永不写锁文件的前提下，复用与真实批准一致的校验管线返回预检报告与 8 位批次校验码（ADR-046）。
+用于 harness preflight [--cascade] [--json] <target> 与只读别名 `harness approve --dry-run`，在不接收 `Terminal`、不等待 `.harness/snap/` 且永不写锁文件的前提下，复用与真实批准一致的校验管线返回预检报告与 8 位批次校验码（ADR-046）。
 
 ```go
 // IF-073
@@ -221,7 +221,7 @@ func Preflight(root, target string, cascade bool) (PreflightReport, error)
 - Module: MOD-02
 - Covers: FR-075
 
-用于 `harness archive --release <R> [--only-done] [--dry-run]` 将已完成 Release 的历史任务与进度迁移至只读归档目录，并经 `IF-074` 裁剪锁文件正文快照（ADR-047）。
+用于 harness archive --release <R> [--only-done] [--dry-run] 将已完成 Release 的历史任务与进度迁移至只读归档目录，并经 `IF-074` 裁剪锁文件正文快照（ADR-047）。
 
 ```go
 // IF-075
@@ -249,7 +249,7 @@ func Archive(root string, opt ArchiveOptions) (ArchiveResult, error)
 - Module: MOD-02
 - Covers: FR-075
 
-用于 `harness shard prd [--by release|group] [--dry-run] [--force]` 将单体 `docs/PRD.md` 的功能需求按原文安全拆分为 `docs/prd/*.md` 一级分片，保持已批准 `FR-n` 规范化哈希不变（ADR-047）。
+用于 harness shard prd [--by release|group] [--dry-run] [--force] 将单体 `docs/PRD.md` 的功能需求按原文安全拆分为 `docs/prd/*.md` 一级分片，保持已批准 `FR-n` 规范化哈希不变（ADR-047）。
 
 ```go
 // IF-076
@@ -273,7 +273,7 @@ func ShardPRD(root string, opt ShardOptions) (ShardPlan, error)
 - Module: MOD-02
 - Covers: FR-075
 
-用于 `harness index [--format md|json]` 与 `harness context <实体编号> [--format md|json]` 按追溯图向代理提供轻量实体摘要与最小依赖锥正文（ADR-047）。
+用于 harness index [--format md|json] 与 harness context <实体编号> [--format md|json] 按追溯图向代理提供轻量实体摘要与最小依赖锥正文（ADR-047）。
 
 ```go
 // IF-077

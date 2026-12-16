@@ -85,5 +85,5 @@ Release 15：
 
 Release 17（FR-074、FR-075，ADR-046、ADR-047）：
 
-- 四个产物阶段 skill 模板（`clarify`、`change`、`architect`、`plan`）在 `harness preview --open` 与交由人批准前增加“自动运行 `harness preflight <目标>` 确认 0 阻断并向用户展示 8 位批次校验码”指引（AC-074-4）；
-- 五个流程 skill 模板（`implement`、`review`、`plan`、`architect`、`change`）增加“优先通过 `harness index` 与 `harness context <实体编号>` 按需提取最小依赖锥上下文”指引，替代全量通读长产物（AC-075-5）。
+- 四个产物阶段 skill 模板（`clarify`、`change`、`architect`、`plan`）在 `harness preview --open` 与交由人批准前增加“自动运行 harness preflight <目标> 确认 0 阻断并向用户展示 8 位批次校验码”指引（AC-074-4）；
+- 五个流程 skill 模板（`implement`、`review`、`plan`、`architect`、`change`）增加“优先通过 harness index 与 harness context <实体编号> 按需提取最小依赖锥上下文”指引，替代全量通读长产物（AC-075-5）。

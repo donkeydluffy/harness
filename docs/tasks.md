@@ -2542,3 +2542,112 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-071
 
 保持 `IF-018` 与 `IF-024` 接口签名不变，从产生与消费两端根治 `.harness/snap/` 残留快照问题：（1）在 `internal/app/approve.go` 中，当检测到超过 `staleAfter`（10 分钟）的过期快照且人在终端确认 `y` 时，实际删除 `.harness/snap/` 下全部已过期的残留目录后重新检查 `gate.Running`，消除后续 `harness approve` 重复提示同一过期快照的问题，同时修复存在旧残留快照时忽略同一目录下较新活跃命令快照的漏等缺陷；（2）在 `internal/gate/gate.go`、`internal/gate/session.go` 与 `internal/gate/snapshot.go` 中，在 `SessionStart` 与 `Stop` 钩子触发时自动清理当前 `req.SessionID` 遗留在 `.harness/snap/<SessionID>` 的命令前快照（不触碰其他会话的快照），避免命令被中断、取消或未触发 `PostToolUse` 后留下孤儿目录；（3）在 `internal/app/approve_integration_test.go` 与 `internal/gate/gate_test.go` 补充回归测试覆盖确认清理不复发、过期与活跃快照共存仍等待、以及同会话 `SessionStart`/`Stop` 隔离清理。
+
+### T-264 修复离线评审页详情栏按钮反转、仅看待批划过失效与分层图点击锁定
+- Status: Todo
+- Kind: fix
+- Covers: FR-070
+- Design: MOD-24, IF-068
+- Scope: internal/preview/preview.js, internal/preview/preview_render.js, internal/preview/template.html, internal/preview/preview_test.go
+- Depends: T-262
+
+修复离线 HTML 评审页三项交互缺陷：（1）详情栏开关按钮 `#btn-toggle-insp` 选中态反转：将 `active` 类与 `inspOpen` 正向绑定并在初始化与 `renderAll()` 中同步状态，使详情栏打开时按钮呈选中态、隐藏时取消选中态；（2）“仅看待批”筛选（`onlyPending`）在鼠标划过 `C4-2` 分层图后失效：将 `onlyPending` 的过滤状态与悬停/聚焦高亮正交组合，开启“仅看待批”后无论鼠标划过、移出还是点击分层图节点，已批准节点均持续保持淡化过滤；（3）`C4-2` 分层图单击模块后未真正锁定：在 `l2PinnedMod` 非空时，鼠标悬停或移出其他模块不再覆盖当前锁定的依赖连线与右侧详情栏，仅在单击另一模块、再次单击同一模块、点击空白画布或按 `Escape` 时切换或解除锁定，并为已锁定模块提供清晰选中视觉反馈；补充单元测试验证修复后的交互脚本与模板，通过 `harness check ui` 与既有测试。
+
+### T-265 实现 MOD-06 锁文件 v3 与受保护压缩正文快照（IF-074 TextStore）
+- Status: Todo
+- Covers: AC-075-2
+- Design: MOD-06, IF-006, IF-074, ADR-047
+- Scope: internal/lock/lock.go, internal/lock/textstore.go, internal/lock/lock_test.go
+- Depends:
+
+保持 `IF-006` 既有结构体与 `Read`/`Write` 签名不变，在 `internal/lock/` 新增 textstore.go 实现 `IF-074`（`// harness:IF-074`）：定义常量 `TextStoreFile = ".harness/approved-texts.json.gz"`，实现 `ReadTexts(path)`（缺失返回空 map 与 nil，损坏返回 error）、`WriteTexts(path, texts)`（字典序 JSON + 零时间戳 gzip 头确保两次写出逐字节一致）与 `(l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool)`（写出 `version: 3` 且省略 `units.*.text` 的主锁文件，并将未归档单位正文写入压缩快照）；确保 `Read` 向后兼容读取 `version: 1/2/3`；在 `internal/lock/lock_test.go` 补充单元测试覆盖确定性、损坏容错、归档裁剪、v2/v3 互读与压缩体积缩减。
+
+### T-266 实现 MOD-15 IF-072 BatchDigest 与锁文件 v3 正文按需回填
+- Status: Todo
+- Covers: AC-074-2, AC-075-2
+- Design: MOD-15, IF-029, IF-072, ADR-046, ADR-047
+- Scope: internal/approval/approval.go, internal/approval/digest.go, internal/approval/approval_test.go
+- Depends: T-265
+
+在 `internal/approval/` 新增 digest.go 实现 `IF-072`（`// harness:IF-072`）`BatchDigest(s, pending)`：按单位编号字典序拼接 `(ID, Hash, 排序后的上游哈希集合)` 取 SHA-256 前 8 位小写十六进制（空切片返回空串）；在 `internal/approval/approval.go` 中扩展 `PendingIn` 与 `CascadePendingIn`，当 `s.Lock.Version >= 3` 且存在待批单位时按需调用 `lock.ReadTexts`（`IF-074`）回填 `Pending.Before`（缺失或损坏时保留空 `Before` 不失败，不阻塞普通检查与门禁）；补充单元测试覆盖校验码确定性、上游变动敏感性、级联集合与 v3 降级回填。
+
+### T-267 实现 MOD-02 IF-073 Preflight 只读预检与 Approve 批次校验码及 v3 写锁
+- Status: Todo
+- Covers: AC-074-1, AC-074-2, AC-074-3
+- Design: MOD-02, IF-024, IF-073, IF-072, FLOW-22, ADR-046
+- Scope: internal/app/preflight.go, internal/app/approve.go, internal/app/approveunit.go, internal/app/preflight_integration_test.go
+- Depends: T-266
+
+在 `internal/app/` 新增 preflight.go 实现纯只读 `IF-073`（`// harness:IF-073`）`Preflight(root, target, cascade)`：不接收 `Terminal`、不调用 `awaitAgent`、不写锁文件，复用 `unitViolations`、`approveCaseViolations`、`approveChecks`、上游硬阻断与 `reusedCoversHint`，调用 `IF-072 BatchDigest` 计算 8 位批次校验码，返回包含免责声明、新增/修改/失效与级联统计、待批清单、违规与精确人工批准命令的 `PreflightReport`；更新 `internal/app/approve.go` 与 `internal/app/approveunit.go`，在交互确认提示中输出同一 8 位批次校验码并在写入时经 `WriteV3`（`IF-074`）写出 `version: 3` 锁文件与正文快照；新增 preflight_integration_test.go 覆盖 `AC-074-1` 与 `AC-074-2` 全部用例。
+
+### T-268 扩展 MOD-09 工作区识别归档任务索引与受保护正文快照路径常量
+- Status: Todo
+- Covers: AC-075-1, AC-075-2
+- Design: MOD-09, IF-009, ADR-047
+- Scope: internal/workspace/workspace.go, internal/workspace/archive.go, internal/workspace/archive_test.go
+- Depends: T-265
+
+在 `internal/workspace/` 新增 archive.go 导出受保护正文快照路径常量 `LockTextsFile = lock.TextStoreFile` 并实现只读归档目录 `docs/tasks/archive/release-*.md` 轻量扫描，将已归档任务编号与 `Kind` 挂载到 `Snapshot.ArchivedTasks`（不将归档文件加入 `Project.Docs` 与活跃批准单位列表），同时确保 `workspace.Load` 在热路径读取 `harness.lock` 时绝不解压 `.harness/approved-texts.json.gz`；新增 archive_test.go 补充归档扫描、编号采集与热路径零解压单元测试。
+
+### T-269 扩展 MOD-11 门禁拦截不带 --dry-run 的 approve 并保护正文快照文件
+- Status: Todo
+- Covers: AC-074-3, AC-075-2
+- Design: MOD-11, IF-017, ADR-046, ADR-047
+- Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go, internal/gate/command_test.go
+- Depends: T-268
+
+在 `internal/gate/gate.go` 将 `workspace.LockTextsFile`（`.harness/approved-texts.json.gz`）加入 `protectedFiles()`（仅允许单条纯 `harness` 命令在 `AfterAllowed` 中更新）；在 `internal/gate/command.go` 中扩展 `gate.command` 判定：拦截代理执行不带 `--dry-run` 的 `harness approve` 命令并明确提示改用 preflight 子命令，同时放行 harness preflight 与 `harness approve --dry-run`；在 `gate_test.go` 与 `command_test.go` 补充覆盖 `AC-074-3/N1`、`AC-074-3/E1` 与正文快照写保护的单元测试。
+
+### T-270 扩展 MOD-05 任务规则禁止复用已归档编号并兼容已归档前置依赖
+- Status: Todo
+- Covers: AC-075-1
+- Design: MOD-05, IF-014, ADR-047
+- Scope: internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_04.go, internal/rules/builtin/testdata/task.01/**
+- Depends: T-268
+
+更新 `internal/rules/builtin/task_01.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends` 引用已归档的 `T-n` 时视为合法已完成前置任务，不产生误报；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。
+
+### T-271 实现 MOD-02 历史任务/进度归档（IF-075）、Lock 迁移 v3 与 PRD 分片（IF-076）
+- Status: Todo
+- Covers: AC-075-1, AC-075-2, AC-075-3
+- Design: MOD-02, IF-023, IF-075, IF-076, FLOW-23, ADR-047
+- Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go
+- Depends: T-266, T-268, T-270
+
+在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。
+
+### T-272 实现 MOD-02 实体摘要索引与按需最小依赖锥上下文提取（IF-077 Context）
+- Status: Todo
+- Covers: AC-075-4
+- Design: MOD-02, IF-077, FLOW-23, ADR-047
+- Scope: internal/app/context.go, internal/app/context_integration_test.go
+- Depends: T-268
+
+在 `internal/app/` 新增 context.go 实现 `IF-077`（`// harness:IF-077`）`Index(root, format)` 与 `Context(root, id, format)`：`Index` 输出全项目活跃实体的紧凑摘要表（编号、类型、标题、状态、版本、覆盖与依赖边，支持 `md` 与 `json` 且两格式实体数完全一致）；`Context` 校验目标实体编号存在性（不存在返回明确错误），按追溯图仅提取目标实体（覆盖 `T-n`、`FR-n`/`NFR-n`、`MOD-n` 及其他实体视角）的最小直接上下游依赖锥正文与正文中命中的 `TERM` 定义，严格排除无关历史任务与无关需求；补充集成测试覆盖 `AC-075-4` 全部用例。
+
+### T-273 在 MOD-24 评审页底栏展示 IF-072 8 位批次校验码
+- Status: Todo
+- Covers: AC-074-2
+- Design: MOD-24, IF-068, IF-072, FLOW-22, ADR-046
+- Scope: internal/preview/preview.go, internal/preview/types.go, internal/preview/template.html, internal/preview/preview_test.go
+- Depends: T-264, T-266
+
+在 `internal/preview/preview.go` 中调用 `approval.BatchDigest`（`IF-072`）计算当前评审目标集合的 8 位批次校验码，经 `types.go` 传入 `template.html` 并在底部操作栏精确批准命令旁以 `design/tokens.json` 语义 token 展示该校验码（与 harness preflight 及交互式 `harness approve` 保持一致）；在 `preview_test.go` 补充单元测试验证单目标与 `--cascade` 模式下评审页输出与 `IF-072` 一致的校验码，并通过 `harness check ui`。
+
+### T-274 更新 MOD-13 阶段 skill 模板衔接 preflight、index 与 context
+- Status: Todo
+- Covers: AC-074-4, AC-075-5
+- Design: MOD-13, IF-020, ADR-046, ADR-047
+- Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go
+- Depends: T-267, T-272
+
+更新 `internal/scaffold/templates/skills/` 中 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板，在 `harness preview --open` 与交由人批准前增加自动运行 harness preflight <目标> 确认 0 阻断并附 8 位批次校验码的指引（`AC-074-4`）；更新 `implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板，增加优先使用 harness index 与 harness context <实体编号> 获取最小依赖锥上下文的指引（`AC-075-5`）；在 `skills_integration_test.go` 补充静态测试覆盖 `AC-074-4` 与 `AC-075-5`。
+
+### T-275 接入 MOD-01 CLI 子命令、完成 Release 17 端到端验收与切换 Current-Release
+- Status: Todo
+- Covers: FR-074, FR-075
+- Design: MOD-01, IF-073, IF-075, IF-076, IF-077, FLOW-22, FLOW-23, ADR-046, ADR-047
+- Scope: internal/cli/cli.go, internal/cli/preflight.go, internal/cli/archive.go, internal/cli/context.go, internal/cli/release17_integration_test.go
+- Depends: T-267, T-269, T-271, T-272, T-273, T-274
+
+在 `MOD-01 cli` 接入 harness preflight [--cascade] [--json] <target>、`harness approve --dry-run`（与 `--view` 互斥返回退出码 2，直接路由至 `IF-073`）、harness archive --release <R> [--only-done] [--dry-run]、harness shard prd [--by release|group] [--dry-run] [--force]、harness index [--format md|json] 与 harness context <ID> [--format md|json]，同步更新 `usage` 与 `commands` 列表；新增 release17_integration_test.go 端到端集成测试覆盖 `FR-074` 与 `FR-075` 全链路验收用例；验证通过后更新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 17、同步更新本仓库 skill 文件并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。

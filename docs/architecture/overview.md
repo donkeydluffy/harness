@@ -62,7 +62,7 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Core: false
 - Coverage: 60
 
-命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard prd`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）。
+命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 preflight、`harness approve --dry-run`、archive、shard prd、index 与 context 入口分派（ADR-046、ADR-047）。
 
 ### MOD-02 app
 - Status: Active
@@ -183,7 +183,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Core: true
 - Coverage: 90
 
-与代理无关的门禁判定：读写、命令（拦截不带 `--dry-run` 的 `harness approve`，放行 `harness preflight`，ADR-046）、受保护文件（含 `.harness/approved-texts.json.gz`，ADR-047）、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。
+与代理无关的门禁判定：读写、命令（拦截不带 `--dry-run` 的 `harness approve`，放行 harness preflight，ADR-046）、受保护文件（含 `.harness/approved-texts.json.gz`，ADR-047）、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。
 
 ### MOD-12 adapter
 - Status: Active
@@ -208,7 +208,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context`（ADR-046、ADR-047）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 preflight、index 与 context 子命令（ADR-046、ADR-047）。
 
 ### MOD-14 lang
 - Status: Active

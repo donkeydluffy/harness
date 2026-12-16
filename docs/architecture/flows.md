@@ -138,10 +138,10 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Covers: FR-074
 - Steps: MOD-01 -> IF-073, MOD-02 -> IF-009, MOD-02 -> IF-029, MOD-02 -> IF-072, MOD-02 -> IF-012, MOD-02 -> IF-036, MOD-01 -> IF-068, MOD-24 -> IF-072, MOD-01 -> IF-024
 
-代理或开发者执行 `harness preflight [--cascade] [--json] <target>`（或别名 `harness approve --dry-run`）时，cli 直接调用 app.Preflight（IF-073，不创建 Terminal、不调用 awaitAgent、不写锁文件）：app 加载快照（IF-009）、收集待批单位（IF-029）、计算 8 位批次校验码（IF-072），并复用与真实批准一致的规则校验管线（IF-012、IF-036、未来版本用例检查与上游硬阻断）返回预检报告。随后调用 `harness preview`（IF-068）在评审页底栏通过 IF-072 渲染同一批次校验码；人在交互终端执行 `harness approve`（IF-024）时现场重算并展示同一 8 位批次校验码供核对确认（ADR-046）。
+代理或开发者执行 harness preflight [--cascade] [--json] <target>（或别名 `harness approve --dry-run`）时，cli 直接调用 app.Preflight（IF-073，不创建 Terminal、不调用 awaitAgent、不写锁文件）：app 加载快照（IF-009）、收集待批单位（IF-029）、计算 8 位批次校验码（IF-072），并复用与真实批准一致的规则校验管线（IF-012、IF-036、未来版本用例检查与上游硬阻断）返回预检报告。随后调用 `harness preview`（IF-068）在评审页底栏通过 IF-072 渲染同一批次校验码；人在交互终端执行 `harness approve`（IF-024）时现场重算并展示同一 8 位批次校验码供核对确认（ADR-046）。
 
 ### FLOW-23 长产物归档、锁文件 v3 与按需上下文
 - Covers: FR-075
 - Steps: MOD-01 -> IF-075, MOD-02 -> IF-009, MOD-02 -> IF-074, MOD-01 -> IF-076, MOD-01 -> IF-077, MOD-01 -> IF-023, MOD-15 -> IF-074
 
-执行 `harness archive --release <R>` 时，cli 调用 app.Archive（IF-075）加载快照（IF-009）、迁移已完成任务与进度至只读归档目录，并通过 IF-074（`WriteV3`）写出不含内嵌正文的 `version: 3` 锁文件与裁剪归档正文后的 `.harness/approved-texts.json.gz`；`harness lock`（IF-023）亦自动经 IF-074 迁移至 `version: 3`。普通门禁与检查热路径不解压 `.gz`，仅 `approve`/`preflight`/`preview` 经 `MOD-15`（IF-029）按需调用 IF-074（`ReadTexts`）回填差异旧正文。`harness shard prd`（IF-076）按原文保哈希拆分 `docs/PRD.md` 至 `docs/prd/*.md`；`harness index` 与 `harness context <ID>`（IF-077）按追溯图输出最小依赖锥上下文（ADR-047）。
+执行 harness archive --release <R> 时，cli 调用 app.Archive（IF-075）加载快照（IF-009）、迁移已完成任务与进度至只读归档目录，并通过 IF-074（`WriteV3`）写出不含内嵌正文的 `version: 3` 锁文件与裁剪归档正文后的 `.harness/approved-texts.json.gz`；`harness lock`（IF-023）亦自动经 IF-074 迁移至 `version: 3`。普通门禁与检查热路径不解压 `.gz`，仅 `approve`/`preflight`/`preview` 经 `MOD-15`（IF-029）按需调用 IF-074（`ReadTexts`）回填差异旧正文。harness shard prd（IF-076）按原文保哈希拆分 `docs/PRD.md` 至 `docs/prd/*.md`；harness index 与 harness context <ID>（IF-077）按追溯图输出最小依赖锥上下文（ADR-047）。

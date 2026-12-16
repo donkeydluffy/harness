@@ -2681,7 +2681,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/metrics/` 新增 prune.go 实现零外部依赖、严格只读的 `IF-080`（`// harness:IF-080`）`Prune(root)`：基于含源码快照与语言分析器（`IF-035`、`IF-046`）确定性扫描 7 类无用代码与冗余依赖候选（`orphan-source`、`stale-anchor`、`unused-interface`、`orphan-event`、`dead-test`、`ghost-dep`、`unused-dep`），自动排除 `EXT-n` 扩展点接口、入口模块与无源文件的计划中模块，按 `(Category, File, Line, Ref)` 稳定排序；新增 prune_integration_test.go 补充 `IF-080` 单元测试与 `AC-078-1` 集成用例。
 
 ### T-279 新增 MOD-13 的 evolve、init、prune 内置流程 skill 模板与静态校验
-- Status: Todo
+- Status: Done
 - Covers: AC-076-2, AC-077-2, AC-078-2
 - Design: MOD-13, IF-020, ADR-048
 - Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go

@@ -408,3 +408,122 @@ func TestSkills_AC_075_5_E1(t *testing.T) {
 		t.Fatalf("缺少按需上下文指引时应报告问题，实际：%s", p)
 	}
 }
+
+// ---- AC-076-2 evolve skill ----
+
+func evolveSkillProblems(src string) []string {
+	var out []string
+	fm := frontmatter(src)
+	if fm["name"] != "evolve" || fm["check"] != "harness check evo arch trace" {
+		out = append(out, "frontmatter 须声明 name: evolve 与 check: harness check evo arch trace")
+	}
+	for _, want := range []string{
+		"harness stats --evolution",
+		"--xray",
+		"harness check evo",
+		"docs/debt.md",
+		"harness trace --quality",
+		"冷模块",
+		"不动",
+		"Kind: mechanical",
+		"harness preflight",
+		"harness preview",
+	} {
+		if !strings.Contains(src, want) {
+			out = append(out, "evolve/SKILL.md 缺少："+want)
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_076_2_N1(t *testing.T) {
+	if p := evolveSkillProblems(skill(t, "evolve")); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_076_2_E1(t *testing.T) {
+	src := skill(t, "evolve")
+	for _, cut := range []string{"--xray", "冷模块", "harness trace --quality"} {
+		if p := evolveSkillProblems(strings.ReplaceAll(src, cut, "")); len(p) == 0 {
+			t.Errorf("去掉 %q 后 evolve 静态检查应失败", cut)
+		}
+	}
+}
+
+// ---- AC-077-2 init skill ----
+
+func initSkillProblems(src string) []string {
+	var out []string
+	fm := frontmatter(src)
+	if fm["name"] != "init" || fm["check"] != "harness check cfg ci" {
+		out = append(out, "frontmatter 须声明 name: init 与 check: harness check cfg ci")
+	}
+	for _, want := range []string{
+		"harness doctor",
+		"harness.json",
+		"gate.protect",
+		"禁止代理直写",
+		"harness init",
+		"clarify",
+	} {
+		if !strings.Contains(src, want) {
+			out = append(out, "init/SKILL.md 缺少："+want)
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_077_2_N1(t *testing.T) {
+	if p := initSkillProblems(skill(t, "init")); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_077_2_E1(t *testing.T) {
+	src := skill(t, "init")
+	for _, cut := range []string{"harness doctor", "禁止代理直写"} {
+		if p := initSkillProblems(strings.ReplaceAll(src, cut, "")); len(p) == 0 {
+			t.Errorf("去掉 %q 后 init 静态检查应失败", cut)
+		}
+	}
+}
+
+// ---- AC-078-2 prune skill ----
+
+func pruneSkillProblems(src string) []string {
+	var out []string
+	fm := frontmatter(src)
+	if fm["name"] != "prune" || fm["check"] != "harness check trace deps test" {
+		out = append(out, "frontmatter 须声明 name: prune 与 check: harness check trace deps test")
+	}
+	for _, want := range []string{
+		"harness prune",
+		"harness context",
+		"清理候选清单",
+		"严禁未经人确认直接批量删除",
+		"Breaking:",
+		"EXT-n",
+		"harness snapshot",
+	} {
+		if !strings.Contains(src, want) {
+			out = append(out, "prune/SKILL.md 缺少："+want)
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_078_2_N1(t *testing.T) {
+	if p := pruneSkillProblems(skill(t, "prune")); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_078_2_E1(t *testing.T) {
+	src := skill(t, "prune")
+	for _, cut := range []string{"harness prune", "严禁未经人确认直接批量删除"} {
+		if p := pruneSkillProblems(strings.ReplaceAll(src, cut, "")); len(p) == 0 {
+			t.Errorf("去掉 %q 后 prune 静态检查应失败", cut)
+		}
+	}
+}

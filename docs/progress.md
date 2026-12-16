@@ -1214,3 +1214,8 @@
 ### 2026-12-16 T-278
 - 结论：Done。在 `internal/metrics/prune.go` 实现零外部依赖、零新增模块边且严格只读的 `IF-080`（`// harness:IF-080`）`Prune(root)`：基于含源码快照、语言分析器（`IF-035`）与依赖清单解析器（`IF-046`）确定性扫描 7 类无用代码与冗余依赖候选（`orphan-source`、`stale-anchor`、`unused-interface`、`orphan-event`、`dead-test`、`ghost-dep`、`unused-dep`），自动排除 `EXT-n` 扩展点接口、入口模块与尚无源文件的计划中模块，按 `(Category, File, Line, Ref, Reason)` 确定性排序；更新 `docs/architecture/interfaces.txt` 并新增 `internal/metrics/prune_integration_test.go`（`TestPrune_IF_080` 与 `AC-078-1/N1,N2,B1`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/metrics/...`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-279
+- 结论：Done。在 `internal/scaffold/templates/skills/` 新增由 `go:embed` 自动分发的三个流程 skill 模板：`evolve/SKILL.md`（`check: harness check evo arch trace`，规范五源只读诊断、`--xray` 拆分接缝、证据→演进动作矩阵、冷模块不动红线、`Kind: mechanical` 搬迁及 ADR 经 `harness preflight`/`harness preview --open` 交接）、`init/SKILL.md`（`check: harness check cfg ci`，规范只读语言探测、harness doctor 体检、严守 `gate.protect` 禁止代理直写 `harness.json` 红线及衔接 `clarify`）与 `prune/SKILL.md`（`check: harness check trace deps test`，规范两阶段安全清理、严禁未经人确认直接批量删除代码及先合规变更再切片清理红线）；在 `internal/scaffold/skills_integration_test.go` 补充覆盖 `AC-076-2`、`AC-077-2`、`AC-078-2` 全部 6 条用例的静态测试，`go test -race ./internal/scaffold/...`、`harness check cfg`/`ci`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：本仓库的 `.claude/skills` 与 `.agents/skills` 将在 `T-280` 安装 Release 18 二进制后同步更新。

@@ -2511,3 +2511,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-254
 
 解决 `docs/debt.md` 中 `DEBT-032`：在 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时限定 `IF-` 前缀，避免把 `harness:EVT-n` 误报为未知接口锚点；在 `internal/rules/builtin/if_04.go` 筛选锁文件快照键时限定 `snapshot:IF-` 前缀，避免与 `evt.05` 对 `snapshot:EVT-n` 重复报告；补充 `if.01` 与 `if.04` 含领域事件锚点/快照的回归样本并通过样本自检，将 `DEBT-032` 标记为 `Resolved`。
+
+### T-261 离线评审工作台视觉与排版重构
+- Status: Done
+- Kind: fix
+- Covers: FR-070, FR-071, FR-072, FR-073
+- Design: MOD-24, IF-068
+- Scope: internal/preview/**, design/**
+- Depends: T-256
+
+依据 `docs/ui.md` 重构 `MOD-24` 离线 HTML 评审工作台与 `design/tokens.json` 语义 token：确立工程制图台（Architectural Drafting Desk）双主题表面与配色体系，收敛正文为 3 档字号标尺（`13px` / `14px` / `18px`，零小于 `13px` 微字）与 `tabular-nums` 等宽数字，消除装饰性胶囊、全大写眉标与嵌套卡片围栏，以紧凑 C4-1~C4-4 垂直层级尺、底线导航页签、分段筛选器与干净无网格文档阅读面重构主工作台；同步优化 C4-1~C4-3 及 UML 时序图 SVG 清晰度、清理展示摘要中的原始 Markdown 标记、声明显式过渡属性与 `prefers-reduced-motion` 支持，保持零外部网络引用、C4 官方五阶配色、`harness check ui` 0 违规及既有单元与集成测试全部通过。

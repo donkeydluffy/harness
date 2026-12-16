@@ -1,3 +1,11 @@
+function cleanMd(s){
+  return String(s||'')
+    .replace(/^[\s\-*•]+/,'')
+    .replace(/\*\*/g,'')
+    .replace(/`([^`]+)`/g,'$1')
+    .replace(/^(?:C4-1\s*系统上下文|职责范围（In-Scope）|非职责边界（Out-of-Scope）)\s*[：:]\s*/,'')
+    .trim();
+}
 function updateL2FocusOverlay(focusId){
   const root=document.getElementById('l2-svg-root');if(!root)return;
   const edgeLayer=root.querySelector('#l2-dynamic-edges');
@@ -26,7 +34,7 @@ function updateL2FocusOverlay(focusId){
     edges+=`<path d="M${x1} ${y1} C${x1} ${cy1},${x2} ${cy2},${x2} ${y2}" fill="none" stroke="${color}" stroke-width="2.2" marker-end="url(#${marker})"/>`;
     if(label){
       const lw=Math.max(54,label.length*7.2+14);
-      edges+=`<rect x="${mx-lw/2}" y="${my-9}" width="${lw}" height="18" rx="9" fill="${dark?'#0F1A2B':'#FFFFFF'}" stroke="${color}" stroke-width="1.3"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="${color}" font-size="9.5" font-weight="800">${esc(label)}</text>`;
+      edges+=`<rect x="${mx-lw/2}" y="${my-9}" width="${lw}" height="18" rx="4" fill="${dark?'#101724':'#FFFFFF'}" stroke="${color}" stroke-width="1.3"/><text x="${mx}" y="${my+3.5}" text-anchor="middle" fill="${color}" font-size="10" font-weight="700">${esc(label)}</text>`;
     }
   };
   (m.callers||[]).forEach(uid=>{
@@ -43,13 +51,15 @@ function updateL2FocusOverlay(focusId){
 function renderL3ModSVG(){
   const m=modById[curMod];if(!m)return'<div class="state-empty">暂无模块</div>';
   const dark=isDark(),compFill=dark?'#7AB6EE':'#85BBF0',contFill='#438DD5',bndStr=dark?'#64748B':'#666666';
-  const bndBg=dark?'rgba(17,32,53,0.72)':'rgba(242,247,253,0.88)',pillBg=dark?'#0F1A2B':'#FFFFFF';
+  const bndBg=dark?'rgba(16,23,36,0.78)':'rgba(255,255,255,0.88)',pillBg=dark?'#101724':'#FFFFFF';
   const ups=(m.callers||[]).map(id=>modById[id]).filter(Boolean);
   const dns=(m.depends||[]).map(id=>modById[id]).filter(Boolean);
   const added=new Set(m.addedDeps||[]),removed=m.removedDeps||[];
   const rightList=[...dns.map(x=>({m:x,kind:added.has(x.id)?'added':'normal'})),...removed.map(id=>({m:modById[id]||{id,title:'已移除依赖',state:'invalidated'},kind:'removed'}))];
-  const rows=Math.max(ups.length,rightList.length,1),h=Math.max(390,rows*84+120),w=1220,cy=h/2;
-  const cx=425,cw=370,ifRows=Math.max(1,Math.ceil((m.interfaces||[]).length/2)),ch=Math.max(226,148+ifRows*30),cyTop=cy-ch/2;
+  const rows=Math.max(ups.length,rightList.length,1),h=Math.max(400,rows*84+120),w=1220,cy=h/2;
+  const cx=425,cw=370,ifRows=Math.max(1,Math.ceil((m.interfaces||[]).length/2)),ch=Math.max(228,150+ifRows*30),cyTop=cy-ch/2;
+  const cleanResp=cleanMd(m.resp||m.desc||'');
+  const cleanNon=cleanMd((m.nonResp||[]).find(x=>!/职责范围/.test(x))||(m.nonResp||[])[0]||'见右侧检查器');
   let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>`+
     `<marker id="l3-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#1168BD"/></marker>`+
     `<marker id="l3-dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#047857"/></marker>`+
@@ -75,13 +85,13 @@ function renderL3ModSVG(){
       `<g class="c4-node c4-focus-jump" data-mod="${esc(d.id)}" transform="translate(984,${y})"><rect class="node-box" width="218" height="64" rx="8" fill="${compFill}" stroke="${col}" stroke-width="1.8"/><circle cx="202" cy="14" r="4.8" fill="${stColor(d.state)}" stroke="#FFFFFF"/><text x="12" y="23" fill="#081E38" font-size="12.5" font-weight="800">${esc(trim(d.id+' '+d.title,19))}</text><text x="12" y="42" fill="#065F46" font-size="10.5" font-weight="600">用途：${esc(trim(why,20))}</text></g>`;
   });
   if(!rightList.length)s+=`<text x="1092" y="${cy}" text-anchor="middle" fill="#707070" font-size="12.5">无下游依赖（基础叶子层）</text>`;
-  const dl=wrapLines(m.resp||m.desc||'',26,2);
-  s+=`<g class="c4-node" data-mod="${esc(m.id)}" transform="translate(${cx},${cyTop})"><rect class="node-box" width="${cw}" height="${ch}" rx="11" fill="${contFill}" stroke="#08427B" stroke-width="2.4"/><circle cx="${cw-18}" cy="18" r="6" fill="${stColor(m.state)}" stroke="#FFFFFF" stroke-width="1.6"/>`+
+  const dl=wrapLines(cleanResp,26,2);
+  s+=`<g class="c4-node" data-mod="${esc(m.id)}" transform="translate(${cx},${cyTop})"><rect class="node-box" width="${cw}" height="${ch}" rx="8" fill="${contFill}" stroke="#08427B" stroke-width="2.2"/><circle cx="${cw-18}" cy="18" r="5.5" fill="${stColor(m.state)}" stroke="#FFFFFF" stroke-width="1.5"/>`+
     `<text x="18" y="32" fill="#081E38" font-size="16" font-weight="800">${esc(trim(m.id+' '+m.title,26))}</text>`+
-    `<text x="18" y="51" fill="#081E38" font-size="11">[Component${m.core?' · Core':''}] ↑${m.fanIn} ↓${m.fanOut} · I=${Number(m.instability||0).toFixed(2)}</text>`+
-    `<text x="18" y="74" fill="#081E38" font-size="11.5" font-weight="600">职责：${esc(dl[0])}</text>`+(dl[1]?`<text x="18" y="90" fill="#081E38" font-size="11.5">${esc(dl[1])}</text>`:'')+
-    `<text x="18" y="110" fill="#081E38" font-size="11" font-weight="700">非职责：${esc(trim((m.nonResp||[])[0]||'见右侧检查器',28))}</text>`+
-    `<text x="18" y="134" fill="#081E38" font-size="11" font-weight="800">对外导出接口（点击看契约）：</text>`;
+    `<text x="18" y="51" fill="#081E38" font-size="11.5">[Component${m.core?' · Core':''}] ↑${m.fanIn} ↓${m.fanOut} · I=${Number(m.instability||0).toFixed(2)}</text>`+
+    `<text x="18" y="75" fill="#081E38" font-size="12" font-weight="600">职责：${esc(dl[0])}</text>`+(dl[1]?`<text x="18" y="92" fill="#081E38" font-size="12">${esc(dl[1])}</text>`:'')+
+    `<text x="18" y="113" fill="#081E38" font-size="11.5" font-weight="700">边界：${esc(trim(cleanNon,26))}</text>`+
+    `<text x="18" y="136" fill="#081E38" font-size="11.5" font-weight="700">对外导出接口（点击查看契约）：</text>`;
   (m.interfaces||[]).forEach((fid,idx)=>{
     const ix=ifById[fid],bx=18+(idx%2)*170,by=144+Math.floor(idx/2)*30;
     s+=`<g class="c4-node c4-if-pill" data-if="${esc(fid)}" transform="translate(${bx},${by})"><rect width="162" height="24" rx="5" fill="#FFFFFF" stroke="#08427B" stroke-width="1.4"/><text x="8" y="16" fill="#08427B" font-size="10.5" font-weight="800">${esc(fid)}</text><text x="58" y="16" fill="#1E293B" font-size="10.5" font-weight="600">${esc(trim(ix?.title||'',11))}</text></g>`;
@@ -192,19 +202,19 @@ function renderPRDFocusSVG(){
 
 function highlightGo(code){return esc(code).replace(/(\/\/[^\n]*)/g,'<span class="tok-cm">$1</span>').replace(/\b(func|type|struct|interface|return|error|string|bool|int|map|byte)\b/g,'<span class="tok-kw">$1</span>');}
 function stColor(st){return st==='approved'?'#047857':st==='invalidated'?'#BE123C':'#D97706';}
-function stBadgeHTML(st){const lbl=st==='approved'?'✓ 已批准':st==='invalidated'?'✕ 已失效':'● 待批准';return `<span class="badge badge-${esc(st||'unapproved')}">${lbl}</span>`;}
+function stBadgeHTML(st){const lbl=st==='approved'?'✓ 已批准':st==='invalidated'?'✕ 已失效':'● 待批准';return `<span class="st-tag st-tag-${esc(st||'unapproved')}">${lbl}</span>`;}
 function isDark(){return document.documentElement.dataset.theme==='dark';}
 function renderL4Doc(){
   const x=ifById[curIf]||(ARCH.interfaces||[])[0];
   if(!x){docL4.innerHTML='<div class="state-empty">暂无接口定义</div>';return;}
   const callers=(ARCH.flows||[]).filter(f=>(f.stepsText||'').includes(x.id));
-  docL4.innerHTML=`<div class="card"><div class="insp-kicker">C4-4 · INTERFACE CONTRACT</div>`+
-    `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 class="sec-h">${esc(x.id)} ${esc(x.title)} ${stBadgeHTML(x.state)}${x.breaking?' <span class="badge badge-breaking">Breaking</span>':''}</h2><button type="button" class="btn" id="l4-jump-l3">← 返回 C4-3 聚焦 ${esc(x.module)}</button></div>`+
-    `<div class="muted">所属模块：<strong>${esc(x.module)} ${esc(modById[x.module]?.title||'')}</strong> · 覆盖需求：${(x.covers||[]).join(', ')||'无'}</div>`+
-    `<p><strong>语义说明：</strong>${esc(x.desc||x.title)}</p>`+
+  docL4.innerHTML=`<div class="doc-wrap-narrow"><div class="doc-sheet">`+
+    `<div class="doc-sheet-head"><div class="doc-sheet-title"><h2 class="sec-h">${esc(x.id)} ${esc(x.title)}</h2>${stBadgeHTML(x.state)}${x.breaking?'<span class="badge badge-breaking">Breaking</span>':''}</div><button type="button" class="btn" id="l4-jump-l3">← 返回 C4-3 ${esc(x.module)}</button></div>`+
+    `<div class="muted">所属模块：${esc(x.module)} ${esc(modById[x.module]?.title||'')} · 覆盖需求：${(x.covers||[]).join(', ')||'无'}</div>`+
+    `<p class="insp-prose doc-mt-3">${esc(cleanMd(x.desc||x.title))}</p>`+
     (x.signature?`<pre class="code-block">${highlightGo(x.signature)}</pre>`:'<div class="state-empty">无签名块</div>')+
-    (x.diff&&x.diff.length?`<h4 class="muted">变更差异</h4><div>${x.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
-    `<h4 class="muted">调用此接口的场景时序 (${callers.length})</h4><div>${callers.map(f=>`<span class="chip l4-flow-chip" data-flow="${esc(f.id)}">▶ 查看时序 ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无显式调用流程引用</span>'}</div></div>`;
+    (x.diff&&x.diff.length?`<div class="insp-block doc-mt-5"><h4>变更差异</h4><div>${x.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div></div>`:'')+
+    `<div class="insp-block doc-mt-5"><h4>调用此接口的场景时序<span>${callers.length}</span></h4><div class="link-list">${callers.map(f=>`<button type="button" class="inline-link l4-flow-chip" data-flow="${esc(f.id)}"><span>${esc(f.id)} ${esc(f.title)}</span><span>查看时序 →</span></button>`).join('')||'<span class="muted">无显式调用流程引用</span>'}</div></div></div></div>`;
   document.getElementById('l4-jump-l3')?.addEventListener('click',()=>{curMod=x.module;c4Level='l3';l3Mode='mod';renderAll();});
   docL4.querySelectorAll('.l4-flow-chip').forEach(el=>el.addEventListener('click',()=>{curFlow=el.dataset.flow;c4Level='l3';l3Mode='flow';renderAll();}));
 }
@@ -236,10 +246,10 @@ function renderQualityView(){
 
 function renderQualityInspector(q){
   const imp=new Set(q.implicit||[]);
-  const fitHTML=(q.fitness||[]).length?(q.fitness||[]).map(r=>`<span class="qual-tag${imp.has(r)?' qual-tag-imp':''}">${esc(r)}${imp.has(r)?' (隐式)':''}</span>`).join(' '):(q.manual?`<span class="muted">manual (${esc(q.manual)})</span>`:'<span class="muted">未绑定自动适应度函数</span>');
-  const quadHTML=(q.stimulus||q.environment||q.response)?`<div class="qual-quad"><div><strong>刺激源：</strong>${esc(q.stimulus||'—')}</div><div><strong>环境：</strong>${esc(q.environment||'—')}</div><div><strong>响应：</strong>${esc(q.response||'—')}</div></div>`:'<span class="muted">存量 NFR 未声明四元组</span>';
-  const detHTML=(q.details||[]).length?`<div class="insp-block"><h4>规则诊断详情 (${q.details.length})</h4>${q.details.map(d=>`<div class="muted">${esc(d)}</div>`).join('')}</div>`:'';
-  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${esc(q.priority||'—')}</div><div class="metric-lbl">优先级</div></div><div class="metric-tile"><div class="metric-val">${esc(q.type||'—')}</div><div class="metric-lbl">类型</div></div><div class="metric-tile"><div class="metric-val">${(q.fitness||[]).length}</div><div class="metric-lbl">绑定规则</div></div></div>`+
+  const fitHTML=(q.fitness||[]).length?(q.fitness||[]).map(r=>`<code class="fit-code">${esc(r)}${imp.has(r)?' (隐式)':''}</code>`).join(' '):(q.manual?`<span class="muted">manual (${esc(q.manual)})</span>`:'<span class="muted">未绑定自动适应度函数</span>');
+  const quadHTML=(q.stimulus||q.environment||q.response)?`<dl class="qual-quad"><div><dt>刺激源</dt><dd>${esc(q.stimulus||'无')}</dd></div><div><dt>环境</dt><dd>${esc(q.environment||'无')}</dd></div><div><dt>响应</dt><dd>${esc(q.response||'无')}</dd></div></dl>`:'<span class="muted">存量 NFR 未声明四元组</span>';
+  const detHTML=(q.details||[]).length?`<div class="insp-block"><h4>规则诊断详情<span>${q.details.length}</span></h4>${q.details.map(d=>`<div class="muted">${esc(d)}</div>`).join('')}</div>`:'';
+  return `<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${esc(q.priority||'无')}</div><div class="metric-lbl">优先级</div></div><div class="metric-cell"><div class="metric-val metric-val-text">${esc(q.type||'无')}</div><div class="metric-lbl">类型</div></div><div class="metric-cell"><div class="metric-val">${(q.fitness||[]).length}</div><div class="metric-lbl">绑定规则</div></div></div>`+
     `<div class="insp-block"><h4>质量场景四元组</h4>${quadHTML}</div>`+
     `<div class="insp-block"><h4>适应度函数绑定</h4><div class="qual-fit">${fitHTML}</div></div>`+detHTML;
 }
@@ -316,16 +326,15 @@ function renderModEvolutionSection(id){
   if(!em)return'';
   const trig=em.triggers&&em.triggers.length?`<div class="evo-trigger-box"><strong>▲ 达到热点与结构承载阈值（不打分，仅列事实）</strong><ul>${em.triggers.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
   const pairs=(EVOLUTION.couplings||[]).map((c,i)=>({c,i})).filter(x=>x.c.moduleA===id||x.c.moduleB===id);
-  const pairHTML=pairs.length?pairs.map(({c,i})=>{
+  const pairHTML=pairs.length?`<div class="insp-list">${pairs.map(({c,i})=>{
     const other=c.moduleA===id?c.moduleB:c.moduleA;
-    const badges=(c.implicit?'<span class="badge badge-evo">无静态依赖</span> ':'')+(c.crossOwner?'<span class="badge badge-q-warn">跨 Owner</span>':'');
-    return `<div class="dep-row insp-coupling" data-coupling-idx="${i}"><div class="dep-row-head"><span>┄ ${esc(other)} ${esc(modById[other]?.title||'')}</span><span>共现 ${c.coChanges} · ${Number(c.coupling||0).toFixed(2)}</span></div><div class="dep-row-ifs">${badges||'有静态依赖且同 Owner'}</div></div>`;
-  }).join(''):'<span class="muted">窗口内无达到阈值的变更共现对</span>';
-  return `<div class="insp-block"><h4>演进与认知负载事实（近 ${EVOLUTION.windowCommits} 次提交 · ${esc(EVOLUTION.by)}）</h4>`+
-    `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${em.commits}</div><div class="metric-lbl">窗口变更</div></div><div class="metric-tile"><div class="metric-val">${em.tasks}</div><div class="metric-lbl">触达任务</div></div><div class="metric-tile"><div class="metric-val">${em.linesChanged}</div><div class="metric-lbl">增删行数</div></div></div>`+
-    `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${em.nonTestFiles}</div><div class="metric-lbl">非测试文件</div></div><div class="metric-tile"><div class="metric-val">${em.loc}</div><div class="metric-lbl">代码行数</div></div><div class="metric-tile"><div class="metric-val">${em.blocks30d}</div><div class="metric-lbl">30天拦截</div></div></div>`+
-    `<div class="muted">窗口作者数：<strong>${em.authors}</strong> · 对外接口：<strong>${em.interfaces}</strong> · Owner：<strong>${esc((em.owners||[]).join(', ')||'未声明')}</strong></div>`+
-    trig+`</div><div class="insp-block"><h4>关联变更共现对 (${pairs.length})</h4>${pairHTML}</div>`;
+    const tags=(c.implicit?'无静态依赖':'')+(c.implicit&&c.crossOwner?' · ':'')+(c.crossOwner?'跨 Owner':'');
+    return `<div class="insp-row insp-coupling" data-coupling-idx="${i}"><div class="insp-row-head"><span>┄ ${esc(other)} ${esc(modById[other]?.title||'')}</span><span class="insp-row-action">共现 ${c.coChanges} · ${Number(c.coupling||0).toFixed(2)}</span></div><div class="insp-row-sub">${tags||'有静态依赖且同 Owner'}</div></div>`;
+  }).join('')}</div>`:'<span class="muted">窗口内无达到阈值的变更共现对</span>';
+  return `<div class="insp-block"><h4>演进与认知负载事实<span>近 ${EVOLUTION.windowCommits} 次提交</span></h4>`+
+    `<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${em.commits}</div><div class="metric-lbl">窗口变更</div></div><div class="metric-cell"><div class="metric-val">${em.tasks}</div><div class="metric-lbl">触达任务</div></div><div class="metric-cell"><div class="metric-val">${em.linesChanged}</div><div class="metric-lbl">增删行数</div></div></div>`+
+    `<div class="muted">非测试文件 ${em.nonTestFiles} · 代码行数 ${em.loc} · 30天拦截 ${em.blocks30d} · 作者 ${em.authors} · Owner ${esc((em.owners||[]).join(', ')||'未声明')}</div>`+
+    trig+`</div><div class="insp-block"><h4>关联变更共现对<span>${pairs.length}</span></h4>${pairHTML}</div>`;
 }
 
 function renderCouplingInspector(idx){
@@ -335,10 +344,10 @@ function renderCouplingInspector(idx){
   if(c.implicit)tags.push('<span class="badge badge-evo">无静态依赖 (implicit)</span>');
   if(c.crossOwner)tags.push('<span class="badge badge-q-warn">跨 Owner (crossOwner)</span>');
   if(!tags.length)tags.push('<span class="badge badge-approved">已声明静态依赖且同 Owner</span>');
-  const modRow=(id,em)=>`<div class="dep-row insp-mod" data-mod="${esc(id)}"><div class="dep-row-head"><span>→ ${esc(id)} ${esc(modById[id]?.title||'')}</span><span class="muted">聚焦</span></div><div class="dep-row-ifs">变更 ${em?em.commits:0} 次 · 文件 ${em?em.nonTestFiles:0} · 30天拦截 ${em?em.blocks30d:0} · Owner: ${esc((em?.owners||[]).join(', ')||'未声明')}</div></div>`;
-  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${c.coChanges}</div><div class="metric-lbl">共现次数</div></div><div class="metric-tile"><div class="metric-val">${Number(c.coupling||0).toFixed(2)}</div><div class="metric-lbl">耦合度</div></div><div class="metric-tile"><div class="metric-val">${EVOLUTION.samples}</div><div class="metric-lbl">有效样本</div></div></div>`+
+  const modRow=(id,em)=>`<div class="insp-row insp-mod" data-mod="${esc(id)}"><div class="insp-row-head"><span>${esc(id)} ${esc(modById[id]?.title||'')}</span><span class="insp-row-action">聚焦 →</span></div><div class="insp-row-sub">变更 ${em?em.commits:0} 次 · 文件 ${em?em.nonTestFiles:0} · 30天拦截 ${em?em.blocks30d:0} · Owner ${esc((em?.owners||[]).join(', ')||'未声明')}</div></div>`;
+  return `<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${c.coChanges}</div><div class="metric-lbl">共现次数</div></div><div class="metric-cell"><div class="metric-val">${Number(c.coupling||0).toFixed(2)}</div><div class="metric-lbl">耦合度</div></div><div class="metric-cell"><div class="metric-val">${EVOLUTION.samples}</div><div class="metric-lbl">有效样本</div></div></div>`+
     `<div class="insp-block"><h4>耦合特征标签</h4><div class="qual-fit">${tags.join(' ')}</div></div>`+
-    `<div class="insp-block"><h4>涉及模块演进事实</h4>${modRow(c.moduleA,ma)}${modRow(c.moduleB,mb)}</div>`+
+    `<div class="insp-block"><h4>涉及模块演进事实</h4><div class="insp-list">${modRow(c.moduleA,ma)}${modRow(c.moduleB,mb)}</div></div>`+
     `<div class="insp-block"><h4>观测口径（只列事实不打分）</h4><div class="muted">窗口：近 ${EVOLUTION.windowCommits} 次提交 · 聚合维度：${esc(EVOLUTION.by)} · 耦合度 = C_AB / min(C_A, C_B)</div></div>`;
 }
 
@@ -392,21 +401,21 @@ function renderModEventsSection(id){
   if(!EVENTS||!EVENTS.enabled)return'';
   const pubs=(EVENTS.items||[]).filter(ev=>(ev.publishers||[]).includes(id));
   const subs=(EVENTS.items||[]).filter(ev=>(ev.subscribers||[]).includes(id));
-  const row=(ev,role)=>`<div class="dep-row evt-row insp-evt" data-evt="${esc(ev.id)}"><div class="dep-row-head"><span>⇄ ${esc(ev.id)} ${esc(ev.title)}</span><span class="badge badge-evt">${role}</span></div><div class="dep-row-ifs">${role==='发布'?'订阅方：'+esc((ev.subscribers||[]).join(', ')||'无（孤儿）'):'发布方：'+esc((ev.publishers||[]).join(', ')||'无')}</div></div>`;
-  return `<div class="insp-block"><h4>发布的领域事件 (${pubs.length})</h4>${pubs.map(e=>row(e,'发布')).join('')||'<span class="muted">不发布领域事件</span>'}</div>`+
-    `<div class="insp-block"><h4>订阅的领域事件 (${subs.length})</h4>${subs.map(e=>row(e,'订阅')).join('')||'<span class="muted">不订阅领域事件</span>'}</div>`;
+  const row=(ev,role)=>`<div class="insp-row insp-row-evt insp-evt" data-evt="${esc(ev.id)}"><div class="insp-row-head"><span>⇄ ${esc(ev.id)} ${esc(ev.title)}</span><span class="badge badge-evt">${role}</span></div><div class="insp-row-sub">${role==='发布'?'订阅方：'+esc((ev.subscribers||[]).join(', ')||'无（孤儿）'):'发布方：'+esc((ev.publishers||[]).join(', ')||'无')}</div></div>`;
+  return `<div class="insp-block"><h4>发布的领域事件<span>${pubs.length}</span></h4>${pubs.length?'<div class="insp-list">'+pubs.map(e=>row(e,'发布')).join('')+'</div>':'<span class="muted">不发布领域事件</span>'}</div>`+
+    `<div class="insp-block"><h4>订阅的领域事件<span>${subs.length}</span></h4>${subs.length?'<div class="insp-list">'+subs.map(e=>row(e,'订阅')).join('')+'</div>':'<span class="muted">不订阅领域事件</span>'}</div>`;
 }
 
 function renderEvtInspector(id){
   const ev=evtById[id];if(!ev)return'<div class="state-empty">未找到领域事件</div>';
   const idRe=new RegExp('(?:^|[^A-Za-z0-9-])'+ev.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Za-z0-9-])');
   const rFlows=(ARCH.flows||[]).filter(f=>idRe.test(f.stepsText||''));
-  const modChip=m=>m==='External'?'<span class="badge badge-evt">External（外部系统）</span>':`<span class="chip insp-mod" data-mod="${esc(m)}">${esc(m)} ${esc(modById[m]?.title||'')}</span>`;
-  return `<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${(ev.publishers||[]).length}</div><div class="metric-lbl">发布方</div></div><div class="metric-tile"><div class="metric-val">${(ev.subscribers||[]).length}</div><div class="metric-lbl">订阅方</div></div><div class="metric-tile"><div class="metric-val">${rFlows.length}</div><div class="metric-lbl">异步流程</div></div></div>`+
-    `<div class="insp-block"><h4>发布方模块 (Publisher)</h4>${(ev.publishers||[]).map(modChip).join('')||'<span class="muted">无</span>'}</div>`+
-    `<div class="insp-block"><h4>订阅方模块 (Subscribers)</h4>${(ev.subscribers||[]).map(modChip).join('')||'<span class="badge badge-q-warn">孤儿事件（无订阅方）</span>'}</div>`+
-    `<div class="insp-block"><h4>元数据与追溯</h4><div class="muted">覆盖需求：<strong>${esc((ev.covers||[]).join(', ')||'无')}</strong>${ev.channel?' · 通道：<strong>'+esc(ev.channel)+'</strong>':''}${ev.delivery?' · 投递：<strong>'+esc(ev.delivery)+'</strong>':''}${(ev.domain||[]).length?' · 领域：<strong>'+esc(ev.domain.join(', '))+'</strong>':''}${(ev.exemptCycle||[]).length?' · 环豁免：<strong>'+esc(ev.exemptCycle.join(', '))+'</strong>':''}</div></div>`+
+  const modRow=m=>m==='External'?'<div class="muted">External（外部系统）</div>':`<button type="button" class="inline-link insp-mod" data-mod="${esc(m)}"><span>${esc(m)} ${esc(modById[m]?.title||'')}</span><span>聚焦 →</span></button>`;
+  return `<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${(ev.publishers||[]).length}</div><div class="metric-lbl">发布方</div></div><div class="metric-cell"><div class="metric-val">${(ev.subscribers||[]).length}</div><div class="metric-lbl">订阅方</div></div><div class="metric-cell"><div class="metric-val">${rFlows.length}</div><div class="metric-lbl">异步流程</div></div></div>`+
+    `<div class="insp-block"><h4>发布方模块</h4><div class="link-list">${(ev.publishers||[]).map(modRow).join('')||'<span class="muted">无</span>'}</div></div>`+
+    `<div class="insp-block"><h4>订阅方模块</h4><div class="link-list">${(ev.subscribers||[]).map(modRow).join('')||'<span class="badge badge-q-warn">孤儿事件（无订阅方）</span>'}</div></div>`+
+    `<div class="insp-block"><h4>元数据与追溯</h4><div class="muted">覆盖需求：${esc((ev.covers||[]).join(', ')||'无')}${ev.channel?' · 通道：'+esc(ev.channel):''}${ev.delivery?' · 投递：'+esc(ev.delivery):''}${(ev.domain||[]).length?' · 领域：'+esc(ev.domain.join(', ')):''}${(ev.exemptCycle||[]).length?' · 环豁免：'+esc(ev.exemptCycle.join(', ')):''}</div></div>`+
     (ev.signature?`<div class="insp-block"><h4>Payload 契约签名</h4><pre class="code-block">${highlightGo(ev.signature)}</pre></div>`:'')+
     (ev.diff&&ev.diff.length?`<div class="insp-block"><h4>变更差异</h4>${ev.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
-    `<div class="insp-block"><h4>关联异步流程 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无</span>'}</div>`;
+    `<div class="insp-block"><h4>关联异步流程<span>${rFlows.length}</span></h4><div class="link-list">${rFlows.map(f=>`<button type="button" class="inline-link insp-flow" data-flow="${esc(f.id)}"><span>${esc(f.id)} ${esc(f.title)}</span><span>时序 →</span></button>`).join('')||'<span class="muted">无</span>'}</div></div>`;
 }

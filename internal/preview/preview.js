@@ -24,6 +24,7 @@ let l3Mode='mod';
 let curMod=(ARCH.initialFocus&&modById[ARCH.initialFocus])?ARCH.initialFocus:((ARCH.modules||[]).find(m=>m.state!=='approved')?.id||(ARCH.modules||[])[0]?.id||'');
 let l2PinnedMod='';
 let curIf=(ARCH.initialFocus&&ifById[ARCH.initialFocus])?ARCH.initialFocus:((ARCH.interfaces||[]).find(x=>x.module===curMod)?.id||(ARCH.interfaces||[])[0]?.id||'');
+if(c4Level==='l4'&&ifById[curIf]?.module)curMod=ifById[curIf].module;
 let curFlow=(ARCH.initialFocus&&(ARCH.flows||[]).find(f=>f.id===ARCH.initialFocus)?.id)||(ARCH.flows||[])[0]?.id||'';
 let curExt=(ARCH.initialFocus&&(ARCH.exts||[]).find(e=>e.id===ARCH.initialFocus)?.id)||(ARCH.exts||[])[0]?.id||'';
 if((ARCH.initialFocus||'').startsWith('FLOW-'))l3Mode='flow';
@@ -37,6 +38,7 @@ let qualFilter='all';
 let onlyPending=false,inspOpen=true,evoEnabled=false,evtEnabled=!!((ARCH.initialFocus||'').startsWith('EVT-')&&EVENTS&&EVENTS.enabled);
 
 let zoom=1,panX=0,panY=0,dragging=false,dragSX=0,dragSY=0;
+const canvasStage=document.querySelector('section.canvas-stage');
 const panVP=document.getElementById('pan-viewport'),panContent=document.getElementById('pan-content');
 const dynCanvas=document.getElementById('dyn-canvas'),docStage=document.getElementById('doc-stage');
 const docL4=document.getElementById('doc-l4'),docQual=document.getElementById('doc-quality'),docUI=document.getElementById('doc-ui');
@@ -48,13 +50,13 @@ function applyTransform(noAnim){panContent.classList.toggle('no-anim',!!noAnim);
 function fitCanvas(){
   zoom=1;panX=0;panY=0;
   const vis=[...panContent.children].find(c=>!c.classList.contains('hidden')),svg=vis?.querySelector('svg');
-  if(svg&&panVP.clientWidth>0){const s=Math.min(1.05,(panVP.clientWidth-64)/(Number(svg.getAttribute('width'))||980),(panVP.clientHeight-130)/(Number(svg.getAttribute('height'))||560));if(s>0.35&&s<1)zoom=Number(s.toFixed(2));}
+  if(svg&&panVP.clientWidth>0){const s=Math.min(1.05,(panVP.clientWidth-36)/(Number(svg.getAttribute('width'))||980),(panVP.clientHeight-96)/(Number(svg.getAttribute('height'))||560));if(s>0.2&&s<1)zoom=Number(s.toFixed(2));}
   applyTransform(false);
 }
 document.getElementById('z-in').addEventListener('click',()=>{zoom=Math.min(2.2,Number((zoom+0.12).toFixed(2)));applyTransform();});
-document.getElementById('z-out').addEventListener('click',()=>{zoom=Math.max(0.35,Number((zoom-0.12).toFixed(2)));applyTransform();});
+document.getElementById('z-out').addEventListener('click',()=>{zoom=Math.max(0.2,Number((zoom-0.12).toFixed(2)));applyTransform();});
 document.getElementById('z-fit').addEventListener('click',fitCanvas);
-panVP.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.35,Math.min(2.2,Number((zoom+(e.deltaY<0?0.08:-0.08)).toFixed(2))));applyTransform(true);},{passive:false});
+panVP.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.2,Math.min(2.2,Number((zoom+(e.deltaY<0?0.08:-0.08)).toFixed(2))));applyTransform(true);},{passive:false});
 panVP.addEventListener('mousedown',e=>{if(e.target.closest('.c4-node,.graph-node,.evo-arc,.evt-arc,button,select'))return;dragging=true;dragSX=e.clientX-panX;dragSY=e.clientY-panY;panVP.classList.add('dragging');});
 window.addEventListener('mousemove',e=>{if(!dragging)return;panX=e.clientX-dragSX;panY=e.clientY-dragSY;applyTransform(true);});
 window.addEventListener('mouseup',()=>{dragging=false;panVP.classList.remove('dragging');});
@@ -64,25 +66,27 @@ function showStageSlot(id){['ssr-l1','ssr-l2','ssr-full','ssr-task-active','ssr-
 function inspectEntity(kind,id){
   const kEl=document.getElementById('insp-kicker'),tEl=document.getElementById('drawer-title'),bEl=document.getElementById('insp-badge'),body=document.getElementById('drawer-body');
   if(kind==='system'){
-    kEl.textContent='C4-1 · SOFTWARE SYSTEM';tEl.textContent=ARCH.projectName||'目标系统';bEl.innerHTML='';
-    body.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${(ARCH.modules||[]).length}</div><div class="metric-lbl">模块 MOD</div></div><div class="metric-tile"><div class="metric-val">${(ARCH.interfaces||[]).length}</div><div class="metric-lbl">接口 IF</div></div><div class="metric-tile"><div class="metric-val">${(ARCH.flows||[]).length}</div><div class="metric-lbl">时序 FLOW</div></div></div>`+
-      `<div class="insp-block"><h4>系统上下文（C4-1）</h4><p class="muted">${esc(ARCH.c4?.l1||'')}</p></div>`+
-      `<div class="insp-block"><h4>架构分层准入标准</h4>${(ARCH.layers||[]).map(l=>`<div class="muted"><strong>${esc(l.tierName||l.name)}</strong>：${esc(l.standard||l.desc||'')}</div>`).join('')}</div>`;
+    tEl.textContent=ARCH.projectName||'目标系统';kEl.textContent='C4-1 系统上下文';bEl.innerHTML='';
+    body.innerHTML=`<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${(ARCH.modules||[]).length}</div><div class="metric-lbl">模块 MOD</div></div><div class="metric-cell"><div class="metric-val">${(ARCH.interfaces||[]).length}</div><div class="metric-lbl">接口 IF</div></div><div class="metric-cell"><div class="metric-val">${(ARCH.flows||[]).length}</div><div class="metric-lbl">时序 FLOW</div></div></div>`+
+      `<div class="insp-block"><h4>系统上下文（C4-1）</h4><p class="insp-prose">${esc(cleanMd(ARCH.c4?.l1||''))}</p></div>`+
+      `<div class="insp-block"><h4>架构分层准入标准</h4><div class="insp-list">${(ARCH.layers||[]).map(l=>`<div class="insp-row"><div class="insp-row-head"><span>${esc(l.tierName||l.name)}</span><span class="muted">${(l.modules||[]).length} MOD</span></div><div class="insp-row-sub">${esc(l.standard||l.desc||'')}</div></div>`).join('')}</div></div>`;
     return;
   }
   if(kind==='mod'){
     const m=modById[id];if(!m)return;
-    kEl.textContent=`C4-3 · COMPONENT${m.core?' (CORE)':''}`;tEl.textContent=`${m.id} ${m.title}`;bEl.innerHTML=stBadgeHTML(m.state);
+    tEl.textContent=`${m.id} ${m.title}`;kEl.textContent=`C4-3 组件${m.core?' · 核心模块':''}`;bEl.innerHTML=stBadgeHTML(m.state);
     const rFlows=(ARCH.flows||[]).filter(f=>(f.stepsText||'').includes(m.id)||(m.interfaces||[]).some(i=>(f.stepsText||'').includes(i)));
-    body.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-val">${m.fanIn}</div><div class="metric-lbl">上游扇入</div></div><div class="metric-tile"><div class="metric-val">${m.fanOut}</div><div class="metric-lbl">下游扇出</div></div><div class="metric-tile"><div class="metric-val">${Number(m.instability||0).toFixed(2)}</div><div class="metric-lbl">不稳定度 I</div></div></div>`+
-      `<div class="scope-box scope-in"><strong>✓ 职责范围（In-Scope）</strong>${esc(m.resp||m.desc||'见详细设计')}</div>`+
-      `<div class="scope-box scope-out"><strong>✕ 非职责边界（Out-of-Scope）</strong><ul>${(m.nonResp||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`+
-      `<div class="insp-block"><h4>对外接口详细说明 (${(m.interfaces||[]).length})</h4>${(m.interfaces||[]).map(iid=>{const ix=ifById[iid];return`<div class="if-detail-card insp-if" data-if="${esc(iid)}"><strong>${esc(iid)} ${esc(ix?.title||'')}</strong><div class="muted">${esc(trim(ix?.desc||'',64))}</div></div>`;}).join('')||'<span class="muted">无直接导出接口</span>'}</div>`+
-      `<div class="insp-block"><h4>依赖下游模块及调用接口 (${(m.depends||[]).length})</h4>${(m.depends||[]).map(did=>{const dm=modById[did],calls=(m.depCalls||{})[did]||[];return`<div class="dep-row insp-mod" data-mod="${esc(did)}"><div class="dep-row-head"><span>→ ${esc(did)} ${esc(dm?.title||'')}</span><span class="muted">聚焦</span></div><div class="dep-row-ifs">调用：${calls.map(c=>`${esc(c.id)} (${esc(c.reason)})`).join('；')||'基础依赖'}</div></div>`;}).join('')||'<span class="muted">无下游依赖（基础层）</span>'}</div>`+
+    const cleanedNon=(m.nonResp||[]).filter(x=>!/职责范围/.test(x)).map(cleanMd).filter(Boolean);
+    const nonList=cleanedNon.length?cleanedNon:(m.nonResp||[]).map(cleanMd);
+    body.innerHTML=`<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${m.fanIn}</div><div class="metric-lbl">上游扇入</div></div><div class="metric-cell"><div class="metric-val">${m.fanOut}</div><div class="metric-lbl">下游扇出</div></div><div class="metric-cell"><div class="metric-val">${Number(m.instability||0).toFixed(2)}</div><div class="metric-lbl">不稳定度 I</div></div></div>`+
+      `<div class="scope-block scope-in"><span class="scope-label">✓ 职责范围</span>${esc(cleanMd(m.resp||m.desc||'见详细设计'))}</div>`+
+      `<div class="scope-block scope-out"><span class="scope-label">✕ 非职责边界</span><ul>${nonList.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`+
+      `<div class="insp-block"><h4>对外接口详细说明<span>${(m.interfaces||[]).length}</span></h4>${(m.interfaces||[]).length?'<div class="insp-list">'+(m.interfaces||[]).map(iid=>{const ix=ifById[iid];return`<div class="insp-row insp-if" data-if="${esc(iid)}"><div class="insp-row-head"><span>${esc(iid)} ${esc(ix?.title||'')}</span><span class="insp-row-action">契约 →</span></div><div class="insp-row-sub">${esc(trim(cleanMd(ix?.desc||''),72))}</div></div>`;}).join('')+'</div>':'<span class="muted">无直接导出接口</span>'}</div>`+
+      `<div class="insp-block"><h4>依赖下游模块及调用接口<span>${(m.depends||[]).length}</span></h4>${(m.depends||[]).length?'<div class="insp-list">'+(m.depends||[]).map(did=>{const dm=modById[did],calls=(m.depCalls||{})[did]||[];return`<div class="insp-row insp-mod" data-mod="${esc(did)}"><div class="insp-row-head"><span>${esc(did)} ${esc(dm?.title||'')}</span><span class="insp-row-action">聚焦 →</span></div><div class="insp-row-mono">${calls.map(c=>`${esc(c.id)} (${esc(c.reason)})`).join(' · ')||'基础依赖'}</div></div>`;}).join('')+'</div>':'<span class="muted">无下游依赖（基础层）</span>'}</div>`+
       (m.diff&&m.diff.length?`<div class="insp-block"><h4>变更差异</h4>${m.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'')+
       renderModEventsSection(id)+
       renderModEvolutionSection(id)+
-      `<div class="insp-block"><h4>相关场景时序图 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无</span>'}</div>`;
+      `<div class="insp-block"><h4>相关场景时序图<span>${rFlows.length}</span></h4>${rFlows.length?'<div class="link-list">'+rFlows.map(f=>`<button type="button" class="inline-link insp-flow" data-flow="${esc(f.id)}"><span>${esc(f.id)} ${esc(f.title)}</span><span>时序 →</span></button>`).join('')+'</div>':'<span class="muted">无</span>'}</div>`;
     body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
     body.querySelectorAll('.insp-if').forEach(el=>el.addEventListener('click',()=>{curIf=el.dataset.if;c4Level='l4';renderAll();}));
     body.querySelectorAll('.insp-evt').forEach(el=>el.addEventListener('click',()=>inspectEntity('evt',el.dataset.evt)));
@@ -92,7 +96,7 @@ function inspectEntity(kind,id){
   }
   if(kind==='evt'){
     const ev=evtById[id];if(!ev)return;
-    kEl.textContent='DOMAIN EVENT · ASYNC CONTRACT';tEl.textContent=`${ev.id} ${ev.title}`;
+    tEl.textContent=`${ev.id} ${ev.title}`;kEl.textContent='领域事件 · 异步契约';
     bEl.innerHTML=stBadgeHTML(ev.state)+(ev.breaking?' <span class="badge badge-breaking">Breaking</span>':'');
     body.innerHTML=renderEvtInspector(id);
     body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
@@ -101,7 +105,7 @@ function inspectEntity(kind,id){
   }
   if(kind==='coupling'){
     const c=(EVOLUTION.couplings||[])[id];if(!c)return;
-    kEl.textContent='EVOLUTION · CO-CHANGE COUPLING';tEl.textContent=`${c.moduleA} ↔ ${c.moduleB}`;
+    tEl.textContent=`${c.moduleA} ↔ ${c.moduleB}`;kEl.textContent='演进共现耦合';
     bEl.innerHTML=c.implicit?'<span class="badge badge-evo">隐性耦合</span>':c.crossOwner?'<span class="badge badge-q-warn">跨 Owner</span>':'<span class="badge badge-approved">显式共现</span>';
     body.innerHTML=renderCouplingInspector(id);
     body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
@@ -109,29 +113,28 @@ function inspectEntity(kind,id){
   }
   if(kind==='task'){
     const t=taskById[id];if(!t)return;
-    kEl.textContent=`TASK · ${esc((t.kind||'feature').toUpperCase())}`;tEl.textContent=`${t.id} ${t.title}`;bEl.innerHTML=stBadgeHTML(t.state);
-    body.innerHTML=`<div class="insp-block"><h4>状态</h4><span class="badge badge-approved">${esc(t.status)}</span></div>`+
-      `<div class="insp-block"><h4>覆盖需求</h4>${(t.covers||[]).map(c=>`<span class="chip">${esc(c)}</span>`).join('')||'<span class="muted">无</span>'}</div>`+
-      `<div class="insp-block"><h4>关联设计</h4>${(t.design||[]).map(d=>`<span class="chip insp-d" data-id="${esc(d)}">${esc(d)}</span>`).join('')||'<span class="muted">无</span>'}</div>`+
+    tEl.textContent=`${t.id} ${t.title}`;kEl.textContent=`任务 · ${t.kind||'feature'} · ${t.status}`;bEl.innerHTML=stBadgeHTML(t.state);
+    body.innerHTML=`<div class="insp-block"><h4>覆盖需求</h4><div class="muted">${(t.covers||[]).join(', ')||'无'}</div></div>`+
+      `<div class="insp-block"><h4>关联设计</h4><div class="link-list">${(t.design||[]).map(d=>`<button type="button" class="inline-link insp-d" data-id="${esc(d)}"><span>${esc(d)}</span><span>查看 →</span></button>`).join('')||'<span class="muted">无</span>'}</div></div>`+
       (t.diff&&t.diff.length?`<div class="insp-block"><h4>变更差异</h4>${t.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'');
     body.querySelectorAll('.insp-d').forEach(el=>el.addEventListener('click',()=>{if(modById[el.dataset.id]){activeTab='arch';curMod=el.dataset.id;c4Level='l3';renderAll();}}));
     return;
   }
   if(kind==='prd'){
     const r=prdById[id];if(!r)return;
-    kEl.textContent=`REQUIREMENT · R${esc(r.release)}`;tEl.textContent=`${r.id} ${r.title}`;bEl.innerHTML=stBadgeHTML(r.state);
+    tEl.textContent=`${r.id} ${r.title}`;kEl.textContent=`需求定义 · Release ${r.release}`;bEl.innerHTML=stBadgeHTML(r.state);
     const rFlows=(ARCH.flows||[]).filter(f=>(f.covers||[]).includes(r.id));
-    body.innerHTML=`<div class="insp-block"><h4>下游受影响元素 (${(r.downstream||[]).length})</h4>${(r.downstream||[]).map(d=>`<span class="chip">${esc(d)}</span>`).join('')||'<span class="muted">无</span>'}</div>`+
-      `<div class="insp-block"><h4>关联业务场景时序图 (${rFlows.length})</h4>${rFlows.map(f=>`<span class="chip insp-flow" data-flow="${esc(f.id)}">▶ 打开时序图 ${esc(f.id)} ${esc(f.title)}</span>`).join('')||'<span class="muted">无绑定流程</span>'}</div>`+
+    body.innerHTML=`<div class="insp-block"><h4>下游受影响元素<span>${(r.downstream||[]).length}</span></h4><div class="muted">${(r.downstream||[]).join(', ')||'无'}</div></div>`+
+      `<div class="insp-block"><h4>关联业务场景时序图<span>${rFlows.length}</span></h4><div class="link-list">${rFlows.map(f=>`<button type="button" class="inline-link insp-flow" data-flow="${esc(f.id)}"><span>${esc(f.id)} ${esc(f.title)}</span><span>打开时序 →</span></button>`).join('')||'<span class="muted">无绑定流程</span>'}</div></div>`+
       (r.diff&&r.diff.length?`<div class="insp-block"><h4>变更差异</h4>${r.diff.map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`:'');
     body.querySelectorAll('.insp-flow').forEach(el=>el.addEventListener('click',()=>{activeTab='arch';c4Level='l3';l3Mode='flow';curFlow=el.dataset.flow;renderAll();}));
     return;
   }
   if(kind==='quality'){
     const q=qualById[id];
-    if(!q){kEl.textContent='QUALITY SCENARIO TREE';tEl.textContent='质量场景树';bEl.innerHTML='';body.innerHTML='<div class="state-empty">暂无非功能需求</div>';return;}
-    kEl.textContent=`QUALITY · ${q.attribute}`;tEl.textContent=`${q.id} ${q.title}`;
-    bEl.innerHTML=`<span class="badge badge-q-${esc(q.status)}">${esc(q.statusLabel)}</span>`;
+    if(!q){tEl.textContent='质量场景树';kEl.textContent='非功能需求与适应度守护';bEl.innerHTML='';body.innerHTML='<div class="state-empty">暂无非功能需求</div>';return;}
+    tEl.textContent=`${q.id} ${q.title}`;kEl.textContent=`质量属性 · ${q.attribute}`;
+    bEl.innerHTML=`<span class="st-tag st-tag-${esc(q.status)}">${esc(q.statusLabel)}</span>`;
     body.innerHTML=renderQualityInspector(q);
   }
 }
@@ -141,25 +144,25 @@ function renderOutlines(){
   if(mo){
     mo.innerHTML=(ARCH.layers||[]).map(l=>{
       const ms=(l.modules||[]).map(id=>modById[id]).filter(m=>m&&(!mq||(m.id+' '+m.title).toLowerCase().includes(mq))&&(!onlyPending||m.state!=='approved'));
-      return ms.length?`<div class="outline-group"><div class="outline-head"><span>${esc(l.tierName||l.name)}</span><span>${ms.length}</span></div>`+ms.map(m=>`<button type="button" class="outline-item${m.id===curMod?' active':''}" data-mod="${esc(m.id)}"><span>${esc(m.id)} ${esc(trim(m.title,13))}</span><span class="st-dot st-${esc(m.state)}"></span></button>`).join('')+`</div>`:'';
+      return ms.length?`<div class="outline-group"><div class="outline-head"><span>${esc(l.tierName||l.name)}</span><span>${ms.length}</span></div>`+ms.map(m=>`<button type="button" class="outline-item${m.id===curMod?' active':''}" data-mod="${esc(m.id)}"><span class="outline-label">${esc(m.id)} ${esc(m.title)}</span><span class="st-dot st-${esc(m.state)}"></span></button>`).join('')+`</div>`:'';
     }).join('')||'<div class="state-empty">无匹配模块</div>';
     mo.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{curMod=b.dataset.mod;if(c4Level==='l2'){l2PinnedMod=curMod;updateL2FocusOverlay(curMod);inspectEntity('mod',curMod);renderOutlines();return;}if(c4Level==='l1')c4Level='l3';if(c4Level==='l4')curIf=(modById[curMod]?.interfaces||[])[0]||curIf;renderAll();}));
   }
   const tq=(document.getElementById('task-search')?.value||'').trim().toLowerCase(),to=document.getElementById('task-outline');
   if(to){
-    to.innerHTML=(TASKS||[]).filter(t=>(!tq||(t.id+' '+t.title).toLowerCase().includes(tq))&&(!onlyPending||t.state!=='approved')).slice(-60).reverse().map(t=>`<button type="button" class="outline-item${t.id===curTask?' active':''}" data-task="${esc(t.id)}"><span>${esc(t.id)} ${esc(trim(t.title,13))}</span><span class="st-dot st-${esc(t.state)}"></span></button>`).join('')||'<div class="state-empty">无匹配任务</div>';
+    to.innerHTML=(TASKS||[]).filter(t=>(!tq||(t.id+' '+t.title).toLowerCase().includes(tq))&&(!onlyPending||t.state!=='approved')).slice(-60).reverse().map(t=>`<button type="button" class="outline-item${t.id===curTask?' active':''}" data-task="${esc(t.id)}"><span class="outline-label">${esc(t.id)} ${esc(t.title)}</span><span class="st-dot st-${esc(t.state)}"></span></button>`).join('')||'<div class="state-empty">无匹配任务</div>';
     to.querySelectorAll('[data-task]').forEach(b=>b.addEventListener('click',()=>{curTask=b.dataset.task;renderAll();}));
   }
   const pq=(document.getElementById('prd-search')?.value||'').trim().toLowerCase(),po=document.getElementById('prd-outline');
   if(po){
-    po.innerHTML=(PRD||[]).filter(r=>(!pq||(r.id+' '+r.title).toLowerCase().includes(pq))&&(!onlyPending||r.state!=='approved')).slice(-80).reverse().map(r=>`<button type="button" class="outline-item${r.id===curPrd?' active':''}" data-prd="${esc(r.id)}"><span>${esc(r.id)} ${esc(trim(r.title,13))}</span><span class="badge badge-${esc(r.state)}">R${esc(r.release)}</span></button>`).join('')||'<div class="state-empty">无匹配需求</div>';
+    po.innerHTML=(PRD||[]).filter(r=>(!pq||(r.id+' '+r.title).toLowerCase().includes(pq))&&(!onlyPending||r.state!=='approved')).slice(-80).reverse().map(r=>`<button type="button" class="outline-item${r.id===curPrd?' active':''}" data-prd="${esc(r.id)}"><span class="outline-label">${esc(r.id)} ${esc(r.title)}</span><span class="outline-meta">R${esc(r.release)}</span></button>`).join('')||'<div class="state-empty">无匹配需求</div>';
     po.querySelectorAll('[data-prd]').forEach(b=>b.addEventListener('click',()=>{curPrd=b.dataset.prd;renderAll();}));
   }
   const qq=(document.getElementById('qual-search')?.value||'').trim().toLowerCase(),qo=document.getElementById('qual-outline');
   if(qo){
     qo.innerHTML=(QUALITY.groups||[]).map(g=>{
       const items=(g.items||[]).filter(q=>matchQualFilter(q,qq));
-      return items.length?`<div class="outline-group"><div class="outline-head"><span>${esc(g.attribute)}</span><span>${items.length}</span></div>`+items.map(q=>`<button type="button" class="outline-item${q.id===curQual?' active':''}" data-qual="${esc(q.id)}"><span>${esc(q.id)} ${esc(trim(q.title,11))}</span><span class="badge badge-q-${esc(q.status)}">${esc(q.status)}</span></button>`).join('')+`</div>`:'';
+      return items.length?`<div class="outline-group"><div class="outline-head"><span>${esc(g.attribute)}</span><span>${items.length}</span></div>`+items.map(q=>`<button type="button" class="outline-item${q.id===curQual?' active':''}" data-qual="${esc(q.id)}"><span class="outline-label">${esc(q.id)} ${esc(q.title)}</span><span class="outline-meta outline-meta-${esc(q.status)}">${esc(q.status)}</span></button>`).join('')+`</div>`:'';
     }).join('')||'<div class="state-empty">无匹配质量场景</div>';
     qo.querySelectorAll('[data-qual]').forEach(b=>b.addEventListener('click',()=>{curQual=b.dataset.qual;renderAll();[...(docQual?.querySelectorAll('.qual-card')||[])].find(el=>el.dataset.qualId===curQual)?.scrollIntoView({behavior:'smooth',block:'nearest'});}));
   }
@@ -170,6 +173,7 @@ function renderAll(){
   ['arch','tasks','prd','quality','ui'].forEach(t=>document.getElementById('rail-'+t)?.classList.toggle('hidden',t!==activeTab));
   document.querySelectorAll('.ladder-btn').forEach(b=>b.classList.toggle('active',b.dataset.c4===c4Level));
   const isDoc=(activeTab==='arch'&&c4Level==='l4')||activeTab==='ui'||activeTab==='quality';
+  canvasStage?.classList.toggle('is-doc',isDoc);
   panVP.classList.toggle('hidden',isDoc);hudZoom.classList.toggle('hidden',isDoc);hudLegend.classList.toggle('hidden',isDoc);hudTop.classList.toggle('hidden',isDoc);
   docStage.classList.toggle('hidden',!isDoc);docL4?.classList.toggle('hidden',!(activeTab==='arch'&&c4Level==='l4'));docQual?.classList.toggle('hidden',activeTab!=='quality');docUI?.classList.toggle('hidden',activeTab!=='ui');
   document.getElementById('workspace').classList.toggle('hide-right',!inspOpen||activeTab==='ui');

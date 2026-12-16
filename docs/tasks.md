@@ -2663,7 +2663,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/metrics/evolution.go` 为 `IF-071` `ModuleEvolution` 新增 `BlocksByRule` 字段，统计近 30 天 `.harness/events.jsonl` 中命中各模块文件的按规则编号拆解拦截次数；新增 xray.go 实现 `IF-078`（`// harness:IF-078`）`XRay(root, moduleID, opt)`，校验目标活跃模块与聚合维度参数，复用机械重构与超广跨模块提交过滤口径，计算该模块滑动窗口内文件级变更频次、增删行数、作者数与满足共现阈值的文件共现对（非 git 或样本不足时返回空列表与 `InsufficientReason`）；在 `internal/metrics/evolution_test.go` 与 xray_test.go 补充接口单元测试与边界场景覆盖。
 
 ### T-277 实现 MOD-02 新工程只读环境诊断（IF-079 Doctor）
-- Status: Todo
+- Status: Done
 - Covers: AC-077-1
 - Design: MOD-02, IF-079, FLOW-25, ADR-048
 - Scope: internal/app/doctor.go, internal/app/doctor_integration_test.go

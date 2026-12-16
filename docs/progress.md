@@ -1204,3 +1204,8 @@
 ### 2026-12-16 T-276
 - 结论：Done。在 `internal/metrics/evolution.go` 为 `IF-071` `ModuleEvolution` 新增 `BlocksByRule map[string]int` 统计近 30 天各模块按规则编号拆解的拦截次数（并纳入归档机械任务过滤）；新增 `internal/metrics/xray.go` 实现 `IF-078`（`// harness:IF-078`）`XRay(root, moduleID, opt)` 下钻输出单模块文件级变更热点与共现簇（沿用排除机械重构与超广跨模块提交口径，非 git 或样本不足返回空列表与 `InsufficientReason`）；更新 `docs/architecture/interfaces.txt` 并补充 `evolution_test.go` 与 `xray_test.go`（`TestXRay_IF_078`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/metrics/...`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-277
+- 结论：Done。在 `internal/app/doctor.go` 实现零新增模块依赖、严格只读的 `IF-079`（`// harness:IF-079`）`Doctor(root)`：确定性检查 Git 仓库与本地 `pre-commit`/`commit-msg` 钩子可执行性、`harness.json` 存在性与解析有效性、`languages`/`sourcePaths`/`tools.<lang>.cwd` 路径有效性、经 `IF-062` 的语言工具链可执行性、经 `IF-021` 的代理钩子模板一致性以及 `start`/`smoke` 配置状态，空目录或未初始化仓库优雅降级且绝不写入磁盘；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/doctor_integration_test.go`（`TestDoctor_IF_079` 与 `AC-077-1/N1,E1,B1`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestDoctor`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

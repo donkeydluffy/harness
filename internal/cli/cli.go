@@ -40,10 +40,19 @@ const usage = `用法：harness <命令> [参数]
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
-  approve [--cascade] [--view] <产物或单位>
-                                   由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游，--view 批准前生成并打开图文评审页
+  approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>
+                                   由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游，--view 批准前生成并打开图文评审页，--dry-run 路由至只读预检（与 --view 互斥）
+  preflight [--cascade] [--json] <产物或单位>
+                                   批准前只读预检：复用与真实批准一致的规则与上游校验，输出 8 位批次校验码与精确人工批准命令（永不写 harness.lock）
   preview [目标] [--open] [--cascade]
                                    生成离线单文件 HTML 图文评审页至 .harness/preview/，--open 尝试用系统浏览器打开
+  archive --release <R> [--only-done] [--dry-run]
+                                   将已完成 Release 的历史任务与进度迁入只读归档目录，并升级写出 version: 3 锁文件与裁剪后的正文快照
+  shard prd [--by release|group] [--dry-run] [--force]
+                                   将单体 docs/PRD.md 的功能需求按原文保哈希拆分至 docs/prd/*.md 分片并在主 PRD 写入索引表
+  index [--format md|json]         输出全项目全部活跃实体的紧凑摘要索引表
+  context <实体编号> [--format md|json]
+                                   按追溯图提取目标实体的最小依赖锥上下文与命中术语定义
   trace [--quality] [--format md|json]
                                    输出需求 × 设计元素覆盖矩阵；--quality 输出按质量属性分组的质量场景树与适应度状态
   init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
@@ -60,7 +69,7 @@ const usage = `用法：harness <命令> [参数]
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preview", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -89,9 +98,19 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return codeownersCmd(root, stdout, stderr)
 	case "approve":
 		return approveCmd(root, args[1:], stdout, stderr)
+	case "preflight":
+		return preflightCmd(root, args[1:], stdout, stderr)
 	case "preview":
 		app.RegisterRules()
 		return previewCmd(root, args[1:], stdout, stderr)
+	case "archive":
+		return archiveCmd(root, args[1:], stdout, stderr)
+	case "shard":
+		return shardCmd(root, args[1:], stdout, stderr)
+	case "index":
+		return indexCmd(root, args[1:], stdout, stderr)
+	case "context":
+		return contextCmd(root, args[1:], stdout, stderr)
 	case "phase":
 		return phaseCmd(stderr)
 	case "trace":
@@ -273,7 +292,7 @@ func printReport(rep engine.Report, asJSON bool, stdout, stderr io.Writer) int {
 }
 
 func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
-	var cascade, view bool
+	var cascade, view, dryRun, asJSON bool
 	var targets []string
 	for _, a := range args {
 		switch a {
@@ -283,16 +302,41 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 		case "--view":
 			view = true
 			continue
+		case "--dry-run":
+			dryRun = true
+			continue
+		case "--json":
+			asJSON = true
+			continue
 		}
 		if strings.HasPrefix(a, "-") {
-			fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+			fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
 			return ExitInternal
 		}
 		targets = append(targets, a)
 	}
-	if len(targets) != 1 {
-		fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+	if dryRun && view {
+		fmt.Fprintln(stderr, "harness approve: --dry-run 与 --view 不能同时使用（只读预检不打开浏览器）")
 		return ExitInternal
+	}
+	if !dryRun && asJSON {
+		fmt.Fprintln(stderr, "harness approve: --json 仅与 --dry-run 配合使用")
+		return ExitInternal
+	}
+	if len(targets) != 1 {
+		fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+		return ExitInternal
+	}
+	if dryRun {
+		var pArgs []string
+		if cascade {
+			pArgs = append(pArgs, "--cascade")
+		}
+		if asJSON {
+			pArgs = append(pArgs, "--json")
+		}
+		pArgs = append(pArgs, targets[0])
+		return preflightCmd(root, pArgs, stdout, stderr)
 	}
 	term := makeTerminal(stdout)
 	if view {

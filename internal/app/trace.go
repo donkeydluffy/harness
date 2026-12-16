@@ -59,7 +59,7 @@ func traceRows(s *workspace.Snapshot) []TraceRow {
 		}
 		for _, e := range d.Entities {
 			switch e.Kind {
-			case "MOD", "IF", "FLOW", "EXT", "ADR":
+			case "MOD", "IF", "FLOW", "EXT", "ADR", "EVT":
 			default:
 				continue
 			}

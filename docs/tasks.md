@@ -2456,7 +2456,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 新增 `evt.04`（`InputSources`）与 `evt.05`（`InputSources`）并在 `internal/rules/builtin/registry.go` 注册：`evt.04` 校验纳入范围且非计划中的 `EVT-n` 在所属发布方模块源码中存在有效 `harness:EVT-n` 锚点，且独立事件快照 docs/architecture/events.txt 与源码、设计文档 Payload 签名规范化一致（沿用未来版本 `Release > Current-Release` 与 `Todo` 任务计划中豁免策略）；`evt.05` 对比锁文件 `snapshot:EVT-n`，修改或删除已锁定事件 Payload 签名时要求 PRD 变更日志登记 `Breaking:` 变更或有效已批准 ADR，并在失败信息中列出受影响的订阅方模块及其 `Owner`；补充违规与合规样本通过样本自检。
 
 ### T-255 IF-039 Snapshot 按需写出 events.txt、Trace 纳入 EVT-n 与 pre-commit 接入
-- Status: Todo
+- Status: Done
 - Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4
 - Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044
 - Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/ci_integration_test.go, internal/app/domain_events_integration_test.go

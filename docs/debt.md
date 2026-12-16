@@ -241,10 +241,12 @@ Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 m
 已解决（T-258，ADR-039）：在 `internal/gate/stage.go` 新增 `stopSelector` 并接入 `internal/gate/session.go` 的 `stop`，当无 `InProgress` 任务且工作区相对 `HEAD` 的非 `.harness/` 变动仅涉及 `harness.lock`、Stage 1（PRD）或 Stage 2（架构/ADR `.md`）时，与 `pre-commit` 对齐裁剪为对应阶段文档规则集（含 `qual`、`evt.01`~`evt.03`），不再误跑 `deps.03`/`task.08`/`lint.01` 等下游检查或污染 `docs/progress.md`；存在 `InProgress` 任务、干净工作区、非 git 仓库或涉及任务/源码/其他文件时仍保持全量检查，并补充回归单元测试。
 
 ### DEBT-030 pre-commit 集成测试硬编码旧规则清单导致新增文档规则接入受阻
-- Status: Open
+- Status: Resolved
 - Module: MOD-02
 
 `internal/app/ci_integration_test.go` 中的 `TestCheck_AC_013_3_N3` 硬编码了 Release 15 的 11 项 `preCommitAllRules` 规则列表（不含 `qual` 与后续 `evt.01`~`evt.03`），并与 `harness check pre-commit --json` 输出逐字节比对。`T-238` 已将 `qual` 接入 `internal/app/check.go` 并同步更新 `TestCheck_AC_013_3_N3`；后续 `T-255` 接入 `evt.01`~`evt.03` 时仍需同步扩展其 `Scope` 并更新该测试后再标为 `Resolved`。
+
+已解决（T-255，ADR-044）：已将 `evt.01`、`evt.02`、`evt.03` 接入 `internal/app/check.go` 的 `preCommitAllRules` 与 `preCommitStage2Rules`，并经人工批准扩展 `T-255` 范围后同步更新 `internal/app/ci_integration_test.go` 中的 `TestCheck_AC_013_3_N3`。
 
 ### DEBT-031 ExtractInterfaces 未按 IF- 前缀过滤 Anchors 导致未来与 EVT-n 锚点混排
 - Status: Resolved

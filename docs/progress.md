@@ -1114,3 +1114,8 @@
 ### 2026-12-16 T-260
 - 结论：Done。解决 `docs/debt.md` 中 `DEBT-032`（`Kind: fix`，`MOD-05`，零新增公开导出）：在 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时限定 `IF-` 前缀过滤，避免把 `harness:EVT-n` 误报为未知接口锚点；在 `internal/rules/builtin/if_04.go` 新增 `ifSnapshotPrefix = "snapshot:IF-"` 限定接口快照基线与对比键集合，避免与 `evt.05` 对 `snapshot:EVT-n` 双重报告；补充 `testdata/if.01/ok-with-events` 与 `testdata/if.04/ok-with-events` 回归样本通过样本自检，并将 `DEBT-032` 标为 `Resolved`；经独立只读双轴评审双轴通过（0 阻塞项），刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-255
+- 结论：Done。扩展 `internal/app/snapshot.go`（`IF-039` 签名不变）：保持 `docs/architecture/interfaces.txt` 写出逻辑不变，仅在存在 `docs/architecture/events.md` 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 `docs/architecture/events.txt`（无领域事件项目不生成）；扩展 `internal/app/trace.go` 将有效 `EVT-n` 纳入 `harness trace` 覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 接入 `preCommitAllRules` 与 `preCommitStage2Rules` 并同步更新 `internal/app/ci_integration_test.go` 的 `TestCheck_AC_013_3_N3`，将 `DEBT-030` 标为 `Resolved`；新增 `internal/app/domain_events_integration_test.go` 端到端覆盖 `AC-072-1`~`AC-072-4` 全部 16 条正常、错误与边界用例（含 Go/TypeScript 多语言快照、孤儿告警退出码 0、Stage 2 `pre-commit`、已批准 ADR 环豁免与 `if.04`/`evt.05` 严格隔离）；经独立只读双轴评审双轴通过（0 阻塞项），刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
+- 遗留：无。

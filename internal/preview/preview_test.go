@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/approval"
+	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
 func writeFiles(t *testing.T, dir string, files map[string]string) {
@@ -214,5 +217,43 @@ func TestBuild_InspectorTogglePendingFilterAndL2Pin(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Errorf("交互脚本/样式缺少 %q", want)
 		}
+	}
+}
+
+func TestBuild_BatchDigestSingleAndCascade(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                   "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 示例\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md": "# 架构总览\n- Status: Draft\n\n### MOD-01 cli\n- Status: Active\n- Paths: cmd/**\n- Public: cmd/main.go\n- Depends:\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n",
+	})
+	s, err := workspace.Load(dir, workspace.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pSingle, err := approval.PendingIn(s, "FR-001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantSingle := approval.BatchDigest(s, pSingle)
+	res1, err := Build(dir, Options{Target: "FR-001"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw1, _ := os.ReadFile(res1.Path)
+	if !strings.Contains(string(raw1), `id="batch-digest">`+wantSingle+`</code>`) {
+		t.Fatalf("单目标评审页应展示精确批次校验码 %s", wantSingle)
+	}
+	pCasc, err := approval.CascadePendingIn(s, "FR-001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCasc := approval.BatchDigest(s, pCasc)
+	res2, err := Build(dir, Options{Target: "FR-001", Cascade: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw2, _ := os.ReadFile(res2.Path)
+	if !strings.Contains(string(raw2), `id="batch-digest">`+wantCasc+`</code>`) || wantCasc == wantSingle {
+		t.Fatalf("级联评审页应展示不同的级联批次校验码 %s (single=%s)", wantCasc, wantSingle)
 	}
 }

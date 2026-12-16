@@ -329,7 +329,7 @@ footer.approve-bar{height:var(--spacing-12);flex-shrink:0;background:var(--color
 </div>
 
 <footer class="approve-bar">
-  <div class="footer-meta"><strong>只读评审工作台</strong> · 待批准 {{len .PendingList}} 项 · 快捷键 <span class="kbd">1</span>–<span class="kbd">4</span> 切换 C4 层 · 滚轮缩放 · 拖拽平移</div>
+  <div class="footer-meta"><strong>只读评审工作台</strong> · 待批准 {{len .PendingList}} 项{{if .BatchDigest}} · 批次校验码 <code class="kbd" id="batch-digest">{{.BatchDigest}}</code>{{end}} · 快捷键 <span class="kbd">1</span>–<span class="kbd">4</span> 切换 C4 层 · 滚轮缩放 · 拖拽平移</div>
   <div class="approve-cmd-wrap"><code id="approve-cmd">{{.ApproveCmd}}</code><button type="button" id="copy-cmd">复制命令</button></div>
 </footer>
 <script>{{template "preview_render.js" .}}

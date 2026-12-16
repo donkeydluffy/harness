@@ -2626,7 +2626,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 context.go 实现 `IF-077`（`// harness:IF-077`）`Index(root, format)` 与 `Context(root, id, format)`：`Index` 输出全项目活跃实体的紧凑摘要表（编号、类型、标题、状态、版本、覆盖与依赖边，支持 `md` 与 `json` 且两格式实体数完全一致）；`Context` 校验目标实体编号存在性（不存在返回明确错误），按追溯图仅提取目标实体（覆盖 `T-n`、`FR-n`/`NFR-n`、`MOD-n` 及其他实体视角）的最小直接上下游依赖锥正文与正文中命中的 `TERM` 定义，严格排除无关历史任务与无关需求；补充集成测试覆盖 `AC-075-4` 全部用例。
 
 ### T-273 在 MOD-24 评审页底栏展示 IF-072 8 位批次校验码
-- Status: Todo
+- Status: Done
 - Covers: AC-074-2
 - Design: MOD-24, IF-068, IF-072, FLOW-22, ADR-046
 - Scope: internal/preview/preview.go, internal/preview/types.go, internal/preview/template.html, internal/preview/preview_test.go

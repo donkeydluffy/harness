@@ -1159,3 +1159,8 @@
 ### 2026-12-16 T-267
 - 结论：Done。在 `internal/app/preflight.go` 实现纯只读 `IF-073`（`// harness:IF-073`）`Preflight(root, target, cascade)` 与 `FormatPreflightText`：不接收 `Terminal`、不等待 `.harness/snap/`、永不写入锁文件，完整复用 `unitViolations`、`approveCaseViolations`、`approveChecks`、上游硬阻断与 `reusedCoversHint`，调用 `IF-072 BatchDigest` 输出 8 位批次校验码、只读免责声明、新增/修改/失效/级联影响摘要与精确人工批准命令；更新 `internal/app/approveunit.go` 在交互确认提示输出同一 8 位批次校验码、按需回填 v3 正文基线（缺失或损坏时降级提示）并经 `WriteV3` 写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/preflight_integration_test.go` 覆盖 `IF-073`、`AC-074-1` 与 `AC-074-2`，`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-273
+- 结论：Done。在 `internal/preview/preview.go` 中调用 `approval.BatchDigest`（`IF-072`）计算当前评审目标集合的 8 位批次校验码，并在 `resolvePending` 路径接入 `approval.HydratePending` 支持锁文件 v3 正文基线按需回填；更新 `internal/preview/template.html` 在底部批准命令栏以语义 token 展示 `批次校验码 <digest>`；新增 `TestBuild_BatchDigestSingleAndCascade` 覆盖单目标与 `--cascade` 模式下评审页输出的校验码与 `IF-072` 一致性，`go test ./internal/preview/...`、`harness check ui`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

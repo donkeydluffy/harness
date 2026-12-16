@@ -59,10 +59,16 @@ func resolvePending(s *workspace.Snapshot, target string, cascade bool) ([]appro
 				out = append(out, approval.Pending{Unit: u, Before: s.Lock.Units[u.ID].Text})
 			}
 		}
+		out, _ = approval.HydratePending(s, out)
 		return out, nil
 	}
 	if cascade {
-		return approval.CascadePendingIn(s, target)
+		out, err := approval.CascadePendingIn(s, target)
+		if err != nil {
+			return nil, err
+		}
+		out, _ = approval.HydratePending(s, out)
+		return out, nil
 	}
 	return approval.PendingIn(s, target)
 }
@@ -114,6 +120,7 @@ type pageData struct {
 	Target        string
 	ActiveTab     string
 	ApproveCmd    string
+	BatchDigest   string
 	PendingList   []pendingItem
 	Arch          archView
 	Tasks         taskView
@@ -219,6 +226,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 		Target:        opt.Target,
 		ActiveTab:     defaultTab(opt.Target),
 		ApproveCmd:    cmd,
+		BatchDigest:   approval.BatchDigest(s, pending),
 		PendingList:   pItems,
 		Arch:          arch,
 		Tasks:         tasks,

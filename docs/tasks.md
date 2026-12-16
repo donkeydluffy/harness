@@ -2600,21 +2600,22 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 
 ### T-270 扩展 MOD-05 任务规则禁止复用已归档编号并兼容已归档前置依赖
 - Status: Todo
-- Covers: AC-075-1
+- Kind: fix
+- Covers: AC-075-1, AC-075-2
 - Design: MOD-05, IF-014, ADR-047
-- Scope: internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_04.go, internal/rules/builtin/testdata/task.01/**
+- Scope: internal/rules/builtin/task_01.go, internal/rules/builtin/task_02.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_04.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/doc_02.go, internal/rules/builtin/doc_03.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/util.go, internal/rules/builtin/testdata/task.01/**
 - Depends: T-268
 
-更新 `internal/rules/builtin/task_01.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends` 引用已归档的 `T-n` 时视为合法已完成前置任务，不产生误报；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。
+更新 `internal/rules/builtin/task_01.go`、`task_02.go`、`commit_01.go`、`doc_02.go`、`doc_03.go`、`doc_04.go` 与 `util.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends`、历史提交的 `Task:` 尾注或文档引用指向已归档的 `T-n` 时视为合法已完成任务，归档任务的 `Covers` 计入 `task.02` 覆盖，只读归档文档跳过 `doc.02`~`doc.04` 路径与引用误报，并将 `workspace.LockTextsFile` 加入 `generatedFiles` 与 `Change:` 提交白名单；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。
 
 ### T-271 实现 MOD-02 历史任务/进度归档（IF-075）、Lock 迁移 v3 与 PRD 分片（IF-076）
 - Status: Todo
 - Covers: AC-075-1, AC-075-2, AC-075-3
 - Design: MOD-02, IF-023, IF-075, IF-076, FLOW-23, ADR-047
-- Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go
+- Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/check.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go, internal/app/unitapprove_integration_test.go
 - Depends: T-266, T-268, T-270
 
-在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。
+在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`，更新 `internal/app/check.go` 使阶段 `pre-commit` 同样识别 `workspace.LockTextsFile`，并同步更新 `internal/app/unitapprove_integration_test.go` 的版本号断言；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。
 
 ### T-272 实现 MOD-02 实体摘要索引与按需最小依赖锥上下文提取（IF-077 Context）
 - Status: Done

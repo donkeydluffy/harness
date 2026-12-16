@@ -1384,7 +1384,11 @@
     "snapshot:IF-068": "sha256:b2c9c110ac11e9ade61c2f9e0211a4dfeb94f539ca7ae82c3e73caed53089036",
     "snapshot:IF-069": "sha256:df97a10df1816d111dd3748cdb84c1eece79399412daf1a0046784d573a99370",
     "snapshot:IF-070": "sha256:6b9dc0ece3b462ccb81a0fd7230532483ffed58fb87d3f9a781951ce728a6826",
-    "snapshot:IF-071": "sha256:3e34d4848c6e87552ea602c5c02cee5d3ab37ac36d9a3ea5a9222eccde2c38b8"
+    "snapshot:IF-071": "sha256:3e34d4848c6e87552ea602c5c02cee5d3ab37ac36d9a3ea5a9222eccde2c38b8",
+    "snapshot:IF-072": "sha256:9019f35bde3c246436a828d6832981df29216ba49fd473c97dccf3385dc48d2e",
+    "snapshot:IF-073": "sha256:10939a6fdf379d45f2b069c7c8adcdc6a9e2cbc31966fdf858dd3090a9e77431",
+    "snapshot:IF-074": "sha256:8ccc72fff7e7a4ca8b45500ac1fe1a123fef450aada6fd0e135e6aa06f2c6061",
+    "snapshot:IF-077": "sha256:e0a48aa98d7751d78367e1643399592c2a92c724e720459f171f4457206ea99c"
   },
   "units": {
     "ADR-001": {
@@ -7805,10 +7809,10 @@
       }
     },
     "T-270": {
-      "at": "2026-12-16T08:19:51Z",
+      "at": "2026-12-16T09:31:04Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:c9e6c8f7fee0f9a00dc412b92ab3e7ba56a4a179ce62d59cba7badaf9f03f996",
-      "text": "### T-270 扩展 MOD-05 任务规则禁止复用已归档编号并兼容已归档前置依赖\n- Covers: AC-075-1\n- Design: MOD-05, IF-014, ADR-047\n- Scope: internal/rules/builtin/task_01.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_04.go, internal/rules/builtin/testdata/task.01/**\n- Depends: T-268\n\n更新 `internal/rules/builtin/task_01.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends` 引用已归档的 `T-n` 时视为合法已完成前置任务，不产生误报；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。",
+      "hash": "sha256:462423d32dc800144b80549d530d579f7c0c7cd7060f0ac8b519ecd5acb51274",
+      "text": "### T-270 扩展 MOD-05 任务规则禁止复用已归档编号并兼容已归档前置依赖\n- Kind: fix\n- Covers: AC-075-1, AC-075-2\n- Design: MOD-05, IF-014, ADR-047\n- Scope: internal/rules/builtin/task_01.go, internal/rules/builtin/task_02.go, internal/rules/builtin/task_03.go, internal/rules/builtin/task_04.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/doc_02.go, internal/rules/builtin/doc_03.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/util.go, internal/rules/builtin/testdata/task.01/**\n- Depends: T-268\n\n更新 `internal/rules/builtin/task_01.go`、`task_02.go`、`commit_01.go`、`doc_02.go`、`doc_03.go`、`doc_04.go` 与 `util.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends`、历史提交的 `Task:` 尾注或文档引用指向已归档的 `T-n` 时视为合法已完成任务，归档任务的 `Covers` 计入 `task.02` 覆盖，只读归档文档跳过 `doc.02`~`doc.04` 路径与引用误报，并将 `workspace.LockTextsFile` 加入 `generatedFiles` 与 `Change:` 提交白名单；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。",
       "upstream": {
         "ADR-047": "sha256:23500701b6a6a1ceded451aa45fb9843f423543634b5a7367f27d9d91851e37b",
         "FR-075": "sha256:504afa872cd95554b1f4f4c0e24967c210ae285052d36c364776633c8acbbda3",
@@ -7817,10 +7821,10 @@
       }
     },
     "T-271": {
-      "at": "2026-12-16T08:19:51Z",
+      "at": "2026-12-16T09:31:05Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:479384e9fe6ae6589ebee76b36f6c936dec99de3088a93a20e80748d34b29bbc",
-      "text": "### T-271 实现 MOD-02 历史任务/进度归档（IF-075）、Lock 迁移 v3 与 PRD 分片（IF-076）\n- Covers: AC-075-1, AC-075-2, AC-075-3\n- Design: MOD-02, IF-023, IF-075, IF-076, FLOW-23, ADR-047\n- Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go\n- Depends: T-266, T-268, T-270\n\n在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。",
+      "hash": "sha256:3bc7db1ac9ae816ecdf9fed718b2aca9345f0d01be660098930c48df9b8d1ffe",
+      "text": "### T-271 实现 MOD-02 历史任务/进度归档（IF-075）、Lock 迁移 v3 与 PRD 分片（IF-076）\n- Covers: AC-075-1, AC-075-2, AC-075-3\n- Design: MOD-02, IF-023, IF-075, IF-076, FLOW-23, ADR-047\n- Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/check.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go, internal/app/unitapprove_integration_test.go\n- Depends: T-266, T-268, T-270\n\n在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`，更新 `internal/app/check.go` 使阶段 `pre-commit` 同样识别 `workspace.LockTextsFile`，并同步更新 `internal/app/unitapprove_integration_test.go` 的版本号断言；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。",
       "upstream": {
         "ADR-047": "sha256:23500701b6a6a1ceded451aa45fb9843f423543634b5a7367f27d9d91851e37b",
         "FLOW-23": "sha256:86ccc558842782cd314bea81fab2404665abe29fe65d59062aae05784630c4c5",

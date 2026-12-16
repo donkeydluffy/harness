@@ -39,11 +39,19 @@ func Lock(root string) error {
 		return err
 	}
 	l := s.Lock
+	lockPath := filepath.Join(root, lock.File)
 	l.Items = s.LockItems()
 	if !l.ByUnit() {
 		migrate(s, l)
 	}
-	return l.Write(filepath.Join(root, lock.File))
+	if l.Version >= lock.SlimVersion || len(l.Units) > 0 || len(s.ArchivedTasks) > 0 {
+		archived := make(map[string]bool, len(s.ArchivedTasks))
+		for id := range s.ArchivedTasks {
+			archived[id] = true
+		}
+		return writeSlimLock(root, l, archived)
+	}
+	return l.Write(lockPath)
 }
 
 // migrate 把第 1 版锁文件的按文件批准换算为按单位批准，有换算结果时写入审计记录 unit-migration（AC-047-6）。

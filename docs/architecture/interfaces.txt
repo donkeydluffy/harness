@@ -214,5 +214,11 @@ func Preflight(root, target string, cascade bool) (PreflightReport, error)
 IF-074
 func ReadTexts(path string) (map[string]string, error)
 
+IF-075
+func Archive(root string, opt ArchiveOptions) (ArchiveResult, error)
+
+IF-076
+func ShardPRD(root string, opt ShardOptions) (ShardPlan, error)
+
 IF-077
 func Index(root, format string) ([]byte, error)

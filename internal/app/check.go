@@ -141,7 +141,7 @@ func preCommitRulesFor(s *workspace.Snapshot) []string {
 	for _, fc := range staged {
 		p := fc.Path
 		switch {
-		case p == "harness.lock":
+		case p == "harness.lock" || p == workspace.LockTextsFile:
 		case workspace.IsPRDPath(p):
 			if maxStage < 1 {
 				maxStage = 1

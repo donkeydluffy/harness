@@ -14,7 +14,8 @@ check: harness check task
 ## 前置检查（自动执行）
 
 1. 自动运行 `harness check approve`，确认相关 PRD 需求与架构产物均已由人批准。
-2. 自动运行 `harness trace --format md`，掌握需求到模块/接口/流程的精确映射。
+2. 优先运行 `harness index` 与 `harness context <实体编号>` 按需获取拟拆分需求与模块的最小依赖锥上下文，替代通读全量历史产物。
+3. 自动运行 `harness trace --format md`，掌握需求到模块/接口/流程的精确映射。
 3. 读取 `docs/tasks.md` 末尾已有任务编号与依赖关系，确认当前无未提交的上游架构改动。
 
 ## 硬停条件：需求或设计不清时
@@ -57,5 +58,6 @@ check: harness check task
 ## 验证与交接（自动执行）
 
 1. 自动运行 `harness check task`，修复全部违规直到 0 违规。
-2. 自动运行 `harness preview docs/tasks.md --open` 生成并展示任务依赖 DAG 图文评审页（浏览器不可用时给出本地路径）。
-3. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，提示人评审并在终端执行批准命令（如 `harness approve docs/tasks.md` 或 `harness approve <T-n>`，也可加 `--view` 再次打开评审页）。
+2. 自动运行 `harness preflight docs/tasks.md` 确认 0 阻断违规并记录 8 位批次校验码。
+3. 自动运行 `harness preview docs/tasks.md --open` 生成并展示任务依赖 DAG 图文评审页（浏览器不可用时给出本地路径）。
+4. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，附上 8 位批次校验码，提示人评审并在终端执行批准命令（如 `harness approve docs/tasks.md` 或 `harness approve <T-n>`，也可加 `--view` 再次打开评审页）。

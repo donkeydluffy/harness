@@ -1194,3 +1194,8 @@
 ### 2026-12-16 T-274
 - 结论：Done。更新 `internal/scaffold/templates/skills/` 中 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板，在 `harness preview --open` 与交由人批准前增加先运行 `harness preflight` 确认 0 阻断并附 8 位批次校验码的指引（`AC-074-4`）；更新 `implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板，增加优先使用 `harness index` 与 `harness context <实体编号>` 提取最小依赖锥上下文的指引（`AC-075-5`）；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_AC_074_4_N1`/`E1` 与 `TestSkills_AC_075_5_N1`/`E1`，`go test -race ./internal/scaffold/...`、`harness check lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：本仓库的 `.claude/skills` 与 `.agents/skills` 将在 `T-275` 安装 Release 17 二进制后同步更新（避免旧版 `harness` 的 `cfg.02`/`doc.03` 冲突）。
+
+
+### 2026-12-16 T-275
+- 结论：Done。在 `MOD-01 cli` 接入 `harness preflight [--cascade] [--json] <target>`、`harness approve --dry-run`（与 `--view` 互斥返回退出码 2，直接路由至 `IF-073`）、`harness archive --release <R> [--only-done] [--dry-run]`、`harness shard prd [--by release|group] [--dry-run] [--force]`、`harness index [--format md|json]` 与 `harness context <ID> [--format md|json]`，更新 `usage` 与 `commands` 列表；新增 `internal/cli/release17_integration_test.go` 端到端验证 `FR-074` 与 `FR-075` 全链路（含 `preflight`/`preview`/`approve` 8 位批次校验码一致性、`gate.command` 拦截与放行、参数互斥退出码 2、CLI 归档/分片/索引/上下文提取，以及 `TestRelease17_AllAcceptanceCasesCovered` 核查 Release 17 全部 29 条验收用例 100% 覆盖）；安装 Release 17 `harness` 二进制并同步本仓库 `.claude/skills` 与 `.agents/skills`，切换 `docs/PRD.md` 的 `Current-Release` 为 `17`，刷新全量测试报告（`go.jsonl`）、`lint`、`unit`、`ui`、`smoke` 并通过全量 `harness check`（97 条规则 0 违规）。
+- 遗留：切换 `docs/PRD.md` 的 `Current-Release` 为 `17` 后，`approve.01` 会输出预期的非阻断告警（`docs/PRD.md#正文` 批准已失效），请人在终端执行 `harness approve docs/PRD.md#正文` 并提交更新后的 `harness.lock`（及 `.harness/approved-texts.json.gz`）。

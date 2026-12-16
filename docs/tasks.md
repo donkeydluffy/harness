@@ -2645,7 +2645,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 更新 `internal/scaffold/templates/skills/` 中 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板，在 `harness preview --open` 与交由人批准前增加自动运行 harness preflight <目标> 确认 0 阻断并附 8 位批次校验码的指引（`AC-074-4`）；更新 `implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板，增加优先使用 harness index 与 harness context <实体编号> 获取最小依赖锥上下文的指引（`AC-075-5`）；在 `skills_integration_test.go` 补充静态测试覆盖 `AC-074-4` 与 `AC-075-5`。
 
 ### T-275 接入 MOD-01 CLI 子命令、完成 Release 17 端到端验收与切换 Current-Release
-- Status: Todo
+- Status: Done
 - Covers: FR-074, FR-075
 - Design: MOD-01, IF-073, IF-075, IF-076, IF-077, FLOW-22, FLOW-23, ADR-046, ADR-047
 - Scope: internal/cli/cli.go, internal/cli/preflight.go, internal/cli/archive.go, internal/cli/context.go, internal/cli/release17_integration_test.go

@@ -55,6 +55,8 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-034 | 适应度函数 | FitnessFunction | 对架构质量特征执行持续客观评估的自动化规则或测量命令 | 架构打分、健康分 |
 | TERM-035 | 领域事件 | DomainEvent | 由发布方模块发出、供零或多个订阅方异步响应的业务事实，编号 EVT-n | 消息队列项、回调通知 |
 | TERM-036 | 变更共现 | TemporalCoupling | 两个模块在 Git 提交或任务历史中频繁同时修改的演进耦合事实 | 隐藏依赖分、代码味道 |
+| TERM-037 | 批准预检 | ApprovalPreflight | 在不写入锁文件且不要求交互终端的前提下，按真实批准校验管线试算待批单位、上游链、违规项与批次校验码的只读检查 | |
+| TERM-038 | 产物归档 | ArtifactArchive | 将已完成版本的历史任务与进度迁移至只读归档目录，保留编号唯一性追溯同时保持活跃产物紧凑的机制 | |
 
 ## 3. 功能需求
 
@@ -1824,6 +1826,60 @@ harness 自身的开发受 harness 管理。
   - AC-073-4/N1: 含有效 Git 历史且达到最小样本数的仓库生成的评审页包含演进叠加数据与开关，开启后展示模块变更频次角标与隐性共现边
   - AC-073-4/B1: 非 git 仓库或提交样本不足时，演进叠加开关显示禁用与原因提示，不影响正常架构拓扑浏览
 
+### FR-074 批准前只读预检
+- Status: Active
+- Release: 17
+- Priority: P0
+
+> 场景：作为使用 AI 编程代理推进需求、架构或任务规划的开发者，希望在切换终端执行 `harness approve` 之前，先由代理通过只读批准预检命令复现与真实批准完全一致的校验管线（涵盖未来版本 Active 需求的验收用例完整性、上游批准链硬阻断、批准前自定义规则与复用提示），避免人工往返打回，同时坚守代理永不写锁文件且人机确认零漂移的安全边界。关键步骤：代理运行 `harness preflight <target>`（或只读别名 `harness approve --dry-run <target>`）确认 0 阻断并获取 8 位批次校验码 → 生成 `harness preview --open` → 人在交互终端核对批次校验码并确认 `harness approve <target>`。
+
+- AC-074-1: 提供独立只读批准预检命令 `harness preflight [--cascade] [--json] <产物或单位>` 与直觉别名 `harness approve --dry-run [--cascade] [--json] <产物或单位>`，两者在非交互终端下均可正常运行、跳过代理命令等待（不检查 `.harness/snap/`）且绝不写入 `harness.lock`；其校验管线与真实 `harness approve` 一致，覆盖待批单位范围过滤、临时快照试算、未来版本 Active 需求验收用例完整性校验（`AC-065-3`）、上游未批或失效硬阻断、批准前自定义规则（`AC-046-7`）与 `reusedCoversHint` 复用提示。
+  - AC-074-1/N1: 在非交互终端执行 `harness preflight prd` 或 `harness approve --dry-run prd`，全部规则与上游链通过时退出码为 0、`harness.lock` 内容不变，并输出待批准单位清单、变更类型与精确人工批准命令
+  - AC-074-1/N2: 传入 `--json` 时输出结构化预检报告（含目标、批次校验码、待批单位列表、违规列表、提示列表与建议命令），与文本模式结论一致
+  - AC-074-1/E1: 目标包含上游未批准单位、缺失边界用例的未来版本 Active 需求或未通过的批准前自定义规则时，退出码为 1 并输出全部阻断违规与修复命令，`harness.lock` 不变
+  - AC-074-1/B1: 目标没有待批准内容时，输出“没有待批准的内容”并退出码为 0；存在活跃 `.harness/snap/` 会话快照时预检不阻塞等待
+- AC-074-2: 批次校验码防漂移机制：批准预检输出（文本与 `--json`）、`harness preview` 页面与交互终端 `harness approve` 确认提示均输出同一算法计算的 8 位十六进制批次校验码（对排序后的待批单位编号、规范化正文哈希与上游哈希集合取 SHA-256 前 8 位）；预检后若待批内容或上游状态发生任意变动，真实 `harness approve` 现场重算并产生不同校验码，且严禁提供跳过人工确认或从预检文件直接批准的参数。
+  - AC-074-2/N1: 产物未改动时，`harness preflight <target>`、`harness preview <target>` 与交互终端 `harness approve <target>` 展示的 8 位批次校验码一致
+  - AC-074-2/E1: 预检后修改目标产物任一字符，真实 `harness approve` 展示的新校验码与预检输出不同
+  - AC-074-2/B1: 组合 `--cascade` 时，批次校验码覆盖本次级联集合内全部待批与失效下游单位
+- AC-074-3: 安全边界与防误判输出：代理命令门禁（`gate.command`）直接拦截代理执行不带 `--dry-run` 的 `harness approve` 命令并提示改用 `harness preflight`；预检文本输出显式声明“仅校验规则与上游链，未写入 harness.lock；需求与设计语义仍须人工评审”，并汇总新增、修改、失效单位数与级联影响数。
+  - AC-074-3/N1: 代理通过门禁执行 `harness preflight prd` 或 `harness approve --dry-run prd` 被放行，输出包含只读声明与影响面摘要
+  - AC-074-3/E1: 代理通过门禁执行 `harness approve prd` 或 `harness approve --cascade FR-001` 被 `gate.command` 直接拒绝，提示改用 `harness preflight`
+  - AC-074-3/B1: `harness approve` 同时传入 `--dry-run` 与 `--view` 时返回参数错误（退出码 2），不触发打开浏览器或写文件操作
+- AC-074-4: 流程 skill 衔接：`clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板在生成评审页与交由人批准前，明确引导先运行 `harness preflight <目标>` 确认 0 阻断，再展示 `harness preview --open` 并把批次校验码与精确 `harness approve` 命令一并交给用户。
+  - AC-074-4/N1: `clarify`、`change`、`architect`、`plan` 四个 skill 模板均包含先运行 `harness preflight` 的指引，静态测试通过
+  - AC-074-4/E1: 任一产物阶段 skill 模板缺少 `harness preflight` 指引时，静态测试失败
+
+### FR-075 长产物归档、锁文件瘦身与按需上下文提取
+- Status: Active
+- Release: 17
+- Priority: P0
+
+> 场景：项目经历多轮 Release 迭代后，`docs/PRD.md`、`docs/tasks.md`、`docs/progress.md` 与 `harness.lock` 会持续膨胀，既拖慢门禁加载，也让 AI 编程代理通读完整文档时消耗大量上下文窗口。关键步骤：通过 `harness archive` 将已完成 Release 的历史任务与进度迁移至只读归档目录 → 将 `harness.lock` 升级为 `version: 3`（主锁文件剥离已批正文至按需加载的 gzip 压缩快照 `.harness/approved-texts.json.gz`，并裁剪已归档任务正文） → 通过 `harness shard prd` 将单体 PRD 拆分为 `docs/prd/*.md` 分片 → 通过 `harness index` 与 `harness context <实体编号>` 按需提取最小依赖锥上下文。
+
+- AC-075-1: 历史任务与进度产物归档：扩展工作区支持归档路径 `docs/tasks/archive/release-*.md` 与 `docs/progress/archive/*.md`，并提供 `harness archive --release <R>` 命令，将目标 Release 范围内已 `Done`（且其 `Covers` 对应需求归属版本不大于 `R`）的任务从 `docs/tasks.md` 迁移至 `docs/tasks/archive/release-<R>.md`，同时将其在 `docs/progress.md` 中的对应条目迁移至 `docs/progress/archive/release-<R>.md`，使活跃 `docs/tasks.md` 与 `docs/progress.md` 仅保留当前与未完成项。已归档任务继续参与编号唯一性校验（禁止复用已归档 `T-n`），但不被重复要求重新批准或阻塞热路径门禁。
+  - AC-075-1/N1: 执行 `harness archive --release 16` 后，对应已完成任务与进度记录移入 `docs/tasks/archive/release-16.md` 与 `docs/progress/archive/release-16.md`，`docs/tasks.md` 仅保留其余任务，全量 `harness check` 通过
+  - AC-075-1/E1: 在活跃 `docs/tasks.md` 中复用已归档任务编号（如已归档 `T-001`），`harness check` 报告编号重复错误
+  - AC-075-1/E2: 目标 Release 存在未完成（`Todo`、`InProgress` 或 `Blocked`）任务且未指定 `--only-done` 时，拒绝归档并列出未完成任务编号
+  - AC-075-1/B1: 目标 Release 没有可归档的已完成任务时，输出提示且不改写任何文件，退出码为 0
+- AC-075-2: 锁文件 v3 瘦身与按需正文快照：升级 `harness.lock` 支持 `version: 3`，主锁文件 `harness.lock` 的 `units` 仅保存轻量校验元数据（`hash`、`upstream`、`by`、`at`），不再内嵌完整已批正文 `text`；活跃批准单位的已批正文写入独立 gzip 压缩快照 `.harness/approved-texts.json.gz`（列入受保护文件，随仓库提交且不依赖 Git 对象库），已归档 `Done` 任务的正文从压缩快照中裁剪释放。普通检查与门禁热路径不解压 `.harness/approved-texts.json.gz`，仅在 `harness approve`、`harness preflight`、`harness preview` 需要计算逐行差异时按需加载；同时向后兼容读取 `version: 2` 锁文件，并在执行 `harness lock` 或 `harness archive` 时自动升级为 `version: 3`。
+  - AC-075-2/N1: 含 `version: 2` 锁文件的项目执行 `harness lock` 或 `harness archive` 后，`harness.lock` 升级为 `version: 3` 且不含 `units.*.text` 字段，`.harness/approved-texts.json.gz` 生成，交互式 `harness approve` 与 `harness preview` 仍准确展示逐行差异
+  - AC-075-2/N2: 归档已完成任务后，`.harness/approved-texts.json.gz` 不再包含已归档 `T-n` 的正文，主锁文件与正文快照总大小较原 `version: 2` 锁文件缩减超过 50%
+  - AC-075-2/B1: `.harness/approved-texts.json.gz` 缺失或损坏时，`harness check` 与门禁仍依据主 `harness.lock` 的哈希正常校验，仅在 `approve` 或 `preview` 展示差异时降级提示缺少旧文本基线而不崩溃
+  - AC-075-2/B2: 在无 Git 目录中，`version: 3` 锁文件与 `.harness/approved-texts.json.gz` 的读写与差异展示正常工作
+- AC-075-3: 单体 PRD 分片辅助命令 `harness shard prd`：基于已支持的 `docs/prd/*.md` 一级分片机制，提供 `harness shard prd [--by release|group] [--dry-run] [--force]` 命令，将 `docs/PRD.md` 中的功能需求条目按选定维度安全拆分至 `docs/prd/<分片名>.md`（保留 `docs/PRD.md` 承载背景、统一语言、不做清单、待澄清项、澄清记录、变更日志与分片索引）；拆分前后每条 `FR-n` 批准单位的规范化内容哈希保持不变，已批准 `FR-n` 的批准状态不失效。
+  - AC-075-3/N1: 对含多条 FR 的单体 `docs/PRD.md` 执行 `harness shard prd --by release`，生成对应 `docs/prd/*.md` 文件，`harness check prd` 0 违规且既有已批准 `FR-n` 的批准状态不失效
+  - AC-075-3/B1: 传入 `--dry-run` 时仅输出拟生成的分片映射清单而不修改磁盘文件
+  - AC-075-3/E1: `docs/prd/` 已存在同名目标文件且未指定 `--force` 时，拒绝覆盖并返回非 0 退出码
+- AC-075-4: 按需上下文提取与实体索引：新增只读命令 `harness index [--format md|json]`（输出全项目全部活跃实体的紧凑摘要表：编号、标题、状态、版本、覆盖与依赖边）与 `harness context <实体编号> [--format md|json]`（按追溯图仅提取目标实体的最小依赖锥正文——例如传入 `T-n` 时仅输出该任务、其直接覆盖的 `FR`/`NFR`/验收标准/验收用例、关联的 `MOD`/`IF`/`EVT`/`FLOW`/`ADR` 及正文中命中的 `TERM` 定义，过滤无关历史条目）。
+  - AC-075-4/N1: 执行 `harness context <T-n>` 输出的 Markdown 与 JSON 均包含目标任务、其直接覆盖需求与设计元素正文，且不包含无关任务与无关需求正文
+  - AC-075-4/N2: 执行 `harness index` 输出全项目活跃实体摘要，JSON 与 Markdown 实体数量完全一致
+  - AC-075-4/E1: `harness context` 传入不存在的实体编号时，返回明确错误与非 0 退出码
+  - AC-075-4/B1: 传入 `FR-n` 或 `MOD-n` 时，自动按该实体视角提取上下游直接关联的最小依赖锥（含双向追溯邻居与命中术语）
+- AC-075-5: 流程 skill 衔接：`implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板更新指引，优先通过 `harness index` 与 `harness context <实体编号>` 按需获取最小上下文，替代通读全量 `docs/PRD.md`、`docs/tasks.md` 与 `docs/progress.md`。
+  - AC-075-5/N1: `implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板均包含使用 `harness index` 或 `harness context` 的指引，静态测试通过
+  - AC-075-5/E1: 任一模板缺少该按需上下文指引时，静态测试失败
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1831,6 +1887,8 @@ Release 4 不预留扩展：外部命令规则的输入输出格式、事件日�
 Release 15 不预留扩展：批准网页图文评审的视图集合与 `harness` 固定产物模型绑定，自绘 SVG 渲染内置于单一模块中，不引入插件化渲染器或外部图表运行时。
 
 Release 16 不预留扩展：质量场景字段与质量场景树归组、领域事件文档格式、演进统计与预览叠加层均与 `harness` 固定产物模型绑定；自定义质量属性与演进阈值通过 `harness.json` 配置，新语言的领域事件源码锚点提取随 NFR-006（EXT-01）扩展，新增内置检查规则随 NFR-009 扩展。
+
+Release 17 不预留扩展：批准预检管线、产物归档目录约定、锁文件 v3 压缩正文快照、PRD 分片命令与上下文提取均与 `harness` 固定产物模型及锁文件格式绑定，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2187,6 +2245,12 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: FR-073 变更共现默认按任务还是按提交聚合？ A: 默认按 `task` 聚合（同 `Task: T-n` 尾注合并为一次逻辑变更，无尾注时回退为单 commit），并保留 `--by commit` 显式切换。
 - Q: FR-073 热点规则（`evo.02`）阈值与四个新术语如何确定？ A: `evo.02` 采用 `minCommits >= 8` 且满足任一结构承载事实（`files >= 15`、`interfaces >= 8`、`fanOut >= maxFanOut - 1` 或 `blocks30d >= 5`，均可配置）；同步登记 TERM-033~TERM-036（质量场景、适应度函数、领域事件、变更共现）。
 
+### 2026-12-16 第 37 轮
+- Q: 本次 8 项演进方向调研后按什么节奏落地？第一批纳入哪个 Release？ A: 按三批滚动推进；第一批（底座止痛）规划为 Release 17，包含 `FR-074`（批准前只读预检）与 `FR-075`（长产物归档、锁文件 v3 瘦身、PRD 分片辅助与按需上下文提取），保持 `Current-Release: 16` 直到实现就绪。
+- Q: 批准预检为什么不直接复用 `harness check approve <target>`？ A: `harness check approve` 已被 `approve.*` 规则前缀占用（且 `harness check approve prd` 会被解析为多规则前缀）。改为独立顶层只读命令 `harness preflight <target>`（与 `harness preview` 对称），并保留 `harness approve --dry-run` 作为直觉只读别名，同时由 `gate.command` 一刀切拦截代理执行不带 `--dry-run` 的 `harness approve`。
+- Q: `harness.lock` v3 剥离 `units.*.text` 后正文快照存在哪里？为什么不选 Git Blob OID？ A: 存入独立 gzip 压缩快照 `.harness/approved-texts.json.gz`（列入受保护文件，随仓库提交，普通门禁热路径不解压，仅在 `approve`/`preflight`/`preview` 需要差异展示时按需加载）；不依赖 Git 对象库以兼容无 Git 目录（为后续纯产品模式铺路）与浅克隆 CI。
+- Q: Release 17 是否预留代码扩展点？新增哪些术语？ A: 不预留代码扩展点，均与固定产物模型和锁文件格式绑定；同步登记 `TERM-037`（批准预检）与 `TERM-038`（产物归档）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2362,3 +2426,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-073 | 2026-12-12 | 新增 | FR-070 | 批准网页图文评审（Release 15）：新增离线单文件 HTML 图文评审页（架构 C4/SVG 依赖拓扑/接口/流程/扩展点/ADR、任务 DAG、需求变更影响面、UI Token 预览）、`harness approve --view` 联动及产物阶段 skill 自动展示指引 |
 | CHG-074 | 2026-12-14 | 新增 | FR-071, FR-072, FR-073 | 第 36 轮澄清（Release 16）：新增质量场景树与架构适应度函数绑定、领域事件与异步流建模及静态治理、演进耦合与模块认知负载观测 |
 | CHG-074 | 2026-12-14 | 新增 | TERM-033, TERM-034, TERM-035, TERM-036 | 新增统一语言术语：质量场景（QualityScenario）、适应度函数（FitnessFunction）、领域事件（DomainEvent）、变更共现（TemporalCoupling） |
+| CHG-075 | 2026-12-16 | 新增 | FR-074, FR-075 | 第 37 轮澄清（Release 17）：新增批准前只读预检（`harness preflight` 与 `harness approve --dry-run`、8 位批次校验码、门禁拦截），以及长产物归档、锁文件 v3 瘦身与按需上下文提取（`harness archive`、`.harness/approved-texts.json.gz`、`harness shard prd`、`harness index`、`harness context`） |
+| CHG-075 | 2026-12-16 | 新增 | TERM-037, TERM-038 | 新增统一语言术语：批准预检（ApprovalPreflight）、产物归档（ArtifactArchive） |

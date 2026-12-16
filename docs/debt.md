@@ -247,10 +247,12 @@ Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 m
 `internal/app/ci_integration_test.go` 中的 `TestCheck_AC_013_3_N3` 硬编码了 Release 15 的 11 项 `preCommitAllRules` 规则列表（不含 `qual` 与后续 `evt.01`~`evt.03`），并与 `harness check pre-commit --json` 输出逐字节比对。`T-238` 已将 `qual` 接入 `internal/app/check.go` 并同步更新 `TestCheck_AC_013_3_N3`；后续 `T-255` 接入 `evt.01`~`evt.03` 时仍需同步扩展其 `Scope` 并更新该测试后再标为 `Resolved`。
 
 ### DEBT-031 ExtractInterfaces 未按 IF- 前缀过滤 Anchors 导致未来与 EVT-n 锚点混排
-- Status: Open
+- Status: Resolved
 - Module: MOD-09
 
 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 遍历 `s.Anchors()` 时未限定 `strings.HasPrefix(d.ID, "IF-")`（同文件 `ParseInterfaces` 已限定 `IF-`）。按 `ADR-044` 复用 `IF-035 Analyzer.Anchors` 返回 `IF-n` 与 `EVT-n` 后，`ExtractInterfaces()` 会将 `EVT-n` 混排写入 `docs/architecture/interfaces.txt` 并引发 `if.02` 误报。`T-248` 的已批准 `Scope` 不含 `internal/workspace/interfaces.go`，需在 `T-255` 之前通过扩展范围或独立 `Kind: fix` 任务补齐 `IF-` 前缀过滤及单测后再标为 `Resolved`。
+
+已解决（T-259，ADR-044）：`internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 增加 `strings.HasPrefix(d.ID, "IF-")` 前缀过滤，并在 `internal/workspace/events_test.go` 补充 `IF-001` 与 `EVT-01` 同源共存时的隔离单元测试。
 
 ### DEBT-032 if.01 与 if.04 未按 IF- 前缀隔离领域事件锚点与快照条目
 - Status: Open

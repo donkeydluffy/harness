@@ -2493,7 +2493,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 解决 `docs/debt.md` 中 `DEBT-029`：在 `internal/gate/session.go` 与 `internal/gate/stage.go` 中让 `gate.stop` 对齐 `pre-commit` 的治理阶段感知判定——当不存在 `InProgress` 任务且工作区变动仅涉及 Stage 1（PRD 与 `harness.lock`）或 Stage 2（架构文档、ADR 与 `harness.lock`）产物时，仅运行对应阶段的文档规则，不再执行 `deps.03`、`task.08` 等下游源码与任务全量检查，避免纯需求/架构会话误阻断并向 `docs/progress.md` 写入 `## 未完成` 段而与 `AC-067-1` 阶段提交门禁冲突；补充回归单元测试并将 `DEBT-029` 标记为 `Resolved`。
 
 ### T-259 修复 ExtractInterfaces 按 IF- 前缀过滤避免混入 EVT-n 锚点
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-072-4
 - Design: MOD-09, IF-009, ADR-044

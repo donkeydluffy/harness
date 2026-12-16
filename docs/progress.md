@@ -1104,3 +1104,8 @@
 ### 2026-12-15 T-258
 - 结论：Done。解决 `docs/debt.md` 中 `DEBT-029`（`Kind: fix`，`MOD-11`，零新增公开导出）：在 `internal/gate/stage.go` 新增 `stopSelector` 并接入 `internal/gate/session.go` 的 `stop`，当不存在 `InProgress` 任务且 git 工作区相对 `HEAD` 的非 `.harness/` 改动仅涉及 `harness.lock`（`approve`）、Stage 1 PRD（`prd`/`qual`/`term`/`approve`）或 Stage 2 架构/ADR `.md`（`arch.01..04`/`evt.01..03`/`prd`/`qual`/`term`/`trace`/`adr`/`approve`）时，对齐 `pre-commit`（`ADR-039`）裁剪规则集并展示对应阶段提示，不再误跑 `deps.03`/`task.08`/`lint.01`/`arch.05`/`evt.04`/`evt.05` 或污染 `docs/progress.md` 的 `## 未完成` 段；存在 `InProgress` 任务、工作区干净、非 git 仓库、无 `HEAD` 提交或涉及任务/源码/`interfaces.txt`/超深路径等其他文件时严格回退全量检查；将 `DEBT-029` 标为 `Resolved` 并在 `internal/gate/stage_test.go` 补充 `TestStopStageAware_AC_067_1`（覆盖各阶段裁剪、回退、并发锁保护与计数清零，`go test -race ./internal/gate/...` 全部 17 项通过，单包覆盖率升至 77.1%）；经独立只读双轴评审修复 `debt.03` 源码注释引用已解决技术债阻塞项并吸收全部 3 条测试补强建议后复核双轴通过，刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
 - 遗留：无（可在终端执行 `go install ./cmd/harness` 更新本机 `harness` 二进制，使本地 hook 立即启用阶段感知的 `gate.stop` 与最新内置规则）。
+
+
+### 2026-12-16 T-259
+- 结论：Done。解决 `docs/debt.md` 中 `DEBT-031`（`Kind: fix`，`MOD-09`，零新增公开导出）：在 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 中补充 `strings.HasPrefix(d.ID, "IF-")` 前缀过滤，确保 `IF-n` 与 `EVT-n` 源码锚点严格隔离而不污染 `docs/architecture/interfaces.txt`；在 `internal/workspace/events_test.go` 新增 `TestExtractInterfacesAndEvents_Isolation_IF_009` 覆盖同源共存隔离校验并将 `DEBT-031` 标为 `Resolved`；经独立只读双轴评审双轴通过（0 阻塞项），刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
+- 遗留：无。

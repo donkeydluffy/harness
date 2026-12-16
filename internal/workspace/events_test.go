@@ -142,3 +142,43 @@ func TestExtractEventAnchors_FilterAndDedup_IF_009(t *testing.T) {
 		t.Fatalf("extractEventSigs 去重与跳过空签名结果不符：%v", sigs)
 	}
 }
+
+func TestExtractInterfacesAndEvents_Isolation_IF_009(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "docs/PRD.md", "# PRD\n\n- Current-Release: 1\n\n### FR-001 下单\n- Status: Active\n")
+	write(t, dir, "a/order.go", `package a
+
+// harness:IF-001
+func CreateOrder(id string) error { return nil }
+
+// harness:EVT-01
+type OrderCreated struct {
+	OrderID string
+	Amount  int64
+}
+`)
+	s, err := Load(dir, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Anchors()) != 2 {
+		t.Fatalf("Anchors 应同时包含 IF-001 与 EVT-01，得到 %+v", s.Anchors())
+	}
+	ifSigs := s.ExtractInterfaces()
+	if len(ifSigs) != 1 || ifSigs["IF-001"] != "func CreateOrder(id string) error" {
+		t.Fatalf("ExtractInterfaces 应仅保留 IF- 前缀，得到 %v", ifSigs)
+	}
+	if _, leaked := ifSigs["EVT-01"]; leaked {
+		t.Fatalf("ExtractInterfaces 不应混入 EVT-01：%v", ifSigs)
+	}
+	if out := string(FormatInterfaces(ifSigs)); strings.Contains(out, "EVT-01") {
+		t.Fatalf("FormatInterfaces 不应包含 EVT-01：%s", out)
+	}
+	evtSigs := s.ExtractEvents()
+	if len(evtSigs) != 1 || !strings.Contains(evtSigs["EVT-01"], "OrderID string") {
+		t.Fatalf("ExtractEvents 应仅保留 EVT- 前缀，得到 %v", evtSigs)
+	}
+	if _, leaked := evtSigs["IF-001"]; leaked {
+		t.Fatalf("ExtractEvents 不应混入 IF-001：%v", evtSigs)
+	}
+}

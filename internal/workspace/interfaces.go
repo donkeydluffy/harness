@@ -67,10 +67,13 @@ func (s *Snapshot) Anchors() []lang.Decl {
 	return out
 }
 
-// ExtractInterfaces 从锚点提取接口快照：每个接口取第一个带签名的锚点（多个锚点由规则 if.01 报告）。
+// ExtractInterfaces 从锚点提取接口快照：仅保留 IF- 前缀，每个接口取第一个带签名的锚点（多个锚点由规则 if.01 报告）。
 func (s *Snapshot) ExtractInterfaces() map[string]string {
 	sigs := map[string]string{}
 	for _, d := range s.Anchors() {
+		if !strings.HasPrefix(d.ID, "IF-") {
+			continue
+		}
 		if _, dup := sigs[d.ID]; !dup && d.Signature != "" {
 			sigs[d.ID] = d.Signature
 		}

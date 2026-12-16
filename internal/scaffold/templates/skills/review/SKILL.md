@@ -16,7 +16,7 @@ check: harness check
 
 ## 前置扫描（只读）
 
-1. 读 `docs/tasks.md` 中 `InProgress` 的任务：`Covers` 引用的验收标准与验收用例、`Design` 引用的模块、接口、流程与 ADR，以及声明的 `Scope`。
+1. 优先运行 `harness index` 与 `harness context <T-n>` 获取当前 `InProgress` 任务的最小依赖锥上下文（覆盖的需求/验收用例、关联设计元素、ADR、术语与 `Scope`），替代通读全量历史产物。
 2. 用 `git status` 与 `git diff` 查看当前全部改动（含未跟踪的新文件），并实读被改动的完整上下文代码——不凭猜测下结论。
 
 ## 双轴独立评审

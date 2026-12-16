@@ -15,7 +15,7 @@ check: harness check
 
 1. 读取 `docs/tasks.md`，确认上一个已完成任务已提交、工作区无该任务范围外的未提交源码改动（遵守任务提交门禁），且同一时间最多只有一个 `InProgress` 任务。
 2. 选依赖都已 `Done` 且批准链有效的第一个 `Todo` 任务，把 `Status` 改为 `InProgress`（门禁只允许写入 `InProgress` 任务 `Scope` 内的源码）。
-3. 精读该任务 `Covers` 引用的验收标准与验收用例、`Design` 引用的模块/接口/调用流程/ADR，以及对应语言的 `docs/lang/<语言>.md`（了解测试报告与格式化/检查命令）。
+3. 优先运行 `harness index` 与 `harness context <T-n>` 按需提取该任务的最小依赖锥上下文（含直接覆盖的需求、验收用例、关联模块/接口/流程/ADR 与命中术语），替代通读全量 `docs/PRD.md`、`docs/tasks.md` 与 `docs/progress.md`，并结合对应语言的 `docs/lang/<语言>.md`（了解测试报告与格式化/检查命令）。
 
 ## 工作流（红-绿-重构）
 

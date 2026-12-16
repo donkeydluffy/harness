@@ -333,3 +333,78 @@ func TestSkills_AC_070_5_E1(t *testing.T) {
 		t.Fatalf("缺少 preview 指引时应报告问题，实际：%s", p)
 	}
 }
+
+// ---- AC-074-4 产物阶段 skill 接入 preflight 预检与批次校验码 ----
+
+func preflightSkillProblems(fsys fs.FS) []string {
+	var out []string
+	for _, name := range []string{"clarify", "change", "architect", "plan"} {
+		b, err := fs.ReadFile(fsys, name+"/SKILL.md")
+		if err != nil {
+			out = append(out, name+"：缺少 SKILL.md")
+			continue
+		}
+		src := string(b)
+		if !strings.Contains(src, "harness preflight") || !strings.Contains(src, "批次校验码") {
+			out = append(out, name+"/SKILL.md：缺少先运行 harness preflight 并附 8 位批次校验码的指引")
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_074_4_N1(t *testing.T) {
+	if p := preflightSkillProblems(skillsFS(t)); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_074_4_E1(t *testing.T) {
+	fsys := fstest.MapFS{
+		"clarify/SKILL.md":   {Data: []byte("harness preflight prd 批次校验码")},
+		"change/SKILL.md":    {Data: []byte("无预检指引")},
+		"architect/SKILL.md": {Data: []byte("harness preflight docs/architecture/overview.md 批次校验码")},
+		"plan/SKILL.md":      {Data: []byte("harness preflight docs/tasks.md 批次校验码")},
+	}
+	p := strings.Join(preflightSkillProblems(fsys), "\n")
+	if !strings.Contains(p, "change/SKILL.md：缺少先运行 harness preflight") {
+		t.Fatalf("缺少 preflight 指引时应报告问题，实际：%s", p)
+	}
+}
+
+// ---- AC-075-5 流程 skill 接入 index 与 context 按需上下文提取 ----
+
+func contextSkillProblems(fsys fs.FS) []string {
+	var out []string
+	for _, name := range []string{"implement", "review", "plan", "architect", "change"} {
+		b, err := fs.ReadFile(fsys, name+"/SKILL.md")
+		if err != nil {
+			out = append(out, name+"：缺少 SKILL.md")
+			continue
+		}
+		src := string(b)
+		if !strings.Contains(src, "harness index") || !strings.Contains(src, "harness context") {
+			out = append(out, name+"/SKILL.md：缺少使用 harness index 与 harness context 获取最小上下文的指引")
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_075_5_N1(t *testing.T) {
+	if p := contextSkillProblems(skillsFS(t)); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_075_5_E1(t *testing.T) {
+	fsys := fstest.MapFS{
+		"implement/SKILL.md": {Data: []byte("harness index && harness context T-001")},
+		"review/SKILL.md":    {Data: []byte("无上下文指引")},
+		"plan/SKILL.md":      {Data: []byte("harness index && harness context FR-001")},
+		"architect/SKILL.md": {Data: []byte("harness index && harness context FR-001")},
+		"change/SKILL.md":    {Data: []byte("harness index && harness context FR-001")},
+	}
+	p := strings.Join(contextSkillProblems(fsys), "\n")
+	if !strings.Contains(p, "review/SKILL.md：缺少使用 harness index 与 harness context") {
+		t.Fatalf("缺少按需上下文指引时应报告问题，实际：%s", p)
+	}
+}

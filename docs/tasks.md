@@ -2636,7 +2636,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/preview/preview.go` 中调用 `approval.BatchDigest`（`IF-072`）计算当前评审目标集合的 8 位批次校验码，经 `types.go` 传入 `template.html` 并在底部操作栏精确批准命令旁以 `design/tokens.json` 语义 token 展示该校验码（与 harness preflight 及交互式 `harness approve` 保持一致）；在 `preview_test.go` 补充单元测试验证单目标与 `--cascade` 模式下评审页输出与 `IF-072` 一致的校验码，并通过 `harness check ui`。
 
 ### T-274 更新 MOD-13 阶段 skill 模板衔接 preflight、index 与 context
-- Status: Todo
+- Status: Done
 - Covers: AC-074-4, AC-075-5
 - Design: MOD-13, IF-020, ADR-046, ADR-047
 - Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go

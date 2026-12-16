@@ -129,6 +129,14 @@ func TestDecide_AgentHookConfig_IF_017(t *testing.T) {
 	if !AfterAllowed(s, "harness init")(".gatetest/hooks.json") || AfterAllowed(s, "sh x.sh")(".gatetest/hooks.json") {
 		t.Fatal("只有 harness 命令可以改动 hook 配置")
 	}
+	// .harness/approved-texts.json.gz 同样受 gate.protect 保护，仅单条 harness 命令可写（AC-075-2，ADR-047）。
+	d2 := Decide(s, Request{Kind: Write, Paths: []string{workspace.LockTextsFile}})
+	if d2.Allow || d2.Rule != "gate.protect" {
+		t.Fatalf("正文快照应受 gate.protect 保护：%+v", d2)
+	}
+	if !AfterAllowed(s, "harness lock")(workspace.LockTextsFile) || AfterAllowed(s, "sh x.sh")(workspace.LockTextsFile) {
+		t.Fatal("只有单条 harness 命令可以改动正文快照")
+	}
 }
 
 func TestGateIgnoreBuildAndGitignore(t *testing.T) {

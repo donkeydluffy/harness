@@ -2590,7 +2590,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/workspace/` 新增 archive.go 导出受保护正文快照路径常量 `LockTextsFile = lock.TextStoreFile` 并实现只读归档目录 `docs/tasks/archive/release-*.md` 轻量扫描，将已归档任务编号与 `Kind` 挂载到 `Snapshot.ArchivedTasks`（不将归档文件加入 `Project.Docs` 与活跃批准单位列表），同时确保 `workspace.Load` 在热路径读取 `harness.lock` 时绝不解压 `.harness/approved-texts.json.gz`；新增 archive_test.go 补充归档扫描、编号采集与热路径零解压单元测试。
 
 ### T-269 扩展 MOD-11 门禁拦截不带 --dry-run 的 approve 并保护正文快照文件
-- Status: Todo
+- Status: Done
 - Covers: AC-074-3, AC-075-2
 - Design: MOD-11, IF-017, ADR-046, ADR-047
 - Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go, internal/gate/command_test.go

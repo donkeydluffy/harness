@@ -81,9 +81,9 @@ func Decide(s *workspace.Snapshot, req Request) Decision {
 	}
 }
 
-// protectedFiles 返回只能由人或 harness 命令修改的文件：锁文件、项目配置与全部已登记代理的 hook 配置（ADR-027）。
+// protectedFiles 返回只能由人或 harness 命令修改的文件：锁文件、锁文件正文快照、项目配置与全部已登记代理的 hook 配置（ADR-027、ADR-047）。
 func protectedFiles() []string {
-	out := []string{"harness.lock", workspace.ConfigFile}
+	out := []string{"harness.lock", workspace.LockTextsFile, workspace.ConfigFile}
 	for _, a := range workspace.Agents() {
 		out = append(out, a.HookConfig)
 	}

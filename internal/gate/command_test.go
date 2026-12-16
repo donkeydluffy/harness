@@ -125,3 +125,36 @@ func TestGitHookBypass_AC_068_5(t *testing.T) {
 		}
 	}
 }
+
+func TestGateApprovePreflight_AC_074_3_N1_E1(t *testing.T) {
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`}))
+	// AC-074-3/N1: harness preflight 与 harness approve --dry-run 均放行
+	allowed := []string{
+		"harness preflight prd",
+		"harness preflight --cascade --json FR-001",
+		"harness approve --dry-run prd",
+		"harness approve --cascade --dry-run FR-001",
+		"harness approve --dry-run=true prd",
+		"go run ./cmd/harness approve --dry-run prd",
+	}
+	for _, cmd := range allowed {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if !d.Allow {
+			t.Errorf("只读预检命令 %q 应放行，实际拒绝：%+v", cmd, d)
+		}
+	}
+	// AC-074-3/E1: 不带 --dry-run 的 harness approve 必须拦截并提示改用 harness preflight
+	denied := []string{
+		"harness approve prd",
+		"harness approve --cascade FR-001",
+		"go run ./cmd/harness approve prd",
+		"harness approve --dry-run=false prd",
+		"harness approve -- --dry-run",
+	}
+	for _, cmd := range denied {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if d.Allow || d.Rule != "gate.protect" || !strings.Contains(d.Reason, "harness preflight") {
+			t.Errorf("命令 %q 应被 gate.protect 拒绝并提示 harness preflight，实际：%+v", cmd, d)
+		}
+	}
+}

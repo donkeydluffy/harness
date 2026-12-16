@@ -65,7 +65,7 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 				return true
 			}
 			if humanOnly(args) {
-				d = deny("gate.protect", "harness approve 只能由人在终端执行")
+				d = deny("gate.protect", "harness approve 只能由人在终端执行，请改用 harness preflight 进行只读预检")
 				return false
 			}
 			if reason := gitHookBypass(args); reason != "" {
@@ -185,13 +185,27 @@ func words(ws []*syntax.Word) []string {
 	return out
 }
 
-// humanOnly 判断命令是否调用 harness approve（含 go run ./cmd/harness 形式）。
+// humanOnly 判断命令是否调用不带 --dry-run 的 harness approve（含 go run ./cmd/harness 形式，AC-074-3）。
 func humanOnly(args []string) bool {
 	for i, a := range args {
 		if filepath.Base(a) != "harness" || i+1 >= len(args) {
 			continue
 		}
-		if args[i+1] == "approve" {
+		if args[i+1] != "approve" {
+			continue
+		}
+		dryRun := false
+		for _, opt := range args[i+2:] {
+			if opt == "--" {
+				break
+			}
+			if opt == "--dry-run" || opt == "--dry-run=true" {
+				dryRun = true
+			} else if opt == "--dry-run=false" {
+				dryRun = false
+			}
+		}
+		if !dryRun {
 			return true
 		}
 	}

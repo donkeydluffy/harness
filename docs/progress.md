@@ -1169,3 +1169,8 @@
 ### 2026-12-16 T-268
 - 结论：Done。在 `internal/workspace/archive.go` 导出 `LockTextsFile = lock.TextStoreFile`、`TaskArchiveGlob` 与 `ArchivedTask`，实现只读归档目录 `docs/tasks/archive/release-*.md` 轻量扫描并挂载到 `Snapshot.ArchivedTasks`（不并入 `Project.Docs` 与活跃批准单位，热路径 `workspace.Load` 绝不解压 `.harness/approved-texts.json.gz`）；新增 `internal/workspace/archive_test.go` 覆盖归档索引采集、重复编号确定性保留、未泄漏活跃模型及损坏正文快照下的热路径零解压，`go test ./internal/workspace/...`、`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-269
+- 结论：Done。在 `internal/gate/gate.go` 将 `workspace.LockTextsFile`（`.harness/approved-texts.json.gz`）纳入 `protectedFiles()`（仅单条纯 `harness` 命令可在 `AfterAllowed` 中更新）；在 `internal/gate/command.go` 扩展 `humanOnly` 判定：拦截不带 `--dry-run`（含 `--dry-run=false` 或 `--` 后参数）的 `harness approve` 命令并提示改用 `harness preflight`，同时放行 `harness preflight` 与 `harness approve --dry-run`；在 `gate_test.go` 与 `command_test.go` 补充 `AC-074-3/N1`、`AC-074-3/E1` 与正文快照写保护测试，`go test ./internal/gate/...`、`go test ./internal/app -run TestGate`、`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

@@ -2654,7 +2654,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `MOD-01 cli` 接入 harness preflight [--cascade] [--json] <target>、`harness approve --dry-run`（与 `--view` 互斥返回退出码 2，直接路由至 `IF-073`）、harness archive --release <R> [--only-done] [--dry-run]、harness shard prd [--by release|group] [--dry-run] [--force]、harness index [--format md|json] 与 harness context <ID> [--format md|json]，同步更新 `usage` 与 `commands` 列表；新增 release17_integration_test.go 端到端集成测试覆盖 `FR-074` 与 `FR-075` 全链路验收用例；验证通过后更新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 17、同步更新本仓库 skill 文件并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
 
 ### T-276 实现 MOD-19 按规则拦截分布扩展（IF-071）与单模块文件共现剖析（IF-078）
-- Status: Todo
+- Status: Done
 - Covers: AC-076-1
 - Design: MOD-19, IF-071, IF-078, FLOW-24, ADR-048
 - Scope: internal/metrics/evolution.go, internal/metrics/xray.go, internal/metrics/evolution_test.go, internal/metrics/xray_test.go

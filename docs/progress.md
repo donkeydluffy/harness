@@ -1199,3 +1199,8 @@
 ### 2026-12-16 T-275
 - 结论：Done。在 `MOD-01 cli` 接入 `harness preflight [--cascade] [--json] <target>`、`harness approve --dry-run`（与 `--view` 互斥返回退出码 2，直接路由至 `IF-073`）、`harness archive --release <R> [--only-done] [--dry-run]`、`harness shard prd [--by release|group] [--dry-run] [--force]`、`harness index [--format md|json]` 与 `harness context <ID> [--format md|json]`，更新 `usage` 与 `commands` 列表；新增 `internal/cli/release17_integration_test.go` 端到端验证 `FR-074` 与 `FR-075` 全链路（含 `preflight`/`preview`/`approve` 8 位批次校验码一致性、`gate.command` 拦截与放行、参数互斥退出码 2、CLI 归档/分片/索引/上下文提取，以及 `TestRelease17_AllAcceptanceCasesCovered` 核查 Release 17 全部 29 条验收用例 100% 覆盖）；安装 Release 17 `harness` 二进制并同步本仓库 `.claude/skills` 与 `.agents/skills`，切换 `docs/PRD.md` 的 `Current-Release` 为 `17`，刷新全量测试报告（`go.jsonl`）、`lint`、`unit`、`ui`、`smoke` 并通过全量 `harness check`（97 条规则 0 违规）。
 - 遗留：切换 `docs/PRD.md` 的 `Current-Release` 为 `17` 后，`approve.01` 会输出预期的非阻断告警（`docs/PRD.md#正文` 批准已失效），请人在终端执行 `harness approve docs/PRD.md#正文` 并提交更新后的 `harness.lock`（及 `.harness/approved-texts.json.gz`）。
+
+
+### 2026-12-16 T-276
+- 结论：Done。在 `internal/metrics/evolution.go` 为 `IF-071` `ModuleEvolution` 新增 `BlocksByRule map[string]int` 统计近 30 天各模块按规则编号拆解的拦截次数（并纳入归档机械任务过滤）；新增 `internal/metrics/xray.go` 实现 `IF-078`（`// harness:IF-078`）`XRay(root, moduleID, opt)` 下钻输出单模块文件级变更热点与共现簇（沿用排除机械重构与超广跨模块提交口径，非 git 或样本不足返回空列表与 `InsufficientReason`）；更新 `docs/architecture/interfaces.txt` 并补充 `evolution_test.go` 与 `xray_test.go`（`TestXRay_IF_078`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/metrics/...`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

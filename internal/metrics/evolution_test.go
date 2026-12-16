@@ -138,12 +138,13 @@ func TestEvolution_FactsCouplingAndModes_IF_071(t *testing.T) {
 	runGit(t, dir, "alice", "alice@example.com", "add", "-A")
 	runGit(t, dir, "alice", "alice@example.com", "commit", "-q", "-m", "chore: wide sweep\n\nTask: T-003")
 
-	// 写入近 30 天拦截事件（MOD-01 有 1 次有效拦截；40 天前与非阻断不计入）
+	// 写入近 30 天拦截事件（MOD-01 有 2 次有效拦截：deps.01 x2, if.01 x1；40 天前与非阻断不计入）
 	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
 	for _, ev := range []Event{
-		{At: now.Add(-24 * time.Hour), Trigger: "check", Blocked: true, Rules: []string{"deps.01"}, Files: []string{"internal/a/a.go", "internal/a/a_test.go"}},
+		{At: now.Add(-24 * time.Hour), Trigger: "check", Blocked: true, Rules: []string{"deps.01", "deps.01"}, Files: []string{"internal/a/a.go", "internal/a/a_test.go"}},
+		{At: now.Add(-12 * time.Hour), Trigger: "check", Blocked: true, Rules: []string{"deps.01", "if.01"}, Files: []string{"internal/a/a.go"}},
 		{At: now.Add(-40 * 24 * time.Hour), Trigger: "check", Blocked: true, Rules: []string{"deps.01"}, Files: []string{"internal/a/a.go"}},
-		{At: now.Add(-2 * time.Hour), Trigger: "check", Blocked: false, Files: []string{"internal/b/b.go"}},
+		{At: now.Add(-2 * time.Hour), Trigger: "check", Blocked: false, Rules: []string{"lint.01"}, Files: []string{"internal/b/b.go"}},
 	} {
 		if err := Append(dir, ev); err != nil {
 			t.Fatal(err)
@@ -178,8 +179,14 @@ func TestEvolution_FactsCouplingAndModes_IF_071(t *testing.T) {
 	m1 := repTask.Modules[0]
 	if m1.Module != "MOD-01" || m1.Commits != 5 || m1.Tasks != 4 || m1.LinesChanged <= 0 || m1.NonTestFiles != 1 || m1.LOC != 3 ||
 		m1.Interfaces != 2 || m1.FanIn != 1 || m1.FanOut != 0 || m1.Instability != 0 ||
-		m1.Authors != 3 || m1.Blocks30d != 1 || len(m1.Owners) != 1 || m1.Owners[0] != "@team-a" {
+		m1.Authors != 3 || m1.Blocks30d != 2 || len(m1.Owners) != 1 || m1.Owners[0] != "@team-a" {
 		t.Fatalf("MOD-01 facts mismatch: %+v", m1)
+	}
+	if m1.BlocksByRule["deps.01"] != 2 || m1.BlocksByRule["if.01"] != 1 || len(m1.BlocksByRule) != 2 {
+		t.Fatalf("MOD-01 BlocksByRule mismatch: %+v", m1.BlocksByRule)
+	}
+	if len(repTask.Modules[1].BlocksByRule) != 0 {
+		t.Fatalf("MOD-02 should have empty BlocksByRule, got %+v", repTask.Modules[1].BlocksByRule)
 	}
 	m3 := repTask.Modules[2]
 	if m3.Module != "MOD-03" || m3.FanIn != 0 || m3.FanOut != 1 || m3.Instability != 1 {

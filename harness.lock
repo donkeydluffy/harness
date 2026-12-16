@@ -7410,10 +7410,10 @@
       }
     },
     "T-255": {
-      "at": "2026-12-14T09:26:56Z",
+      "at": "2026-12-16T01:50:21Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:f791142c7cb6273765e3561a13b01416954cbe1e5542ac3030810e1c559a44fa",
-      "text": "### T-255 IF-039 Snapshot 按需写出 events.txt、Trace 纳入 EVT-n 与 pre-commit 接入\n- Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4\n- Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044\n- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/domain_events_integration_test.go\n- Depends: T-238, T-254\n\n扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。",
+      "hash": "sha256:523b407fb33389b88d523a0bcd248c10e4f633391dbedbab971712f49efc3260",
+      "text": "### T-255 IF-039 Snapshot 按需写出 events.txt、Trace 纳入 EVT-n 与 pre-commit 接入\n- Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4\n- Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044\n- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/ci_integration_test.go, internal/app/domain_events_integration_test.go\n- Depends: T-238, T-254, T-259, T-260\n\n扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`，并同步更新 `internal/app/ci_integration_test.go` 的 `TestCheck_AC_013_3_N3` 将 `DEBT-030` 标为 `Resolved`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。",
       "upstream": {
         "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
         "FLOW-12": "sha256:ca90542c05409d9e7821059dfaf4a5fbe53b94de57bf917da54edb3dd5d3f839",
@@ -7469,6 +7469,31 @@
         "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
         "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
         "MOD-11": "sha256:3148343e8885424b29cd5cb56f9525cc134e97609cc01aadcc7af01a1e2593a8"
+      }
+    },
+    "T-259": {
+      "at": "2026-12-16T01:50:05Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:ab16472391880d84e9526803463f5a58e404bc6ee570b8dfe84510b96c0e1806",
+      "text": "### T-259 修复 ExtractInterfaces 按 IF- 前缀过滤避免混入 EVT-n 锚点\n- Kind: fix\n- Covers: AC-072-4\n- Design: MOD-09, IF-009, ADR-044\n- Scope: internal/workspace/interfaces.go, internal/workspace/events_test.go\n- Depends: T-248\n\n解决 `docs/debt.md` 中 `DEBT-031`：在 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 中按 `IF-` 前缀过滤 `s.Anchors()`，防止 `harness:EVT-n` 领域事件锚点混写入 `docs/architecture/interfaces.txt` 并触发 `if.02` 误报；在 `internal/workspace/events_test.go` 补充 `IF-n` 与 `EVT-n` 共存时的隔离单元测试，并将 `DEBT-031` 标记为 `Resolved`。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-009": "sha256:862a783595793175b2b67de5ee5650582890445361e42ca71715040a3ac5f96b",
+        "MOD-09": "sha256:e38fb7c2649983c0eb8934e3cad56ab3be7cdcdc78af5a2f1f13b64526568859"
+      }
+    },
+    "T-260": {
+      "at": "2026-12-16T01:50:13Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:1ac6461a9b08d8085cd7a1820e3a6eb4bd8e27f727616d232d8df779ba5e848a",
+      "text": "### T-260 修复 if.01 与 if.04 按 IF- 前缀隔离领域事件锚点与快照条目\n- Kind: fix\n- Covers: AC-009-1, AC-009-5, AC-072-4\n- Design: MOD-05, IF-014, ADR-044\n- Scope: internal/rules/builtin/if_01.go, internal/rules/builtin/if_04.go, internal/rules/builtin/testdata/if.01/**, internal/rules/builtin/testdata/if.04/**\n- Depends: T-254\n\n解决 `docs/debt.md` 中 `DEBT-032`：在 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时限定 `IF-` 前缀，避免把 `harness:EVT-n` 误报为未知接口锚点；在 `internal/rules/builtin/if_04.go` 筛选锁文件快照键时限定 `snapshot:IF-` 前缀，避免与 `evt.05` 对 `snapshot:EVT-n` 重复报告；补充 `if.01` 与 `if.04` 含领域事件锚点/快照的回归样本并通过样本自检，将 `DEBT-032` 标记为 `Resolved`。",
+      "upstream": {
+        "ADR-044": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
+        "FR-009": "sha256:e2e76204e05c7d9b816d209a3415a01be0eea61a2dbb7c676f94cf49feef8838",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
       }
     },
     "TERM": {

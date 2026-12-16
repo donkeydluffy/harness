@@ -2459,10 +2459,10 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Status: Todo
 - Covers: AC-072-1, AC-072-2, AC-072-3, AC-072-4
 - Design: MOD-02, IF-039, IF-022, FLOW-12, FLOW-20, ADR-044
-- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/domain_events_integration_test.go
-- Depends: T-238, T-254
+- Scope: internal/app/snapshot.go, internal/app/trace.go, internal/app/check.go, internal/app/ci_integration_test.go, internal/app/domain_events_integration_test.go
+- Depends: T-238, T-254, T-259, T-260
 
-扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。
+扩展 `internal/app/snapshot.go`（`IF-039`）仅在存在 docs/architecture/events.md 或源码含 `harness:EVT-n` 锚点时按事件编号排序写出独立快照 docs/architecture/events.txt（无领域事件的项目不生成该文件，且不改动 `docs/architecture/interfaces.txt`）；更新 `internal/app/trace.go` 将有效 `EVT-n` 纳入覆盖矩阵设计元素列；在 `internal/app/check.go` 将 `evt.01`、`evt.02`、`evt.03` 加入 `preCommitAllRules` 与 `preCommitStage2Rules`，并同步更新 `internal/app/ci_integration_test.go` 的 `TestCheck_AC_013_3_N3` 将 `DEBT-030` 标为 `Resolved`；新增 domain_events_integration_test.go 端到端集成测试覆盖 `AC-072-1` ~ `AC-072-4` 全部正常、错误与边界用例。
 
 ### T-256 架构视图按需新增领域事件通道叠加层与异步虚线时序渲染
 - Status: Done
@@ -2491,3 +2491,23 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-235
 
 解决 `docs/debt.md` 中 `DEBT-029`：在 `internal/gate/session.go` 与 `internal/gate/stage.go` 中让 `gate.stop` 对齐 `pre-commit` 的治理阶段感知判定——当不存在 `InProgress` 任务且工作区变动仅涉及 Stage 1（PRD 与 `harness.lock`）或 Stage 2（架构文档、ADR 与 `harness.lock`）产物时，仅运行对应阶段的文档规则，不再执行 `deps.03`、`task.08` 等下游源码与任务全量检查，避免纯需求/架构会话误阻断并向 `docs/progress.md` 写入 `## 未完成` 段而与 `AC-067-1` 阶段提交门禁冲突；补充回归单元测试并将 `DEBT-029` 标记为 `Resolved`。
+
+### T-259 修复 ExtractInterfaces 按 IF- 前缀过滤避免混入 EVT-n 锚点
+- Status: Todo
+- Kind: fix
+- Covers: AC-072-4
+- Design: MOD-09, IF-009, ADR-044
+- Scope: internal/workspace/interfaces.go, internal/workspace/events_test.go
+- Depends: T-248
+
+解决 `docs/debt.md` 中 `DEBT-031`：在 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 中按 `IF-` 前缀过滤 `s.Anchors()`，防止 `harness:EVT-n` 领域事件锚点混写入 `docs/architecture/interfaces.txt` 并触发 `if.02` 误报；在 `internal/workspace/events_test.go` 补充 `IF-n` 与 `EVT-n` 共存时的隔离单元测试，并将 `DEBT-031` 标记为 `Resolved`。
+
+### T-260 修复 if.01 与 if.04 按 IF- 前缀隔离领域事件锚点与快照条目
+- Status: Todo
+- Kind: fix
+- Covers: AC-009-1, AC-009-5, AC-072-4
+- Design: MOD-05, IF-014, ADR-044
+- Scope: internal/rules/builtin/if_01.go, internal/rules/builtin/if_04.go, internal/rules/builtin/testdata/if.01/**, internal/rules/builtin/testdata/if.04/**
+- Depends: T-254
+
+解决 `docs/debt.md` 中 `DEBT-032`：在 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时限定 `IF-` 前缀，避免把 `harness:EVT-n` 误报为未知接口锚点；在 `internal/rules/builtin/if_04.go` 筛选锁文件快照键时限定 `snapshot:IF-` 前缀，避免与 `evt.05` 对 `snapshot:EVT-n` 重复报告；补充 `if.01` 与 `if.04` 含领域事件锚点/快照的回归样本并通过样本自检，将 `DEBT-032` 标记为 `Resolved`。

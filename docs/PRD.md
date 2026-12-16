@@ -57,6 +57,9 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-036 | 变更共现 | TemporalCoupling | 两个模块在 Git 提交或任务历史中频繁同时修改的演进耦合事实 | 隐藏依赖分、代码味道 |
 | TERM-037 | 批准预检 | ApprovalPreflight | 在不写入锁文件且不要求交互终端的前提下，按真实批准校验管线试算待批单位、上游链、违规项与批次校验码的只读检查 | |
 | TERM-038 | 产物归档 | ArtifactArchive | 将已完成版本的历史任务与进度迁移至只读归档目录，保留编号唯一性追溯同时保持活跃产物紧凑的机制 | |
+| TERM-039 | 环境诊断 | DoctorCheck | 对项目 Git 钩子、配置文件、工具链可执行性与代理钩子一致性的只读就绪检查 | |
+| TERM-040 | 无用代码审计 | PruneAudit | 依据需求、架构与接口追溯关系对孤儿源码、失效锚点、死测试与幽灵依赖的只读候选扫描 | |
+| TERM-041 | 文件共现剖析 | ModuleXRay | 针对单个热点模块在提交历史滑动窗口内下钻分析文件级变更频次与文件共现簇的方法 | |
 
 ## 3. 功能需求
 
@@ -1880,6 +1883,53 @@ harness 自身的开发受 harness 管理。
   - AC-075-5/N1: `implement`、`review`、`plan`、`architect`、`change` 五个 skill 模板均包含使用 `harness index` 或 `harness context` 的指引，静态测试通过
   - AC-075-5/E1: 任一模板缺少该按需上下文指引时，静态测试失败
 
+### FR-076 架构演进诊断与 evolve 流程引导
+- Status: Active
+- Release: 18
+- Priority: P1
+
+> 场景：作为架构师或模块负责人，希望在 `harness stats --evolution` 既有的模块演进事实基础上，进一步看到每个模块近 30 天拦截按规则编号的精确分布，并能对热点模块下钻到文件级共现剖析（X-Ray）以定位行为拆分接缝，同时通过内置 `evolve` skill 将五源事实转化为可验证的演进处方与 ADR，防止盲目重构。关键步骤：运行 `harness stats --evolution --format json` 与 `--xray <MOD-n>` 采集五源事实 → 按证据矩阵诊断根因与拆分接缝 → 过滤冷模块与样本不足项 → 产出 ADR 并经 `harness preflight` 与 `harness preview --open` 交人工审批。
+
+- AC-076-1: 扩展 `harness stats --evolution` 输出按规则拆解的拦截分布与单模块文件级共现剖析（`--xray <MOD-n>`）：`ModuleEvolution` 新增 `blocksByRule`（近 30 天事件日志中命中该模块的各规则拦截次数映射，Markdown 与 JSON 数值一致）；传入 `--xray <MOD-n>` 时，仅扫描落在该模块 `Paths` 内的滑动窗口提交历史（沿用排除 `Kind: mechanical` 与超广跨模块提交的口径），输出该模块的高频变更文件事实表（变更次数、增删行数、作者数）与满足最小共现阈值的文件级共现对（共现次数与耦合度），只列事实、不输出黑盒综合分。
+  - AC-076-1/N1: 在有提交历史与事件日志的仓库执行 `harness stats --evolution --format json` 与 Markdown 模式，输出包含 `blocksByRule` 按规则拆解且两格式数值完全一致
+  - AC-076-1/N2: 执行 `harness stats --evolution --xray MOD-01`，输出 `MOD-01` 的文件热点事实表与文件级变更共现对，Markdown 与 `--format json` 数值一致
+  - AC-076-1/E1: `--xray` 传入不存在的模块编号，或未搭配 `--evolution` 单独使用 `--xray` 时，返回明确参数错误与非 0 退出码
+  - AC-076-1/B1: 目录非 git 仓库或目标模块有效变更样本不足最小样本数时，`--xray` 输出明确原因说明与空列表，退出码为 0
+- AC-076-2: 新增内置 `evolve` skill 模板（`internal/scaffold/templates/skills/evolve/SKILL.md`）并随 `harness init` 分发：声明 frontmatter `name: evolve` 与 `check: harness check evo arch trace`；规定五源只读诊断流程（`harness stats --evolution`、`--xray <MOD-n>`、`harness check evo`、`docs/debt.md`、`harness trace --quality`）、证据到演进动作的决策矩阵（隐性共现抽接口或事件、碎模块高耦合合并、跨 Owner 边界对齐、多簇热点沿行为接缝拆分、冷模块或样本不足明确建议不动）、大面积搬迁标 `Kind: mechanical` 及产出 ADR 绑定适应度函数后经 `harness preflight` 与 `harness preview --open` 交人工审批的红线。
+  - AC-076-2/N1: `evolve` skill 模板存在且包含五源诊断、`--xray`、冷模块不动红线与 `harness preflight`/`preview` 交接指引，静态测试通过
+  - AC-076-2/E1: `evolve` skill 模板缺少五源诊断、`--xray` 或冷模块防过度重构红线时，静态测试失败
+
+### FR-077 新工程环境诊断与 init 引导 skill
+- Status: Active
+- Release: 18
+- Priority: P1
+
+> 场景：作为首次在新项目接入 `harness` 的开发者，希望有一条只读环境诊断命令一次性排查 Git 仓库、本地钩子、配置文件、目标语言工具链可执行性与代理钩子状态，并配有一套交互式 `init` skill 向导在严守 `harness.json` 写保护红线的前提下引导完成骨架初始化与就绪验收，平滑进入需求澄清。关键步骤：运行 `harness doctor` 体检环境 → `init` skill 探测项目语言清单并与人确认语言/子工程 `cwd`/代理/CI/`--ui`/`start`/`smoke` → 执行精确 `harness init` 与人工补齐配置片段 → 复跑 `harness doctor` 全部通过并衔接 `clarify` skill。
+
+- AC-077-1: 新增只读环境与配置诊断命令 `harness doctor [--json]`：确定性检查（1）Git 仓库与本地 `pre-commit`/`commit-msg` 钩子就绪性；（2）`harness.json` 存在性与解析有效性、声明的 `languages`/`sourcePaths` 与 `tools.<lang>.cwd` 路径有效性；（3）按声明语言检查 `format`/`lint`/`test` 工具命令首词在 `PATH` 中的可执行性；（4）已启用代理的 hook 配置一致性及 `start`/`smoke` 配置状态（`start` 未配置时输出 `warn`）。每项输出 `pass`、`warn` 或 `fail` 状态与具体修复命令；支持 `--json` 且与文本输出项数与状态完全一致；存在任一 `fail` 项时退出码为 1，无 `fail` 时退出码为 0；严格只读不修改任何文件。
+  - AC-077-1/N1: 环境、Git 钩子、配置与语言工具链齐全的项目执行 `harness doctor` 与 `harness doctor --json`，全部关键项为 `pass`、退出码为 0 且文本与 JSON 项数和结论一致
+  - AC-077-1/E1: 缺少 `.git`、缺少本地 git 钩子或配置了不存在的 `lint` 工具命令时，输出对应 `fail` 项与可操作修复建议，退出码为 1 且不改写任何文件
+  - AC-077-1/B1: 尚未运行 `harness init`（缺少 `harness.json`）的空目录执行 `harness doctor`，输出明确初始化提示与 `harness init` 命令且不崩溃
+- AC-077-2: 新增内置 `init` skill 模板（`internal/scaffold/templates/skills/init/SKILL.md`）并随 `harness init` 分发：声明 frontmatter `name: init` 与 `check: harness check cfg ci`；引导代理先只读探测语言清单文件并运行 `harness doctor`，与人确认语言栈、多子工程目录、代理、CI、`--ui` 及 `start`/`smoke` 命令，严守 `gate.protect` 红线（明确禁止代理直接编辑 `harness.json`，给出精确 `harness init` 命令与人工补写片段），最终复跑 `harness doctor` 与 `harness check` 验证就绪并衔接 `clarify` skill。
+  - AC-077-2/N1: `init` skill 模板存在且包含 `harness doctor` 体检、禁止代理直写 `harness.json` 红线及衔接 `clarify` 指引，静态测试通过
+  - AC-077-2/E1: `init` skill 模板缺少 `harness doctor` 或缺少禁止代理直写 `harness.json` 红线时，静态测试失败
+
+### FR-078 需求与架构驱动的无用代码候选审计与 prune 清理引导
+- Status: Active
+- Release: 18
+- Priority: P1
+
+> 场景：作为持续演进项目的维护者，当部分需求、模块或接口标为 `Removed` 或架构收敛后，希望通过零外部依赖的确定性只读审计找出残留的孤儿源文件、失效锚点、未引用接口、孤儿事件、死测试、幽灵模块依赖与废弃白名单依赖，并由 `prune` skill 严守“先出候选清单经人确认、再走合规变更与小切片删除”的安全边界，避免误删有效入口或破坏契约保护。关键步骤：运行 `harness prune --format json` 扫描 7 类确定性孤儿候选 → `prune` skill 结合 `harness context` 补充语义残留并输出分级《清理候选清单》 → 人确认后先补合规 `CHG`/ADR → 按小切片任务删除并运行 `harness snapshot`、`harness check` 与测试验证。
+
+- AC-078-1: 新增只读确定性无用代码候选审计命令 `harness prune [--format md|json]`（基于项目快照与语言分析器，零外部网络与第三方工具调用，严格不修改任何文件）：按以下 7 类扫描输出带类别、文件、行号、关联编号、原因与建议动作的候选清单——（1）`orphan-source`：位于 `sourcePaths` 内但不属于任何 `Active` 模块 `Paths` 的非测试源文件；（2）`stale-anchor`：源码中指向 `Removed` 或不存在的 `IF-n`/`EVT-n` 的锚点；（3）`unused-interface`：未被任何 `FLOW-n` 步骤引用且无跨模块 `Imports` 引用的非入口模块 `IF-n`（自动排除 `EXT-n` 扩展点接口与入口模块）；（4）`orphan-event`：`Subscribers` 为空（且未标 `External`）或状态为 `Removed` 却仍有步骤/锚点引用的 `EVT-n`；（5）`dead-test`：集成测试中仅引用已 `Removed` 验收用例的测试函数；（6）`ghost-dep`：`MOD.Depends` 声明了某下游模块但本模块全部源码无任何实际 `Imports` 指向该下游模块的幽灵依赖边（排除尚无源文件的计划中模块）；（7）`unused-dep`：docs/dependencies.md 白名单登记了某包但对应生态清单文件已无该直接依赖。Markdown 与 `--format json` 候选总数与条目完全一致，相同快照输出逐字节一致（`NFR-001`）；有或无候选时退出码均为 0（只列事实候选），非法 `--format` 返回退出码 2。
+  - AC-078-1/N1: 含未归属源文件、失效 `IF-n` 锚点、幽灵 `MOD.Depends` 边与仅引用 `Removed` 用例的死测试的项目执行 `harness prune`，准确检出全部对应类别候选，Markdown 与 `--format json` 候选数一致，退出码为 0 且不修改任何文件
+  - AC-078-1/N2: 无孤儿源码、失效锚点、死测试与冗余依赖的洁净项目执行 `harness prune`，输出 0 条候选且退出码为 0
+  - AC-078-1/B1: 声明为 `EXT-n` 扩展点接口的 `IF-n` 与尚无源文件的计划中模块不误报为 `unused-interface` 或 `ghost-dep`
+  - AC-078-1/E1: 传入非法格式参数（如 `--format xml`）时返回明确参数错误与退出码 2
+- AC-078-2: 新增内置 `prune` skill 模板（`internal/scaffold/templates/skills/prune/SKILL.md`）并随 `harness init` 分发：声明 frontmatter `name: prune` 与 `check: harness check trace deps test`；强制两阶段安全清理——第一阶段运行 `harness prune` 与 `harness context` 输出分级《清理候选清单》（标明证据与风险）且严禁未经人确认直接批量删代码；第二阶段删除前先核对受追溯测试/锁定接口是否已有对应 `CHG`（破契约须 `Breaking:`）或已批准 ADR，保护动态注册入口与 `EXT-n` 扩展点，按单任务小切片删除并跑通 `harness snapshot`、`harness check` 与测试。
+  - AC-078-2/N1: `prune` skill 模板存在且包含 `harness prune` 审计、禁止未经确认直接批量删除及先合规变更再切片清理红线，静态测试通过
+  - AC-078-2/E1: `prune` skill 模板缺少 `harness prune` 或缺少禁止直接批量删除红线时，静态测试失败
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1889,6 +1939,8 @@ Release 15 不预留扩展：批准网页图文评审的视图集合与 `harness
 Release 16 不预留扩展：质量场景字段与质量场景树归组、领域事件文档格式、演进统计与预览叠加层均与 `harness` 固定产物模型绑定；自定义质量属性与演进阈值通过 `harness.json` 配置，新语言的领域事件源码锚点提取随 NFR-006（EXT-01）扩展，新增内置检查规则随 NFR-009 扩展。
 
 Release 17 不预留扩展：批准预检管线、产物归档目录约定、锁文件 v3 压缩正文快照、PRD 分片命令与上下文提取均与 `harness` 固定产物模型及锁文件格式绑定，不新增代码扩展点。
+
+Release 18 不预留扩展：演进规则分布与文件共现剖析、环境诊断项清单、7 类无用代码候选审计规则及 `evolve`/`init`/`prune` 三个内置 skill 均与 `harness` 固定产物模型和现有语言包契约绑定，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2251,6 +2303,12 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: `harness.lock` v3 剥离 `units.*.text` 后正文快照存在哪里？为什么不选 Git Blob OID？ A: 存入独立 gzip 压缩快照 `.harness/approved-texts.json.gz`（列入受保护文件，随仓库提交，普通门禁热路径不解压，仅在 `approve`/`preflight`/`preview` 需要差异展示时按需加载）；不依赖 Git 对象库以兼容无 Git 目录（为后续纯产品模式铺路）与浅克隆 CI。
 - Q: Release 17 是否预留代码扩展点？新增哪些术语？ A: 不预留代码扩展点，均与固定产物模型和锁文件格式绑定；同步登记 `TERM-037`（批准预检）与 `TERM-038`（产物归档）。
 
+### 2026-12-16 第 38 轮
+- Q: 第二批能力纳入哪个 Release？包含哪些核心需求？ A: 规划为 Release 18（保持 `Current-Release: 17` 直到实现就绪），包含 `FR-076`（架构演进诊断按规则分布、单模块文件共现剖析 `--xray` 与 `evolve` skill）、`FR-077`（只读环境诊断 harness doctor 与 `init` 引导 skill）及 `FR-078`（零外部依赖的 7 类无用代码候选只读审计 harness prune 与 `prune` 安全清理 skill）。
+- Q: `init` skill 如何在不削弱 `gate.protect` 对 `harness.json` 写保护的前提下引导配置？ A: 严守红线不放宽 `harness.json` 写保护；由只读命令 harness doctor 诊断 Git 钩子、配置与工具链可执行性，再由 `init` skill 探测项目语言清单并输出精确 `harness init` 命令与人工补齐 `harness.json` 片段，由人确认落地。
+- Q: 代码清理能力（`FR-078`）是否允许直接自动删除文件？ A: 严禁自动删除。harness prune 为严格只读的确定性候选扫描（退出码 0，只列事实），`prune` skill 强制两阶段纪律——先出分级《清理候选清单》经人确认，再按现有 `CHG`/ADR 保护与小切片任务删除。
+- Q: Release 18 是否预留代码扩展点？新增哪些术语？ A: 不预留代码扩展点，均复用现有固定产物模型、语言分析器与事件日志底座；同步登记 `TERM-039`（环境诊断）、`TERM-040`（无用代码审计）与 `TERM-041`（文件共现剖析）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2428,3 +2486,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-074 | 2026-12-14 | 新增 | TERM-033, TERM-034, TERM-035, TERM-036 | 新增统一语言术语：质量场景（QualityScenario）、适应度函数（FitnessFunction）、领域事件（DomainEvent）、变更共现（TemporalCoupling） |
 | CHG-075 | 2026-12-16 | 新增 | FR-074, FR-075 | 第 37 轮澄清（Release 17）：新增批准前只读预检（`harness preflight` 与 `harness approve --dry-run`、8 位批次校验码、门禁拦截），以及长产物归档、锁文件 v3 瘦身与按需上下文提取（`harness archive`、`.harness/approved-texts.json.gz`、`harness shard prd`、`harness index`、`harness context`） |
 | CHG-075 | 2026-12-16 | 新增 | TERM-037, TERM-038 | 新增统一语言术语：批准预检（ApprovalPreflight）、产物归档（ArtifactArchive） |
+| CHG-076 | 2026-12-16 | 新增 | FR-076, FR-077, FR-078 | 第 38 轮澄清（Release 18）：新增架构演进按规则拦截分布/文件共现剖析与 evolve skill、新工程环境诊断 harness doctor 与 init skill、以及 7 类需求/架构驱动的无用代码候选只读审计 harness prune 与 prune skill |
+| CHG-076 | 2026-12-16 | 新增 | TERM-039, TERM-040, TERM-041 | 新增统一语言术语：环境诊断（DoctorCheck）、无用代码审计（PruneAudit）、文件共现剖析（ModuleXRay） |

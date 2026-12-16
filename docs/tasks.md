@@ -2521,3 +2521,13 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-256
 
 依据 `docs/ui.md` 重构 `MOD-24` 离线 HTML 评审工作台与 `design/tokens.json` 语义 token：确立工程制图台（Architectural Drafting Desk）双主题表面与配色体系，收敛正文为 3 档字号标尺（`13px` / `14px` / `18px`，零小于 `13px` 微字）与 `tabular-nums` 等宽数字，消除装饰性胶囊、全大写眉标与嵌套卡片围栏，以紧凑 C4-1~C4-4 垂直层级尺、底线导航页签、分段筛选器与干净无网格文档阅读面重构主工作台；同步优化 C4-1~C4-3 及 UML 时序图 SVG 清晰度、清理展示摘要中的原始 Markdown 标记、声明显式过渡属性与 `prefers-reduced-motion` 支持，保持零外部网络引用、C4 官方五阶配色、`harness check ui` 0 违规及既有单元与集成测试全部通过。
+
+### T-262 评审页左栏按 C4 层级动态联动大纲并将标题改为 harness preview
+- Status: Done
+- Kind: fix
+- Covers: FR-070
+- Design: MOD-24, IF-068
+- Scope: internal/preview/**
+- Depends: T-261
+
+修复离线评审页两项交互与品牌体验问题：（1）左栏大纲随 `C1`~`C4` 抽象视角动态切换：`C1` 展示系统上下文要素（角色、核心系统、外部系统，点击联动高亮与右侧说明）、`C2` 展示架构分层容器（`Tier 4`~`Tier 0` 分层清单，点击高亮对应泳道并在右侧展示准入标准与所含模块，搜索框支持按分层或 `MOD-n` 筛选）、`C3` 随模式分别展示分层模块大纲 / `FLOW-n` 业务场景时序 / `EXT-n` 扩展点清单、`C4` 展示按所属模块分组的 `IF-n` 接口契约清单（支持按编号、签名或模块筛选并直达契约）；（2）将页面顶栏主标题与 `<title>` 统一改为 `harness preview`。保持 `harness check ui` 0 违规及既有单测与集成测试全部通过。

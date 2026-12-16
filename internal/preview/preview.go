@@ -215,7 +215,7 @@ func buildPageData(root string, s *workspace.Snapshot, opt Options, pending []ap
 	evoPayload, _ := json.Marshal(evo)
 	evtPayload, _ := json.Marshal(evts)
 	return pageData{
-		Title:         "harness 批准评审",
+		Title:         "harness preview",
 		Target:        opt.Target,
 		ActiveTab:     defaultTab(opt.Target),
 		ApproveCmd:    cmd,

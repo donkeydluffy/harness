@@ -1129,3 +1129,8 @@
 ### 2026-12-16 T-261
 - 结论：Done。按工程制图台（Swiss Architectural Drafting Desk）方向重构 `MOD-24` 离线 HTML 评审工作台与 `design/tokens.json` 语义 token，并同步更新 `docs/ui.md` 与 `harness ui build` 产物（`design/tokens.css`、`design/tailwind.theme.js`）：建立冷灰石浅色画布与夜间青蓝深色蓝图双主题（23 组前/背景对比度在浅深双主题下均达 WCAG 2.2 AA ≥ 4.5:1，且为深色主题补齐 C4-2 SVG 泳道底色适配）；收敛正文至 `13px` / `14px` / `18px` 三档并启用 `tabular-nums`，消除全大写眉标、装饰性胶囊与嵌套卡片围栏；顶栏改用单行品牌 + 贴底指示线页签 + 连体工具条，左栏改用紧凑 C4-1~C4-4 垂直层级尺与连体分段筛选器，中央文档阅读面（C4-4 契约、质量场景树、UI Token）切为无网格纯纸面并新增浅/深双分色卡，右栏检查器改用发丝线指标条、左色条职责块与交互列表并清理展示摘要中的原始 Markdown 标记；全部过渡声明显式属性并支持 `prefers-reduced-motion`，保持零外链与 C4 官方五阶配色；经 `1440×900` 桌面端（浅/深主题）与 `390×844` 移动端真实视口截图核验，`internal/preview` 全部 14 项单元与集成测试、`harness check ui`、`harness check lint`、`harness check smoke`、`harness check unit` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无（源码改动涉及 `design/tokens.json` 与 `internal/preview/**`，提交时建议按 `commit.03` ≤ 400 行上限拆分为 token 变更与模板/脚本变更两笔独立提交）。
+
+
+### 2026-12-16 T-262
+- 结论：Done。更新 `internal/preview/preview.go`、`c4.go`、`template.html`、`preview.js` 与 `docs/ui.md`：（1）将顶栏主标题与页面 `<title>` 统一改为 `harness preview`；（2）左栏大纲改为随 `C1`~`C4` 抽象视角动态联动——`C1` 展示系统上下文要素（角色、核心系统、外部系统，点击高亮 SVG 节点并联动右侧协议与交互说明）、`C2` 展示 `Tier 4`~`Tier 0` 架构分层容器（点击高亮泳道并在右侧展示准入标准与所含模块，搜索同时支持分层与 `MOD-n`）、`C3` 随模式切换展示分层模块大纲 / `FLOW-n` 业务场景时序 / `EXT-n` 扩展点清单并联动右侧检查器、`C4` 展示按所属模块分组的 `IF-n` 接口契约清单；经 `C1`~`C4` 实渲染页面截图核验、`internal/preview` 全部 14 项测试、`harness check ui`/`lint`/`smoke`/`unit` 及全量 `harness check`（97 条规则）均 0 违规通过。
+- 遗留：无。

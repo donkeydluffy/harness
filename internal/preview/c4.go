@@ -194,14 +194,14 @@ func renderC4L1SVG(s *workspace.Snapshot, arch archView, pendingCount int) strin
 	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="%d" height="%d" class="c4-svg c4-l1-svg">`, w, h, w, h)
 	b.WriteString(`<defs><marker id="c4-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="` + c4RelStroke + `"/></marker></defs>`)
 
-	drawC4Person(&b, 185, 8, "开发者 / 架构师", "澄清需求、评审架构并在终端人工批准")
-	drawC4Person(&b, 605, 8, "AI 编程代理", "按 skill 编写产物代码，受门禁约束")
+	drawC4Person(&b, 185, 8, "person-dev", "开发者 / 架构师", "澄清需求、评审架构并在终端人工批准")
+	drawC4Person(&b, 605, 8, "person-ai", "AI 编程代理", "按 skill 编写产物代码，受门禁约束")
 
 	drawC4Rel(&b, 310, 190, 440, 256, "审阅与终端批准", "CLI / TTY")
 	drawC4Rel(&b, 730, 190, 600, 256, "读写校验与门禁", "Hook JSON")
 
 	sx, sy, sw, sh := 320, 256, 400, 142
-	fmt.Fprintf(&b, `<g class="c4-node c4-drill-l2" data-drill="l2" transform="translate(%d,%d)">`, sx, sy)
+	fmt.Fprintf(&b, `<g class="c4-node c4-drill-l2" data-ctx-id="sys-main" data-drill="l2" transform="translate(%d,%d)">`, sx, sy)
 	fmt.Fprintf(&b, `<rect class="node-box" width="%d" height="%d" rx="12" fill="%s" stroke="%s" stroke-width="2.4"/>`, sw, sh, c4SystemFill, c4SystemStroke)
 	fmt.Fprintf(&b, `<text x="200" y="34" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800">%s</text>`, html.EscapeString(trimText(sysName, 26)))
 	b.WriteString(`<text x="200" y="54" text-anchor="middle" fill="#DBEAFE" font-size="11.5">[Software System]</text>`)
@@ -217,16 +217,16 @@ func renderC4L1SVG(s *workspace.Snapshot, arch archView, pendingCount int) strin
 	drawC4Rel(&b, 520, 398, 520, 466, "依赖与许可审计", "HTTPS GET")
 	drawC4Rel(&b, 640, 398, 842, 466, "输出只读图文页", "Offline HTML")
 
-	drawC4Ext(&b, 64, 466, 268, 98, "Git 仓库与产物", "FS / Git", "PRD、架构、ADR、任务与锁文件")
-	drawC4Ext(&b, 386, 466, 268, 98, "外部包仓库服务", "Registry", extDesc)
-	drawC4Ext(&b, 708, 466, 268, 98, "工具链与浏览器", "Local OS", "测试、Lint 报告与离线只读评审")
+	drawC4Ext(&b, 64, 466, 268, 98, "ext-git", "Git 仓库与产物", "FS / Git", "PRD、架构、ADR、任务与锁文件")
+	drawC4Ext(&b, 386, 466, 268, 98, "ext-reg", "外部包仓库服务", "Registry", extDesc)
+	drawC4Ext(&b, 708, 466, 268, 98, "ext-os", "工具链与浏览器", "Local OS", "测试、Lint 报告与离线只读评审")
 
 	b.WriteString(`</svg>`)
 	return b.String()
 }
 
-func drawC4Person(b *strings.Builder, x, y int, name, desc string) {
-	fmt.Fprintf(b, `<g class="c4-node c4-person" transform="translate(%d,%d)">`, x, y)
+func drawC4Person(b *strings.Builder, x, y int, ctxID, name, desc string) {
+	fmt.Fprintf(b, `<g class="c4-node c4-person" data-ctx-id="%s" transform="translate(%d,%d)">`, ctxID, x, y)
 	fmt.Fprintf(b, `<path class="node-box" d="M 32 62 C 12 62, 0 74, 0 94 L 0 156 C 0 172, 12 182, 28 182 L 222 182 C 238 182, 250 172, 250 156 L 250 94 C 250 74, 238 62, 218 62 Z" fill="%s" stroke="%s" stroke-width="2.2"/>`, c4PersonFill, c4PersonStroke)
 	fmt.Fprintf(b, `<circle cx="125" cy="36" r="34" fill="%s" stroke="%s" stroke-width="2.2"/>`, c4PersonFill, c4PersonStroke)
 	b.WriteString(`<path d="M 96 62 A 34 34 0 0 0 154 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>`)
@@ -236,9 +236,9 @@ func drawC4Person(b *strings.Builder, x, y int, name, desc string) {
 	b.WriteString(`</g>`)
 }
 
-func drawC4Ext(b *strings.Builder, x, y, w, h int, name, tech, desc string) {
+func drawC4Ext(b *strings.Builder, x, y, w, h int, ctxID, name, tech, desc string) {
 	cx := w / 2
-	fmt.Fprintf(b, `<g class="c4-node c4-ext" transform="translate(%d,%d)">`, x, y)
+	fmt.Fprintf(b, `<g class="c4-node c4-ext" data-ctx-id="%s" transform="translate(%d,%d)">`, ctxID, x, y)
 	fmt.Fprintf(b, `<rect class="node-box" width="%d" height="%d" rx="10" fill="%s" stroke="%s" stroke-width="1.8"/>`, w, h, c4ExtFill, c4ExtStroke)
 	fmt.Fprintf(b, `<text x="%d" y="28" text-anchor="middle" fill="#081E38" font-size="14" font-weight="800">%s</text>`, cx, html.EscapeString(name))
 	fmt.Fprintf(b, `<text x="%d" y="45" text-anchor="middle" fill="#1E293B" font-size="10.5">[Software System · %s]</text>`, cx, html.EscapeString(tech))

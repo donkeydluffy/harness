@@ -18,9 +18,24 @@ const qualById=Object.fromEntries(qualItems.map(q=>[q.id,q]));
 const evoByMod=Object.fromEntries((EVOLUTION.modules||[]).map(m=>[m.module,m]));
 const evtById=Object.fromEntries((EVENTS.items||[]).map(e=>[e.id,e]));
 
+const C1_CTX=[
+  {id:'person-dev',group:'角色 (Person)',kind:'Person',name:'开发者 / 架构师',proto:'CLI / TTY',desc:'澄清需求、评审架构并在终端人工批准。通过 harness check / preview / approve 审阅产物与变更。'},
+  {id:'person-ai',group:'角色 (Person)',kind:'Person',name:'AI 编程代理',proto:'Hook JSON',desc:'按 skill 编写产物与源码，所有读写与命令均受门禁（PreToolUse / PostToolUse / Stop）约束。'},
+  {id:'sys-main',group:'核心系统 (System)',kind:'Software System',name:ARCH.projectName||'目标系统',proto:'Single Binary',desc:cleanMd(ARCH.c4?.l1||'目标核心软件系统。')},
+  {id:'ext-git',group:'外部系统 (External)',kind:'External System',name:'Git 仓库与产物',proto:'FS / Git',desc:'存放 PRD、架构总览、模块详细设计、ADR、任务列表、源码与锁文件。'},
+  {id:'ext-reg',group:'外部系统 (External)',kind:'External System',name:'外部包仓库服务',proto:'HTTPS GET',desc:'仅在执行依赖白名单与许可审计（audit deps）时按需访问。'},
+  {id:'ext-os',group:'外部系统 (External)',kind:'External System',name:'工具链与浏览器',proto:'Local OS',desc:'运行本地测试、Lint 报告采集，并在浏览器中打开离线只读图文评审页。'}
+];
+const ctxById=Object.fromEntries(C1_CTX.map(c=>[c.id,c]));
+const layerById=Object.fromEntries((ARCH.layers||[]).map(l=>[l.id,l]));
+const flowById=Object.fromEntries((ARCH.flows||[]).map(f=>[f.id,f]));
+const extById=Object.fromEntries((ARCH.exts||[]).map(e=>[e.id,e]));
+
 let activeTab=document.body.dataset.activeTab||'arch';
 let c4Level=ARCH.initialLevel||document.body.dataset.c4Level||'l1';
 let l3Mode='mod';
+let curCtx='sys-main';
+let curTier='';
 let curMod=(ARCH.initialFocus&&modById[ARCH.initialFocus])?ARCH.initialFocus:((ARCH.modules||[]).find(m=>m.state!=='approved')?.id||(ARCH.modules||[])[0]?.id||'');
 let l2PinnedMod='';
 let curIf=(ARCH.initialFocus&&ifById[ARCH.initialFocus])?ARCH.initialFocus:((ARCH.interfaces||[]).find(x=>x.module===curMod)?.id||(ARCH.interfaces||[])[0]?.id||'');
@@ -63,13 +78,68 @@ window.addEventListener('mouseup',()=>{dragging=false;panVP.classList.remove('dr
 
 function showStageSlot(id){['ssr-l1','ssr-l2','ssr-full','ssr-task-active','ssr-task-all','ssr-prd-full','dyn-canvas'].forEach(k=>document.getElementById(k)?.classList.toggle('hidden',k!==id));}
 
+function updateL1FocusOverlay(ctxId){
+  const nodes=document.querySelectorAll('#ssr-l1 [data-ctx-id]');
+  const active=ctxId&&ctxId!=='sys-main';
+  nodes.forEach(n=>{
+    const hit=n.dataset.ctxId===ctxId;
+    n.classList.toggle('hl-ctx',active&&hit);
+    n.classList.toggle('dimmed',active&&!hit&&n.dataset.ctxId!=='sys-main');
+  });
+}
+
+function updateL2TierHighlight(layerId){
+  document.querySelectorAll('#ssr-l2 .c4-container').forEach(g=>{
+    const hit=g.dataset.layer===layerId;
+    g.classList.toggle('hl-tier',!!layerId&&hit);
+    g.classList.toggle('dimmed',!!layerId&&!hit);
+  });
+}
+
 function inspectEntity(kind,id){
   const kEl=document.getElementById('insp-kicker'),tEl=document.getElementById('drawer-title'),bEl=document.getElementById('insp-badge'),body=document.getElementById('drawer-body');
   if(kind==='system'){
     tEl.textContent=ARCH.projectName||'目标系统';kEl.textContent='C4-1 系统上下文';bEl.innerHTML='';
     body.innerHTML=`<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${(ARCH.modules||[]).length}</div><div class="metric-lbl">模块 MOD</div></div><div class="metric-cell"><div class="metric-val">${(ARCH.interfaces||[]).length}</div><div class="metric-lbl">接口 IF</div></div><div class="metric-cell"><div class="metric-val">${(ARCH.flows||[]).length}</div><div class="metric-lbl">时序 FLOW</div></div></div>`+
       `<div class="insp-block"><h4>系统上下文（C4-1）</h4><p class="insp-prose">${esc(cleanMd(ARCH.c4?.l1||''))}</p></div>`+
-      `<div class="insp-block"><h4>架构分层准入标准</h4><div class="insp-list">${(ARCH.layers||[]).map(l=>`<div class="insp-row"><div class="insp-row-head"><span>${esc(l.tierName||l.name)}</span><span class="muted">${(l.modules||[]).length} MOD</span></div><div class="insp-row-sub">${esc(l.standard||l.desc||'')}</div></div>`).join('')}</div></div>`;
+      `<div class="insp-block"><h4>架构分层准入标准</h4><div class="insp-list">${(ARCH.layers||[]).map(l=>`<div class="insp-row insp-tier-jump" data-layer="${esc(l.id)}"><div class="insp-row-head"><span>${esc(l.tierName||l.name)}</span><span class="insp-row-action">${(l.modules||[]).length} MOD →</span></div><div class="insp-row-sub">${esc(l.standard||l.desc||'')}</div></div>`).join('')}</div></div>`;
+    body.querySelectorAll('.insp-tier-jump').forEach(el=>el.addEventListener('click',()=>{curTier=el.dataset.layer;c4Level='l2';renderAll();}));
+    return;
+  }
+  if(kind==='ctx'){
+    if(id==='sys-main'){inspectEntity('system');return;}
+    const c=ctxById[id];if(!c)return;
+    tEl.textContent=c.name;kEl.textContent=`C4-1 ${c.kind}`;bEl.innerHTML='';
+    body.innerHTML=`<div class="insp-block"><h4>交互协议</h4><div class="muted">${esc(c.proto)}</div></div>`+
+      `<div class="insp-block"><h4>职责与交互说明</h4><p class="insp-prose">${esc(c.desc)}</p></div>`+
+      `<div class="insp-block"><h4>关联核心系统</h4><div class="link-list"><button type="button" class="inline-link insp-drill-l2"><span>${esc(ARCH.projectName||'目标系统')} · 下钻容器分层</span><span>C4-2 →</span></button></div></div>`;
+    body.querySelector('.insp-drill-l2')?.addEventListener('click',()=>{c4Level='l2';renderAll();});
+    return;
+  }
+  if(kind==='tier'){
+    const l=layerById[id];if(!l)return;
+    const ms=(l.modules||[]).map(mid=>modById[mid]).filter(Boolean);
+    tEl.textContent=l.tierName||l.name;kEl.textContent=`C4-2 容器分层 · ${l.tierEn||'Container'}`;bEl.innerHTML='';
+    body.innerHTML=`<div class="metric-strip"><div class="metric-cell"><div class="metric-val">${ms.length}</div><div class="metric-lbl">包含模块</div></div><div class="metric-cell"><div class="metric-val">${ms.reduce((a,m)=>a+(m.interfaces||[]).length,0)}</div><div class="metric-lbl">导出接口</div></div><div class="metric-cell"><div class="metric-val">${ms.filter(m=>m.core).length}</div><div class="metric-lbl">核心模块</div></div></div>`+
+      `<div class="scope-block scope-in"><span class="scope-label">分层职责</span>${esc(l.desc||'')}</div>`+
+      `<div class="insp-block"><h4>准入标准</h4><p class="insp-prose">${esc(l.standard||'')}</p></div>`+
+      `<div class="insp-block"><h4>包含模块<span>${ms.length}</span></h4><div class="insp-list">${ms.map(m=>`<div class="insp-row insp-mod" data-mod="${esc(m.id)}"><div class="insp-row-head"><span>${esc(m.id)} ${esc(m.title)}</span><span class="insp-row-action">聚焦 →</span></div><div class="insp-row-sub">IF:${(m.interfaces||[]).length} · ↑${m.fanIn} ↓${m.fanOut}</div></div>`).join('')}</div></div>`;
+    body.querySelectorAll('.insp-mod').forEach(el=>el.addEventListener('click',()=>{curMod=el.dataset.mod;c4Level='l3';l3Mode='mod';renderAll();}));
+    return;
+  }
+  if(kind==='flow'){
+    const f=flowById[id];if(!f)return;
+    tEl.textContent=`${f.id} ${f.title}`;kEl.textContent='C4-3 业务场景时序';bEl.innerHTML=stBadgeHTML(f.state);
+    body.innerHTML=`<div class="insp-block"><h4>覆盖需求</h4><div class="muted">${(f.covers||[]).join(', ')||'无'}</div></div>`+
+      `<div class="insp-block"><h4>调用步骤<span>${(f.steps||[]).length}</span></h4><div class="insp-list">${(f.steps||[]).map((st,i)=>`<div class="insp-row"><div class="insp-row-mono">${i+1}. ${esc(st)}</div></div>`).join('')}</div></div>`;
+    return;
+  }
+  if(kind==='ext'){
+    const e=extById[id];if(!e)return;
+    tEl.textContent=`${e.id} ${e.title}`;kEl.textContent='C4-3 扩展点 (OCP)';bEl.innerHTML=stBadgeHTML(e.state);
+    body.innerHTML=`<div class="insp-block"><h4>扩展接口与关联需求</h4><div class="muted">接口 ${esc(e.interface)} · 关联 ${esc(e.relates||'无')}</div></div>`+
+      `<div class="scope-block scope-in"><span class="scope-label">+ 允许扩展路径</span><ul>${(e.paths||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`+
+      `<div class="scope-block scope-out"><span class="scope-label">✕ 封闭核心模块</span><ul>${(e.closed||[]).map(c=>`<li>${esc(c)} ${esc(modById[c]?.title||'')}</li>`).join('')}</ul></div>`;
     return;
   }
   if(kind==='mod'){
@@ -139,15 +209,105 @@ function inspectEntity(kind,id){
   }
 }
 
-function renderOutlines(){
-  const mq=(document.getElementById('mod-search')?.value||'').trim().toLowerCase(),mo=document.getElementById('mod-outline');
-  if(mo){
-    mo.innerHTML=(ARCH.layers||[]).map(l=>{
-      const ms=(l.modules||[]).map(id=>modById[id]).filter(m=>m&&(!mq||(m.id+' '+m.title).toLowerCase().includes(mq))&&(!onlyPending||m.state!=='approved'));
-      return ms.length?`<div class="outline-group"><div class="outline-head"><span>${esc(l.tierName||l.name)}</span><span>${ms.length}</span></div>`+ms.map(m=>`<button type="button" class="outline-item${m.id===curMod?' active':''}" data-mod="${esc(m.id)}"><span class="outline-label">${esc(m.id)} ${esc(m.title)}</span><span class="st-dot st-${esc(m.state)}"></span></button>`).join('')+`</div>`:'';
-    }).join('')||'<div class="state-empty">无匹配模块</div>';
-    mo.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{curMod=b.dataset.mod;if(c4Level==='l2'){l2PinnedMod=curMod;updateL2FocusOverlay(curMod);inspectEntity('mod',curMod);renderOutlines();return;}if(c4Level==='l1')c4Level='l3';if(c4Level==='l4')curIf=(modById[curMod]?.interfaces||[])[0]||curIf;renderAll();}));
+function renderArchOutline(){
+  const mq=(document.getElementById('mod-search')?.value||'').trim().toLowerCase();
+  const mo=document.getElementById('mod-outline');
+  const titleEl=document.getElementById('arch-outline-title');
+  const cntEl=document.getElementById('mod-count');
+  const searchEl=document.getElementById('mod-search');
+  if(!mo)return;
+
+  if(c4Level==='l1'){
+    if(titleEl)titleEl.textContent='系统上下文要素';
+    if(searchEl)searchEl.placeholder='筛选角色、系统或外部依赖';
+    const items=C1_CTX.filter(c=>!mq||(c.name+' '+c.kind+' '+c.proto+' '+c.desc).toLowerCase().includes(mq));
+    if(cntEl)cntEl.textContent=items.length;
+    const groups=['角色 (Person)','核心系统 (System)','外部系统 (External)'];
+    mo.innerHTML=groups.map(g=>{
+      const list=items.filter(c=>c.group===g);
+      return list.length?`<div class="outline-group"><div class="outline-head"><span>${esc(g)}</span><span>${list.length}</span></div>`+list.map(c=>`<button type="button" class="outline-item${c.id===curCtx?' active':''}" data-ctx="${esc(c.id)}"><span class="outline-label">${esc(c.name)}</span><span class="outline-meta">${esc(c.proto)}</span></button>`).join('')+`</div>`:'';
+    }).join('')||'<div class="state-empty">无匹配上下文要素</div>';
+    mo.querySelectorAll('[data-ctx]').forEach(b=>b.addEventListener('click',()=>{curCtx=b.dataset.ctx;updateL1FocusOverlay(curCtx);inspectEntity('ctx',curCtx);renderArchOutline();}));
+    return;
   }
+
+  if(c4Level==='l2'){
+    if(titleEl)titleEl.textContent='架构分层容器';
+    if(searchEl)searchEl.placeholder='筛选分层或 MOD-n';
+    const layers=ARCH.layers||[];
+    if(!mq){
+      if(cntEl)cntEl.textContent=layers.length;
+      mo.innerHTML=layers.map(l=>{
+        const ms=(l.modules||[]).map(id=>modById[id]).filter(Boolean);
+        const pending=ms.filter(m=>m.state!=='approved').length;
+        return `<button type="button" class="outline-item${l.id===curTier?' active':''}" data-tier="${esc(l.id)}"><span class="outline-label">${esc(l.tierName||l.name)}</span><span class="outline-meta${pending?' outline-meta-warn':''}">${ms.length} MOD</span></button>`;
+      }).join('')||'<div class="state-empty">暂无分层容器</div>';
+      mo.querySelectorAll('[data-tier]').forEach(b=>b.addEventListener('click',()=>{
+        curTier=(curTier===b.dataset.tier?'':b.dataset.tier);
+        l2PinnedMod='';updateL2FocusOverlay('');updateL2TierHighlight(curTier);
+        if(curTier)inspectEntity('tier',curTier);else inspectEntity('mod',curMod);
+        renderArchOutline();
+      }));
+      return;
+    }
+    const matchedMods=(ARCH.modules||[]).filter(m=>(m.id+' '+m.title).toLowerCase().includes(mq)&&(!onlyPending||m.state!=='approved'));
+    const matchedTiers=layers.filter(l=>(l.tierName+' '+l.name+' '+l.desc).toLowerCase().includes(mq));
+    if(cntEl)cntEl.textContent=matchedTiers.length+matchedMods.length;
+    let html='';
+    if(matchedTiers.length)html+=`<div class="outline-group"><div class="outline-head"><span>分层容器</span><span>${matchedTiers.length}</span></div>`+matchedTiers.map(l=>`<button type="button" class="outline-item${l.id===curTier?' active':''}" data-tier="${esc(l.id)}"><span class="outline-label">${esc(l.tierName||l.name)}</span><span class="outline-meta">${(l.modules||[]).length} MOD</span></button>`).join('')+`</div>`;
+    if(matchedMods.length)html+=`<div class="outline-group"><div class="outline-head"><span>匹配模块</span><span>${matchedMods.length}</span></div>`+matchedMods.map(m=>`<button type="button" class="outline-item${m.id===curMod?' active':''}" data-mod="${esc(m.id)}"><span class="outline-label">${esc(m.id)} ${esc(m.title)}</span><span class="st-dot st-${esc(m.state)}"></span></button>`).join('')+`</div>`;
+    mo.innerHTML=html||'<div class="state-empty">无匹配分层或模块</div>';
+    mo.querySelectorAll('[data-tier]').forEach(b=>b.addEventListener('click',()=>{curTier=b.dataset.tier;l2PinnedMod='';updateL2FocusOverlay('');updateL2TierHighlight(curTier);inspectEntity('tier',curTier);renderArchOutline();}));
+    mo.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{curTier='';updateL2TierHighlight('');curMod=b.dataset.mod;l2PinnedMod=curMod;updateL2FocusOverlay(curMod);inspectEntity('mod',curMod);renderArchOutline();}));
+    return;
+  }
+
+  if(c4Level==='l4'){
+    if(titleEl)titleEl.textContent='接口契约清单';
+    if(searchEl)searchEl.placeholder='筛选 IF-n、签名或模块';
+    const ifs=(ARCH.interfaces||[]).filter(x=>(!mq||(x.id+' '+x.title+' '+x.module+' '+(modById[x.module]?.title||'')).toLowerCase().includes(mq))&&(!onlyPending||x.state!=='approved'));
+    if(cntEl)cntEl.textContent=ifs.length;
+    const byMod=new Map();
+    ifs.forEach(x=>{const k=x.module||'未归属';if(!byMod.has(k))byMod.set(k,[]);byMod.get(k).push(x);});
+    mo.innerHTML=[...byMod.entries()].map(([mid,list])=>`<div class="outline-group"><div class="outline-head"><span>${esc(mid)} ${esc(modById[mid]?.title||'')}</span><span>${list.length}</span></div>`+list.map(x=>`<button type="button" class="outline-item${x.id===curIf?' active':''}" data-if="${esc(x.id)}"><span class="outline-label">${esc(x.id)} ${esc(x.title)}</span><span class="st-dot st-${esc(x.state)}"></span></button>`).join('')+`</div>`).join('')||'<div class="state-empty">无匹配接口</div>';
+    mo.querySelectorAll('[data-if]').forEach(b=>b.addEventListener('click',()=>{curIf=b.dataset.if;curMod=ifById[curIf]?.module||curMod;renderAll();}));
+    return;
+  }
+
+  if(c4Level==='l3'&&l3Mode==='flow'){
+    if(titleEl)titleEl.textContent='业务场景时序';
+    if(searchEl)searchEl.placeholder='筛选 FLOW-n 或场景名称';
+    const flows=(ARCH.flows||[]).filter(f=>(!mq||(f.id+' '+f.title+' '+(f.covers||[]).join(' ')).toLowerCase().includes(mq))&&(!onlyPending||f.state!=='approved'));
+    if(cntEl)cntEl.textContent=flows.length;
+    mo.innerHTML=flows.map(f=>`<button type="button" class="outline-item${f.id===curFlow?' active':''}" data-flow="${esc(f.id)}"><span class="outline-label">${esc(f.id)} ${esc(f.title)}</span><span class="outline-meta">${(f.steps||[]).length} 步</span></button>`).join('')||'<div class="state-empty">无匹配流程</div>';
+    mo.querySelectorAll('[data-flow]').forEach(b=>b.addEventListener('click',()=>{curFlow=b.dataset.flow;renderAll();}));
+    return;
+  }
+
+  if(c4Level==='l3'&&l3Mode==='ext'){
+    if(titleEl)titleEl.textContent='扩展点清单 (OCP)';
+    if(searchEl)searchEl.placeholder='筛选 EXT-n 或接口';
+    const exts=(ARCH.exts||[]).filter(e=>(!mq||(e.id+' '+e.title+' '+e.interface).toLowerCase().includes(mq))&&(!onlyPending||e.state!=='approved'));
+    if(cntEl)cntEl.textContent=exts.length;
+    mo.innerHTML=exts.map(e=>`<button type="button" class="outline-item${e.id===curExt?' active':''}" data-ext="${esc(e.id)}"><span class="outline-label">${esc(e.id)} ${esc(e.title)}</span><span class="outline-meta">${esc(e.interface)}</span></button>`).join('')||'<div class="state-empty">无匹配扩展点</div>';
+    mo.querySelectorAll('[data-ext]').forEach(b=>b.addEventListener('click',()=>{curExt=b.dataset.ext;renderAll();}));
+    return;
+  }
+
+  if(titleEl)titleEl.textContent='按架构分层大纲';
+  if(searchEl)searchEl.placeholder='筛选 MOD-n 或名称';
+  let total=0;
+  mo.innerHTML=(ARCH.layers||[]).map(l=>{
+    const ms=(l.modules||[]).map(id=>modById[id]).filter(m=>m&&(!mq||(m.id+' '+m.title).toLowerCase().includes(mq))&&(!onlyPending||m.state!=='approved'));
+    total+=ms.length;
+    return ms.length?`<div class="outline-group"><div class="outline-head"><span>${esc(l.tierName||l.name)}</span><span>${ms.length}</span></div>`+ms.map(m=>`<button type="button" class="outline-item${m.id===curMod?' active':''}" data-mod="${esc(m.id)}"><span class="outline-label">${esc(m.id)} ${esc(m.title)}</span><span class="st-dot st-${esc(m.state)}"></span></button>`).join('')+`</div>`:'';
+  }).join('')||'<div class="state-empty">无匹配模块</div>';
+  if(cntEl)cntEl.textContent=total;
+  mo.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{curMod=b.dataset.mod;renderAll();}));
+}
+
+function renderOutlines(){
+  renderArchOutline();
   const tq=(document.getElementById('task-search')?.value||'').trim().toLowerCase(),to=document.getElementById('task-outline');
   if(to){
     to.innerHTML=(TASKS||[]).filter(t=>(!tq||(t.id+' '+t.title).toLowerCase().includes(tq))&&(!onlyPending||t.state!=='approved')).slice(-60).reverse().map(t=>`<button type="button" class="outline-item${t.id===curTask?' active':''}" data-task="${esc(t.id)}"><span class="outline-label">${esc(t.id)} ${esc(t.title)}</span><span class="st-dot st-${esc(t.state)}"></span></button>`).join('')||'<div class="state-empty">无匹配任务</div>';
@@ -180,8 +340,8 @@ function renderAll(){
   renderOutlines();
   if(activeTab==='arch'){
     hudL2Legend.classList.toggle('hidden',c4Level!=='l2');hudL2Evo?.classList.toggle('hidden',c4Level!=='l2');hudL2Evt?.classList.toggle('hidden',c4Level!=='l2');hudL3.classList.toggle('hidden',c4Level!=='l3');
-    if(c4Level==='l1'){hudCrumb.innerHTML=`<strong>${esc(ARCH.projectName||'系统')}</strong><span class="crumb-sep">›</span><span>C4-1 系统上下文</span>`;showStageSlot('ssr-l1');inspectEntity('system');}
-    else if(c4Level==='l2'){hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><strong>C4-2 容器与分层</strong>`;showStageSlot('ssr-l2');if(l2PinnedMod)updateL2FocusOverlay(l2PinnedMod);updateL2EvoOverlay();updateL2EvtOverlay();if(!l2PinnedMod&&(ARCH.initialFocus||'').startsWith('EVT-')&&evtById[ARCH.initialFocus])inspectEntity('evt',ARCH.initialFocus);else inspectEntity('mod',l2PinnedMod||curMod);}
+    if(c4Level==='l1'){hudCrumb.innerHTML=`<strong>${esc(ARCH.projectName||'系统')}</strong><span class="crumb-sep">›</span><span>C4-1 系统上下文</span>`;showStageSlot('ssr-l1');updateL1FocusOverlay(curCtx);inspectEntity('ctx',curCtx);}
+    else if(c4Level==='l2'){hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><strong>C4-2 容器与分层</strong>`;showStageSlot('ssr-l2');updateL2TierHighlight(curTier);if(l2PinnedMod)updateL2FocusOverlay(l2PinnedMod);updateL2EvoOverlay();updateL2EvtOverlay();if(!l2PinnedMod&&(ARCH.initialFocus||'').startsWith('EVT-')&&evtById[ARCH.initialFocus])inspectEntity('evt',ARCH.initialFocus);else if(curTier)inspectEntity('tier',curTier);else inspectEntity('mod',l2PinnedMod||curMod);}
     else if(c4Level==='l3'){
       hudCrumb.innerHTML=`<button type="button" class="crumb-link" data-jump="l1">C4-1</button><span class="crumb-sep">›</span><button type="button" class="crumb-link" data-jump="l2">C4-2</button><span class="crumb-sep">›</span><strong>C4-3 ${l3Mode==='flow'?esc(curFlow):l3Mode==='ext'?esc(curExt):esc(curMod)}</strong>`;
       document.querySelectorAll('[data-l3]').forEach(b=>b.classList.toggle('active',b.dataset.l3===l3Mode));
@@ -196,7 +356,9 @@ function renderAll(){
         dynCanvas.querySelectorAll('.c4-if-pill').forEach(el=>el.addEventListener('click',()=>{if(ifById[el.dataset.if]){curIf=el.dataset.if;c4Level='l4';renderAll();}}));
         dynCanvas.querySelectorAll('.c4-evt-pill').forEach(el=>{const open=()=>{if(evtById[el.dataset.evt])inspectEntity('evt',el.dataset.evt);};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
       }
-      inspectEntity('mod',curMod);
+      if(l3Mode==='flow')inspectEntity('flow',curFlow);
+      else if(l3Mode==='ext')inspectEntity('ext',curExt);
+      else inspectEntity('mod',curMod);
     }else{renderL4Doc();inspectEntity('mod',ifById[curIf]?.module||curMod);}
     hudCrumb.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>{c4Level=b.dataset.jump;renderAll();}));
     if(!isDoc)fitCanvas();
@@ -217,13 +379,14 @@ function renderAll(){
 }
 
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.tab;renderAll();}));
-document.querySelectorAll('.ladder-btn').forEach(b=>b.addEventListener('click',()=>{c4Level=b.dataset.c4;renderAll();}));
+document.querySelectorAll('.ladder-btn').forEach(b=>b.addEventListener('click',()=>{c4Level=b.dataset.c4;const s=document.getElementById('mod-search');if(s)s.value='';renderAll();}));
 document.querySelectorAll('[data-drill="l2"]').forEach(el=>el.addEventListener('click',()=>{c4Level='l2';renderAll();}));
+document.querySelectorAll('#ssr-l1 [data-ctx-id]:not([data-drill])').forEach(g=>g.addEventListener('click',()=>{curCtx=g.dataset.ctxId;updateL1FocusOverlay(curCtx);inspectEntity('ctx',curCtx);renderArchOutline();}));
 document.querySelectorAll('#ssr-l2 .c4-comp').forEach(g=>{
   const id=g.dataset.nodeId;
   g.addEventListener('mouseenter',()=>{updateL2FocusOverlay(id);inspectEntity('mod',id);});
-  g.addEventListener('mouseleave',()=>{updateL2FocusOverlay(l2PinnedMod);if(l2PinnedMod)inspectEntity('mod',l2PinnedMod);});
-  g.addEventListener('click',()=>{l2PinnedMod=(l2PinnedMod===id?'':id);curMod=id;updateL2FocusOverlay(l2PinnedMod);inspectEntity('mod',id);});
+  g.addEventListener('mouseleave',()=>{updateL2FocusOverlay(l2PinnedMod);if(l2PinnedMod)inspectEntity('mod',l2PinnedMod);else if(curTier)inspectEntity('tier',curTier);});
+  g.addEventListener('click',()=>{curTier='';updateL2TierHighlight('');l2PinnedMod=(l2PinnedMod===id?'':id);curMod=id;updateL2FocusOverlay(l2PinnedMod);inspectEntity('mod',id);renderArchOutline();});
   g.addEventListener('dblclick',()=>{curMod=id;c4Level='l3';l3Mode='mod';renderAll();});
 });
 document.querySelectorAll('#ssr-task-active .graph-node,#ssr-task-all .graph-node').forEach(g=>g.addEventListener('click',()=>{curTask=g.dataset.nodeId;inspectEntity('task',curTask);}));

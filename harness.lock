@@ -7510,6 +7510,17 @@
         "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
       }
     },
+    "T-262": {
+      "at": "2026-12-16T06:12:10Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:22bc2f8059ab4259f73227f049238b56d6ce6332870a49ec5fe6ea538204102f",
+      "text": "### T-262 评审页左栏按 C4 层级动态联动大纲并将标题改为 harness preview\n- Kind: fix\n- Covers: FR-070\n- Design: MOD-24, IF-068\n- Scope: internal/preview/**\n- Depends: T-261\n\n修复离线评审页两项交互与品牌体验问题：（1）左栏大纲随 `C1`~`C4` 抽象视角动态切换：`C1` 展示系统上下文要素（角色、核心系统、外部系统，点击联动高亮与右侧说明）、`C2` 展示架构分层容器（`Tier 4`~`Tier 0` 分层清单，点击高亮对应泳道并在右侧展示准入标准与所含模块，搜索框支持按分层或 `MOD-n` 筛选）、`C3` 随模式分别展示分层模块大纲 / `FLOW-n` 业务场景时序 / `EXT-n` 扩展点清单、`C4` 展示按所属模块分组的 `IF-n` 接口契约清单（支持按编号、签名或模块筛选并直达契约）；（2）将页面顶栏主标题与 `<title>` 统一改为 `harness preview`。保持 `harness check ui` 0 违规及既有单测与集成测试全部通过。",
+      "upstream": {
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

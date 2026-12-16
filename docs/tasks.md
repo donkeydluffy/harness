@@ -2544,7 +2544,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-018` 与 `IF-024` 接口签名不变，从产生与消费两端根治 `.harness/snap/` 残留快照问题：（1）在 `internal/app/approve.go` 中，当检测到超过 `staleAfter`（10 分钟）的过期快照且人在终端确认 `y` 时，实际删除 `.harness/snap/` 下全部已过期的残留目录后重新检查 `gate.Running`，消除后续 `harness approve` 重复提示同一过期快照的问题，同时修复存在旧残留快照时忽略同一目录下较新活跃命令快照的漏等缺陷；（2）在 `internal/gate/gate.go`、`internal/gate/session.go` 与 `internal/gate/snapshot.go` 中，在 `SessionStart` 与 `Stop` 钩子触发时自动清理当前 `req.SessionID` 遗留在 `.harness/snap/<SessionID>` 的命令前快照（不触碰其他会话的快照），避免命令被中断、取消或未触发 `PostToolUse` 后留下孤儿目录；（3）在 `internal/app/approve_integration_test.go` 与 `internal/gate/gate_test.go` 补充回归测试覆盖确认清理不复发、过期与活跃快照共存仍等待、以及同会话 `SessionStart`/`Stop` 隔离清理。
 
 ### T-264 修复离线评审页详情栏按钮反转、仅看待批划过失效与分层图点击锁定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: FR-070
 - Design: MOD-24, IF-068

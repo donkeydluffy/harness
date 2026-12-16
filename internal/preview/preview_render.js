@@ -11,7 +11,7 @@ function updateL2FocusOverlay(focusId){
   const edgeLayer=root.querySelector('#l2-dynamic-edges');
   const nodes=root.querySelectorAll('.c4-comp');
   if(!focusId||!modById[focusId]){
-    nodes.forEach(o=>o.classList.remove('dimmed','hl-up','hl-down','hl-self'));
+    nodes.forEach(o=>o.classList.remove('dimmed','hl-up','hl-down','hl-self','hl-pinned'));
     if(edgeLayer)edgeLayer.innerHTML='';
     return;
   }
@@ -19,8 +19,8 @@ function updateL2FocusOverlay(focusId){
   nodes.forEach(o=>{
     const oid=o.dataset.nodeId;
     coords[oid]={x:+o.dataset.x,y:+o.dataset.y,w:+o.dataset.w,h:+o.dataset.h,mx:+o.dataset.x+(+o.dataset.w)/2,my:+o.dataset.y+(+o.dataset.h)/2};
-    o.classList.remove('dimmed','hl-up','hl-down','hl-self');
-    if(oid===focusId)o.classList.add('hl-self');
+    o.classList.remove('dimmed','hl-up','hl-down','hl-self','hl-pinned');
+    if(oid===focusId){o.classList.add('hl-self');if(oid===l2PinnedMod)o.classList.add('hl-pinned');}
     else if(up.has(oid))o.classList.add('hl-up');
     else if(dn.has(oid))o.classList.add('hl-down');
     else o.classList.add('dimmed');

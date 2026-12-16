@@ -1139,3 +1139,8 @@
 ### 2026-12-16 T-263
 - 结论：Done。保持 `IF-018` 与 `IF-024` 接口签名不变，从消费与产生两端根治 `.harness/snap/` 残留快照问题：（1）在 `internal/app/approve.go` 新增 `pruneStaleSnaps`，当 `awaitAgent` 检测到超过 `staleAfter`（10 分钟）的过期快照并由人在终端确认 `y` 后，自动删除 `.harness/snap/` 下全部已过期的残留目录再重新检查 `gate.Running`，消除后续 `harness approve` 反复弹窗，同时修复存在旧残留快照时漏等较新活跃命令快照的缺陷；（2）在 `internal/gate/snapshot.go`、`gate.go`、`session.go` 新增 `clearSessionSnap`（校验合法会话目录名防误删）并在 `SessionStart` 与 `Stop` 钩子触发时清理当前会话遗留快照（严格隔离其他会话）；（3）在 `internal/app/approve_integration_test.go` 与 `internal/gate/gate_test.go` 补充回归测试（`TestApprove_AC_056_1_B1`、`TestApprove_AC_056_1_StalePruneStillWaitsActive`、`TestClearSessionSnap_OnStopAndSessionStart`），`go test -race`、`harness check lint`/`smoke`/`unit` 及全量 `harness check`（97 条规则）均 0 违规通过。
 - 遗留：无（在终端执行 `go install ./cmd/harness` 更新本机 `harness` 二进制后，下次执行 `harness approve` 确认一次即可自动清理旧残留快照且后续不再复发）。
+
+
+### 2026-12-16 T-264
+- 结论：Done。修复离线 HTML 评审页三项交互缺陷：（1）在 `internal/preview/template.html` 与 `preview.js` 中正向绑定 `#btn-toggle-insp` 的 `active` 与 `aria-pressed` 状态（默认开启时呈选中态，收起时取消选中），消除选中态反转；（2）新增独立 `.pending-dimmed` 样式与 `applyPendingFilter()`，使“仅看待批”筛选与 `C4-2` 分层图悬停/聚焦状态完全正交，鼠标划过或移出分层图时已批准节点持续保持过滤淡化；（3）修复 `C4-2` 分层图单击模块锁定逻辑：当 `l2PinnedMod` 非空时，`mouseenter`/`mouseleave` 不再覆盖已锁定模块与右侧详情栏，支持再次单击、点击空白画布或按 `Escape` 解除锁定并增加 `.hl-pinned` 视觉反馈；新增 `TestBuild_InspectorTogglePendingFilterAndL2Pin` 回归测试，通过 `go test ./...`、`harness check ui`/`lint`/`smoke`/`unit` 及全量 `harness check` 0 违规。
+- 遗留：无。

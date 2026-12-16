@@ -180,3 +180,39 @@ func TestBuild_C4StudioTokensTiersAndResponsibilities(t *testing.T) {
 		}
 	}
 }
+
+func TestBuild_InspectorTogglePendingFilterAndL2Pin(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/PRD.md":                   "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 示例\n- Status: Active\n- Release: 1\n- Priority: P0\n",
+		"docs/architecture/overview.md": "# 架构总览\n- Status: Draft\n\n### MOD-01 cli\n- Status: Active\n- Paths: cmd/**\n- Public: cmd/main.go\n- Depends:\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 80\n",
+	})
+	res, err := Build(dir, Options{Target: "docs/architecture/overview.md"})
+	if err != nil {
+		t.Fatalf("Build 失败：%v", err)
+	}
+	raw, err := os.ReadFile(res.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(raw)
+	// 1. 详情栏按钮初始选中态与 inspOpen 正向绑定，禁止反转的 !inspOpen 选中逻辑
+	if !strings.Contains(s, `id="btn-toggle-insp" class="active" aria-pressed="true"`) {
+		t.Error("详情栏按钮初始应带 active 与 aria-pressed=true")
+	}
+	if strings.Contains(s, `classList.toggle('active',!inspOpen)`) {
+		t.Error("详情栏按钮选中态不应与 inspOpen 反转")
+	}
+	// 2. 仅看待批使用独立 pending-dimmed 类，不与悬停 dimmed 冲突
+	for _, want := range []string{
+		".pending-dimmed",
+		"function applyPendingFilter()",
+		"if(l2PinnedMod)return;",
+		"hl-pinned",
+		"e.key==='Escape'",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("交互脚本/样式缺少 %q", want)
+		}
+	}
+}

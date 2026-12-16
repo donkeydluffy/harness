@@ -213,3 +213,6 @@ func Preflight(root, target string, cascade bool) (PreflightReport, error)
 
 IF-074
 func ReadTexts(path string) (map[string]string, error)
+
+IF-077
+func Index(root, format string) ([]byte, error)

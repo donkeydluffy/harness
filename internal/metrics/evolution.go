@@ -23,19 +23,20 @@ type EvolutionOptions struct {
 
 // ModuleEvolution 是单个活跃模块在观测窗口内的演进与结构事实（只列事实，不打分）。
 type ModuleEvolution struct {
-	Module       string   `json:"module"`
-	Commits      int      `json:"commits"`      // 窗口内有效逻辑变更次数（按 By 聚合）
-	Tasks        int      `json:"tasks"`        // 窗口内触达的不同 Task 数
-	LinesChanged int      `json:"linesChanged"` // 窗口内增删总行数
-	NonTestFiles int      `json:"nonTestFiles"` // 非测试源文件数
-	LOC          int      `json:"loc"`          // 非测试代码行数
-	Interfaces   int      `json:"interfaces"`   // 对外 Active 接口数
-	FanIn        int      `json:"fanIn"`        // 静态入度
-	FanOut       int      `json:"fanOut"`       // 静态出度
-	Instability  float64  `json:"instability"`  // 不稳定度 I = FanOut / (FanIn + FanOut)
-	Owners       []string `json:"owners"`       // 模块 Owner 列表
-	Authors      int      `json:"authors"`      // 窗口内不同提交作者数
-	Blocks30d    int      `json:"blocks30d"`    // 近 30 天事件日志拦截次数
+	Module       string         `json:"module"`
+	Commits      int            `json:"commits"`                // 窗口内有效逻辑变更次数（按 By 聚合）
+	Tasks        int            `json:"tasks"`                  // 窗口内触达的不同 Task 数
+	LinesChanged int            `json:"linesChanged"`           // 窗口内增删总行数
+	NonTestFiles int            `json:"nonTestFiles"`           // 非测试源文件数
+	LOC          int            `json:"loc"`                    // 非测试代码行数
+	Interfaces   int            `json:"interfaces"`             // 对外 Active 接口数
+	FanIn        int            `json:"fanIn"`                  // 静态入度
+	FanOut       int            `json:"fanOut"`                 // 静态出度
+	Instability  float64        `json:"instability"`            // 不稳定度 I = FanOut / (FanIn + FanOut)
+	Owners       []string       `json:"owners"`                 // 模块 Owner 列表
+	Authors      int            `json:"authors"`                // 窗口内不同提交作者数
+	Blocks30d    int            `json:"blocks30d"`              // 近 30 天事件日志拦截次数
+	BlocksByRule map[string]int `json:"blocksByRule,omitempty"` // 近 30 天事件日志按规则编号拆解的拦截次数（FR-076，ADR-048）
 }
 
 // CoChangePair 是一对达到共现阈值的活跃模块演进耦合事实（ModuleA < ModuleB）。
@@ -127,7 +128,7 @@ func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionRep
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-	blocks, err := countBlocks30d(s.Root, now, modOf)
+	blocks, blocksByRule, err := countBlocks30d(s.Root, now, modOf)
 	if err != nil {
 		return EvolutionReport{}, err
 	}
@@ -148,7 +149,7 @@ func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionRep
 			Module: id, Commits: commits[id], Tasks: len(modTasks[id]), LinesChanged: lines[id],
 			NonTestFiles: nonTestFiles[id], LOC: loc[id], Interfaces: ifaceCount[id],
 			FanIn: fi, FanOut: fo, Instability: inst, Owners: owners,
-			Authors: len(modAuthors[id]), Blocks30d: blocks[id],
+			Authors: len(modAuthors[id]), Blocks30d: blocks[id], BlocksByRule: blocksByRule[id],
 		})
 	}
 	rep.Couplings = buildCouplings(coChanges, commits, depSet, ownersByMod, minCo, threshold)
@@ -307,6 +308,11 @@ func activeModules(s *workspace.Snapshot) ([]string, map[string]bool, map[string
 			}
 		}
 	}
+	for id, at := range s.ArchivedTasks {
+		if strings.TrimSpace(at.Kind) == "mechanical" {
+			mech[id] = true
+		}
+	}
 	sort.Strings(ids)
 	return ids, set, mech
 }
@@ -359,14 +365,15 @@ func countStructure(s *workspace.Snapshot, ids []string, activeSet map[string]bo
 	return files, loc, ifaces, deps, fanIn, fanOut
 }
 
-func countBlocks30d(root string, now time.Time, modOf func(string) string) (map[string]int, error) {
+func countBlocks30d(root string, now time.Time, modOf func(string) string) (map[string]int, map[string]map[string]int, error) {
 	blocks := map[string]int{}
+	byRule := map[string]map[string]int{}
 	if root == "" {
-		return blocks, nil
+		return blocks, byRule, nil
 	}
 	events, err := Read(root, now.Add(-30*24*time.Hour))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, e := range events {
 		if !e.Blocked {
@@ -378,8 +385,25 @@ func countBlocks30d(root string, now time.Time, modOf func(string) string) (map[
 				hit[id], blocks[id] = true, blocks[id]+1
 			}
 		}
+		if len(hit) == 0 || len(e.Rules) == 0 {
+			continue
+		}
+		seenRules := map[string]bool{}
+		for _, raw := range e.Rules {
+			r := strings.TrimSpace(raw)
+			if r == "" || seenRules[r] {
+				continue
+			}
+			seenRules[r] = true
+			for id := range hit {
+				if byRule[id] == nil {
+					byRule[id] = map[string]int{}
+				}
+				byRule[id][r]++
+			}
+		}
 	}
-	return blocks, nil
+	return blocks, byRule, nil
 }
 
 func ownersDiffer(a, b []string) bool {

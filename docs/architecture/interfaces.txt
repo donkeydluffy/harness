@@ -222,3 +222,6 @@ func ShardPRD(root string, opt ShardOptions) (ShardPlan, error)
 
 IF-077
 func Index(root, format string) ([]byte, error)
+
+IF-078
+func XRay(root, moduleID string, opt EvolutionOptions) (XRayReport, error)

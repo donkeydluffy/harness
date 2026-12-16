@@ -2617,7 +2617,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 archive.go 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`：筛选目标 Release 范围内已 `Done`（且覆盖需求归属版本不大于 `opt.Release`）的任务及对应 `docs/progress.md` 条目迁入 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`（存在未完成任务且 `!opt.OnlyDone` 时拒绝并列出编号，无匹配项时不改写磁盘），并调用 `WriteV3` 升级锁文件与裁剪归档任务正文；更新 `internal/app/lock.go`（`IF-023`）在写入锁文件时合并既有正文并自动迁移写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；新增 shard.go 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`，按原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/<分片名>.md` 并在 `docs/PRD.md` 写入分片索引；补充集成测试覆盖 `AC-075-1`、`AC-075-2`、`AC-075-3` 全部正常、错误与边界用例（含无 Git 目录与损坏快照降级）。
 
 ### T-272 实现 MOD-02 实体摘要索引与按需最小依赖锥上下文提取（IF-077 Context）
-- Status: Todo
+- Status: Done
 - Covers: AC-075-4
 - Design: MOD-02, IF-077, FLOW-23, ADR-047
 - Scope: internal/app/context.go, internal/app/context_integration_test.go

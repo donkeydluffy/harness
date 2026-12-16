@@ -1174,3 +1174,8 @@
 ### 2026-12-16 T-269
 - 结论：Done。在 `internal/gate/gate.go` 将 `workspace.LockTextsFile`（`.harness/approved-texts.json.gz`）纳入 `protectedFiles()`（仅单条纯 `harness` 命令可在 `AfterAllowed` 中更新）；在 `internal/gate/command.go` 扩展 `humanOnly` 判定：拦截不带 `--dry-run`（含 `--dry-run=false` 或 `--` 后参数）的 `harness approve` 命令并提示改用 `harness preflight`，同时放行 `harness preflight` 与 `harness approve --dry-run`；在 `gate_test.go` 与 `command_test.go` 补充 `AC-074-3/N1`、`AC-074-3/E1` 与正文快照写保护测试，`go test ./internal/gate/...`、`go test ./internal/app -run TestGate`、`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-272
+- 结论：Done。在 `internal/app/context.go` 实现只读 `IF-077`（`// harness:IF-077`）`Index(root, format)` 与 `Context(root, id, format)`（零新增跨模块依赖，保持 `MOD-02` 扇出 11/11）：`Index` 按类型与编号排序输出全项目活跃实体紧凑摘要表（`md`/`json` 两格式实体数完全一致）；`Context` 校验目标编号存在性，按追溯图提取任务视角单向依赖锥及其他实体视角双向直接关联邻居与正文中命中的统一语言术语定义，严格过滤无关历史条目；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/context_integration_test.go` 覆盖 `IF-077` 与 `AC-075-4/N1,N2,E1,B1`，拆为两笔 ≤ 400 行提交，`harness check if`/`deps`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

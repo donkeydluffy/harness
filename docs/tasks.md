@@ -2474,7 +2474,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 扩展 MOD-24 离线评审页按需支持领域事件视图：仅当项目存在 docs/architecture/events.md 时启用架构视图的领域事件通道叠加开关（无事件文档的项目静默隐藏相关空控件）；模块详情抽屉新增本模块发布与订阅的 `EVT-n` 清单；`FLOW-n` 垂直生命线时序图以虚线开放箭头与独立事件标签区分异步发布/订阅步骤（`=>`）；严格遵循 `ui` skill 与 `design/tokens.json` 语义 token，通过 `harness check ui` 及覆盖 `AC-072-5` 的单元测试与集成测试。
 
 ### T-257 Release 16 端到端验收集成测试与切换 Current-Release 为 16
-- Status: Todo
+- Status: Done
 - Covers: FR-071, FR-072, FR-073
 - Design: MOD-01, IF-068, IF-069, IF-071, FLOW-19, FLOW-20, FLOW-21, ADR-043, ADR-044, ADR-045
 - Scope: internal/cli/release16_integration_test.go

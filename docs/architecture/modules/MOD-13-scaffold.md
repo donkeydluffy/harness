@@ -85,5 +85,11 @@ Release 15：
 
 Release 17（FR-074、FR-075，ADR-046、ADR-047）：
 
-- 四个产物阶段 skill 模板（`clarify`、`change`、`architect`、`plan`）在 `harness preview --open` 与交由人批准前增加“自动运行 harness preflight <目标> 确认 0 阻断并向用户展示 8 位批次校验码”指引（AC-074-4）；
-- 五个流程 skill 模板（`implement`、`review`、`plan`、`architect`、`change`）增加“优先通过 harness index 与 harness context <实体编号> 按需提取最小依赖锥上下文”指引，替代全量通读长产物（AC-075-5）。
+- 四个产物阶段 skill 模板（`clarify`、`change`、`architect`、`plan`）在 `harness preview --open` 与交由人批准前增加“自动运行 `harness preflight` 确认 0 阻断并向用户展示 8 位批次校验码”指引（AC-074-4）；
+- 五个流程 skill 模板（`implement`、`review`、`plan`、`architect`、`change`）增加“优先通过 `harness index` 与 `harness context` 按需提取最小依赖锥上下文”指引，替代全量通读长产物（AC-075-5）。
+
+Release 18（FR-076、FR-077、FR-078，ADR-048）：
+
+- 新增 `evolve` skill 模板（`templates/skills/evolve/SKILL.md`，frontmatter 声明 `check: harness check evo arch trace`）：规范五源只读诊断、`--xray` 行为接缝定位、证据→演进动作决策矩阵、冷模块与样本不足不动红线及 `harness preflight`/`harness preview --open` 审批交接（AC-076-2）；
+- 新增 `init` skill 模板（`templates/skills/init/SKILL.md`，frontmatter 声明 `check: harness check cfg ci`）：引导语言清单探测、运行环境诊断、严守 `gate.protect` 禁止代理直写 `harness.json` 红线并衔接 `clarify`（AC-077-2）；
+- 新增 `prune` skill 模板（`templates/skills/prune/SKILL.md`，frontmatter 声明 `check: harness check trace deps test`）：规范两阶段安全清理——先只读审计输出分级《清理候选清单》经人确认、严禁未经确认批量删代码，再核对 `CHG`/ADR 与保护 `EXT-n`/动态入口后按单任务小切片删除验证（AC-078-2）。

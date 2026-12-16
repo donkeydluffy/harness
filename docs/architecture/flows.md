@@ -145,3 +145,21 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-075, MOD-02 -> IF-009, MOD-02 -> IF-074, MOD-01 -> IF-076, MOD-01 -> IF-077, MOD-01 -> IF-023, MOD-15 -> IF-074
 
 执行 harness archive --release <R> 时，cli 调用 app.Archive（IF-075）加载快照（IF-009）、迁移已完成任务与进度至只读归档目录，并通过 IF-074（`WriteV3`）写出不含内嵌正文的 `version: 3` 锁文件与裁剪归档正文后的 `.harness/approved-texts.json.gz`；`harness lock`（IF-023）亦自动经 IF-074 迁移至 `version: 3`。普通门禁与检查热路径不解压 `.gz`，仅 `approve`/`preflight`/`preview` 经 `MOD-15`（IF-029）按需调用 IF-074（`ReadTexts`）回填差异旧正文。harness shard prd（IF-076）按原文保哈希拆分 `docs/PRD.md` 至 `docs/prd/*.md`；harness index 与 harness context <ID>（IF-077）按追溯图输出最小依赖锥上下文（ADR-047）。
+
+### FLOW-24 架构演进规则分布与文件共现剖析
+- Covers: FR-076
+- Steps: MOD-01 -> IF-071, MOD-01 -> IF-078, MOD-19 -> IF-009, MOD-19 -> IF-070, MOD-19 -> IF-044
+
+执行 `harness stats --evolution` 时，cli 调用 metrics.Evolution（IF-071）聚合模块演进事实及按规则编号拆解的近 30 天拦截分布 `blocksByRule`（经 IF-044）；传入 `--xray <MOD-n>` 时，cli 调用 metrics.XRay（IF-078）加载快照（IF-009）并批量读取窗口提交（IF-070），下钻输出目标模块的文件级热点与共现簇，供 `evolve` skill 识别行为拆分接缝（ADR-048）。
+
+### FLOW-25 新工程环境只读诊断
+- Covers: FR-077
+- Steps: MOD-01 -> IF-079, MOD-02 -> IF-009, MOD-02 -> IF-062, MOD-02 -> IF-021
+
+执行 harness doctor [--json] 时，cli 调用 app.Doctor（IF-079）：app 加载配置与快照（IF-009）、按各声明语言取合并后的工具设置（IF-062）并校验工具链可执行性、核验 Git 仓库与本地钩子及 `start`/`smoke` 状态，并经 IF-021 比对代理钩子一致性，输出只读诊断报告，供 `init` skill 引导环境就绪验收（ADR-048）。
+
+### FLOW-26 需求与架构驱动的无用代码候选审计
+- Covers: FR-078
+- Steps: MOD-01 -> IF-080, MOD-19 -> IF-009, MOD-19 -> IF-035, MOD-19 -> IF-046
+
+执行 harness prune [--format md|json] 时，cli 调用 metrics.Prune（IF-080）：metrics 加载含源码快照（IF-009），结合语言源码分析器（IF-035）与依赖清单解析器（IF-046），零外部依赖地扫描 7 类无用代码与冗余依赖候选并输出确定性只读清单，供 `prune` skill 经人确认后走合规变更与小切片清理（ADR-048）。

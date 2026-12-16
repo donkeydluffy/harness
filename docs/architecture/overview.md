@@ -58,23 +58,23 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Public: cmd/harness/main.go
 - Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-24
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078
 - Core: false
 - Coverage: 60
 
-命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 preflight、`harness approve --dry-run`、archive、shard prd、index 与 context 入口分派（ADR-046、ADR-047）。
+命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）；Release 18 扩展 `harness stats --evolution --xray` 并新增 doctor 与 prune 只读诊断入口分派（ADR-048）。
 
 ### MOD-02 app
 - Status: Active
 - Paths: internal/app/**
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
-- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075
+- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077, IF-079
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077
 - Core: true
 - Coverage: 80
 
-用例编排：check、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
+用例编排：check、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、doctor 环境诊断（IF-079，ADR-048）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
 
 ### MOD-03 model
 - Status: Active
@@ -204,11 +204,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07
 - Interfaces: IF-020, IF-021, IF-058
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 preflight、index 与 context 子命令（ADR-046、ADR-047）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）。
 
 ### MOD-14 lang
 - Status: Active
@@ -275,12 +275,12 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Paths: internal/metrics/**
 - Public: internal/metrics/metrics.go
 - Depends: MOD-04, MOD-07, MOD-09, MOD-14
-- Interfaces: IF-044, IF-045, IF-071
-- Covers: FR-028, FR-032, FR-073
+- Interfaces: IF-044, IF-045, IF-071, IF-078, IF-080
+- Covers: FR-028, FR-032, FR-073, FR-076, FR-078
 - Core: false
 - Coverage: 75
 
-事件日志 `.harness/events.jsonl` 的追加与读取；规则统计、模块健康报告，以及基于 Git 滑动窗口与任务历史的模块演进事实与变更共现观测（IF-071，只列事实不打分，ADR-024、ADR-045）。
+事件日志 `.harness/events.jsonl` 的追加与读取；规则统计、模块健康报告；基于 Git 滑动窗口与任务历史的模块演进事实、按规则拆解拦截分布与变更共现观测（IF-071）、单模块文件级共现剖析（IF-078），以及 7 类需求/架构驱动的无用代码候选只读审计（IF-080，只列事实不打分、零外部依赖，ADR-024、ADR-045、ADR-048）。
 
 ### MOD-20 audit
 - Status: Active

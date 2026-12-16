@@ -4,7 +4,7 @@
 
 ## 职责
 
-- **职责范围（In-Scope）**：事件日志 `.harness/events.jsonl` 的追加与读取（`IF-044`）；规则统计与模块健康报告（`IF-045`）；基于 Git 滑动窗口与任务历史的模块演进事实与变更共现观测（`IF-071`，FR-028、FR-032、FR-073，ADR-024、ADR-045）。所有报告严格只列客观事实，不输出黑盒综合分。
+- **职责范围（In-Scope）**：事件日志 `.harness/events.jsonl` 的追加与读取（`IF-044`）；规则统计与模块健康报告（`IF-045`）；基于 Git 滑动窗口与任务历史的模块演进事实、按规则拦截分布与变更共现观测（`IF-071`）；单模块文件级共现剖析（`IF-078`）；以及 7 类需求/架构驱动的无用代码候选只读审计（`IF-080`，FR-028、FR-032、FR-073、FR-076、FR-078，ADR-024、ADR-045、ADR-048）。所有报告严格只列客观事实，不输出黑盒综合分且不修改任何工作区文件。
 - **非职责边界（Out-of-Scope）**：不直接执行底层 `git` 命令（委托 `MOD-07` `IF-070`）；不负责 CLI 参数解析与命令行表格/JSON 序列化（归 `MOD-01`）；不负责 HTML 渲染（归 `MOD-24`）；不决定检查退出码（归 `MOD-04`/`MOD-05`）。
 
 ## 接口
@@ -93,8 +93,9 @@ type ModuleEvolution struct {
 	FanOut       int      `json:"fanOut"`       // 静态出度
 	Instability  float64  `json:"instability"`  // 不稳定度 I = FanOut / (FanIn + FanOut)
 	Owners       []string `json:"owners"`       // 模块 Owner 列表
-	Authors      int      `json:"authors"`      // 窗口内不同提交作者数
-	Blocks30d    int      `json:"blocks30d"`    // 近 30 天事件日志拦截次数
+	Authors      int            `json:"authors"`                // 窗口内不同提交作者数
+	Blocks30d    int            `json:"blocks30d"`              // 近 30 天事件日志拦截次数
+	BlocksByRule map[string]int `json:"blocksByRule,omitempty"` // 近 30 天事件日志按规则编号拆解的拦截次数（FR-076，ADR-048）
 }
 
 type CoChangePair struct {
@@ -123,6 +124,72 @@ func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionRep
 
 // Evolution 加载快照（含源码）并调用 AnalyzeEvolution，供 CLI harness stats --evolution 使用。
 func Evolution(root string, opt EvolutionOptions) (EvolutionReport, error)
+```
+
+### IF-078 ModuleXRay
+- Module: MOD-19
+- Covers: FR-076
+
+针对单个热点模块在滑动窗口提交历史中下钻分析文件级变更频次与文件共现簇，供 `harness stats --evolution --xray <MOD-n>` 与 `evolve` skill 定位拆分接缝（ADR-048）。
+
+```go
+// IF-078
+type FileEvolution struct {
+	File         string `json:"file"`
+	Commits      int    `json:"commits"`
+	LinesChanged int    `json:"linesChanged"`
+	Authors      int    `json:"authors"`
+}
+
+type FileCoChange struct {
+	FileA     string  `json:"fileA"`
+	FileB     string  `json:"fileB"`
+	CoChanges int     `json:"coChanges"`
+	Coupling  float64 `json:"coupling"`
+}
+
+type XRayReport struct {
+	Module             string          `json:"module"`
+	WindowCommits      int             `json:"windowCommits"`
+	By                 string          `json:"by"`
+	Samples            int             `json:"samples"`
+	InsufficientReason string          `json:"insufficientReason,omitempty"`
+	Files              []FileEvolution `json:"files"`
+	Couplings          []FileCoChange  `json:"couplings"`
+}
+
+// XRay 加载项目快照并针对 moduleID 对应模块的 Paths 计算滑动窗口内的文件级变更热点与文件共现对（沿用排除机械重构与超广跨模块提交口径）。
+// 前置条件：moduleID 须对应活跃模块且 opt.By 为空、"task" 或 "commit"，否则返回明确参数错误。
+// 后置条件：非 git 仓库或目标模块有效变更样本低于 evolution.minSamples 时返回 nil error 与非空 InsufficientReason 及空列表；严格只读、结果确定性排序。
+func XRay(root, moduleID string, opt EvolutionOptions) (XRayReport, error)
+```
+
+### IF-080 Prune
+- Module: MOD-19
+- Covers: FR-078
+
+基于项目快照与语言分析器零外部依赖只读扫描 7 类需求/架构驱动的无用代码候选，供 prune 子命令与 `prune` skill 使用（ADR-048）。
+
+```go
+// IF-080
+type PruneCandidate struct {
+	Category string `json:"category"` // orphan-source / stale-anchor / unused-interface / orphan-event / dead-test / ghost-dep / unused-dep
+	File     string `json:"file"`
+	Line     int    `json:"line,omitempty"`
+	Ref      string `json:"ref,omitempty"`
+	Reason   string `json:"reason"`
+	Action   string `json:"action"`
+}
+
+type PruneReport struct {
+	Total      int              `json:"total"`
+	Candidates []PruneCandidate `json:"candidates"`
+}
+
+// Prune 加载含源码的项目快照，零外部网络与第三方工具调用，确定性扫描 7 类无用代码与冗余依赖候选（自动排除 EXT-n 扩展点接口、入口模块与无源文件的计划中模块）。
+// 前置条件：root 为合法项目目录。
+// 后置条件：严格只读不修改任何文件；相同快照下 Candidates 按 (Category, File, Line, Ref) 确定性排序，Total == len(Candidates)。
+func Prune(root string) (PruneReport, error)
 ```
 
 ## 内部设计

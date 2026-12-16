@@ -12,10 +12,16 @@
 | `harness lock` | IF-023 |
 | `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf`；lint、unit 可带 `--lang <语言>` | IF-038：先运行外部工具写报告，再运行同名区域的规则；`--lang` 只运行该语言、写分语言报告（AC-061-3） |
 | `harness audit deps` | IF-049：联网审计依赖白名单，结果写入锁文件 |
-| `harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit]] [--format md|json]` | `--evolution` 调用 IF-071 Evolution（参数校验非法 `--format`/`--by`/`--commits <= 0` 返回非 0）；`--modules` 调用 IF-045 Modules；否则调用 IF-045 Summarize；Markdown 为默认输出（ADR-024、ADR-045） |
+| `harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit] [--xray <MOD-n>]] [--format md|json]` | `--evolution --xray` 调用 IF-078 XRay；`--evolution` 调用 IF-071 Evolution（含 `blocksByRule`）；`--modules` 调用 IF-045 Modules；否则调用 IF-045 Summarize；Markdown 为默认输出（ADR-024、ADR-045、ADR-048） |
 | `harness check pre-commit` | IF-022，规则固定为 prd、qual、term、arch.01 ~ arch.04、evt.01 ~ evt.03、trace、adr、debt、task、approve；git 的 pre-commit 钩子调用，规则列表随 harness 版本更新（AC-013-3） |
 | `harness snapshot` | IF-039（同时按需生成领域事件快照 docs/architecture/events.txt，ADR-044） |
-| `harness preview [<target>] [--open]` | IF-068（ADR-042） |
+| `harness preflight [--cascade] [--json] <target>` | IF-073（`harness approve --dry-run` 同步路由至此，与 `--view` 互斥返回退出码 2，ADR-046） |
+| `harness preview [<target>] [--open] [--cascade]` | IF-068（ADR-042、ADR-046） |
+| `harness archive --release <R> [--only-done] [--dry-run]` | IF-075（ADR-047） |
+| `harness shard prd [--by release|group] [--dry-run] [--force]` | IF-076（ADR-047） |
+| `harness index [--format md|json]` / `harness context <ID> [--format md|json]` | IF-077（ADR-047） |
+| harness doctor [--json] | IF-079（只读环境诊断，存在 fail 项退出码 1，否则 0，ADR-048） |
+| harness prune [--format md|json] | IF-080（只读 7 类无用代码候选审计，退出码 0，非法格式退出码 2，ADR-048） |
 | `harness approve [--view] [--cascade] <产物路径、prd 或单位编号>` | 带 `--view` 时先调用 IF-068 打开评审页，再调用 IF-024 由人在终端确认 |
 | `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |
 | `harness phase ...` | 已删除：输出"阶段已取消，改由批准状态判定（FR-048）"，退出码 1 |

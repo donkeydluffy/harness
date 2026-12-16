@@ -287,3 +287,33 @@ func Index(root, format string) ([]byte, error)
 // 后置条件：严格只读，输出仅含目标实体、直接关联上下游实体与命中术语。
 func Context(root, id, format string) ([]byte, error)
 ```
+
+### IF-079 Doctor
+- Module: MOD-02
+- Covers: FR-077
+
+用于只读诊断新工程的 Git 仓库与本地钩子、`harness.json` 配置与子工程目录、目标语言工具链可执行性、代理钩子一致性及启动/冒烟配置状态（ADR-048）。
+
+```go
+// IF-079
+type DoctorItem struct {
+	Name   string `json:"name"`
+	Status string `json:"status"` // pass / warn / fail
+	Detail string `json:"detail"`
+	Fix    string `json:"fix,omitempty"`
+}
+
+type DoctorReport struct {
+	Items  []DoctorItem `json:"items"`
+	Passed int          `json:"passed"`
+	Warned int          `json:"warned"`
+	Failed int          `json:"failed"`
+}
+
+// Doctor 对项目目录执行只读环境与配置诊断，逐项返回 pass/warn/fail 状态与修复命令。
+// 前置条件：root 为待检查目录路径（允许为空目录或未初始化 harness.json 的目录）。
+// 后置条件：严格只读不写任何文件；Items 顺序确定，Passed/Warned/Failed 之和等于 len(Items)。
+func Doctor(root string) (DoctorReport, error)
+```
+
+调用下游接口：经 `IF-009`/`IF-010`/`IF-062`（`MOD-09`）加载快照与合并后的语言工具设置，经 `IF-021`（`MOD-13`）比对已启用代理钩子配置一致性，经标准库 `os.Stat` 与 `exec.LookPath` 检测 Git 钩子与工具链可执行性。

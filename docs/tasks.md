@@ -2572,7 +2572,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/approval/` 新增 digest.go 实现 `IF-072`（`// harness:IF-072`）`BatchDigest(s, pending)`：按单位编号字典序拼接 `(ID, Hash, 排序后的上游哈希集合)` 取 SHA-256 前 8 位小写十六进制（空切片返回空串）；在 `internal/approval/approval.go` 中扩展 `PendingIn` 与 `CascadePendingIn`，当 `s.Lock.Version >= 3` 且存在待批单位时按需调用 `lock.ReadTexts`（`IF-074`）回填 `Pending.Before`（缺失或损坏时保留空 `Before` 不失败，不阻塞普通检查与门禁）；补充单元测试覆盖校验码确定性、上游变动敏感性、级联集合与 v3 降级回填。
 
 ### T-267 实现 MOD-02 IF-073 Preflight 只读预检与 Approve 批次校验码及 v3 写锁
-- Status: Todo
+- Status: Done
 - Covers: AC-074-1, AC-074-2, AC-074-3
 - Design: MOD-02, IF-024, IF-073, IF-072, FLOW-22, ADR-046
 - Scope: internal/app/preflight.go, internal/app/approve.go, internal/app/approveunit.go, internal/app/preflight_integration_test.go

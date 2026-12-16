@@ -40,18 +40,25 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 	if len(pending) == 0 {
 		return ErrNothingPending
 	}
+	pending, degraded := approval.HydratePending(s, pending)
 	if rep := unitViolations(s, pending); len(rep.Violations) > 0 {
 		return &ViolationsError{Report: rep}
 	}
+	digest := approval.BatchDigest(s, pending)
 	states := approval.Evaluate(s)
 	var b strings.Builder
+	if degraded {
+		b.WriteString("提示：缺少旧文本基线（.harness/approved-texts.json.gz 缺失或已损坏），以下差异仅作参考\n")
+	}
 	units := make([]approval.Unit, len(pending))
 	for i, p := range pending {
 		units[i] = p.Unit
 		st := states[p.Unit.ID]
 		switch {
-		case p.Before == "":
+		case st.State == approval.Unapproved:
 			fmt.Fprintf(&b, "新增 %s（%s:%d）\n", p.Unit.ID, p.Unit.File, p.Unit.Line)
+		case p.Before == "" && degraded:
+			fmt.Fprintf(&b, "修改 %s（%s:%d）\n", p.Unit.ID, p.Unit.File, p.Unit.Line)
 		case p.Before != p.Unit.Text:
 			fmt.Fprintf(&b, "修改 %s（%s:%d）\n", p.Unit.ID, p.Unit.File, p.Unit.Line)
 		default:
@@ -64,7 +71,7 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 			b.WriteString("    " + hint + "\n")
 		}
 	}
-	fmt.Fprintf(&b, "批准以上 %d 个单位？输入 y 确认：", len(units))
+	fmt.Fprintf(&b, "批次校验码：%s\n批准以上 %d 个单位？输入 y 确认：", digest, len(units))
 	if !t.Confirm(b.String()) {
 		return ErrDeclined
 	}
@@ -74,10 +81,19 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 	if s.Lock.Units == nil {
 		s.Lock.Units = map[string]lock.UnitApproval{}
 	}
+	textPath := filepath.Join(root, filepath.FromSlash(lock.TextStoreFile))
+	if existingTexts, rerr := lock.ReadTexts(textPath); rerr == nil {
+		for id, u := range s.Lock.Units {
+			if u.Text == "" && existingTexts[id] != "" {
+				u.Text = existingTexts[id]
+				s.Lock.Units[id] = u
+			}
+		}
+	}
 	for id, rec := range approval.Record(s, units, t.Identity(), now()) {
 		s.Lock.Units[id] = rec
 	}
-	return s.Lock.Write(filepath.Join(root, lock.File))
+	return s.Lock.WriteV3(filepath.Join(root, lock.File), textPath, nil)
 }
 
 // unitViolations 返回待批准单位自身的检查结果：产物文档规则中不要求下游覆盖的那些，只保留落在这些单位内的违规；

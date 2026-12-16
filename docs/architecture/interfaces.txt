@@ -208,5 +208,8 @@ func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionRep
 IF-072
 func BatchDigest(s *workspace.Snapshot, pending []Pending) string
 
+IF-073
+func Preflight(root, target string, cascade bool) (PreflightReport, error)
+
 IF-074
 func ReadTexts(path string) (map[string]string, error)

@@ -1154,3 +1154,8 @@
 ### 2026-12-16 T-266
 - 结论：Done。在 `internal/approval/digest.go` 实现 `IF-072`（`// harness:IF-072`）`BatchDigest(s, pending)`（按单位编号字典序拼接 ID、规范化哈希与排序后的上游哈希取 SHA-256 前 8 位小写十六进制）与 `HydratePending(s, pending)`（锁文件 v3 时按需调用 `lock.ReadTexts` 回填 `Pending.Before`，快照缺失或损坏时优雅降级标记 `degraded=true` 而不崩溃）；在 `internal/approval/approval.go` 的 `PendingIn` 接入按需回填，保持 `approval.go` 导出面不变；更新 `docs/architecture/interfaces.txt` 并新增 `TestBatchDigest_IF_072`、`TestPendingIn_V3TextHydration_IF_072`，`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-267
+- 结论：Done。在 `internal/app/preflight.go` 实现纯只读 `IF-073`（`// harness:IF-073`）`Preflight(root, target, cascade)` 与 `FormatPreflightText`：不接收 `Terminal`、不等待 `.harness/snap/`、永不写入锁文件，完整复用 `unitViolations`、`approveCaseViolations`、`approveChecks`、上游硬阻断与 `reusedCoversHint`，调用 `IF-072 BatchDigest` 输出 8 位批次校验码、只读免责声明、新增/修改/失效/级联影响摘要与精确人工批准命令；更新 `internal/app/approveunit.go` 在交互确认提示输出同一 8 位批次校验码、按需回填 v3 正文基线（缺失或损坏时降级提示）并经 `WriteV3` 写出 `version: 3` 锁文件与 `.harness/approved-texts.json.gz`；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/preflight_integration_test.go` 覆盖 `IF-073`、`AC-074-1` 与 `AC-074-2`，`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

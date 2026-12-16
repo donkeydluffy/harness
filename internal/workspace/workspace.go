@@ -26,24 +26,25 @@ type Snapshot struct {
 	Repo    vcs.Repo   // 非 git 仓库时为 nil
 	Ignore  *IgnoreMatcher
 	// CommitRange 是要检查的提交范围；为空时依赖 git 的规则检查暂存区（即将形成的提交）。
-	CommitRange string
-	Message     string                            // 见 LoadOptions.Message
-	Sources     []*SourceFile                     // LoadOptions.WithSources 时加载
-	Tests       []testreport.TestCase             // LoadOptions.WithTests 时加载
-	Reports     []string                          // 读到的测试报告文件；为空表示没有报告
-	Lint        *testreport.LintReport            // LoadOptions.WithTests 时读取 lint 报告；不存在时为 nil
-	LintErr     error                             // lint 报告无法读取或解析
-	Unit        *testreport.UnitReport            // LoadOptions.WithTests 时读取 unit 报告；不存在时为 nil
-	UnitErr     error                             // unit 报告无法读取或解析
-	LangLint    map[string]*testreport.LintReport // LoadOptions.WithTests 时读取 lint-<语言>.json（AC-061-3）
-	LangLintErr map[string]error                  // lint-<语言>.json 无法读取或解析
-	LangUnit    map[string]*testreport.UnitReport // LoadOptions.WithTests 时读取 unit-<语言>.json（AC-061-3）
-	LangUnitErr map[string]error                  // unit-<语言>.json 无法读取或解析
-	OnlyLang    string                            // Run 带 --lang 时由 app 填入：LintView、UnitView 只检查该语言（AC-061-3）
-	Perf        *testreport.PerfReport            // LoadOptions.WithTests 时读取 perf 报告；不存在时为 nil
-	PerfErr     error                             // perf 报告无法读取或解析
-	Commands    []string                          // cli 的子命令名，由 app 从 CheckOptions 填入；为空时不检查子命令（AC-030-2）
-	Diags       []model.Diagnostic
+	CommitRange   string
+	Message       string                            // 见 LoadOptions.Message
+	Sources       []*SourceFile                     // LoadOptions.WithSources 时加载
+	Tests         []testreport.TestCase             // LoadOptions.WithTests 时加载
+	Reports       []string                          // 读到的测试报告文件；为空表示没有报告
+	Lint          *testreport.LintReport            // LoadOptions.WithTests 时读取 lint 报告；不存在时为 nil
+	LintErr       error                             // lint 报告无法读取或解析
+	Unit          *testreport.UnitReport            // LoadOptions.WithTests 时读取 unit 报告；不存在时为 nil
+	UnitErr       error                             // unit 报告无法读取或解析
+	LangLint      map[string]*testreport.LintReport // LoadOptions.WithTests 时读取 lint-<语言>.json（AC-061-3）
+	LangLintErr   map[string]error                  // lint-<语言>.json 无法读取或解析
+	LangUnit      map[string]*testreport.UnitReport // LoadOptions.WithTests 时读取 unit-<语言>.json（AC-061-3）
+	LangUnitErr   map[string]error                  // unit-<语言>.json 无法读取或解析
+	OnlyLang      string                            // Run 带 --lang 时由 app 填入：LintView、UnitView 只检查该语言（AC-061-3）
+	Perf          *testreport.PerfReport            // LoadOptions.WithTests 时读取 perf 报告；不存在时为 nil
+	PerfErr       error                             // perf 报告无法读取或解析
+	Commands      []string                          // cli 的子命令名，由 app 从 CheckOptions 填入；为空时不检查子命令（AC-030-2）
+	ArchivedTasks map[string]ArchivedTask           // 只读归档任务轻量索引（docs/tasks/archive/release-*.md，ADR-047）
+	Diags         []model.Diagnostic
 }
 
 // LoadOptions 控制加载哪些可选输入；门禁路径使用零值以控制耗时。
@@ -125,6 +126,11 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	p, diags := model.Build(docs)
 	s.Project = p
 	s.Diags = append(s.Diags, diags...)
+	archived, err := loadArchivedTasks(root)
+	if err != nil {
+		return nil, err
+	}
+	s.ArchivedTasks = archived
 	return s, nil
 }
 

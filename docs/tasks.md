@@ -2581,7 +2581,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 preflight.go 实现纯只读 `IF-073`（`// harness:IF-073`）`Preflight(root, target, cascade)`：不接收 `Terminal`、不调用 `awaitAgent`、不写锁文件，复用 `unitViolations`、`approveCaseViolations`、`approveChecks`、上游硬阻断与 `reusedCoversHint`，调用 `IF-072 BatchDigest` 计算 8 位批次校验码，返回包含免责声明、新增/修改/失效与级联统计、待批清单、违规与精确人工批准命令的 `PreflightReport`；更新 `internal/app/approve.go` 与 `internal/app/approveunit.go`，在交互确认提示中输出同一 8 位批次校验码并在写入时经 `WriteV3`（`IF-074`）写出 `version: 3` 锁文件与正文快照；新增 preflight_integration_test.go 覆盖 `AC-074-1` 与 `AC-074-2` 全部用例。
 
 ### T-268 扩展 MOD-09 工作区识别归档任务索引与受保护正文快照路径常量
-- Status: Todo
+- Status: Done
 - Covers: AC-075-1, AC-075-2
 - Design: MOD-09, IF-009, ADR-047
 - Scope: internal/workspace/workspace.go, internal/workspace/archive.go, internal/workspace/archive_test.go

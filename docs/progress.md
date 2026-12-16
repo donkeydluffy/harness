@@ -1164,3 +1164,8 @@
 ### 2026-12-16 T-273
 - 结论：Done。在 `internal/preview/preview.go` 中调用 `approval.BatchDigest`（`IF-072`）计算当前评审目标集合的 8 位批次校验码，并在 `resolvePending` 路径接入 `approval.HydratePending` 支持锁文件 v3 正文基线按需回填；更新 `internal/preview/template.html` 在底部批准命令栏以语义 token 展示 `批次校验码 <digest>`；新增 `TestBuild_BatchDigestSingleAndCascade` 覆盖单目标与 `--cascade` 模式下评审页输出的校验码与 `IF-072` 一致性，`go test ./internal/preview/...`、`harness check ui`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-268
+- 结论：Done。在 `internal/workspace/archive.go` 导出 `LockTextsFile = lock.TextStoreFile`、`TaskArchiveGlob` 与 `ArchivedTask`，实现只读归档目录 `docs/tasks/archive/release-*.md` 轻量扫描并挂载到 `Snapshot.ArchivedTasks`（不并入 `Project.Docs` 与活跃批准单位，热路径 `workspace.Load` 绝不解压 `.harness/approved-texts.json.gz`）；新增 `internal/workspace/archive_test.go` 覆盖归档索引采集、重复编号确定性保留、未泄漏活跃模型及损坏正文快照下的热路径零解压，`go test ./internal/workspace/...`、`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

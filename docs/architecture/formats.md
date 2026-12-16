@@ -191,7 +191,9 @@ JSON，键按字典序排序，两次生成逐字节一致。
 | `snapshot:EVT-n` | 领域事件快照中该事件 Payload 签名的哈希（AC-072-4） |
 | `rule:<编号>` | 自定义规则的定义与样本目录（全部文件按路径排序）的哈希；command 规则另含 `files` 匹配的文件；定义、样本或脚本变化都要重新执行 `harness lock`（AC-046-3、AC-046-3） |
 
-`units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。
+`units` 按批准单位编号记录批准（AC-047-1）：`hash` 与 `text` 为批准时的规范化内容（不含 Status 字段；PRD 正文不含变更日志），`upstream` 为批准时各上游单位的哈希。Release 1 的 `phase` 与 `approvals` 由 `harness lock` 迁移后删除（AC-047-6、AC-048-1）。Release 17 新增 `version: 3` 瘦身格式（FR-075、ADR-047）：主锁文件 `harness.lock` 的 `units` 仅保留 `hash`、`by`、`at`、`upstream`（省略 `text`），活跃单位已批正文确定性压缩存储于受保护文件 `.harness/approved-texts.json.gz`（已归档 `Done` 任务正文裁剪不写入），普通检查与门禁热路径不解压该文件，仅在 `approve`/`preflight`/`preview` 计算逐行差异时按需加载；读取器向后兼容 `version: 1/2/3`。
+
+历史任务与进度归档目录（Release 17，ADR-047）：`docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md` 存放已完成 Release 的只读归档记录；归档任务继续参与 `T-n` 编号唯一性校验，不进入活跃批准单位列表。
 
 `deps` 由 `harness audit deps` 写入（AC-026-3）：键为 `<生态>:<包>`；`firstPublished` 缺省表示包仓库不提供发布时间，冷却期不适用；`ok` 为 false 时 `reason` 写明原因。`harness lock` 保留 `deps` 不变。
 

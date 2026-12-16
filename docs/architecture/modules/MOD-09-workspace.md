@@ -137,3 +137,8 @@ Release 16（FR-071、FR-072、FR-073，ADR-043、ADR-044、ADR-045）：
 - `Config` 新增可选配置段 `Quality`（`attributes` 自定义质量属性列表、`requireFitness` 布尔开关默认 `false`）与 `Evolution`（`windowCommits: 200`、`minSamples: 10`、`maxModulesPerCommit: 5`、`minCoChanges: 5`、`couplingThreshold: 0.50`、`minCommits: 8`、`maxFiles: 15`、`maxInterfaces: 8`、`maxBlocks30d: 5`），缺省字段由 `LoadConfig` 统一填充默认值。
 - **质量场景纯解析**：在 `MOD-09` 内提供共享只读解析函数（提取 NFR 的 `Attribute`/`Stimulus`/`Environment`/`Response`/`Fitness`、合并默认 7 项枚举与 `quality.attributes`、推导隐式绑定 `Measure`+`Threshold` → `perf.01` 与 `Type: Scenario` → `arch.04`/`arch.05`，以及无 `Attribute` 时的默认分类归组），供 `MOD-05` 规则、`MOD-02` `IF-069` 与 `MOD-24` 评审页复用同一口径。
 - **领域事件加载与快照**：`ArtifactGlobs` 已包含 `docs/architecture/*.md`，自动加载可选产物 docs/architecture/events.md；新增事件快照辅助（常量路径 docs/architecture/events.txt、`Events()`/`ParseEvents`/`FormatEvents`/`ExtractEvents`，按 `EVT-` 前缀过滤 `Anchors()`），并将 `EVT-n` 实体哈希与 `snapshot:EVT-n` 纳入 `LockItems()`。
+
+Release 17（FR-075，ADR-047）：
+
+- **归档目录识别与编号唯一性支撑**：`Load` 额外扫描只读归档路径 `docs/tasks/archive/release-*.md`，提取轻量已归档任务编号集合（及各归档任务的 `Kind` 供演进统计排除机械重构任务）存入快照字段，不把归档任务并入活跃 `Project.Docs` 与批准单位列表；同时在热路径加载 `harness.lock` 时绝不解压 `.harness/approved-texts.json.gz`。
+- **受保护正文快照路径常量**：复用 `lock.TextStoreFile` 导出统一路径常量供 `MOD-11 gate` 纳入受保护文件清单，不增加模块间依赖边。

@@ -82,3 +82,8 @@ Release 15：
 - 四个产物阶段 skill（`clarify`、`change`、`architect`、`plan`）在人工批准交接前自动调用 `harness preview <目标> --open` 展示离线图文评审页（AC-070-5）；
 - `ui` skill 强化为设计系统优先与本地可视化原型评审闭环（Primitive → Semantic 三层 Token、`$extensions.harness.dark` 双主题 WCAG 2.2 AA 对比度、完整交互态与数据反馈态矩阵及多端 Token 引用）；
 - `clarify` skill 补充关键需求轻量场景脉络指引（不新增独立编号体系）；`architect` skill 显式区分 `C4-1`~`C4-4` 抽象视角与 `Tier 4`→`Tier 0` 内部架构分层可衡量准入标准，要求模块详细设计写清职责范围与非职责边界并为关键需求编写对应 `FLOW-n` 供评审页渲染垂直生命线时序图。
+
+Release 17（FR-074、FR-075，ADR-046、ADR-047）：
+
+- 四个产物阶段 skill 模板（`clarify`、`change`、`architect`、`plan`）在 `harness preview --open` 与交由人批准前增加“自动运行 `harness preflight <目标>` 确认 0 阻断并向用户展示 8 位批次校验码”指引（AC-074-4）；
+- 五个流程 skill 模板（`implement`、`review`、`plan`、`architect`、`change`）增加“优先通过 `harness index` 与 `harness context <实体编号>` 按需提取最小依赖锥上下文”指引，替代全量通读长产物（AC-075-5）。

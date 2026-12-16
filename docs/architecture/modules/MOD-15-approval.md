@@ -84,8 +84,23 @@ func Record(s *workspace.Snapshot, units []Unit, by string, at time.Time) map[st
 func Migrate(s *workspace.Snapshot) (map[string]lock.UnitApproval, json.RawMessage)
 ```
 
+### IF-072 BatchDigest
+- Module: MOD-15
+- Covers: FR-074
+
+计算待批准批次的确定性 8 位十六进制防漂移校验码，供 `MOD-02`（`IF-073 Preflight` 与 `IF-024 Approve` 终端确认提示）和 `MOD-24`（`IF-068 Build` 评审页底栏）共享单一真源（ADR-046）。
+
+```go
+// IF-072
+// BatchDigest 对 pending 按单位编号字典序排序，拼接每个单位的 (ID, Hash, 排序后的上游哈希集合)
+// 取 SHA-256 摘要的前 8 位小写十六进制；pending 为空时返回空字符串。
+// 后置条件：纯函数，相同待批集合与快照产生逐字节一致结果（NFR-001）；不读写磁盘。
+func BatchDigest(s *workspace.Snapshot, pending []Pending) string
+```
+
 ## 内部设计
 
-- 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、EVT、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`（含可选产物 docs/architecture/events.md 的正文与 `EVT-n` 实体，归 `design` 类型，上游取 `Covers`，ADR-044）。
-- 批准前检查（IF-024 调用）：只运行待批准单位自身所在文件的结构规则、上游必须 approved（AC-047-3），以及项目登记在该单位类型上的自定义规则（AC-046-7）；不运行覆盖类规则，也不运行 if.03（设计签名与代码一致，属于下游）和 task.07（任务批准有效，正是这次批准要解决的）。
+- 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、EVT、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`（含可选产物 docs/architecture/events.md 的正文与 `EVT-n` 实体，归 `design` 类型，上游取 `Covers`，ADR-044）。归档目录 `docs/tasks/archive/release-*.md` 中的历史任务不进入活跃批准单位列表（ADR-047）。
+- 锁文件 v3 正文快照按需回填（FR-075，ADR-047）：`PendingIn` 与 `CascadePendingIn` 在 `s.Lock.Version >= 3` 且存在待批单位时，通过 `IF-074 ReadTexts` 按需读取 `.harness/approved-texts.json.gz` 回填 `Pending.Before`，供 `approve`、`preflight`、`preview` 展示逐行差异；文件缺失或损坏时保留空 `Before` 而不失败。
+- 批准前检查（IF-024、IF-073 共用）：只运行待批准单位自身所在文件的结构规则、上游必须 approved（AC-047-3），以及项目登记在该单位类型上的自定义规则（AC-046-7）；不运行覆盖类规则，也不运行 if.03（设计签名与代码一致，属于下游）和 task.07（任务批准有效，正是这次批准要解决的）。
 - 状态由 Evaluate 一次算出并缓存于调用方，门禁路径只为当前 InProgress 任务调用 Chain，保持 NFR-003 的耗时要求。

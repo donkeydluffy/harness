@@ -133,3 +133,15 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-071, MOD-19 -> IF-009, MOD-19 -> IF-070, MOD-19 -> IF-044, MOD-01 -> IF-022, MOD-02 -> IF-012, MOD-05 -> IF-071, MOD-01 -> IF-068, MOD-24 -> IF-071
 
 执行 `harness stats --evolution [--commits N] [--by task|commit] [--format md|json]` 时，cli 直接调用 metrics（IF-071）：metrics 加载快照（IF-009）、单次批量拉取滑动窗口 Git 提交历史与作者/增删行（IF-070）并读取近 30 天事件日志拦截次数（IF-044），排除机械改动与大范围提交后按任务或提交聚合输出模块演进事实与变更共现对（标注 `implicit` 与 `crossOwner`）。全量检查（IF-022）中的 `evo.01`、`evo.02` 与 `harness preview`（IF-068）的演进热力/隐性耦合叠加层均直接复用 IF-071，确保规则告警、命令行统计与评审页数据单一来源且只列事实不打分（ADR-045）。
+
+### FLOW-22 批准前只读预检与批次校验
+- Covers: FR-074
+- Steps: MOD-01 -> IF-073, MOD-02 -> IF-009, MOD-02 -> IF-029, MOD-02 -> IF-072, MOD-02 -> IF-012, MOD-02 -> IF-036, MOD-01 -> IF-068, MOD-24 -> IF-072, MOD-01 -> IF-024
+
+代理或开发者执行 `harness preflight [--cascade] [--json] <target>`（或别名 `harness approve --dry-run`）时，cli 直接调用 app.Preflight（IF-073，不创建 Terminal、不调用 awaitAgent、不写锁文件）：app 加载快照（IF-009）、收集待批单位（IF-029）、计算 8 位批次校验码（IF-072），并复用与真实批准一致的规则校验管线（IF-012、IF-036、未来版本用例检查与上游硬阻断）返回预检报告。随后调用 `harness preview`（IF-068）在评审页底栏通过 IF-072 渲染同一批次校验码；人在交互终端执行 `harness approve`（IF-024）时现场重算并展示同一 8 位批次校验码供核对确认（ADR-046）。
+
+### FLOW-23 长产物归档、锁文件 v3 与按需上下文
+- Covers: FR-075
+- Steps: MOD-01 -> IF-075, MOD-02 -> IF-009, MOD-02 -> IF-074, MOD-01 -> IF-076, MOD-01 -> IF-077, MOD-01 -> IF-023, MOD-15 -> IF-074
+
+执行 `harness archive --release <R>` 时，cli 调用 app.Archive（IF-075）加载快照（IF-009）、迁移已完成任务与进度至只读归档目录，并通过 IF-074（`WriteV3`）写出不含内嵌正文的 `version: 3` 锁文件与裁剪归档正文后的 `.harness/approved-texts.json.gz`；`harness lock`（IF-023）亦自动经 IF-074 迁移至 `version: 3`。普通门禁与检查热路径不解压 `.gz`，仅 `approve`/`preflight`/`preview` 经 `MOD-15`（IF-029）按需调用 IF-074（`ReadTexts`）回填差异旧正文。`harness shard prd`（IF-076）按原文保哈希拆分 `docs/PRD.md` 至 `docs/prd/*.md`；`harness index` 与 `harness context <ID>`（IF-077）按追溯图输出最小依赖锥上下文（ADR-047）。

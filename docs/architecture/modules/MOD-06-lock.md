@@ -47,3 +47,25 @@ type Approval struct{ Artifact, Hash, By string; At time.Time }
 func Read(path string) (*Lock, error) // 文件不存在时返回空 Lock 而非错误
 func (l *Lock) Write(path string) error // 键排序，末尾换行，两次写出逐字节一致；忽略并删除 phase 字段（AC-048-1）
 ```
+
+### IF-074 TextStore
+- Module: MOD-06
+- Covers: FR-075
+
+用于锁文件 `version: 3` 将已批单位正文从 `harness.lock` 剥离至独立 gzip 压缩快照 `.harness/approved-texts.json.gz`，支持热路径零解压、按需回填差异基线、归档裁剪与无 Git 兼容（ADR-047）。
+
+```go
+// IF-074
+const TextStoreFile = ".harness/approved-texts.json.gz"
+
+// ReadTexts 按需解压读取已批正文快照；文件不存在时返回空 map 与 nil error；文件损坏时返回非 nil error 供调用方降级提示。
+func ReadTexts(path string) (map[string]string, error)
+
+// WriteTexts 将 unitID -> text 以字典序 JSON 与固定零时间戳 gzip 头确定性写入 path（NFR-001）。
+func WriteTexts(path string, texts map[string]string) error
+
+// WriteV3 以 version: 3 格式写出主锁文件 lockPath（units 中省略 text 字段），并将未被 archived 标记的活跃单位正文经 WriteTexts 写入 textPath。
+// 前置条件：l 非 nil；lockPath、textPath 为合法路径。
+// 后置条件：两次对相同内容调用 WriteV3 产生逐字节一致的 lockPath 与 textPath；不修改 l 内存中各 UnitApproval.Text。
+func (l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool) error
+```

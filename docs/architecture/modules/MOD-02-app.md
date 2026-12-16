@@ -170,3 +170,120 @@ func QualityTree(root, format string) ([]byte, error)
 ## 原生 UI token 生成（Release 10）
 
 `UIBuild`（IF-057）加载 `harness.json` 读取 `uiFormats`（缺省或为空时按 `tokenfmt.DefaultFormats` 生成 `css`、`tailwind`），调用 `tokenfmt.BuildFor` 只生成声明的格式（支持 Swift 资源目录等多文件格式），未声明的格式不生成（FR-064，AC-064-1，ADR-037）。
+
+### IF-073 Preflight
+- Module: MOD-02
+- Covers: FR-074
+
+用于 `harness preflight [--cascade] [--json] <target>` 与只读别名 `harness approve --dry-run`，在不接收 `Terminal`、不等待 `.harness/snap/` 且永不写锁文件的前提下，复用与真实批准一致的校验管线返回预检报告与 8 位批次校验码（ADR-046）。
+
+```go
+// IF-073
+type PreflightUnit struct {
+	ID     string   `json:"id"`
+	Kind   string   `json:"kind"`
+	File   string   `json:"file"`
+	Line   int      `json:"line"`
+	Status string   `json:"status"` // added / modified / stale
+	Cause  []string `json:"cause,omitempty"`
+}
+
+type PreflightSummary struct {
+	Total    int `json:"total"`
+	Added    int `json:"added"`
+	Modified int `json:"modified"`
+	Stale    int `json:"stale"`
+	Cascade  int `json:"cascade"`
+}
+
+type PreflightReport struct {
+	Target     string              `json:"target"`
+	Cascade    bool                `json:"cascade"`
+	Digest     string              `json:"digest"`
+	Nothing    bool                `json:"nothing"`
+	Disclaimer string              `json:"disclaimer"`
+	Command    string              `json:"command"`
+	Summary    PreflightSummary    `json:"summary"`
+	Pending    []PreflightUnit     `json:"pending"`
+	Violations []engine.Violation  `json:"violations,omitempty"`
+	Hints      []string            `json:"hints,omitempty"`
+}
+
+// Preflight 加载快照，计算目标范围内（可选级联）待批单位、8 位批次校验码（IF-072）与全部批准前校验结果（文档规则、未来版本用例完整性、上游硬阻断、批准前自定义规则及复用提示）。
+// 前置条件：root 为合法仓库目录；target 为 prd、产物路径或单位编号。
+// 后置条件：严格只读，永不修改 harness.lock 或任何工作区文件，不检查交互终端，不等待 .harness/snap/；若存在阻断违规，报告中 Violations 非空且由调用方以退出码 1 返回。
+func Preflight(root, target string, cascade bool) (PreflightReport, error)
+```
+
+调用下游接口：经 `IF-009` 加载快照，经 `IF-029` 获取待批/级联单位，经 `IF-072` 计算 8 位批次校验码，经 `IF-014`/`IF-036`/`IF-012` 运行批准前校验。`Approve`（IF-024）确认提示同步展示 `IF-072` 计算的 8 位批次校验码。
+
+### IF-075 Archive
+- Module: MOD-02
+- Covers: FR-075
+
+用于 `harness archive --release <R> [--only-done] [--dry-run]` 将已完成 Release 的历史任务与进度迁移至只读归档目录，并经 `IF-074` 裁剪锁文件正文快照（ADR-047）。
+
+```go
+// IF-075
+type ArchiveOptions struct {
+	Release  int
+	OnlyDone bool
+	DryRun   bool
+}
+
+type ArchiveResult struct {
+	Release             int
+	Tasks               []string
+	ProgressCount       int
+	TaskArchiveFile     string
+	ProgressArchiveFile string
+}
+
+// Archive 筛选目标 Release 范围内已 Done 且覆盖需求版本不大于 Release 的任务及其进度条目，迁入 docs/tasks/archive/release-<R>.md 与 docs/progress/archive/release-<R>.md，并升级写出 version: 3 锁文件与裁剪后的正文快照（IF-074）。
+// 前置条件：opt.Release > 0；若范围内存在未完成任务且 !opt.OnlyDone，返回错误列出未完成任务编号且不改写磁盘。
+// 后置条件：无匹配已完成任务时返回空 Tasks 且不改写任何文件；DryRun 为真时不写磁盘。
+func Archive(root string, opt ArchiveOptions) (ArchiveResult, error)
+```
+
+### IF-076 ShardPRD
+- Module: MOD-02
+- Covers: FR-075
+
+用于 `harness shard prd [--by release|group] [--dry-run] [--force]` 将单体 `docs/PRD.md` 的功能需求按原文安全拆分为 `docs/prd/*.md` 一级分片，保持已批准 `FR-n` 规范化哈希不变（ADR-047）。
+
+```go
+// IF-076
+type ShardOptions struct {
+	By     string // release（默认）或 group
+	DryRun bool
+	Force  bool
+}
+
+type ShardPlan struct {
+	Files map[string][]string // 分片相对路径 -> 按序迁移的 FR 编号
+}
+
+// ShardPRD 按维度拆分 docs/PRD.md 中的 FR 条目至 docs/prd/<分片名>.md，并在 docs/PRD.md 写入分片索引表。
+// 前置条件：By 必须为 ""、"release" 或 "group"；若目标分片文件已存在且 !opt.Force，返回错误不覆盖。
+// 后置条件：每个被迁移的 ### FR-nnn 原文段落规范化哈希不变；DryRun 为真时不写磁盘。
+func ShardPRD(root string, opt ShardOptions) (ShardPlan, error)
+```
+
+### IF-077 Context
+- Module: MOD-02
+- Covers: FR-075
+
+用于 `harness index [--format md|json]` 与 `harness context <实体编号> [--format md|json]` 按追溯图向代理提供轻量实体摘要与最小依赖锥正文（ADR-047）。
+
+```go
+// IF-077
+// Index 输出全项目全部活跃实体的紧凑摘要表（编号、类型、标题、状态、版本、覆盖与依赖边），支持 md 与 json。
+// 前置条件：format 必须为 "md" 或 "json"。
+// 后置条件：严格只读，相同快照产生逐字节一致的输出（NFR-001）。
+func Index(root, format string) ([]byte, error)
+
+// Context 按追溯图提取目标实体的最小上下游依赖锥正文及正文中命中的术语定义，过滤无关历史条目，支持 md 与 json。
+// 前置条件：format 必须为 "md" 或 "json"；id 必须存在于当前活跃项目实体中，否则返回错误。
+// 后置条件：严格只读，输出仅含目标实体、直接关联上下游实体与命中术语。
+func Context(root, id, format string) ([]byte, error)
+```

@@ -2672,7 +2672,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 doctor.go 实现纯只读 `IF-079`（`// harness:IF-079`）`Doctor(root)`：依次确定性检查（1）Git 仓库与本地 `pre-commit`/`commit-msg` 钩子可执行状态；（2）`harness.json` 存在性与解析有效性、声明的 `languages`/`sourcePaths` 与 `tools.<lang>.cwd` 目录有效性；（3）经 `IF-062` 按声明语言检查 `format`/`lint`/`test` 工具命令首词在 `PATH` 中的可执行性；（4）经 `IF-021` 校验已启用代理钩子配置一致性及 `start`/`smoke` 配置状态（`start` 缺失记为 `warn`）。逐项返回 `pass`/`warn`/`fail` 与可操作修复命令，空目录或未初始化仓库优雅降级且不写任何文件；新增 doctor_integration_test.go 补充 `IF-079` 单元测试与 `AC-077-1` 集成用例。
 
 ### T-278 实现 MOD-19 需求与架构驱动的无用代码候选审计（IF-080 Prune）
-- Status: Todo
+- Status: Done
 - Covers: AC-078-1
 - Design: MOD-19, IF-080, FLOW-26, ADR-048
 - Scope: internal/metrics/prune.go, internal/metrics/prune_integration_test.go

@@ -1209,3 +1209,8 @@
 ### 2026-12-16 T-277
 - 结论：Done。在 `internal/app/doctor.go` 实现零新增模块依赖、严格只读的 `IF-079`（`// harness:IF-079`）`Doctor(root)`：确定性检查 Git 仓库与本地 `pre-commit`/`commit-msg` 钩子可执行性、`harness.json` 存在性与解析有效性、`languages`/`sourcePaths`/`tools.<lang>.cwd` 路径有效性、经 `IF-062` 的语言工具链可执行性、经 `IF-021` 的代理钩子模板一致性以及 `start`/`smoke` 配置状态，空目录或未初始化仓库优雅降级且绝不写入磁盘；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/doctor_integration_test.go`（`TestDoctor_IF_079` 与 `AC-077-1/N1,E1,B1`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestDoctor`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-278
+- 结论：Done。在 `internal/metrics/prune.go` 实现零外部依赖、零新增模块边且严格只读的 `IF-080`（`// harness:IF-080`）`Prune(root)`：基于含源码快照、语言分析器（`IF-035`）与依赖清单解析器（`IF-046`）确定性扫描 7 类无用代码与冗余依赖候选（`orphan-source`、`stale-anchor`、`unused-interface`、`orphan-event`、`dead-test`、`ghost-dep`、`unused-dep`），自动排除 `EXT-n` 扩展点接口、入口模块与尚无源文件的计划中模块，按 `(Category, File, Line, Ref, Reason)` 确定性排序；更新 `docs/architecture/interfaces.txt` 并新增 `internal/metrics/prune_integration_test.go`（`TestPrune_IF_080` 与 `AC-078-1/N1,N2,B1`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/metrics/...`、`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

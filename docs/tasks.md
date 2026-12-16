@@ -2554,7 +2554,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 修复离线 HTML 评审页三项交互缺陷：（1）详情栏开关按钮 `#btn-toggle-insp` 选中态反转：将 `active` 类与 `inspOpen` 正向绑定并在初始化与 `renderAll()` 中同步状态，使详情栏打开时按钮呈选中态、隐藏时取消选中态；（2）“仅看待批”筛选（`onlyPending`）在鼠标划过 `C4-2` 分层图后失效：将 `onlyPending` 的过滤状态与悬停/聚焦高亮正交组合，开启“仅看待批”后无论鼠标划过、移出还是点击分层图节点，已批准节点均持续保持淡化过滤；（3）`C4-2` 分层图单击模块后未真正锁定：在 `l2PinnedMod` 非空时，鼠标悬停或移出其他模块不再覆盖当前锁定的依赖连线与右侧详情栏，仅在单击另一模块、再次单击同一模块、点击空白画布或按 `Escape` 时切换或解除锁定，并为已锁定模块提供清晰选中视觉反馈；补充单元测试验证修复后的交互脚本与模板，通过 `harness check ui` 与既有测试。
 
 ### T-265 实现 MOD-06 锁文件 v3 与受保护压缩正文快照（IF-074 TextStore）
-- Status: Todo
+- Status: Done
 - Covers: AC-075-2
 - Design: MOD-06, IF-006, IF-074, ADR-047
 - Scope: internal/lock/lock.go, internal/lock/textstore.go, internal/lock/lock_test.go

@@ -1144,3 +1144,8 @@
 ### 2026-12-16 T-264
 - 结论：Done。修复离线 HTML 评审页三项交互缺陷：（1）在 `internal/preview/template.html` 与 `preview.js` 中正向绑定 `#btn-toggle-insp` 的 `active` 与 `aria-pressed` 状态（默认开启时呈选中态，收起时取消选中），消除选中态反转；（2）新增独立 `.pending-dimmed` 样式与 `applyPendingFilter()`，使“仅看待批”筛选与 `C4-2` 分层图悬停/聚焦状态完全正交，鼠标划过或移出分层图时已批准节点持续保持过滤淡化；（3）修复 `C4-2` 分层图单击模块锁定逻辑：当 `l2PinnedMod` 非空时，`mouseenter`/`mouseleave` 不再覆盖已锁定模块与右侧详情栏，支持再次单击、点击空白画布或按 `Escape` 解除锁定并增加 `.hl-pinned` 视觉反馈；新增 `TestBuild_InspectorTogglePendingFilterAndL2Pin` 回归测试，通过 `go test ./...`、`harness check ui`/`lint`/`smoke`/`unit` 及全量 `harness check` 0 违规。
 - 遗留：无。
+
+
+### 2026-12-16 T-265
+- 结论：Done。保持 `IF-006` 签名与 `internal/lock/lock.go` 导出面不变，新增 `internal/lock/textstore.go` 实现 `IF-074`（`// harness:IF-074`）：定义 `TextStoreFile = ".harness/approved-texts.json.gz"` 与 `SlimVersion = 3`，实现 `ReadTexts`（缺失返回空 map，损坏返回错误）、`WriteTexts`（字典序 JSON + 零时间戳/未知 OS gzip 头确定性压缩）与 `Lock.WriteV3`（写出 `version: 3` 省略 `units.*.text` 的主锁文件并按 `archived` 裁剪正文，不修改内存正文）；同步更新 `docs/architecture/interfaces.txt`；在 `internal/lock/lock_test.go` 新增 `TestTextStore_IF_074`，`MOD-06` 语句覆盖率达 92.9%（≥ 90%），`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

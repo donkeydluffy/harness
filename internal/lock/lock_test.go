@@ -2,6 +2,7 @@ package lock
 
 import (
 	"bytes"
+	"compress/gzip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -174,5 +175,132 @@ func TestDeps_IF_006(t *testing.T) {
 	}
 	if b, _ := New().Marshal(); strings.Contains(string(b), "deps") {
 		t.Fatal("没有审计结果时不写 deps")
+	}
+}
+
+func TestTextStore_IF_074(t *testing.T) {
+	dir := t.TempDir()
+	lockPath := filepath.Join(dir, File)
+	textPath := filepath.Join(dir, filepath.FromSlash(TextStoreFile))
+
+	// 文件不存在时 ReadTexts 返回空 map 与 nil error
+	empty, err := ReadTexts(textPath)
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("缺失快照应返回空 map：%v %v", empty, err)
+	}
+
+	// 构造含多个大单位正文的 v2 锁文件并对比 WriteV3 瘦身效果
+	at := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	l := New()
+	l.Items["FR-001"] = "sha256:aaa"
+	body := strings.Repeat("- AC-001-1: 规范化验收标准与详细描述正文内容。\n", 40)
+	for _, id := range []string{"FR-001", "FR-002", "T-001", "T-002"} {
+		l.Units[id] = UnitApproval{
+			Hash:     Hash(body + id),
+			Text:     body + id,
+			By:       "dev <dev@example.com>",
+			At:       at,
+			Upstream: map[string]string{"FR-001": "sha256:aaa"},
+		}
+	}
+	v2Path := filepath.Join(dir, "v2.lock")
+	if err := l.Write(v2Path); err != nil {
+		t.Fatal(err)
+	}
+	v2Bytes, _ := os.ReadFile(v2Path)
+
+	archived := map[string]bool{"T-001": true, "T-002": true}
+	if err := l.WriteV3(lockPath, textPath, archived); err != nil {
+		t.Fatalf("WriteV3 失败：%v", err)
+	}
+	// 不修改内存中 UnitApproval.Text
+	if l.Units["T-001"].Text == "" || l.Units["FR-001"].Text == "" {
+		t.Fatal("WriteV3 不应修改内存中的 UnitApproval.Text")
+	}
+	// 两次写出逐字节一致（确定性）
+	firstLock, _ := os.ReadFile(lockPath)
+	firstText, _ := os.ReadFile(textPath)
+	if err := l.WriteV3(lockPath, textPath, archived); err != nil {
+		t.Fatal(err)
+	}
+	secondLock, _ := os.ReadFile(lockPath)
+	secondText, _ := os.ReadFile(textPath)
+	if !bytes.Equal(firstLock, secondLock) || !bytes.Equal(firstText, secondText) {
+		t.Fatal("WriteV3 两次写出应逐字节一致")
+	}
+	// 主锁文件为 version 3 且不包含 "text" 字段
+	if strings.Contains(string(firstLock), `"text"`) {
+		t.Fatalf("v3 主锁文件不应包含 text 字段：\n%s", firstLock)
+	}
+	// Read 兼容读取 v3
+	got, err := Read(lockPath)
+	if err != nil || got.Version != SlimVersion || !got.ByUnit() || len(got.Units) != 4 {
+		t.Fatalf("Read v3 异常：%+v %v", got, err)
+	}
+	if got.Units["FR-001"].Text != "" || got.Units["FR-001"].Hash != l.Units["FR-001"].Hash {
+		t.Fatalf("Read v3 不应内嵌正文且应保留 Hash：%+v", got.Units["FR-001"])
+	}
+	// ReadTexts 仅返回未归档的活跃单位正文
+	texts, err := ReadTexts(textPath)
+	if err != nil {
+		t.Fatalf("ReadTexts 失败：%v", err)
+	}
+	if texts["FR-001"] != body+"FR-001" || texts["FR-002"] != body+"FR-002" {
+		t.Fatalf("活跃单位正文不匹配：%v", texts)
+	}
+	if _, ok := texts["T-001"]; ok {
+		t.Fatal("已归档任务 T-001 的正文应被裁剪")
+	}
+	// 总体积缩减超过 50%
+	if len(firstLock)+len(firstText) >= len(v2Bytes)/2 {
+		t.Fatalf("v3 主锁文件(%d)+正文快照(%d) 应小于 v2(%d) 的 50%%", len(firstLock), len(firstText), len(v2Bytes))
+	}
+	// 损坏快照返回非 nil error
+	if err := os.WriteFile(textPath, []byte("not-gzip"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ReadTexts(textPath); err == nil {
+		t.Fatal("损坏的 gzip 快照应返回错误")
+	}
+	// WriteTexts 传 nil map 与空锁 WriteV3 边界
+	if err := WriteTexts(textPath, nil); err != nil {
+		t.Fatal(err)
+	}
+	if gotNil, err := ReadTexts(textPath); err != nil || len(gotNil) != 0 {
+		t.Fatalf("空快照读回异常：%v %v", gotNil, err)
+	}
+	var nilLock *Lock
+	if err := nilLock.WriteV3(lockPath, textPath, nil); err == nil {
+		t.Fatal("nil Lock WriteV3 应返回错误")
+	}
+	// ReadTexts 覆盖目录读失败、合法 gzip 内含非法 JSON 与 null JSON
+	if _, err := ReadTexts(dir); err == nil {
+		t.Fatal("目录路径应返回读取错误")
+	}
+	writeGZ := func(payload string) {
+		var buf bytes.Buffer
+		gw := gzip.NewWriter(&buf)
+		_, _ = gw.Write([]byte(payload))
+		_ = gw.Close()
+		_ = os.WriteFile(textPath, buf.Bytes(), 0o644)
+	}
+	writeGZ("{bad-json")
+	if _, err := ReadTexts(textPath); err == nil {
+		t.Fatal("非法 JSON 应返回解析错误")
+	}
+	writeGZ("null")
+	if gotNull, err := ReadTexts(textPath); err != nil || len(gotNull) != 0 {
+		t.Fatalf("null JSON 应返回空 map：%v %v", gotNull, err)
+	}
+	// WriteV3 覆盖 nil Items/Audit/Upstream 及不可写目录
+	sparse := &Lock{Units: map[string]UnitApproval{"FR-001": {Hash: "sha256:x", Text: "abc"}}}
+	if err := sparse.WriteV3(lockPath, textPath, nil); err != nil {
+		t.Fatalf("稀疏 Lock WriteV3 失败：%v", err)
+	}
+	if err := sparse.WriteV3(filepath.Join(dir, "missing", File), textPath, nil); err == nil {
+		t.Fatal("不可写锁文件路径应返回错误")
+	}
+	if err := WriteTexts(filepath.Join(lockPath, "child.gz"), map[string]string{"a": "b"}); err == nil {
+		t.Fatal("父路径为普通文件时 WriteTexts 应返回错误")
 	}
 }

@@ -144,7 +144,11 @@ func Exists(path string) bool {
 
 // Marshal 输出锁文件内容：全部对象的键按字典序，两空格缩进，末尾换行。
 func (l *Lock) Marshal() ([]byte, error) {
-	raw, err := json.Marshal(l)
+	return marshalSorted(l)
+}
+
+func marshalSorted(v any) ([]byte, error) {
+	raw, err := json.Marshal(v)
 	if err != nil {
 		return nil, err
 	}

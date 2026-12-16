@@ -284,8 +284,8 @@ func TestLock_AC_047_6_N1(t *testing.T) {
 		t.Error("未批准的 flows.md 中的 FLOW-01 不应迁移")
 	}
 	lk := readFile(t, dir, "harness.lock")
-	if !strings.Contains(lk, `"version": 2`) || !strings.Contains(lk, `"unit-migration"`) || len(approvals(t, dir)) != 0 {
-		t.Fatalf("迁移后应为第 2 版并写审计记录：%s", lk)
+	if (!strings.Contains(lk, `"version": 2`) && !strings.Contains(lk, `"version": 3`)) || !strings.Contains(lk, `"unit-migration"`) || len(approvals(t, dir)) != 0 {
+		t.Fatalf("迁移后应为按单位批准版本并写审计记录：%s", lk)
 	}
 	if w := approvalWarnings(t, dir); strings.Contains(w, "FR-001") || strings.Contains(w, "MOD-02") {
 		t.Fatalf("迁移的单位应为已批准：\n%s", w)

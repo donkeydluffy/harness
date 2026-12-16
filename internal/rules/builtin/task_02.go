@@ -27,6 +27,11 @@ func (task02) Check(s *workspace.Snapshot) []engine.Violation {
 			covered[c] = true
 		}
 	}
+	for _, at := range s.ArchivedTasks {
+		for _, c := range at.Covers {
+			covered[c] = true
+		}
+	}
 	var out []engine.Violation
 	for _, e := range requirements(s) {
 		if e.Kind != "FR" || e.Fields["Status"] != "Active" || !inScope(s, e) || replacedBy(s, e.ID) != "" || covered[e.ID] {

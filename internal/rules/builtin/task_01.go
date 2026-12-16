@@ -25,6 +25,9 @@ func (task01) Check(s *workspace.Snapshot) []engine.Violation {
 		if !taskIDRe.MatchString(t.ID) {
 			out = append(out, at(t, "编号 %s 格式不合法，应为 T-001 形式", t.ID))
 		}
+		if arch, ok := archivedTaskByID(s, t.ID); ok {
+			out = append(out, at(t, "编号 %s 与已归档任务重复（%s），不得复用已归档编号", t.ID, arch.File))
+		}
 		if strings.TrimSpace(t.Title) == "" {
 			out = append(out, at(t, "%s 缺少标题", t.ID))
 		}
@@ -52,6 +55,11 @@ func (task01) Check(s *workspace.Snapshot) []engine.Violation {
 		refs := map[string][]string{"Depends": {"T"}, "Flow": {"FLOW"}, "Extends": {"EXT"}}
 		for _, f := range []string{"Depends", "Flow", "Extends"} {
 			for _, v := range t.List(f) {
+				if f == "Depends" {
+					if _, ok := archivedTaskByID(s, v); ok {
+						continue
+					}
+				}
 				if e := s.Project.ByID[v]; e == nil || !contains(refs[f], e.Kind) {
 					out = append(out, at(t, "%s 的 %s 引用的 %s 不存在", t.ID, f, v))
 				}

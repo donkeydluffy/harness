@@ -640,8 +640,36 @@ func scopeOwners(s *workspace.Snapshot, p string) []string {
 
 // generatedFiles 是 harness 命令写入项目的生成文件（TERM-026），提交范围与行数检查豁免；
 // 各代理的 hook 配置与 skill 目录取自代理登记表（IF-052）。
-var generatedFiles = []string{"harness.json", "harness.lock", "CODEOWNERS", ".github/CODEOWNERS",
+var generatedFiles = []string{"harness.json", "harness.lock", workspace.LockTextsFile, "CODEOWNERS", ".github/CODEOWNERS",
 	".github/workflows/harness.yml", ".gitlab-ci.yml"}
+
+// isArchiveDoc 判断路径是否位于只读历史归档目录下（ADR-047）。
+func isArchiveDoc(p string) bool {
+	return strings.HasPrefix(p, "docs/tasks/archive/") || strings.HasPrefix(p, "docs/progress/archive/")
+}
+
+// archivedTaskByID 按精确编号或数值归一编号（如 T-3 与 T-003）在已归档任务索引中查找任务（ADR-047）。
+func archivedTaskByID(s *workspace.Snapshot, id string) (workspace.ArchivedTask, bool) {
+	if s == nil || len(s.ArchivedTasks) == 0 {
+		return workspace.ArchivedTask{}, false
+	}
+	if at, ok := s.ArchivedTasks[id]; ok {
+		return at, true
+	}
+	if !strings.HasPrefix(id, "T-") {
+		return workspace.ArchivedTask{}, false
+	}
+	n, err := strconv.Atoi(strings.TrimPrefix(id, "T-"))
+	if err != nil {
+		return workspace.ArchivedTask{}, false
+	}
+	for aid, at := range s.ArchivedTasks {
+		if an, err := strconv.Atoi(strings.TrimPrefix(aid, "T-")); err == nil && an == n {
+			return at, true
+		}
+	}
+	return workspace.ArchivedTask{}, false
+}
 
 // exemptFile 判断文件是否为产物文件（docs/ 下）或生成文件。
 func exemptFile(p string) bool {

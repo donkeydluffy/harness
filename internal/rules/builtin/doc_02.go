@@ -26,6 +26,9 @@ func (doc02) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
 	var names map[string]bool // 仓库中全部文件名，惰性收集
 	for _, l := range s.DocLines() {
+		if isArchiveDoc(l.File) {
+			continue
+		}
 		for _, c := range l.InlineCode() {
 			p, ok := pathRef(c)
 			if !ok || exists(s.Root, p) || exists(s.Root, path.Join(path.Dir(l.File), p)) {

@@ -32,6 +32,9 @@ func (doc04) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
 	done := doneTaskLines(s)
 	for _, l := range s.DocLines() {
+		if isArchiveDoc(l.File) {
+			continue
+		}
 		history := strings.HasPrefix(l.File, "docs/adr/") || (l.File == "docs/tasks.md" && done(l.Line))
 		t := strings.TrimSpace(l.Text)
 		if strings.HasPrefix(t, "- Replaces:") || strings.HasPrefix(t, "- Replaced-By:") {
@@ -116,6 +119,11 @@ func refProblem(s *workspace.Snapshot, id string) string {
 	}
 	switch {
 	case e == nil:
+		if kind == "T" {
+			if _, ok := archivedTaskByID(s, id); ok {
+				return ""
+			}
+		}
 		return "不存在"
 	case workspace.Removed(e):
 		return "已 Removed"

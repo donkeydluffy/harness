@@ -24,6 +24,9 @@ func (doc03) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	var out []engine.Violation
 	for _, l := range s.DocLines() {
+		if isArchiveDoc(l.File) {
+			continue
+		}
 		for _, c := range l.InlineCode() {
 			f := strings.Fields(c)
 			if len(f) < 2 || f[0] != "harness" || strings.HasPrefix(f[1], "-") || strings.ContainsAny(f[1], "<>[]") {

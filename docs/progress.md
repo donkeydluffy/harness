@@ -1179,3 +1179,8 @@
 ### 2026-12-16 T-272
 - 结论：Done。在 `internal/app/context.go` 实现只读 `IF-077`（`// harness:IF-077`）`Index(root, format)` 与 `Context(root, id, format)`（零新增跨模块依赖，保持 `MOD-02` 扇出 11/11）：`Index` 按类型与编号排序输出全项目活跃实体紧凑摘要表（`md`/`json` 两格式实体数完全一致）；`Context` 校验目标编号存在性，按追溯图提取任务视角单向依赖锥及其他实体视角双向直接关联邻居与正文中命中的统一语言术语定义，严格过滤无关历史条目；更新 `docs/architecture/interfaces.txt` 并新增 `internal/app/context_integration_test.go` 覆盖 `IF-077` 与 `AC-075-4/N1,N2,E1,B1`，拆为两笔 ≤ 400 行提交，`harness check if`/`deps`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-270
+- 结论：Done。更新 `internal/rules/builtin/` 全面兼容只读归档目录与锁文件 v3 正文快照：（1）`task_01.go` 禁止活跃 `docs/tasks.md` 复用 `s.ArchivedTasks` 中的已归档 `T-n` 编号（`AC-075-1/E1`），并将 `Depends` 引用已归档任务视为合法已完成前置；（2）`task_02.go` 将归档任务 `Covers` 计入 FR 覆盖；（3）`commit_01.go` 放行历史提交 `Task:` 引用已归档编号及 `Change:` 提交包含 `workspace.LockTextsFile`；（4）`doc_02.go`~`doc_04.go` 跳过只读归档文档且 `doc.04` 识别已归档 `T-n` 引用；（5）`util.go` 将 `workspace.LockTextsFile` 纳入 `generatedFiles` 并提供 `isArchiveDoc`/`archivedTaskByID` 共享辅助；补充 `testdata/task.01/ok-archived` 与 `violation-archived-dup` 样本，通过规则样本自检、`harness check if`/`lint`/`smoke`/`unit` 0 违规。
+- 遗留：无。

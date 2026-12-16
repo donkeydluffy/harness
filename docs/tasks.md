@@ -2599,7 +2599,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/gate/gate.go` 将 `workspace.LockTextsFile`（`.harness/approved-texts.json.gz`）加入 `protectedFiles()`（仅允许单条纯 `harness` 命令在 `AfterAllowed` 中更新）；在 `internal/gate/command.go` 中扩展 `gate.command` 判定：拦截代理执行不带 `--dry-run` 的 `harness approve` 命令并明确提示改用 preflight 子命令，同时放行 harness preflight 与 `harness approve --dry-run`；在 `gate_test.go` 与 `command_test.go` 补充覆盖 `AC-074-3/N1`、`AC-074-3/E1` 与正文快照写保护的单元测试。
 
 ### T-270 扩展 MOD-05 任务规则禁止复用已归档编号并兼容已归档前置依赖
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-075-1, AC-075-2
 - Design: MOD-05, IF-014, ADR-047

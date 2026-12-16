@@ -41,7 +41,9 @@ func (commit01) Check(s *workspace.Snapshot) []engine.Violation {
 		case len(ts) > 1:
 			out = append(out, commitViolation(cs, "", "提交信息有 %d 个 Task 尾注（%s），一个提交只能对应一个任务", len(ts), strings.Join(ts, ", ")))
 		case commitTask(s, cs) == nil:
-			out = append(out, commitViolation(cs, "", "Task 尾注引用的 %s 不存在", ts[0]))
+			if _, archived := archivedTaskByID(s, ts[0]); !archived {
+				out = append(out, commitViolation(cs, "", "Task 尾注引用的 %s 不存在", ts[0]))
+			}
 		}
 	}
 	return out
@@ -60,7 +62,7 @@ func changeTrailer(s *workspace.Snapshot, cs changeSet, id string) []engine.Viol
 	}
 	var prdFiles []string
 	for _, f := range cs.Files {
-		if !strings.HasPrefix(f.Path, "docs/") && f.Path != "harness.lock" {
+		if !strings.HasPrefix(f.Path, "docs/") && f.Path != "harness.lock" && f.Path != workspace.LockTextsFile {
 			out = append(out, commitViolation(cs, f.Path, "带 Change 尾注的提交只能改动 docs/ 与 harness.lock，%s 需要关联任务", f.Path))
 		}
 		if workspace.IsPRDPath(f.Path) {

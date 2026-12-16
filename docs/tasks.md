@@ -2531,3 +2531,14 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-261
 
 修复离线评审页两项交互与品牌体验问题：（1）左栏大纲随 `C1`~`C4` 抽象视角动态切换：`C1` 展示系统上下文要素（角色、核心系统、外部系统，点击联动高亮与右侧说明）、`C2` 展示架构分层容器（`Tier 4`~`Tier 0` 分层清单，点击高亮对应泳道并在右侧展示准入标准与所含模块，搜索框支持按分层或 `MOD-n` 筛选）、`C3` 随模式分别展示分层模块大纲 / `FLOW-n` 业务场景时序 / `EXT-n` 扩展点清单、`C4` 展示按所属模块分组的 `IF-n` 接口契约清单（支持按编号、签名或模块筛选并直达契约）；（2）将页面顶栏主标题与 `<title>` 统一改为 `harness preview`。保持 `harness check ui` 0 违规及既有单测与集成测试全部通过。
+
+### T-263 根治残留命令快照导致 harness approve 反复弹窗与漏等活跃命令
+- Status: Done
+- Kind: fix
+- Covers: AC-056-1
+- Design: MOD-02, MOD-11, IF-024, IF-018, FLOW-08
+- Flow: FLOW-08
+- Scope: internal/app/approve.go, internal/app/approve_integration_test.go, internal/gate/gate.go, internal/gate/session.go, internal/gate/snapshot.go, internal/gate/gate_test.go
+- Depends: T-071
+
+保持 `IF-018` 与 `IF-024` 接口签名不变，从产生与消费两端根治 `.harness/snap/` 残留快照问题：（1）在 `internal/app/approve.go` 中，当检测到超过 `staleAfter`（10 分钟）的过期快照且人在终端确认 `y` 时，实际删除 `.harness/snap/` 下全部已过期的残留目录后重新检查 `gate.Running`，消除后续 `harness approve` 重复提示同一过期快照的问题，同时修复存在旧残留快照时忽略同一目录下较新活跃命令快照的漏等缺陷；（2）在 `internal/gate/gate.go`、`internal/gate/session.go` 与 `internal/gate/snapshot.go` 中，在 `SessionStart` 与 `Stop` 钩子触发时自动清理当前 `req.SessionID` 遗留在 `.harness/snap/<SessionID>` 的命令前快照（不触碰其他会话的快照），避免命令被中断、取消或未触发 `PostToolUse` 后留下孤儿目录；（3）在 `internal/app/approve_integration_test.go` 与 `internal/gate/gate_test.go` 补充回归测试覆盖确认清理不复发、过期与活跃快照共存仍等待、以及同会话 `SessionStart`/`Stop` 隔离清理。

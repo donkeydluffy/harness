@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -67,6 +68,18 @@ func Running(root string) (since time.Time, ok bool) {
 
 func snapDir(root, session string) string {
 	return filepath.Join(root, ".harness", "snap", filepath.Base(session))
+}
+
+// clearSessionSnap 清理当前会话遗留在 .harness/snap/<会话> 的命令前快照，避免未触发 PostToolUse 时永久残留。
+func clearSessionSnap(root, sessionID string) {
+	if strings.TrimSpace(sessionID) == "" {
+		return
+	}
+	base := filepath.Base(sessionID)
+	if base == "" || base == "." || base == ".." || base == string(filepath.Separator) {
+		return
+	}
+	_ = os.RemoveAll(filepath.Join(root, ".harness", "snap", base))
 }
 
 // Before 在命令执行前记录仓库文件的 (路径, 大小, mtime) 与小文件内容副本，存于 .harness/snap/<会话>（IF-018）。

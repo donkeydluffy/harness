@@ -217,6 +217,43 @@ func TestApprove_AC_056_1_B1(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "异常退出") || unitRecords(t, dir)["FR-001"] == nil {
 		t.Fatalf("输入 y 后应照常批准：%d %s", code, out)
 	}
+	if ents, _ := os.ReadDir(filepath.Join(dir, ".harness", "snap")); len(ents) != 0 {
+		t.Fatalf("确认忽略过期快照后应自动清理残留目录，剩余 %d 项", len(ents))
+	}
+	// 再次批准不应再弹出过期快照提示
+	out2, code2 := inTerminal(t, dir, "", "", "approve", "prd")
+	if code2 != 0 || strings.Contains(out2, "异常退出") {
+		t.Fatalf("清理残留后二次批准不应再提示异常退出：%d %s", code2, out2)
+	}
+}
+
+// 过期残留快照与新活跃快照共存时，确认清理过期快照后仍须等待活跃命令结束（T-263）。
+func TestApprove_AC_056_1_StalePruneStillWaitsActive(t *testing.T) {
+	dir := lockedRepo(t, basePRD)
+	stale := agentRunning(t, dir, 11*time.Minute)
+	active := filepath.Join(dir, ".harness", "snap", "s2")
+	if err := os.MkdirAll(active, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		// 等待 stale 被清理后再结束活跃命令，验证 approve 确实在等待 s2
+		for i := 0; i < 60; i++ {
+			if _, err := os.Stat(stale); os.IsNotExist(err) {
+				time.Sleep(1200 * time.Millisecond)
+				os.RemoveAll(active)
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		os.RemoveAll(active)
+	}()
+	out, code := inTerminalSeq(t, dir, confirmPrompt, []string{"y", "y"}, "approve", "prd")
+	if code != 0 || !strings.Contains(out, "异常退出") || !strings.Contains(out, agentWaiting) {
+		t.Fatalf("清理过期快照后仍应等待活跃命令再批准：%d %s", code, out)
+	}
+	if unitRecords(t, dir)["FR-001"] == nil {
+		t.Fatal("活跃命令结束后应写入批准记录")
+	}
 }
 
 // 代理的 Bash 命令以非 0 退出时 Claude Code 触发 PostToolUseFailure：门禁照常比对并清除命令前快照，

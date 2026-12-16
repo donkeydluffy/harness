@@ -83,6 +83,7 @@ func sessionFile(root, id string) string {
 // （ADR-039、AC-067-1），其余情况运行全量检查。未通过时阻止结束；同一会话连续阻止 stopMaxBlocks 次后放行，
 // 未通过项写入进度文件的"未完成"段，下次会话开始时优先注入。检查通过时计数清零、清除"未完成"段。
 func stop(s *workspace.Snapshot, req Request) Decision {
+	clearSessionSnap(s.Root, req.SessionID)
 	st, save := loadSession(s.Root, req.SessionID)
 	sel, label := stopSelector(s)
 	rep := engine.Run(s, sel)
@@ -207,7 +208,8 @@ func splitUnfinished(s string) (rest, section string) {
 }
 
 // sessionStart 向代理注入项目状态（AC-024-1）与冒烟测试结果（AC-024-3）；上次会话的未完成项最先注入。
-func sessionStart(s *workspace.Snapshot) Decision {
+func sessionStart(s *workspace.Snapshot, req Request) Decision {
+	clearSessionSnap(s.Root, req.SessionID)
 	var parts []string
 	if d := s.Doc(progressFile); d != nil {
 		if _, sec := splitUnfinished(strings.Join(d.Lines, "\n")); sec != "" {

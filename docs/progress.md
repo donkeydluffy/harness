@@ -1134,3 +1134,8 @@
 ### 2026-12-16 T-262
 - 结论：Done。更新 `internal/preview/preview.go`、`c4.go`、`template.html`、`preview.js` 与 `docs/ui.md`：（1）将顶栏主标题与页面 `<title>` 统一改为 `harness preview`；（2）左栏大纲改为随 `C1`~`C4` 抽象视角动态联动——`C1` 展示系统上下文要素（角色、核心系统、外部系统，点击高亮 SVG 节点并联动右侧协议与交互说明）、`C2` 展示 `Tier 4`~`Tier 0` 架构分层容器（点击高亮泳道并在右侧展示准入标准与所含模块，搜索同时支持分层与 `MOD-n`）、`C3` 随模式切换展示分层模块大纲 / `FLOW-n` 业务场景时序 / `EXT-n` 扩展点清单并联动右侧检查器、`C4` 展示按所属模块分组的 `IF-n` 接口契约清单；经 `C1`~`C4` 实渲染页面截图核验、`internal/preview` 全部 14 项测试、`harness check ui`/`lint`/`smoke`/`unit` 及全量 `harness check`（97 条规则）均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-263
+- 结论：Done。保持 `IF-018` 与 `IF-024` 接口签名不变，从消费与产生两端根治 `.harness/snap/` 残留快照问题：（1）在 `internal/app/approve.go` 新增 `pruneStaleSnaps`，当 `awaitAgent` 检测到超过 `staleAfter`（10 分钟）的过期快照并由人在终端确认 `y` 后，自动删除 `.harness/snap/` 下全部已过期的残留目录再重新检查 `gate.Running`，消除后续 `harness approve` 反复弹窗，同时修复存在旧残留快照时漏等较新活跃命令快照的缺陷；（2）在 `internal/gate/snapshot.go`、`gate.go`、`session.go` 新增 `clearSessionSnap`（校验合法会话目录名防误删）并在 `SessionStart` 与 `Stop` 钩子触发时清理当前会话遗留快照（严格隔离其他会话）；（3）在 `internal/app/approve_integration_test.go` 与 `internal/gate/gate_test.go` 补充回归测试（`TestApprove_AC_056_1_B1`、`TestApprove_AC_056_1_StalePruneStillWaitsActive`、`TestClearSessionSnap_OnStopAndSessionStart`），`go test -race`、`harness check lint`/`smoke`/`unit` 及全量 `harness check`（97 条规则）均 0 违规通过。
+- 遗留：无（在终端执行 `go install ./cmd/harness` 更新本机 `harness` 二进制后，下次执行 `harness approve` 确认一次即可自动清理旧残留快照且后续不再复发）。

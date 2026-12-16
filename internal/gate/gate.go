@@ -75,7 +75,7 @@ func Decide(s *workspace.Snapshot, req Request) Decision {
 	case Stop:
 		return stop(s, req)
 	case SessionStart:
-		return sessionStart(s)
+		return sessionStart(s, req)
 	default:
 		return allow()
 	}

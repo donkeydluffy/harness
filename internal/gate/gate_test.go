@@ -204,3 +204,36 @@ func TestSecretEntropy_DeclAndTraceIdentifiers(t *testing.T) {
 		}
 	}
 }
+
+func TestClearSessionSnap_OnStopAndSessionStart(t *testing.T) {
+	dir := project(t, map[string]string{"harness.lock": `{"version": 2}`})
+	s := load(t, dir)
+	if err := Before(dir, "sess-a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Before(dir, "sess-b"); err != nil {
+		t.Fatal(err)
+	}
+	// Stop 仅清理本会话遗留快照，不影响其他会话
+	Decide(s, Request{Kind: Stop, SessionID: "sess-a"})
+	if _, err := os.Stat(filepath.Join(dir, ".harness", "snap", "sess-a")); !os.IsNotExist(err) {
+		t.Fatalf("Stop 后应清理本会话残留快照，err=%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".harness", "snap", "sess-b")); err != nil {
+		t.Fatalf("Stop 不应影响其他会话的快照：%v", err)
+	}
+	// SessionStart 同样清理本会话旧快照，并安全忽略非法会话 ID
+	if err := Before(dir, "sess-a"); err != nil {
+		t.Fatal(err)
+	}
+	Decide(s, Request{Kind: SessionStart, SessionID: "sess-a"})
+	if _, err := os.Stat(filepath.Join(dir, ".harness", "snap", "sess-a")); !os.IsNotExist(err) {
+		t.Fatalf("SessionStart 后应清理本会话残留快照，err=%v", err)
+	}
+	for _, bad := range []string{"", ".", "..", "/"} {
+		Decide(s, Request{Kind: Stop, SessionID: bad})
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".harness", "snap", "sess-b")); err != nil {
+		t.Fatalf("非法 SessionID 不得误删其他会话快照：%v", err)
+	}
+}

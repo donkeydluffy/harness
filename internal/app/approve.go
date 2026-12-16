@@ -3,6 +3,8 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/gate"
@@ -80,7 +82,7 @@ func approve(root, target string, cascade bool, t Terminal) error {
 }
 
 // awaitAgent 等待正在执行的代理命令结束；命令前快照早于 staleAfter 时询问人是否继续，
-// 确认后把它记入 accepted 不再等待，拒绝时返回 ErrDeclined。
+// 确认后清理已过期的残留快照再重新检查（避免后续反复提示且不漏等较新的活跃命令），拒绝时返回 ErrDeclined。
 func awaitAgent(root string, t Terminal, accepted *time.Time) error {
 	notified := false
 	for {
@@ -93,7 +95,9 @@ func awaitAgent(root string, t Terminal, accepted *time.Time) error {
 			if !t.Confirm("代理命令的快照始于 " + at + "，可能是代理异常退出后留下的。仍要继续批准？输入 y 确认：") {
 				return ErrDeclined
 			}
-			*accepted = since
+			if !pruneStaleSnaps(root, staleAfter) {
+				*accepted = since
+			}
 			continue
 		}
 		if !notified {
@@ -102,4 +106,27 @@ func awaitAgent(root string, t Terminal, accepted *time.Time) error {
 		}
 		time.Sleep(pollEvery)
 	}
+}
+
+// pruneStaleSnaps 删除 .harness/snap/ 下超过 maxAge 的残留快照目录，返回是否全部成功清除。
+func pruneStaleSnaps(root string, maxAge time.Duration) bool {
+	snapRoot := filepath.Join(root, ".harness", "snap")
+	ents, err := os.ReadDir(snapRoot)
+	if err != nil {
+		return false
+	}
+	ok := true
+	for _, e := range ents {
+		if !e.IsDir() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || time.Since(info.ModTime()) < maxAge {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(snapRoot, e.Name())); err != nil {
+			ok = false
+		}
+	}
+	return ok
 }

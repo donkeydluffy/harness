@@ -2563,7 +2563,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 保持 `IF-006` 既有结构体与 `Read`/`Write` 签名不变，在 `internal/lock/` 新增 textstore.go 实现 `IF-074`（`// harness:IF-074`）：定义常量 `TextStoreFile = ".harness/approved-texts.json.gz"`，实现 `ReadTexts(path)`（缺失返回空 map 与 nil，损坏返回 error）、`WriteTexts(path, texts)`（字典序 JSON + 零时间戳 gzip 头确保两次写出逐字节一致）与 `(l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool)`（写出 `version: 3` 且省略 `units.*.text` 的主锁文件，并将未归档单位正文写入压缩快照）；确保 `Read` 向后兼容读取 `version: 1/2/3`；在 `internal/lock/lock_test.go` 补充单元测试覆盖确定性、损坏容错、归档裁剪、v2/v3 互读与压缩体积缩减。
 
 ### T-266 实现 MOD-15 IF-072 BatchDigest 与锁文件 v3 正文按需回填
-- Status: Todo
+- Status: Done
 - Covers: AC-074-2, AC-075-2
 - Design: MOD-15, IF-029, IF-072, ADR-046, ADR-047
 - Scope: internal/approval/approval.go, internal/approval/digest.go, internal/approval/approval_test.go

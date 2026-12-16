@@ -390,3 +390,96 @@ func TestUnits_DomainEvents_IF_027(t *testing.T) {
 		t.Fatalf("修改 EVT-01 Payload 后应自身失效：%+v", st)
 	}
 }
+
+func TestBatchDigest_IF_072(t *testing.T) {
+	dir := project(t, map[string]string{
+		"docs/PRD.md":                   prd,
+		"docs/architecture/overview.md": overview,
+		"docs/tasks.md":                 tasks,
+	})
+	s := load(t, dir)
+	if got := BatchDigest(s, nil); got != "" {
+		t.Fatalf("空待批集合应返回空校验码：%q", got)
+	}
+	p1, err := PendingIn(s, "prd")
+	if err != nil || len(p1) == 0 {
+		t.Fatalf("PendingIn(prd) 失败：%v", err)
+	}
+	d1 := BatchDigest(s, p1)
+	if len(d1) != 8 {
+		t.Fatalf("批次校验码应为 8 位十六进制：%q", d1)
+	}
+	// 逆序传入相同待批集合，校验码必须完全一致（顺序无关）
+	rev := make([]Pending, len(p1))
+	for i := range p1 {
+		rev[len(p1)-1-i] = p1[i]
+	}
+	if d2 := BatchDigest(s, rev); d2 != d1 {
+		t.Fatalf("校验码应对输入顺序不敏感：%s != %s", d2, d1)
+	}
+	// 修改上游 FR-001 后，下游 MOD-01 的批次校验码必须变化
+	pm1, err := PendingIn(s, "MOD-01")
+	if err != nil || len(pm1) != 1 {
+		t.Fatalf("PendingIn(MOD-01) 失败：%v", err)
+	}
+	dm1 := BatchDigest(s, pm1)
+	edit(t, dir, "docs/PRD.md", "下单成功。", "下单立即成功。")
+	s2 := load(t, dir)
+	pm2, err := PendingIn(s2, "MOD-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dm2 := BatchDigest(s2, pm2); dm2 == dm1 {
+		t.Fatalf("上游内容变更后校验码应变化：%s == %s", dm2, dm1)
+	}
+	// 级联集合覆盖全部待批单位
+	casc, err := CascadePendingIn(s2, "FR-001")
+	if err != nil || len(casc) < 2 {
+		t.Fatalf("CascadePendingIn(FR-001) 异常：%v %+v", err, casc)
+	}
+	if dc := BatchDigest(s2, casc); len(dc) != 8 || dc == dm1 {
+		t.Fatalf("级联批次校验码异常：%q", dc)
+	}
+}
+
+func TestPendingIn_V3TextHydration_IF_072(t *testing.T) {
+	dir := project(t, map[string]string{
+		"docs/PRD.md":                   prd,
+		"docs/architecture/overview.md": overview,
+	})
+	s := load(t, dir)
+	lk := lock.New()
+	lk.Units = Record(s, Units(s), "dev", time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC))
+	lockPath := filepath.Join(dir, lock.File)
+	textPath := filepath.Join(dir, filepath.FromSlash(lock.TextStoreFile))
+	if err := lk.WriteV3(lockPath, textPath, nil); err != nil {
+		t.Fatal(err)
+	}
+	// 修改 FR-001 后通过 PendingIn 自动按需回填旧正文
+	edit(t, dir, "docs/PRD.md", "下单成功。", "下单自动扣款成功。")
+	s2 := load(t, dir)
+	if s2.Lock.Version != lock.SlimVersion || s2.Lock.Units["FR-001"].Text != "" {
+		t.Fatalf("加载 v3 锁文件热路径不应预加载正文：%+v", s2.Lock.Units["FR-001"])
+	}
+	pend, err := PendingIn(s2, "FR-001")
+	if err != nil || len(pend) != 1 {
+		t.Fatalf("PendingIn(FR-001) 失败：%v %+v", err, pend)
+	}
+	if !strings.Contains(pend[0].Before, "下单成功。") {
+		t.Fatalf("应从 v3 正文快照按需回填 Before：%q", pend[0].Before)
+	}
+	// 损坏 .gz 时降级返回 degraded=true 且不报错崩溃
+	if err := os.WriteFile(textPath, []byte("corrupt-gz"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hyd, degraded := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
+	if !degraded || hyd[0].Before != "" {
+		t.Fatalf("损坏快照应降级返回 degraded=true 且 Before 为空：degraded=%v before=%q", degraded, hyd[0].Before)
+	}
+	// 删除 .gz 时对已批准单位同样降级返回 degraded=true
+	_ = os.Remove(textPath)
+	_, degradedMissing := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
+	if !degradedMissing {
+		t.Fatal("缺少正文快照文件时应标记 degraded=true")
+	}
+}

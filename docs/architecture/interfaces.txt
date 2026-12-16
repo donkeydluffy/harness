@@ -205,5 +205,8 @@ func RecentHistory(r Repo, limit int) ([]CommitEntry, error)
 IF-071
 func AnalyzeEvolution(s *workspace.Snapshot, opt EvolutionOptions) (EvolutionReport, error)
 
+IF-072
+func BatchDigest(s *workspace.Snapshot, pending []Pending) string
+
 IF-074
 func ReadTexts(path string) (map[string]string, error)

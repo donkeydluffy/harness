@@ -1149,3 +1149,8 @@
 ### 2026-12-16 T-265
 - 结论：Done。保持 `IF-006` 签名与 `internal/lock/lock.go` 导出面不变，新增 `internal/lock/textstore.go` 实现 `IF-074`（`// harness:IF-074`）：定义 `TextStoreFile = ".harness/approved-texts.json.gz"` 与 `SlimVersion = 3`，实现 `ReadTexts`（缺失返回空 map，损坏返回错误）、`WriteTexts`（字典序 JSON + 零时间戳/未知 OS gzip 头确定性压缩）与 `Lock.WriteV3`（写出 `version: 3` 省略 `units.*.text` 的主锁文件并按 `archived` 裁剪正文，不修改内存正文）；同步更新 `docs/architecture/interfaces.txt`；在 `internal/lock/lock_test.go` 新增 `TestTextStore_IF_074`，`MOD-06` 语句覆盖率达 92.9%（≥ 90%），`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-266
+- 结论：Done。在 `internal/approval/digest.go` 实现 `IF-072`（`// harness:IF-072`）`BatchDigest(s, pending)`（按单位编号字典序拼接 ID、规范化哈希与排序后的上游哈希取 SHA-256 前 8 位小写十六进制）与 `HydratePending(s, pending)`（锁文件 v3 时按需调用 `lock.ReadTexts` 回填 `Pending.Before`，快照缺失或损坏时优雅降级标记 `degraded=true` 而不崩溃）；在 `internal/approval/approval.go` 的 `PendingIn` 接入按需回填，保持 `approval.go` 导出面不变；更新 `docs/architecture/interfaces.txt` 并新增 `TestBatchDigest_IF_072`、`TestPendingIn_V3TextHydration_IF_072`，`harness check if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

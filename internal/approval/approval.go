@@ -337,6 +337,7 @@ func PendingIn(s *workspace.Snapshot, target string) ([]Pending, error) {
 		}
 		out = append(out, Pending{Unit: u, Before: s.Lock.Units[u.ID].Text})
 	}
+	out, _ = HydratePending(s, out)
 	return out, nil
 }
 

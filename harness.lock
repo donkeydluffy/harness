@@ -7496,6 +7496,20 @@
         "MOD-05": "sha256:7c1070a51c529de47c5b9acd1417f074d482c5d0efdced8103388f76b1391b63"
       }
     },
+    "T-261": {
+      "at": "2026-12-16T05:41:14Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f39993babdd6549fe57c496b8f0213e6c71ecff9e7b613385af15027aa4211cd",
+      "text": "### T-261 离线评审工作台视觉与排版重构\n- Kind: fix\n- Covers: FR-070, FR-071, FR-072, FR-073\n- Design: MOD-24, IF-068\n- Scope: internal/preview/**, design/**\n- Depends: T-256\n\n依据 `docs/ui.md` 重构 `MOD-24` 离线 HTML 评审工作台与 `design/tokens.json` 语义 token：确立工程制图台（Architectural Drafting Desk）双主题表面与配色体系，收敛正文为 3 档字号标尺（`13px` / `14px` / `18px`，零小于 `13px` 微字）与 `tabular-nums` 等宽数字，消除装饰性胶囊、全大写眉标与嵌套卡片围栏，以紧凑 C4-1~C4-4 垂直层级尺、底线导航页签、分段筛选器与干净无网格文档阅读面重构主工作台；同步优化 C4-1~C4-3 及 UML 时序图 SVG 清晰度、清理展示摘要中的原始 Markdown 标记、声明显式过渡属性与 `prefers-reduced-motion` 支持，保持零外部网络引用、C4 官方五阶配色、`harness check ui` 0 违规及既有单元与集成测试全部通过。",
+      "upstream": {
+        "FR-070": "sha256:6db083cc71f8cd801946366480b885608683b58382832dedac1006f952bf3c44",
+        "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
+        "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
+        "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
+        "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
+        "MOD-24": "sha256:a988bcdc11a3f6ff603dccce227dceaefea02bc6e66b560146f5bbcd4b2c0ab9"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

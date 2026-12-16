@@ -1184,3 +1184,8 @@
 ### 2026-12-16 T-270
 - 结论：Done。更新 `internal/rules/builtin/` 全面兼容只读归档目录与锁文件 v3 正文快照：（1）`task_01.go` 禁止活跃 `docs/tasks.md` 复用 `s.ArchivedTasks` 中的已归档 `T-n` 编号（`AC-075-1/E1`），并将 `Depends` 引用已归档任务视为合法已完成前置；（2）`task_02.go` 将归档任务 `Covers` 计入 FR 覆盖；（3）`commit_01.go` 放行历史提交 `Task:` 引用已归档编号及 `Change:` 提交包含 `workspace.LockTextsFile`；（4）`doc_02.go`~`doc_04.go` 跳过只读归档文档且 `doc.04` 识别已归档 `T-n` 引用；（5）`util.go` 将 `workspace.LockTextsFile` 纳入 `generatedFiles` 并提供 `isArchiveDoc`/`archivedTaskByID` 共享辅助；补充 `testdata/task.01/ok-archived` 与 `violation-archived-dup` 样本，通过规则样本自检、`harness check if`/`lint`/`smoke`/`unit` 0 违规。
 - 遗留：无。
+
+
+### 2026-12-16 T-271
+- 结论：Done。在 `internal/app/archive.go` 实现 `IF-075`（`// harness:IF-075`）`Archive(root, opt)`（迁移目标 Release 已 `Done` 任务与进度至 `docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md`，未完成任务且无 `--only-done` 时拒绝不改盘，无匹配时不改盘，调用 `WriteV3` 升级锁文件并裁剪已归档任务正文）；在 `internal/app/shard.go` 实现 `IF-076`（`// harness:IF-076`）`ShardPRD(root, opt)`（按 `release`/`group` 原文保哈希拆分 `docs/PRD.md` 的 `FR` 条目至 `docs/prd/*.md` 并写入分片索引表，支持 `--dry-run` 与 `--force`）；更新 `internal/app/lock.go`（幂等升级含已批单位或 v3 锁文件至 `version: 3` + `.harness/approved-texts.json.gz`，满足 `AC-N001-1/N1` 确定性）、`internal/app/check.go`（阶段 `pre-commit` 识别 `workspace.LockTextsFile`）与 `unitapprove_integration_test.go`；更新 `docs/architecture/interfaces.txt`，新增 `archive_integration_test.go` 与 `shard_integration_test.go` 完整覆盖 `IF-075`/`IF-076` 及 `AC-075-1`~`AC-075-3` 全部 11 条用例，拆为三笔 ≤ 400 行提交，`harness check deps`/`if`/`lint`/`smoke`/`unit` 均 0 违规通过。
+- 遗留：无。

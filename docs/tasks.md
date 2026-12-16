@@ -2609,7 +2609,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 更新 `internal/rules/builtin/task_01.go`、`task_02.go`、`commit_01.go`、`doc_02.go`、`doc_03.go`、`doc_04.go` 与 `util.go`（及涉及 `Depends` 状态检查的 `task_03.go`、`task_04.go`）：当活跃 `docs/tasks.md` 中存在与 `s.ArchivedTasks` 重名的 `T-n` 编号时由 `task.01` 报告编号重复违规（`AC-075-1/E1`）；当活跃任务的 `Depends`、历史提交的 `Task:` 尾注或文档引用指向已归档的 `T-n` 时视为合法已完成任务，归档任务的 `Covers` 计入 `task.02` 覆盖，只读归档文档跳过 `doc.02`~`doc.04` 路径与引用误报，并将 `workspace.LockTextsFile` 加入 `generatedFiles` 与 `Change:` 提交白名单；在 `testdata/task.01/` 补充含归档任务的违规与合规样本并通过规则样本自检。
 
 ### T-271 实现 MOD-02 历史任务/进度归档（IF-075）、Lock 迁移 v3 与 PRD 分片（IF-076）
-- Status: Todo
+- Status: Done
 - Covers: AC-075-1, AC-075-2, AC-075-3
 - Design: MOD-02, IF-023, IF-075, IF-076, FLOW-23, ADR-047
 - Scope: internal/app/archive.go, internal/app/shard.go, internal/app/lock.go, internal/app/check.go, internal/app/archive_integration_test.go, internal/app/shard_integration_test.go, internal/app/unitapprove_integration_test.go

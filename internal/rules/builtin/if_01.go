@@ -27,6 +27,9 @@ func (if01) Fix() string {
 func (if01) Check(s *workspace.Snapshot) []engine.Violation {
 	anchors := map[string][]lang.Decl{}
 	for _, d := range s.Anchors() {
+		if !strings.HasPrefix(d.ID, "IF-") {
+			continue
+		}
 		anchors[d.ID] = append(anchors[d.ID], d)
 	}
 	var out []engine.Violation

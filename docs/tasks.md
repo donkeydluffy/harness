@@ -2503,7 +2503,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 解决 `docs/debt.md` 中 `DEBT-031`：在 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 中按 `IF-` 前缀过滤 `s.Anchors()`，防止 `harness:EVT-n` 领域事件锚点混写入 `docs/architecture/interfaces.txt` 并触发 `if.02` 误报；在 `internal/workspace/events_test.go` 补充 `IF-n` 与 `EVT-n` 共存时的隔离单元测试，并将 `DEBT-031` 标记为 `Resolved`。
 
 ### T-260 修复 if.01 与 if.04 按 IF- 前缀隔离领域事件锚点与快照条目
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-009-1, AC-009-5, AC-072-4
 - Design: MOD-05, IF-014, ADR-044

@@ -255,7 +255,9 @@ Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 m
 已解决（T-259，ADR-044）：`internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 增加 `strings.HasPrefix(d.ID, "IF-")` 前缀过滤，并在 `internal/workspace/events_test.go` 补充 `IF-001` 与 `EVT-01` 同源共存时的隔离单元测试。
 
 ### DEBT-032 if.01 与 if.04 未按 IF- 前缀隔离领域事件锚点与快照条目
-- Status: Open
+- Status: Resolved
 - Module: MOD-05
 
 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时未限定 `IF-` 前缀，`internal/rules/builtin/if_04.go` 筛选锁文件快照条目时匹配全部 `snapshot:` 前缀而未限定 `snapshot:IF-`。在存在 `harness:EVT-n` 源码锚点或 `snapshot:EVT-n` 锁条目的仓库中，`if.01` 会误报未知接口锚点，`if.04` 会误报事件快照变更并与 `evt.05` 双重报告。`T-248` 与 `T-254` 的已批准 `Scope` 均不含 `if_01.go`/`if_04.go`，需在 `T-255` 端到端集成验收前通过扩展范围或独立 `Kind: fix` 任务补齐前缀隔离及回归测试后再标为 `Resolved`。
+
+已解决（T-260，ADR-044）：`internal/rules/builtin/if_01.go` 按 `IF-` 前缀过滤 `s.Anchors()`，`internal/rules/builtin/if_04.go` 按 `snapshot:IF-` 前缀隔离接口快照条目，并补充 `testdata/if.01/ok-with-events` 与 `testdata/if.04/ok-with-events` 回归样本通过样本自检。

@@ -1109,3 +1109,8 @@
 ### 2026-12-16 T-259
 - 结论：Done。解决 `docs/debt.md` 中 `DEBT-031`（`Kind: fix`，`MOD-09`，零新增公开导出）：在 `internal/workspace/interfaces.go` 的 `ExtractInterfaces()` 中补充 `strings.HasPrefix(d.ID, "IF-")` 前缀过滤，确保 `IF-n` 与 `EVT-n` 源码锚点严格隔离而不污染 `docs/architecture/interfaces.txt`；在 `internal/workspace/events_test.go` 新增 `TestExtractInterfacesAndEvents_Isolation_IF_009` 覆盖同源共存隔离校验并将 `DEBT-031` 标为 `Resolved`；经独立只读双轴评审双轴通过（0 阻塞项），刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-16 T-260
+- 结论：Done。解决 `docs/debt.md` 中 `DEBT-032`（`Kind: fix`，`MOD-05`，零新增公开导出）：在 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时限定 `IF-` 前缀过滤，避免把 `harness:EVT-n` 误报为未知接口锚点；在 `internal/rules/builtin/if_04.go` 新增 `ifSnapshotPrefix = "snapshot:IF-"` 限定接口快照基线与对比键集合，避免与 `evt.05` 对 `snapshot:EVT-n` 双重报告；补充 `testdata/if.01/ok-with-events` 与 `testdata/if.04/ok-with-events` 回归样本通过样本自检，并将 `DEBT-032` 标为 `Resolved`；经独立只读双轴评审双轴通过（0 阻塞项），刷新全量测试、`lint` 与 `unit` 覆盖率报告，全量 `harness check`（97 条规则）0 违规通过。
+- 遗留：无。

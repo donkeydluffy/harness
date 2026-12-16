@@ -19,13 +19,16 @@ func (if04) Fix() string {
 	return "在 PRD 变更日志新增引用该接口的 CHG（删除接口或修改签名时说明以 Breaking: 开头），或新增 Relates 含该接口的 ADR；确认后运行 harness lock"
 }
 
-const snapshotPrefix = "snapshot:"
+const (
+	snapshotPrefix   = "snapshot:"
+	ifSnapshotPrefix = "snapshot:IF-"
+)
 
 func (if04) Check(s *workspace.Snapshot) []engine.Violation {
 	base := s.Lock.Items
 	tracked := false
 	for k := range base {
-		if strings.HasPrefix(k, snapshotPrefix) {
+		if strings.HasPrefix(k, ifSnapshotPrefix) {
 			tracked = true
 			break
 		}
@@ -37,7 +40,7 @@ func (if04) Check(s *workspace.Snapshot) []engine.Violation {
 	ids := map[string]bool{}
 	for _, items := range []map[string]string{base, now} {
 		for k := range items {
-			if strings.HasPrefix(k, snapshotPrefix) {
+			if strings.HasPrefix(k, ifSnapshotPrefix) {
 				ids[strings.TrimPrefix(k, snapshotPrefix)] = true
 			}
 		}

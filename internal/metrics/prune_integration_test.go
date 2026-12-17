@@ -160,3 +160,54 @@ func TestPrune_AC_078_1_B1(t *testing.T) {
 		}
 	}
 }
+
+func TestPrune_DeadTestIgnoresActiveRemovedPrefixACAndReplaces(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "go.mod", "module example.com/deadfix\n\ngo 1.24\n")
+	writeFile(t, dir, "harness.json", `{"languages":["go"],"sourcePaths":["internal/**"]}`)
+	writeFile(t, dir, "docs/PRD.md", strings.Join([]string{
+		"# PRD", "- Status: Draft", "- Current-Release: 2", "",
+		"## 3. 功能需求", "",
+		"### FR-001 规则约束", "- Status: Active", "- Release: 1", "- Priority: P0", "",
+		"- AC-001-1: Removed 的需求编号保留在文档中。",
+		"  - AC-001-1/N1: 标记为 Removed 的需求保留在文档中",
+		"  - AC-001-1/B1: Removed 已删除的历史边界",
+		"- AC-001-2: 单次提交不超过 400 行。",
+		"  - AC-001-2/N1: 400 行通过", "",
+		"### FR-002 机械改动豁免", "- Status: Active", "- Release: 2", "- Priority: P1", "- Replaces: AC-001-2", "",
+		"- AC-002-1: 机械改动免于行数上限。",
+		"  - AC-002-1/N1: 机械改动通过", "",
+		"### FR-003 已退役需求", "- Status: Removed", "- Release: 1", "- Priority: P1", "",
+		"- AC-003-1: 旧功能。",
+		"  - AC-003-1/N1: 旧路径",
+	}, "\n")+"\n")
+	writeFile(t, dir, "docs/architecture/overview.md", strings.Join([]string{
+		"# 架构", "- Status: Draft", "",
+		"### MOD-01 a", "- Status: Active", "- Paths: internal/a/**", "- Public: internal/a/a.go", "- Depends:", "- Interfaces:", "- Covers: FR-001, FR-002", "- Core: false", "- Coverage: 80",
+	}, "\n")+"\n")
+	writeFile(t, dir, "internal/a/a.go", "package a\nfunc A() {}\n")
+	writeFile(t, dir, "internal/a/a_integration_test.go", strings.Join([]string{
+		"package a", `import "testing"`,
+		"func TestKeep_AC_001_1_N1(t *testing.T) {}",
+		"func TestDeadCase_AC_001_1_B1(t *testing.T) {}",
+		"func TestKeepReplaced_AC_001_2_N1(t *testing.T) {}",
+		"func TestDeadReq_AC_003_1_N1(t *testing.T) {}",
+	}, "\n")+"\n")
+
+	rep, err := Prune(dir)
+	if err != nil {
+		t.Fatalf("Prune: %v", err)
+	}
+	got := map[string]bool{}
+	for _, c := range rep.Candidates {
+		if c.Category == "dead-test" {
+			got[c.Ref] = true
+		}
+	}
+	if !got["TestDeadCase_AC_001_1_B1"] || !got["TestDeadReq_AC_003_1_N1"] {
+		t.Fatalf("真实 Removed 用例与需求应检出为 dead-test，实际：%v", got)
+	}
+	if got["TestKeep_AC_001_1_N1"] || got["TestKeepReplaced_AC_001_2_N1"] {
+		t.Fatalf("以 Removed 开头的活跃 AC 或被 Replaces 补充的活跃 AC 不应误报为 dead-test，实际：%v", got)
+	}
+}

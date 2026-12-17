@@ -65,3 +65,8 @@
 ### 2026-12-17 T-301
 - 结论：Done。清理技术债 `DEBT-028`：在 `internal/lang/rust/analyzer.go` 扩展 `inlineModRe` 与 `inlineMods` 记录外层内联模块名，`Imports` 提取内联模块内的 `mod x;` 时按外层到内层拼接 `mod:<外层>/.../<x>` 路径前缀，使 `Resolve` 准确解析 `<子模块目录>/<外层>/.../<x>.rs` 或 `mod.rs` 且不误匹配文件模块同级同名文件；在 `internal/lang/rust/analyzer_test.go` 新增 `TestImportsAndResolve_InlineModDecl` 覆盖单层/嵌套内联模块与防误匹配用例，在 `docs/debt.md` 将 `DEBT-028` 标为 `Resolved`（全库 `Open` 技术债归零）；`go test -race ./internal/lang/rust/...` 与 `harness check lint`/`debt`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-302
+- 结论：Done。在 `internal/metrics/prune.go` 的 `buildRemovedCases` 严格按 `AC-078-1` 仅对 `- Status: Removed` 需求与 `workspace.CaseRemoved(c.Text)` 用例判定死测试，消除对正文以 `"Removed"` 开头的活跃 `AC-n`（如 `AC-003-3`）以及被 `Replaces` 补充豁免但仍保留常规回归的活跃旧 `AC-n` 的 13 条误报（全仓库 `harness prune` 误报由 15 项降至仅 2 项已在锁文件登记 `removed:` 的历史文案用例）；在 `internal/metrics/prune_integration_test.go` 新增 `TestPrune_DeadTestIgnoresActiveRemovedPrefixACAndReplaces` 回归测试，`go test -race ./internal/metrics/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

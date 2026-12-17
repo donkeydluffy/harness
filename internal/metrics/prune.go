@@ -272,33 +272,9 @@ func buildRemovedCases(s *workspace.Snapshot) map[string]bool {
 	if s.Project == nil {
 		return out
 	}
-	curRel := currentRelease(s)
-	replaced, removedACs := map[string]bool{}, map[string]bool{}
-	for _, kind := range []string{"FR", "NFR"} {
-		for _, req := range s.Project.ByKind[kind] {
-			if req.Fields["Status"] != "Active" {
-				continue
-			}
-			if rel, err := strconv.Atoi(strings.TrimSpace(req.Fields["Release"])); err != nil || curRel <= 0 || rel <= curRel {
-				for _, id := range req.List("Replaces") {
-					replaced[id] = true
-				}
-			}
-		}
-	}
-	for _, kind := range []string{"FR", "NFR"} {
-		for _, req := range s.Project.ByKind[kind] {
-			reqRemoved := req.Fields["Status"] == "Removed" || replaced[req.ID]
-			for _, item := range req.Items {
-				if reqRemoved || strings.HasPrefix(strings.TrimSpace(item.Text), "Removed") || replaced[item.ID] {
-					removedACs[item.ID] = true
-				}
-			}
-		}
-	}
 	for id, c := range s.Project.Cases {
 		req := s.Project.ByID[c.Req]
-		if strings.HasPrefix(strings.TrimSpace(c.Text), "Removed") || removedACs[c.AC] || replaced[c.Req] || (req != nil && req.Fields["Status"] == "Removed") {
+		if workspace.CaseRemoved(c.Text) || (req != nil && req.Fields["Status"] == "Removed") {
 			out[id] = true
 		}
 	}

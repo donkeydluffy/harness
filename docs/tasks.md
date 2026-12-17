@@ -132,7 +132,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 清理技术债 `DEBT-028`：在 `internal/lang/rust/analyzer.go` 中扩展 `inlineModRe` 与 `inlineMods` 同步记录外层内联模块名，`Imports` 提取内联模块体内的 `mod x;` 时在 `mod:` 路径前按外层到内层拼接内联模块目录前缀（如 `mod tests { mod helper; }` 记为 `mod:tests/helper`，嵌套内联模块依次拼接，文件顶层 `mod x;` 保持 `mod:x` 不变），使 `Resolve` 准确在 `src/store/tests/helper.rs` 与 `src/store/tests/helper/mod.rs` 查找而不误匹配同级 `src/store/helper.rs`；在 `internal/lang/rust/analyzer_test.go` 补充单层与嵌套内联模块 `mod x;` 解析及防误匹配单元测试，完成后在 `docs/debt.md` 将 `DEBT-028` 标为 `Resolved`。
 
 ### T-302 修复 MOD-19 prune dead-test 对活跃 AC 与 Replaces 条目的误报
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-078-1
 - Design: MOD-19, IF-080, ADR-048

@@ -1249,3 +1249,8 @@
 ### 2026-12-17 T-285
 - 结论：Done。在 `internal/app/baseline.go` 实现 `IF-082`（`// harness:IF-082`）`MigrateScan`（只读盘点语言、源文件数及按规则区分可冻结噪音与不可冻结红线的违规计数）、`BaselineFreeze`（仅冻结 10 条白名单规则至 `.harness/baseline.json`）与 `BaselineShrink`（单向移除已消除条目且绝不新增）；更新 `internal/app/check.go` 使 `IF-022 Check` 在产品模式自动仅运行产品层规则，并在存在违规基线时仅豁免命中白名单且不在当前 `git diff` 变更行号内的旧债（红线规则永不豁免）；刷新 `docs/architecture/interfaces.txt` 并在 `internal/app/baseline_integration_test.go` 补充 `TestMigrateBaseline_IF_082`，`go test -race ./internal/app -run TestMigrateBaseline_IF_082`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-286
+- 结论：Done。在 `internal/app/spec.go` 实现 `IF-083`（`// harness:IF-083`）`ExportSpec`（校验产品层规则 0 违规且无 `Open` `OQ-n` 后导出 PRD/UI 产物与确定性 `spec-manifest.json`）与 `SyncSpec`（核验相对路径安全与文件 SHA-256 完整性，支持 `dryRun` 零写盘预演，合并已批准产品层单位并附 `source` 出处且保留本地工程层批准，基于 `upstream` 哈希图精准报告受波及下游单位）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/spec_integration_test.go`（`TestSpecBundle_IF_083`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestSpecBundle_IF_083`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

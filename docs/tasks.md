@@ -2745,7 +2745,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 baseline.go 实现 `IF-082`（`// harness:IF-082`）：`MigrateScan(root)` 只读盘点语言分布、源文件数及按规则区分可冻结噪音与不可冻结红线的违规计数；`BaselineFreeze(root)` 仅将 10 条允许冻结存量噪音规则的当前违规指纹确定性写入 .harness/baseline.json；`BaselineShrink(root)` 对照当前原始检查结果单向移除已消除条目且绝不新增；更新 `internal/app/check.go` 的 `IF-022 Check`：（1）当 `Config.Mode == "product"` 且未显式指定规则时仅运行产品层适用规则（跳过源码/工具/测试/架构/任务规则）；（2）当存在违规基线时仅豁免命中白名单且行号不在 `s.ChangedLines()` 范围内的已冻结旧债，红线规则永不豁免；新增 baseline_integration_test.go 覆盖 `IF-082` 单元测试与基线/变更行/产品模式场景。
 
 ### T-286 实现 MOD-02 产品离线规格包导出与下游增量同步（IF-083 SpecBundle）
-- Status: Todo
+- Status: Done
 - Covers: AC-080-2, AC-080-3
 - Design: MOD-02, IF-083, FLOW-28, ADR-049
 - Scope: internal/app/spec.go, internal/app/spec_integration_test.go

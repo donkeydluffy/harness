@@ -64,8 +64,8 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 				wd = wd.cd(n, top[n])
 				return true
 			}
-			if humanOnly(args) {
-				d = deny("gate.protect", "harness approve 只能由人在终端执行，请改用 harness preflight 进行只读预检")
+			if msg := humanOnlyReason(args); msg != "" {
+				d = deny("gate.protect", "%s", msg)
 				return false
 			}
 			if reason := gitHookBypass(args); reason != "" {
@@ -185,11 +185,14 @@ func words(ws []*syntax.Word) []string {
 	return out
 }
 
-// humanOnly 判断命令是否调用不带 --dry-run 的 harness approve（含 go run ./cmd/harness 形式，AC-074-3）。
-func humanOnly(args []string) bool {
+// humanOnlyReason 判断命令是否调用仅限人工执行的命令：不带 --dry-run 的 harness approve 或 harness baseline freeze（AC-074-3、AC-079-1、ADR-049）。
+func humanOnlyReason(args []string) string {
 	for i, a := range args {
 		if filepath.Base(a) != "harness" || i+1 >= len(args) {
 			continue
+		}
+		if args[i+1] == "baseline" && i+2 < len(args) && args[i+2] == "freeze" {
+			return "harness baseline freeze 只能由人在终端执行，代理严禁自行冻结违规基线"
 		}
 		if args[i+1] != "approve" {
 			continue
@@ -206,10 +209,10 @@ func humanOnly(args []string) bool {
 			}
 		}
 		if !dryRun {
-			return true
+			return "harness approve 只能由人在终端执行，请改用 harness preflight 进行只读预检"
 		}
 	}
-	return false
+	return ""
 }
 
 // gitHookBypass 检测绕过本地 git 钩子的命令：git commit --no-verify / -n（含合并短选项）与 git -c core.hooksPath=...（AC-068-5）。

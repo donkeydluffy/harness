@@ -2718,7 +2718,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/workspace/workspace.go` 为 `Config` 追加可选字段 `Mode` 与 `UpstreamContracts`，为 `Snapshot` 追加可选字段 `Baseline` 并在 `Load` 时按需加载违规基线（不存在时为 `nil`）；新增 baseline.go 定义 `UpstreamContract`、复用导出 `BaselineFile = lock.BaselineFile` 供门禁保护、实现基于 `s.Repo`（`IF-007`）的 `(s *Snapshot) ChangedLines()`（结合 `DiffFiles("HEAD")` 与 `FileAt("HEAD", path)` 做纯 Go 行比对，未跟踪文件视为全行变更）与 `(s *Snapshot) HeadCommit()`（非 Git 或无提交返回 `"none"`）；在 baseline_test.go 补充配置加载、变更行号与 HEAD 哈希单元测试。
 
 ### T-283 加固 MOD-11 门禁保护违规基线文件与阻断代理冻结基线
-- Status: Todo
+- Status: Done
 - Covers: AC-079-1
 - Design: MOD-11, IF-017, FLOW-27, ADR-049
 - Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go

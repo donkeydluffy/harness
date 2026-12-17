@@ -245,3 +245,27 @@ func TestClearSessionSnap_OnStopAndSessionStart(t *testing.T) {
 		t.Fatalf("非法 SessionID 不得误删其他会话快照：%v", err)
 	}
 }
+
+func TestGateProtectBaselineAndFreeze(t *testing.T) {
+	dir := project(t, map[string]string{"harness.lock": `{"version": 2}`})
+	s := load(t, dir)
+
+	// 代理直接写入 .harness/baseline.json 必须被 gate.protect 拒绝
+	if d := Decide(s, Request{Kind: Write, Paths: []string{workspace.BaselineFile}, Content: `{}`}); d.Allow || d.Rule != "gate.protect" {
+		t.Fatalf("写入违规基线应被 gate.protect 拒绝，实际：%+v", d)
+	}
+	// 命令重定向写入 .harness/baseline.json 必须被 gate.protect 拒绝
+	if d := Decide(s, Request{Kind: Command, Command: "echo '{}' > .harness/baseline.json"}); d.Allow || d.Rule != "gate.protect" {
+		t.Fatalf("重定向写入违规基线应被 gate.protect 拒绝，实际：%+v", d)
+	}
+	// 代理执行 harness baseline freeze 必须被 gate.protect 拒绝
+	if d := Decide(s, Request{Kind: Command, Command: "harness baseline freeze"}); d.Allow || d.Rule != "gate.protect" {
+		t.Fatalf("harness baseline freeze 应被 gate.protect 拒绝，实际：%+v", d)
+	}
+	// 只读扫描与单向收缩命令放行
+	for _, cmd := range []string{"harness migrate scan", "harness baseline shrink"} {
+		if d := Decide(s, Request{Kind: Command, Command: cmd}); !d.Allow {
+			t.Fatalf("%q 应放行，实际拒绝：%+v", cmd, d)
+		}
+	}
+}

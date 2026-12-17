@@ -1234,3 +1234,8 @@
 ### 2026-12-17 T-282
 - 结论：Done。在 `internal/workspace/workspace.go` 为 `Config` 追加可选 `Mode` 与 `UpstreamContracts`，为 `Snapshot` 追加可选 `Baseline` 并在 `Load` 时按需读取 `.harness/baseline.json`；新增 `internal/workspace/baseline.go` 定义 `UpstreamContract`、复用导出 `BaselineFile`、实现 `IsProductMode()`、`HeadCommit()` 及基于 `s.Repo` 纯 Go 行比对的 `ChangedLines()`（支持修改/新增/未跟踪文件）；新增 `internal/workspace/baseline_test.go` 补充单元测试，`go test -race ./internal/workspace/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-283
+- 结论：Done。在 `internal/gate/gate.go` 将 `workspace.BaselineFile`（`.harness/baseline.json`）纳入 `protectedFiles()`，阻断代理直接写入或重定向修改违规基线；在 `internal/gate/command.go` 扩展 `humanOnlyReason` 拦截代理执行 `harness baseline freeze`（放行 `harness migrate scan` 与 `harness baseline shrink`）；在 `internal/gate/gate_test.go` 新增 `TestGateProtectBaselineAndFreeze`，`go test -race ./internal/gate/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

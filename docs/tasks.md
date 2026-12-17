@@ -2773,10 +2773,11 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/scaffold/scaffold.go` 与 `internal/scaffold/ci.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` 标准模式 / `"product"` 产品模式，非法取值返回参数错误且不写文件）：产品模式生成带 `"mode": "product"` 的轻量 `harness.json`、仅分发 `clarify`/`change`/`ui` 三个产品期 skill 与仅运行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板，并同步更新 `IF-021 Expected`；新增内置四阶段 migrate skill 模板（frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`，规范 Phase 0~3 存量评估、绞杀切片/全仓冻结抉择、增量逆向与基线单向收缩及禁止代理直写受保护文件红线，正文避免反引号包裹示意路径或未注册子命令）；同步更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 列表并在 `internal/scaffold/skills_integration_test.go` 与 `internal/scaffold/scaffold_test.go` 补充 `AC-079-3` 与 `AC-080-1` 覆盖测试。
 
 ### T-289 接入 MOD-01 Release 19 CLI 子命令、端到端验收与切换 Current-Release
-- Status: Todo
+- Status: InProgress
 - Covers: FR-079, FR-080, FR-081
-- Design: MOD-01, IF-026, IF-082, IF-083, IF-084, FLOW-27, FLOW-28, FLOW-29, ADR-049
-- Scope: internal/cli/cli.go, internal/cli/migrate.go, internal/cli/spec.go, internal/cli/federation.go, internal/cli/release19_integration_test.go
+- Design: MOD-01, MOD-06, IF-026, IF-081, IF-082, IF-083, IF-084, FLOW-27, FLOW-28, FLOW-29, ADR-049
+- Flow: FLOW-27
+- Scope: internal/cli/cli.go, internal/cli/migrate.go, internal/cli/spec.go, internal/cli/federation.go, internal/cli/release19_integration_test.go, internal/lock/baseline.go, internal/lock/baseline_test.go
 - Depends: T-286, T-287, T-288
 
-在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 migrate.go、spec.go 与 federation.go 接入迁移扫描、基线冻结与单向收缩、规格包导出与同步、契约导出与锁定及跨仓工作区追溯与兼容审计全部子命令，同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；新增 release19_integration_test.go 端到端集成测试完整覆盖 `FR-079`、`FR-080`、`FR-081` 全部 28 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、同步新 skill 至本仓库、将 `docs/PRD.md` 的 `Current-Release` 切换为 19 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 migrate.go、spec.go 与 federation.go 接入迁移扫描、基线冻结与单向收缩、规格包导出与同步、契约导出与锁定及跨仓工作区追溯与兼容审计全部子命令，同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；在 `internal/lock/baseline.go` 修正 `.harness` 为普通文件时 `ReadBaseline` 将 `ENOTDIR` 视同无基线文件（保障 `AC-028-2/E1` 回归通过）；新增 release19_integration_test.go 端到端集成测试完整覆盖 `FR-079`、`FR-080`、`FR-081` 全部 28 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、同步新 skill 至本仓库、将 `docs/PRD.md` 的 `Current-Release` 切换为 19 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。

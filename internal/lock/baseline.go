@@ -80,6 +80,9 @@ func ReadBaseline(path string) (*Baseline, error) {
 		return nil, nil
 	}
 	if err != nil {
+		if fi, serr := os.Stat(filepath.Dir(path)); serr == nil && !fi.IsDir() {
+			return nil, nil
+		}
 		return nil, fmt.Errorf("读取违规基线 %s：%w", path, err)
 	}
 	return ParseBaseline(raw)

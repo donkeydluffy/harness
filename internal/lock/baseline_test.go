@@ -85,6 +85,15 @@ func TestBaseline_IF_081(t *testing.T) {
 	if _, err := ReadBaseline(path); err == nil {
 		t.Fatalf("expected error on invalid baseline json")
 	}
+
+	// 父路径是普通文件（非目录）时视同无基线文件，不报错（跨平台兼容 ENOTDIR）
+	notDirParent := filepath.Join(t.TempDir(), ".harness")
+	if err := os.WriteFile(notDirParent, []byte("not a dir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ReadBaseline(filepath.Join(notDirParent, "baseline.json")); err != nil || got != nil {
+		t.Fatalf("expected nil, nil when parent is regular file, got (%v, %v)", got, err)
+	}
 }
 
 func TestLockV3PreservesSourceAndContracts(t *testing.T) {

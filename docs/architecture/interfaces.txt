@@ -240,3 +240,6 @@ func MigrateScan(root string) (MigrateScanReport, error)
 
 IF-083
 func ExportSpec(root, outDir string) (SpecManifest, error)
+
+IF-084
+func ExportContracts(root, outFile string) (ContractBundle, error)

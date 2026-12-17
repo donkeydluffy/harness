@@ -134,11 +134,11 @@ func AnalyzerFor(path string) (Analyzer, bool)
 
 ### IF-040 Coverer
 - Module: MOD-14
-- Covers: FR-021, FR-059, FR-061, FR-062, FR-063
+- Covers: FR-021, FR-059, FR-061, FR-062, FR-063, FR-085
 
 ```go
 // IF-040
-// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go 与 Rust（Release 7，ADR-031）实现。
+// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go、Rust（Release 7，ADR-031）、Swift 与 C#（Release 9，ADR-034、ADR-035）及 TypeScript/JavaScript（Release 21，ADR-051）实现。
 type Coverer interface {
 	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；
 	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
@@ -150,7 +150,7 @@ func CovererFor(path string) (Coverer, bool)
 
 ### IF-041 Inspector
 - Module: MOD-14
-- Covers: FR-022
+- Covers: FR-022, FR-084
 
 ```go
 // IF-041
@@ -253,6 +253,8 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
   | Python | `def test_*`、`unittest` 的 `test*` 方法 | `assert` 语句、`self.assert*`、`pytest.raises` | `@pytest.mark.skip*`、`@unittest.skip*` | `patch("a.b.c")`、`mock.patch.object` 的目标模块 |
   | Java/Kotlin | `@Test` 方法 | `assert*`、`assertThat`、`verify` | `@Disabled`、`@Ignore` | `@Mock` 字段的类型、`mock(X.class)` 中 X 所在的包 |
   | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |
+  | Rust（Release 21） | `#[test]`、`#[*::test]` 函数（独立测试文件全文件扫描；普通 `.rs` 源文件仅扫描内联 `#[cfg(test)]` 块） | `assert!`、`assert_eq!`、`assert_ne!`、`debug_assert*!`、`assert_matches!` 及 `#[should_panic]` 属性 | `#[ignore]`、`#[ignore = "..."]` | `use` 路径末段或导入符号含 `mock`（不区分大小写）的仓库内路径 |
+  | Swift（Release 21） | `func test...`（XCTest）、`@Test` 函数（Swift Testing） | `XCTAssert*`、`XCTFail`、`XCTUnwrap`、`#expect(...)`、`#require(...)`、`Issue.record(...)` | `XCTSkip`、`XCTSkipIf`、`XCTSkipUnless`、`@Test(.disabled(...))` | 导入名以 `Mock` 开头或结尾（不区分大小写）的 `import` / `@testable import` |
 
   Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。
   Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。
@@ -284,3 +286,7 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
 - Release 16 领域事件锚点与 Payload 签名提取（FR-072，ADR-044）：
   - 复用 `IF-035 Analyzer.Anchors`（接口签名保持不变），在全部 8 种编程语言（Go、TypeScript/JavaScript、Python、Java/Kotlin、C/C++、Rust、Swift、C#）中将锚点正则扩展为匹配 `harness:(IF-\d+|EVT-\d+)`（Python 用 `#`，其余用 `//`）。
   - 针对 `IF-n` 锚点保持既有截取规则完全向后兼容；针对 `EVT-n` 锚点，按各语言提取包含完整 Payload 字段定义的规范化类型签名（Go 提取完整 `struct`/`type` 声明；TypeScript 提取 `interface`/`type`/`class`/`enum` 配对 `{ ... }` 字段体；Python 提取 `class`/`@dataclass`/`TypedDict` 缩进类体中的字段声明；Java/Kotlin、C/C++、Rust、Swift、C# 提取 `struct`/`class`/`record`/`enum`/`interface` 配对 `{ ... }` 字段体，去除注释并规范化空白），确保任意 Payload 字段增删改都能被 `evt.04` 与 `evt.05` 确定性捕获。未来新增语言的事件锚点支持随 `NFR-006`（`EXT-01`）演进，不新增扩展点。
+- Release 21 补齐 Rust/Swift `Inspector` 与 TypeScript/JavaScript `Coverer`（FR-084、FR-085，ADR-051）：
+  - Rust（`internal/lang/rust/` 新增 inspector.go）：实现 `IF-041 Inspector` 与可选的 `InspectsInlineTests() bool`；独立测试文件扫描全文件，普通 `.rs` 源文件仅扫描 `#[cfg(test)]` 修饰的模块体；识别宏断言与 `#[should_panic]`、恒真断言（全字面量或两侧相同表达式）、`#[ignore]` 跳过标记以及文件级和 `#[cfg(test)]` 块内的 mock `use` 路径。
+  - Swift（`internal/lang/swift/` 新增 inspector.go）：实现 `IF-041 Inspector`；基于自带扫描器剥离注释与多行/原始字符串后识别 XCTest 与 `@Test` 函数、XCTest/Swift Testing 断言、恒真断言（含 `#expect(a == a)` / `#expect(1 == 1)` 与双参相同）、`XCTSkip*` / `@Test(.disabled(...))` 跳过标记及 `Mock*` 导入目标。
+  - TypeScript/JavaScript（`internal/lang/typescript/` 新增 cover.go）：实现 `IF-040 Coverer`，内部以运行器分派结构组织；在语言工作目录 `root` 自动读取 package.json 与 `node_modules/.bin` 探测运行器（优先 Vitest，其次 Jest），全部覆盖率与 JUnit XML 均输出至独立临时目录不污染 `.harness/reports/`；优先解析 Istanbul JSON 覆盖率报告（coverage-final.json）并支持回退 LCOV（lcov.info），路径换算为相对 `root` 并忽略 `root` 外与 `node_modules/` 文件；缺运行器、覆盖率插件或 JUnit 报告器时返回带安装命令与错误输出末尾的非 0 错误。

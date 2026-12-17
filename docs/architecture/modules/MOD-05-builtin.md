@@ -211,3 +211,7 @@ Release 16 既有规则扩展：
 |---|---|---|
 | base.01 | 违规基线单向棘轮：当 Git 仓库存在 .harness/baseline.json 时，对比 `HEAD`（检查提交范围时对比父提交）校验不得在无有效已批准 ADR（IF-028）引用 .harness/baseline.json 的情况下新增违规指纹；仅删除旧条目（单向收缩）或首次不存在基线时通过 | AC-079-2 |
 | ctr.01 | 离线跨仓契约引用校验：当项目配置 `upstreamContracts` 或锁文件 `contracts` 段存在时，100% 离线扫描架构文档与流程步骤中的命名空间引用 `<alias>:IF-n`、`<alias>:EVT-n`，校验目标别名及对应接口/事件在本地 `harness.lock` 的 `contracts` 段中存在，绝不访问网络或上游目录；未配置多仓契约的项目静默通过 | AC-081-2 |
+
+Release 21（FR-084，ADR-051）：
+
+- `test.04`、`test.05` 的辅助扫描函数 `inspectTests` 通过局部可选接口断言 `InspectsInlineTests() bool`，对声明支持源文件内联测试的语言（如 Rust `src/**/*.rs` 内联 `#[cfg(test)]` 块）在 `Kind == NotTest` 时亦调用 `IF-041 Inspector.Tests` 并按单元测试（`lang.Unit`）归类；其他语言保持仅扫描 `Kind != NotTest` 的测试文件，避免非测试业务代码误报。

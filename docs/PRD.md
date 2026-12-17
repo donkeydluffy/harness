@@ -2043,6 +2043,41 @@ harness 自身的开发受 harness 管理。
   - AC-083-3/E1: harness wait-approve 在 `--timeout` 时间内仍有未批单位时，返回非 0 退出码并列出剩余待批摘要
   - AC-083-3/E2: `onApproveComplete` 钩子命令返回非 0 或超时时，`harness.lock` 中的批准记录仍保持已写入状态，标准错误输出告警并在事件日志记录钩子失败
 
+### FR-084 Rust 与 Swift 测试有效性检查器
+- Status: Active
+- Release: 21
+- Priority: P1
+
+为 Rust 与 Swift 补齐测试有效性检查器（IF-041），消除 `test.04`、`test.05` 对两门语言的固有跳过提示，并使基线测试防削弱规则（`test.06`）同时覆盖 Rust 与 Swift。
+
+- AC-084-1: Rust 语言包实现测试检查器（IF-041），同时扫描独立测试文件（`tests/**`、`*_test.rs`、`*_tests.rs`、`tests.rs`、`#![cfg(test)]`）与 `src/**/*.rs` 源文件中内联 `#[cfg(test)]` 块内的测试函数（`#[test]` 或路径以 `::test` 结尾的属性，如 `#[tokio::test]`）；`test.04`、`test.05` 与 `test.06` 对 Rust 生效且不再输出没有测试检查器的告警。断言识别 `assert!`、`assert_eq!`、`assert_ne!`、`debug_assert!`、`debug_assert_eq!`、`debug_assert_ne!`、`assert_matches!` 及带 `#[should_panic]` 属性（含 `expected` 参数）的测试函数；参数全为字面量（如 `assert!(true)`、`assert_eq!(1, 1)`）或比较两侧表达式相同时（如 `assert_eq!(got, got)`）判为恒真断言；`#[ignore]` 与 `#[ignore = "..."]` 判为跳过标记；`use` 路径末段或导入符号含 `mock`（不区分大小写）的仓库内路径记为 mock 目标供 `test.05` 检查（内联 `#[cfg(test)]` 中的测试按单元测试处理）。
+  - AC-084-1/N1: Rust 独立测试文件与 `src/*.rs` 内联 `#[cfg(test)]` 块中被追溯测试均包含有效断言（如 `assert_eq!(got, 1)` 或 `#[should_panic]`），`test.04` 通过且不输出跳过告警
+  - AC-084-1/E1: Rust 被追溯测试（含内联 `#[cfg(test)]` 块内测试）没有断言或只有恒真断言（如 `assert!(true)`、`assert_eq!(got, got)`），`test.04` 失败并给出测试名与行号
+  - AC-084-1/E2: Rust 接口单元测试 `save_IF_002` 导入解析到 `IF-002` 所属模块的 mock 路径（如 `use crate::store::mock`），`test.05` 失败并列出模块编号与路径
+  - AC-084-1/E3: 相对基线分支，Rust 被追溯测试的断言数减少、被删除或新增 `#[ignore]` 跳过标记且没有引用对应编号的新 CHG，`test.06` 失败
+  - AC-084-1/B1: Rust 集成测试（`tests/` 目录下）导入 mock 路径不触发 `test.05`；未引用用例或接口编号的普通测试没有断言不触发 `test.04`；内联 `#[cfg(test)]` 之外的普通函数与注释、字符串中的伪断言不计入
+- AC-084-2: Swift 语言包实现测试检查器（IF-041），识别 XCTest（`func test...`）与 Swift Testing（`@Test` 函数），`test.04`、`test.05` 与 `test.06` 对 Swift 生效且不再输出没有测试检查器的告警。断言识别 `XCTAssert*`、`XCTFail`、`XCTUnwrap` 以及 Swift Testing 的 `#expect(...)`、`#require(...)`、`Issue.record(...)`；参数全为字面量（如 `XCTAssertTrue(true)`、`#expect(1 == 1)`）或比较两侧表达式相同时（如 `XCTAssertEqual(got, got)`、`#expect(got == got)`）判为恒真断言；函数体内调用 `XCTSkip`、`XCTSkipIf`、`XCTSkipUnless` 或带 `@Test(.disabled(...))` 判为跳过标记；测试文件导入目标名以 `Mock` 开头或结尾（不区分大小写）的 `import` / `@testable import` 记为 mock 目标供 `test.05` 检查。
+  - AC-084-2/N1: Swift XCTest 与 `@Test` 被追溯测试分别包含有效断言（如 `XCTAssertEqual(got, 1)`、`#expect(got == 1)`、`XCTUnwrap(val)`），`test.04` 通过且不输出跳过告警
+  - AC-084-2/E1: Swift 被追溯测试没有断言或只有恒真断言（如 `XCTAssertTrue(true)`、`#expect(got == got)`），`test.04` 失败并给出测试名与行号
+  - AC-084-2/E2: Swift 接口单元测试导入解析到 `IF-n` 所属模块的 `Mock*` 目标，`test.05` 失败并列出模块编号与目标名
+  - AC-084-2/E3: 相对基线分支，Swift 被追溯测试的断言数减少、被删除或新增 `XCTSkip` / `@Test(.disabled(...))` 且没有引用对应编号的新 CHG，`test.06` 失败
+  - AC-084-2/B1: `Tests/*IntegrationTests` 集成测试导入 `Mock*` 目标不触发 `test.05`；注释与字符串（含多行与原始字符串）中的伪断言与伪跳过不计入
+
+### FR-085 TypeScript/JavaScript 单元测试覆盖率采集
+- Status: Active
+- Release: 21
+- Priority: P1
+
+为 TypeScript/JavaScript 补齐覆盖率采集器（IF-040），使 `harness check unit`（含 `--lang typescript`）、`unit.02` 与 `unit.03` 对 TypeScript/JavaScript 项目生效，消除不支持覆盖率采集的固有提示。
+
+- AC-085-1: TypeScript 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.typescript.cwd`，默认项目根）下自动读取 `package.json`（及项目 `node_modules/.bin`）探测测试运行器：优先 Vitest，其次 Jest；按接口运行时传入名称过滤正则，全量运行时执行全部测试，从输出至临时目录的标准覆盖率报告（Istanbul `coverage-final.json` 或 LCOV）提取源码文件的已执行行与语句行（路径换算为相对语言工作目录，忽略工作目录外与 `node_modules` 文件），从同一次运行输出至临时目录的 JUnit XML 读取测试名与通过状态，绝不覆盖项目 `.harness/reports/` 下的正式测试报告；`unit.02` 与 `unit.03` 对 TypeScript/JavaScript 生效且不再输出不支持覆盖率采集的告警。未探测到受支持的测试运行器，或运行器/覆盖率插件（如 `@vitest/coverage-v8`、`@vitest/coverage-istanbul`）缺失、工具执行失败时，`harness check unit` 返回非 0 并给出安装提示与错误输出末尾。
+  - AC-085-1/N1: 配置了 Vitest 的 TypeScript 项目中，接口单元测试调用了 `harness:IF-002` 锚点函数，`harness check unit` 记录入口行已执行与模块行覆盖率，`unit.02` 与 `unit.03` 通过且不输出跳过告警
+  - AC-085-1/N2: 配置了 Jest 的 TypeScript/JavaScript 项目，`harness check unit` 自动探测 Jest 并采集覆盖率与 JUnit 结果，`unit.02` 与 `unit.03` 通过
+  - AC-085-1/E1: TypeScript 接口单元测试 `IF_002` 未调用 `IF-002` 锚点函数入口行，`unit.02` 失败并说明该测试没有调用 `IF-002`
+  - AC-085-1/E2: `package.json` 未配置 Vitest/Jest 或缺少对应覆盖率插件（如 `@vitest/coverage-v8`），`harness check unit` 退出码非 0 并给出安装命令与错误输出末尾
+  - AC-085-1/B1: TypeScript 与 Go（或 Rust）混合项目运行 `harness check unit` 时，两种语言的覆盖率各自计入所属模块，且采集前后 `.harness/reports/*.xml` 正式测试报告内容不变
+  - AC-085-1/B2: `tools.typescript.cwd` 指向子目录（如 `apps/web`）时，在子目录中探测 `package.json` 并运行覆盖率采集，输出报告中的文件路径以 `apps/web/` 为前缀
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2058,6 +2093,8 @@ Release 18 不预留扩展：演进规则分布与文件共现剖析、环境诊
 Release 19 不预留扩展：违规基线格式与单向棘轮规则、产品模式工作区、离线规格包清单与同步机制、多仓离线契约包格式及跨仓工作区清单均与 `harness` 固定产物模型和锁文件格式绑定，不新增代码扩展点。
 
 Release 20 不预留扩展：引导批准队列算法、回环审批会话与只读等待唤醒命令均与 `harness` 固定产物模型和锁文件格式绑定，不新增代码扩展点；外部完成钩子或特定代理续跑集成统一通过 `harness.json` 声明式配置 `onApproveComplete` 命令承接。
+
+Release 21 不预留扩展：Rust 与 Swift 的测试有效性检查器及 TypeScript/JavaScript 的单元测试覆盖率采集均复用现有语言扩展点 NFR-006（EXT-01）与固定接口 IF-040、IF-041；TypeScript/JavaScript 覆盖率采集内部按测试运行器分派组织以便后续接入更多运行器，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2438,6 +2475,13 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: 只读唤醒命令 harness wait-approve 与 `onApproveComplete` 钩子的失败与边界策略如何设定？ A: harness wait-approve 严格只读且放行代理后台执行，默认超时 `30m`（支持 `--timeout`），启动时无待批项立即退出码 0 并输出可开工任务与建议 skill；`onApproveComplete` 默认超时 `30s`，失败或超时绝不回滚已写入的 `harness.lock`，仅告警并写事件日志。
 - Q: Release 20 未来哪些东西会变化？新增哪些术语？ A: 不新增代码扩展点，外部集成统一经 `harness.json` 的 `onApproveComplete` 声明式配置命令承接；同步登记 `TERM-045`（引导批准）与 `TERM-046`（回环审批会话）。
 
+### 2026-12-17 第 41 轮
+- Q: 本次（Release 21）补齐的范围是哪些语言能力？ A: 仅补齐本次提到的 3 项：Rust 与 Swift 的测试有效性检查器 `Inspector`（`test.04`/`test.05`/`test.06`）以及 TypeScript/JavaScript 的单元测试覆盖率采集 `Coverer`（`unit.02`/`unit.03`），归入 Release 21（`FR-084`、`FR-085`，保持 `Current-Release: 20` 直到实现完成）。
+- Q: TypeScript/JavaScript 的覆盖率采集应支持哪些测试框架，失败与边界如何处理？ A: 在语言工作目录自动探测 `package.json`（优先 Vitest，其次 Jest），覆盖率与 JUnit 报告写入临时目录不污染正式报告；支持 `tools.typescript.cwd` 子目录与混合语言项目；未探测到受支持框架、缺覆盖率插件或运行失败时报错并给出安装命令与错误输出末尾。
+- Q: Rust 源文件中内联 `#[cfg(test)] mod tests` 内的单元测试是否纳入 `test.04`/`test.05`/`test.06`？ A: 支持，同时扫描独立测试文件与 `src/**/*.rs` 内联 `#[cfg(test)]` 块内的测试函数（需同步扩展 `inspectTests`），内联测试按单元测试处理，`#[cfg(test)]` 之外的普通函数不误识别。
+- Q: Rust 与 Swift 的 `Inspector` 断言、跳过与 Mock 识别范围如何界定？ A: 按两语言标准生态识别：Rust 认 `assert*`/`debug_assert*`/`assert_matches!`/`#[should_panic]`、`#[ignore]` 与 mock 导入路径；Swift 认 `XCTAssert*`/`XCTFail`/`XCTUnwrap`/`#expect`/`#require`/`Issue.record`、`XCTSkip*`/`@Test(.disabled)` 与 `Mock*` 目标导入；缺断言、恒真断言与相对基线削弱（`test.06`）均生效。
+- Q: 未来可能为更多语言或 JS 测试运行器扩展类似能力，是否新增扩展点 NFR？ A: 复用现有语言扩展点 `NFR-006`（`EXT-01`），不新增扩展点 NFR；TypeScript 覆盖率采集内部采用测试运行器分派结构，便于后续平滑接入 Bun 或 `node --test` 等运行器。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2622,3 +2666,6 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-078 | 2026-12-17 | 新增 | FR-082, FR-083 | 第 40 轮澄清（Release 20）：新增全量拓扑引导批准与全局预检（无参 `harness approve` / `harness preflight`、拓扑分批、`--by-unit`、去假阳性预检与跳过传播），以及评审页 TTY 默认打开、受 4 位终端 PIN 保护的本机回环网页按序确认、只读 harness wait-approve 自动唤醒与 `onApproveComplete` 完成钩子 |
 | CHG-078 | 2026-12-17 | 新增 | TERM-045, TERM-046 | 新增统一语言术语：引导批准（GuidedApproval）、回环审批会话（LoopbackApprovalSession） |
 | CHG-078 | 2026-12-17 | 修改 | FR-070, NFR-001 | 声明 Release 20 起 `harness preview` 在交互终端默认打开并提供 `--no-open`、无参 `harness approve` 支持本机回环 PIN 审批会话，并允许隔离的本机 `127.0.0.1` 回环审批包引入网络标准库（仍严格禁止外发网络请求） |
+| CHG-079 | 2026-12-17 | 新增 | FR-084, FR-085 | 第 41 轮澄清（Release 21）：补齐 Rust 与 Swift 测试有效性检查器（含 Rust 内联 `#[cfg(test)]` 测试扫描），以及 TypeScript/JavaScript 单元测试覆盖率采集（自动探测 Vitest/Jest 与临时目录报告隔离） |
+| CHG-079 | 2026-12-17 | 修改 | FR-021 | AC-021-2 补充 Release 21 TypeScript/JavaScript 覆盖率说明 |
+| CHG-080 | 2026-12-17 | 修改 | FR-021 | 恢复 AC-021-2 原文，Release 21 的 TypeScript/JavaScript 覆盖率采集由 FR-085 独立承载，避免触发历史 ADR 循环引用级联失效 |

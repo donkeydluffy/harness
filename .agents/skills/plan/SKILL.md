@@ -58,6 +58,7 @@ check: harness check task
 ## 验证与交接（自动执行）
 
 1. 自动运行 `harness check task`，修复全部违规直到 0 违规。
-2. 自动运行 `harness preflight docs/tasks.md` 确认 0 阻断违规并记录 8 位批次校验码。
+2. 自动运行无参 `harness preflight`（或单目标 `harness preflight docs/tasks.md`）确认全量拓扑队列 0 阻断违规并记录 8 位批次校验码。
 3. 自动运行 `harness preview docs/tasks.md --open` 生成并展示任务依赖 DAG 图文评审页（浏览器不可用时给出本地路径）。
-4. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，附上 8 位批次校验码，提示人评审并在终端执行批准命令（如 `harness approve docs/tasks.md` 或 `harness approve <T-n>`，也可加 `--view` 再次打开评审页）。
+4. 汇总新增任务的依赖拓扑顺序、每个任务的 `Covers` 与 `Scope`，附上 8 位批次校验码，推荐人在终端直接执行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按拓扑顺序逐批确认，亦可按需使用 `harness approve docs/tasks.md` 或 `harness approve <T-n>`）。
+5. 如宿主支持后台任务，在后台启动只读命令 harness wait-approve 等待人工批完后自动唤醒开始实现（绝不执行 `harness approve`）。

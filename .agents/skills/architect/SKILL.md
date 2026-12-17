@@ -79,6 +79,7 @@ check: harness check arch trace adr term
 2. 若新增了外部依赖白名单条目，自动运行 `harness audit deps` 完成依赖审计。
 3. 自动运行 `harness check arch trace adr term`，修复全部违规直到 0 违规。
 4. 自动运行 `harness trace --format md` 核对覆盖矩阵无遗漏。
-5. 自动运行 `harness preflight docs/architecture/overview.md` 确认 0 阻断违规并记录 8 位批次校验码。
+5. 自动运行无参 `harness preflight`（或单目标 `harness preflight docs/architecture/overview.md`）确认全量拓扑队列 0 阻断违规并记录 8 位批次校验码。
 6. 自动运行 `harness preview docs/architecture/overview.md --open` 生成并展示架构图文评审页（含 C4 分层、模块依赖拓扑、接口、流程、扩展点与 ADR；浏览器不可用时给出本地路径）。
-7. 向人汇报模块划分、依赖方向、新增/变更接口与 ADR 要点，并附上 8 位批次校验码与精准人工批准命令（如 `harness approve docs/architecture/overview.md` 或按单位 `harness approve <MOD-n>`，也可加 `--view` 再次打开评审页）。
+7. 向人汇报模块划分、依赖方向、新增/变更接口与 ADR 要点，附上 8 位批次校验码，推荐人在终端直接执行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按拓扑顺序逐批确认，亦可按需使用 `harness approve docs/architecture/overview.md` 或 `harness approve <MOD-n>`）。
+8. 如宿主支持后台任务，在后台启动只读命令 harness wait-approve 等待人工批完后自动唤醒进入任务规划（绝不执行 `harness approve`）。

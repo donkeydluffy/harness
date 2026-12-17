@@ -1269,3 +1269,8 @@
 ### 2026-12-17 T-289
 - 结论：Done。在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 `migrate.go`、`spec.go` 与 `federation.go` 接入 `migrate scan`、`baseline freeze/shrink`、`export spec/--contracts`、`sync spec/contracts` 与 `workspace trace/check` 全部子命令并更新 `cli.go`；在 `internal/lock/baseline.go` 修复父路径 `.harness` 为普通文件时 `ReadBaseline` 跨平台返回 `nil, nil`（保障 `AC-028-2/E1` 回归通过）；新增 `internal/cli/release19_integration_test.go` 完整覆盖 `FR-079`/`FR-080`/`FR-081` 全部 28 条验收用例及覆盖守卫测试 `TestRelease19_AllAcceptanceCasesCovered`；已安装 Release 19 `harness` 二进制并全量跑通 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui`/`test`（0 违规）。
 - 遗留：切换 `docs/PRD.md` `Current-Release: 19` 后需人工在终端执行 `harness approve docs/PRD.md#正文` 与同步本仓 `migrate` skill。
+
+
+### 2026-12-17 T-290
+- 结论：Done。在 `internal/approval/plan.go` 实现 `IF-085`（`// harness:IF-085`）`Plan(s, byUnit)`：全量扫描未批准与失效单位（沿用 `approve.01` 过滤历史 `Done` 任务级联失效）、全局 Kahn 拓扑排序与成环检测、默认按 `(拓扑层, 文件)` 聚类并自动拆分跨文件依赖交错、`--by-unit` 单单位分批、`IF-072` 批次校验码与 `DependsOn` 计算；新增 `internal/approval/plan_test.go`（覆盖率 85.3%），刷新 `docs/architecture/interfaces.txt`。
+- 遗留：无。

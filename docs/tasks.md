@@ -2783,7 +2783,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 migrate.go、spec.go 与 federation.go 接入迁移扫描、基线冻结与单向收缩、规格包导出与同步、契约导出与锁定及跨仓工作区追溯与兼容审计全部子命令，同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；在 `internal/lock/baseline.go` 修正 `.harness` 为普通文件时 `ReadBaseline` 将 `ENOTDIR` 视同无基线文件（保障 `AC-028-2/E1` 回归通过）；新增 release19_integration_test.go 端到端集成测试完整覆盖 `FR-079`、`FR-080`、`FR-081` 全部 28 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、同步新 skill 至本仓库、将 `docs/PRD.md` 的 `Current-Release` 切换为 19 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
 
 ### T-290 实现 MOD-15 全量拓扑引导批准队列规划与成环检测（IF-085 PlanPending）
-- Status: Todo
+- Status: Done
 - Covers: AC-082-1
 - Design: MOD-15, IF-085, IF-072, FLOW-30, ADR-050
 - Scope: internal/approval/plan.go, internal/approval/plan_test.go

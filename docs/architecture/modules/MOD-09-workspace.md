@@ -64,11 +64,11 @@ func Agents() []AgentFiles
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073, FR-080, FR-081
+- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073, FR-080, FR-081, FR-083
 
 ```go
 // IF-010
-type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段；Release 19 新增 mode（"" 或 "product"）与 upstreamContracts */ }
+type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段；Release 19 新增 mode（"" 或 "product"）与 upstreamContracts；Release 20 新增可选 onApproveComplete 命令钩子 */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 ```
 

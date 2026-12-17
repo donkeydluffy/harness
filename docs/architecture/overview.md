@@ -12,20 +12,20 @@
 - **C4 抽象视角（宏观→微观缩放维度）**：`C4-1` 系统上下文 → `C4-2` 容器与架构分层 → `C4-3` 模块聚焦与场景时序 → `C4-4` 接口契约。
 - **内部架构分层（单向依赖维度）**：`Tier 4` 入口层 → `Tier 3` 编排层 → `Tier 2` 能力层 → `Tier 1` 加载层 → `Tier 0` 基础层。
 
-- **C4-1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口。
+- **C4-1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口（Release 20 起人工交互终端执行无参 `harness approve` 时可临时监听本机 `127.0.0.1` 回环审批会话，零外发网络请求）。
 - **C4-2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板、设计 token 与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。
 - **C4-2 / C4-3 架构分层与可衡量准入标准（`Tier 4` → `Tier 0`）**：
 
 | 架构分层 | 英文定位 | 职责范围 | 可衡量准入标准（硬约束） |
 |---|---|---|---|
-| `Tier 4 入口层` | Entry / CLI | 命令行参数解析、文本/JSON 输出、退出码与事件日志记录 | `Fan-In = 0`（严禁被任何内部模块反向依赖）；禁止包含核心业务校验逻辑；唯一允许引入网络审计出口（`MOD-20`） |
+| `Tier 4 入口层` | Entry / CLI | 命令行参数解析、文本/JSON 输出、退出码、事件日志记录与批准完成钩子执行 | `Fan-In = 0`（严禁被任何内部模块反向依赖）；禁止包含核心业务校验逻辑；唯一允许引入网络审计出口（`MOD-20`）与本机回环审批页（`MOD-24`） |
 | `Tier 3 编排层` | Orchestration | 跨能力用例编排（check/trace/lock/approve/gate/init/toolrun）与交互终端判定 | 仅依赖 `Tier 2` / `Tier 1` / `Tier 0`，严禁依赖 `Tier 4`；负责用例编排而不重复实现底层规则算法 |
 | `Tier 2 能力层` | Domain Capabilities | 独立可组合的领域能力（门禁、规则引擎、内置/自定义规则、批准链、脚手架、工具运行器、预览、审计等） | 仅依赖 `Tier 1` / `Tier 0` 或更稳定的同层深模块；严禁依赖 `Tier 3` / `Tier 4`；单向无环且扇出不超过 `maxFanOut`（11） |
 | `Tier 1 加载层` | Workspace Snapshot | 一次性聚合读取项目配置、产物模型、锁文件、Git、测试报告与语言注册表形成只读快照 | 严格仅依赖 `Tier 0` 基础层，禁止依赖任何 `Tier 2` / `Tier 3` / `Tier 4` 模块 |
 | `Tier 0 基础层` | Foundation / Leaf | 纯领域模型、文档解析、哈希、VCS、测试报告、语言包、版本、设计 token 模型与薄 OS 封装 | `Fan-Out = 0`（`Depends` 必须为空）、不稳定度 `I = 0.00`，零内部模块依赖 |
 
 ```
-Tier 4 入口层   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview
+Tier 4 入口层   MOD-01 cli ──▶ app, adapter, version, metrics, audit, preview, shell
 Tier 3 编排层   MOD-02 app
 Tier 2 能力层   MOD-13 scaffold ──▶ adapter, lang, version, vcs
                 MOD-11 gate ──────▶ approval, engine, shell          MOD-12 adapter ──▶ gate ◀ EXT-02
@@ -33,7 +33,7 @@ Tier 2 能力层   MOD-13 scaffold ──▶ adapter, lang, version, vcs
                 MOD-19 metrics ───▶ engine, workspace, vcs, lang（事件日志、统计与演进耦合观测）
                 MOD-20 audit                                    （包仓库的 HTTP 访问，唯一的网络出口）
                 MOD-22 tokenfmt ──▶ design                      （token 输出格式）◀ EXT-05
-                MOD-24 preview ───▶ approval, workspace, model, design, engine, custom, metrics（只读离线图文评审页）
+                MOD-24 preview ───▶ approval, workspace, model, design, engine, custom, metrics（图文评审页与本机回环 PIN 审批会话）
                 MOD-17 custom ────▶ engine, model, shell             （项目自定义规则）
                 MOD-05 builtin ───▶ engine, approval, metrics + Tier 0 ◀ EXT-03
                 MOD-04 engine
@@ -56,25 +56,25 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Status: Active
 - Paths: cmd/harness/**, internal/cli/**, go.mod, go.sum, .goreleaser.yaml, .github/workflows/release.yml
 - Public: cmd/harness/main.go
-- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-24
+- Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-23, MOD-24
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083
 - Core: false
 - Coverage: 60
 
-命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）；Release 18 扩展 `harness stats --evolution --xray` 并新增 doctor 与 prune 只读诊断入口分派（ADR-048）；Release 19 扩展 `harness init --mode` 并新增迁移基线、规格包与契约导出同步及跨仓工作区命令分派（ADR-049）。
+命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）；Release 18 扩展 `harness stats --evolution --xray` 并新增 doctor 与 prune 只读诊断入口分派（ADR-048）；Release 19 扩展 `harness init --mode` 并新增迁移基线、规格包与契约导出同步及跨仓工作区命令分派（ADR-049）；Release 20 新增无参引导批准与全局预检分派、`preview` TTY 默认打开（含 `--no-open`）、本机回环 PIN 审批页编排、只读等待唤醒命令 harness wait-approve 及批准完成事件/可选 `onApproveComplete` 钩子执行（ADR-050）。
 
 ### MOD-02 app
 - Status: Active
 - Paths: internal/app/**
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
-- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077, IF-079, IF-082, IF-083, IF-084
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081
+- Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077, IF-079, IF-082, IF-083, IF-084, IF-086
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081, FR-082, FR-083
 - Core: true
 - Coverage: 80
 
-用例编排：check（含产品模式规则过滤与违规基线/变更行判定）、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、doctor 环境诊断（IF-079，ADR-048）、存量扫描与违规基线冻结收缩（IF-082）、产品规格包导出与下游同步（IF-083）、多仓契约导出锁定与工作区联邦审计（IF-084，ADR-049）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
+用例编排：check（含产品模式规则过滤与违规基线/变更行判定）、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、引导批准与全局试算预检及只读等待唤醒（IF-086，ADR-050）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、doctor 环境诊断（IF-079，ADR-048）、存量扫描与违规基线冻结收缩（IF-082）、产品规格包导出与下游同步（IF-083）、多仓契约导出锁定与工作区联邦审计（IF-084，ADR-049）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
 
 ### MOD-03 model
 - Status: Active
@@ -155,11 +155,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14
 - Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063, IF-067
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081, FR-083
 - Core: false
 - Coverage: 80
 
-加载项目快照：配置（`harness.json`，含 quality、evolution、可选 mode 与 upstreamContracts 配置段）、产物模型（含可选领域事件文档）、锁文件（热路径不解压正文快照）、可选违规基线（.harness/baseline.json）、归档任务编号索引（`docs/tasks/archive/release-*.md`，ADR-047）、事件与接口快照、git 仓库（含相对 HEAD 变更行号集合与 HEAD 哈希辅助，ADR-049）、测试报告、语言注册表，以及质量场景与隐式适应度绑定纯解析。代理文件登记表（IF-052）记录各代理的 hook 配置与 skill 目录，供门禁、规则与 init 取路径（ADR-027）。
+加载项目快照：配置（`harness.json`，含 quality、evolution、可选 mode、upstreamContracts 与 onApproveComplete 配置段）、产物模型（含可选领域事件文档）、锁文件（热路径不解压正文快照）、可选违规基线（.harness/baseline.json）、归档任务编号索引（`docs/tasks/archive/release-*.md`，ADR-047）、事件与接口快照、git 仓库（含相对 HEAD 变更行号集合与 HEAD 哈希辅助，ADR-049）、测试报告、语言注册表，以及质量场景与隐式适应度绑定纯解析。代理文件登记表（IF-052）记录各代理的 hook 配置与 skill 目录，供门禁、规则与 init 取路径（ADR-027）。
 
 ### MOD-10 phase
 - Status: Removed
@@ -179,11 +179,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/gate/gate.go
 - Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-23
 - Interfaces: IF-017, IF-018, IF-059
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061, FR-067, FR-068, FR-069, FR-074, FR-075, FR-079
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-056, FR-057, FR-044, FR-061, FR-067, FR-068, FR-069, FR-074, FR-075, FR-079, FR-082, FR-083
 - Core: true
 - Coverage: 90
 
-与代理无关的门禁判定：读写、命令（拦截不带 `--dry-run` 的 `harness approve` 与基线冻结命令，放行 harness preflight，ADR-046、ADR-049）、受保护文件（含 `.harness/approved-texts.json.gz` 与 .harness/baseline.json，ADR-047、ADR-049）、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。
+与代理无关的门禁判定：读写、命令（拦截不带 `--dry-run` 的 `harness approve` 含无参引导模式与基线冻结命令，放行 harness preflight 与只读 harness wait-approve，ADR-046、ADR-049、ADR-050）、受保护文件（含 `.harness/approved-texts.json.gz` 与 .harness/baseline.json，ADR-047、ADR-049）、会话开始、写后检查、结束检查；Bash 命令解析；写前快照与写后回滚。
 
 ### MOD-12 adapter
 - Status: Active
@@ -204,11 +204,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-09, MOD-12, MOD-14, MOD-18, MOD-07
 - Interfaces: IF-020, IF-021, IF-058
-- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080
+- Covers: FR-001, FR-002, FR-013, FR-014, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）；Release 20 更新 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板衔接无参全局预检与后台只读 harness wait-approve 自动续跑（ADR-050）。
 
 ### MOD-14 lang
 - Status: Active
@@ -227,12 +227,12 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Paths: internal/approval/**
 - Public: internal/approval/approval.go
 - Depends: MOD-03, MOD-06, MOD-09
-- Interfaces: IF-027, IF-028, IF-029, IF-072
-- Covers: FR-047, FR-048, FR-068, FR-072, FR-074, FR-075
+- Interfaces: IF-027, IF-028, IF-029, IF-072, IF-085
+- Covers: FR-047, FR-048, FR-068, FR-072, FR-074, FR-075, FR-082
 - Core: true
 - Coverage: 85
 
-批准单位、内容哈希、批准链与批准状态、批准记录、8 位批次校验码（IF-072，ADR-046）、锁文件 v3 正文快照按需回填（ADR-047）与 Release 1 锁文件迁移（ADR-009）。Release 16 将领域事件（EVT-n）及其文档正文纳入设计层批准单位（ADR-044）。
+批准单位、内容哈希、批准链与批准状态、批准记录、8 位批次校验码（IF-072，ADR-046）、全量拓扑引导批准队列规划与成环检测（IF-085，ADR-050）、锁文件 v3 正文快照按需回填（ADR-047）与 Release 1 锁文件迁移（ADR-009）。Release 16 将领域事件（EVT-n）及其文档正文纳入设计层批准单位（ADR-044）。
 
 ### MOD-16 toolrun
 - Status: Active
@@ -276,7 +276,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/metrics/metrics.go
 - Depends: MOD-04, MOD-07, MOD-09, MOD-14
 - Interfaces: IF-044, IF-045, IF-071, IF-078, IF-080
-- Covers: FR-028, FR-032, FR-073, FR-076, FR-078
+- Covers: FR-028, FR-032, FR-073, FR-076, FR-078, FR-083
 - Core: false
 - Coverage: 75
 
@@ -324,7 +324,7 @@ token 输出格式：每种格式一个子包（css、tailwind），在 registry
 - Public: internal/shell/shell.go
 - Depends:
 - Interfaces: IF-061
-- Covers: FR-061
+- Covers: FR-061, FR-083
 - Core: false
 - Coverage: 80
 
@@ -335,12 +335,12 @@ token 输出格式：每种格式一个子包（css、tailwind），在 registry
 - Paths: internal/preview/**, design/**
 - Public: internal/preview/preview.go
 - Depends: MOD-03, MOD-04, MOD-09, MOD-15, MOD-17, MOD-19, MOD-21
-- Interfaces: IF-068
-- Covers: FR-070, FR-071, FR-072, FR-073, FR-074
+- Interfaces: IF-068, IF-087
+- Covers: FR-070, FR-071, FR-072, FR-073, FR-074, FR-083
 - Core: false
 - Coverage: 80
 
-离线单文件 HTML 图文评审页生成器及其 C4 官方风格设计 token（`design/tokens.json` 与内嵌主题产物）：基于工作区快照、批准差异、8 位批次校验码（IF-072，ADR-046）、追溯关系、适应度函数状态、领域事件通道、演进耦合事实与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑与演进热力/隐性变更共现叠加层、领域事件通道叠加层、接口签名、含异步虚线箭头的调用流程时序、扩展点、ADR）、质量场景树视图、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042、ADR-043、ADR-044、ADR-045、ADR-046）。
+离线单文件 HTML 图文评审页生成器、本机回环 PIN 审批会话服务（IF-087，仅监听 `127.0.0.1`、零外发网络请求、经依赖倒置回调交由编排层落盘，ADR-050）及其 C4 官方风格设计 token（`design/tokens.json` 与内嵌主题产物）：基于工作区快照、批准差异、8 位批次校验码（IF-072，ADR-046）、追溯关系、适应度函数状态、领域事件通道、演进耦合事实与设计 token，采用自绘交互式 SVG 渲染架构视图（C4 分层、模块依赖拓扑与演进热力/隐性变更共现叠加层、领域事件通道叠加层、接口签名、含异步虚线箭头的调用流程时序、扩展点、ADR）、质量场景树视图、任务 DAG、需求变更影响面与 UI Token 预览，并负责按平台尝试调用系统默认浏览器打开（ADR-042、ADR-043、ADR-044、ADR-045、ADR-046、ADR-050）。
 
 ## 3. 扩展点
 

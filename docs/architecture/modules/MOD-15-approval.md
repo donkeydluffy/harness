@@ -98,6 +98,39 @@ func Migrate(s *workspace.Snapshot) (map[string]lock.UnitApproval, json.RawMessa
 func BatchDigest(s *workspace.Snapshot, pending []Pending) string
 ```
 
+### IF-085 PlanPending
+- Module: MOD-15
+- Covers: FR-082
+
+扫描全项目全部未批准与批准失效单位（忽略历史 `Done` 任务的级联失效），经全局 Kahn 拓扑排序与成环检测生成有序引导批准批次计划，供 `MOD-02`（`IF-086`）执行全局试算预检与按序批准（ADR-050）。
+
+```go
+// IF-085
+type PlanBatch struct {
+	ID        string    // 批次编号，如 B1、B2
+	Layer     string    // requirement / design / task
+	File      string    // 所属产物文件（按文件聚类时）
+	Title     string    // 批次可读标题
+	Units     []Pending // 已按需回填旧正文的待批单位
+	Digest    string    // 本批次 8 位防漂移校验码（IF-072）
+	DependsOn []string  // 本计划内直接依赖的前置批次 ID 列表
+}
+
+type ApprovalPlan struct {
+	Batches  []PlanBatch // 严格先上游后下游的有序批次
+	All      []Pending   // 全部待批单位（按拓扑序）
+	Cycle    []string    // 检测到上游引用环时的成环单位编号（为空表示无环）
+	Degraded bool        // 旧文本基线缺失或损坏导致差异降级时为 true
+}
+
+// Plan 汇总快照中全部待批与失效单位（忽略历史 Done 任务因上游演进引起的级联失效），
+// 按全局上游依赖拓扑排序并生成有序批次（byUnit 为假时按拓扑层与文件聚类且遇到跨文件依赖交错时自动拆分，
+// byUnit 为真时逐单位独立成批）。
+// 前置条件：s 非 nil。
+// 后置条件：严格只读不写磁盘；若存在上游引用环，Cycle 非空且 Batches 为空；相同快照产生确定性批次顺序与校验码（NFR-001）。
+func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error)
+```
+
 ## 内部设计
 
 - 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、EVT、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`（含可选产物 docs/architecture/events.md 的正文与 `EVT-n` 实体，归 `design` 类型，上游取 `Covers`，ADR-044）。归档目录 `docs/tasks/archive/release-*.md` 中的历史任务不进入活跃批准单位列表（ADR-047）。

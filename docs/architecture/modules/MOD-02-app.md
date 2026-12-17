@@ -479,3 +479,77 @@ func WorkspaceCheck(root string) (WorkspaceCheckReport, error)
 ```
 
 调用下游接口：经 `IF-009`（`MOD-09`）加载各仓库快照、接口/事件快照与 HEAD 哈希，经 `IF-006`/`IF-074`（`MOD-06`）读写本地锁文件的 `contracts` 段。
+
+### IF-086 GuidedApprove
+- Module: MOD-02
+- Covers: FR-082, FR-083
+
+用于无参 `harness preflight` 全局试算预检、无参 `harness approve` 全量拓扑引导批准（含终端与回环网页共享的有状态批次会话控制器），以及只读等待唤醒命令 harness wait-approve（ADR-050）。
+
+```go
+// IF-086
+type GuidedBatchSummary struct {
+	ID         string          `json:"id"`
+	Layer      string          `json:"layer"`
+	File       string          `json:"file"`
+	Title      string          `json:"title"`
+	Digest     string          `json:"digest"`
+	DependsOn  []string        `json:"dependsOn,omitempty"`
+	Status     string          `json:"status"` // pending / approved / skipped
+	SkipReason string          `json:"skipReason,omitempty"`
+	Units      []PreflightUnit `json:"units"`
+	Diffs      map[string][]string `json:"diffs,omitempty"`
+	Hints      []string        `json:"hints,omitempty"`
+}
+
+type GuidedPreflightReport struct {
+	ByUnit     bool                 `json:"byUnit"`
+	Nothing    bool                 `json:"nothing"`
+	Disclaimer string               `json:"disclaimer"`
+	Cycle      []string             `json:"cycle,omitempty"`
+	Summary    PreflightSummary     `json:"summary"`
+	Batches    []GuidedBatchSummary `json:"batches"`
+	Violations []engine.Violation   `json:"violations,omitempty"`
+	Hints      []string             `json:"hints,omitempty"`
+}
+
+type ApproveSessionSummary struct {
+	ApprovedUnits int              `json:"approvedUnits"`
+	SkippedUnits  int              `json:"skippedUnits"`
+	Remaining     int              `json:"remaining"`
+	Ready         []string         `json:"ready"`
+	InProgress    []string         `json:"inProgress"`
+	NextSkill     string           `json:"nextSkill"`
+	HookCmd       string           `json:"-"` // harness.json 中可选的 onApproveComplete 命令
+}
+
+type WaitApproveReport struct {
+	Completed  bool     `json:"completed"`
+	Remaining  int      `json:"remaining"`
+	Ready      []string `json:"ready"`
+	InProgress []string `json:"inProgress"`
+	NextSkill  string   `json:"nextSkill"`
+	PendingIDs []string `json:"pendingIds,omitempty"`
+}
+
+// GuidedSession 封装全量拓扑引导批准的有状态批次控制器，供终端引导与 MOD-24 回环审批会话共同复用。
+type GuidedSession struct { /* 内部维护 root、identity、批次状态与依赖跳过传播 */ }
+
+// PreflightAll 扫描全项目全部待批与失效单位，经 IF-085 生成全局拓扑批次，并将全部队列写入临时快照试算批准前规则，
+// 消除前置未批上游引发的假性 approve.01 报错，一次性暴露全部真实阻断违规与成环引用。
+// 前置条件：root 为合法仓库目录。
+// 后置条件：严格只读，不接收 Terminal，不等待 .harness/snap/，永不修改 harness.lock。
+func PreflightAll(root string, byUnit bool) (GuidedPreflightReport, error)
+
+// NewGuidedSession 运行全量预检并在 0 违规且无环时构造有状态引导会话；存在阻断违规或引用环时返回 *ViolationsError，
+// 无待批项时返回 ErrNothingPending。
+func NewGuidedSession(root string, byUnit bool, identity string) (*GuidedSession, error)
+
+// ApproveGuided 在交互式终端按拓扑批次依次提示 y/s/q 确认并逐批持久化 harness.lock，跳过上游时自动级联跳过下游依赖批次。
+func ApproveGuided(root string, byUnit bool, t Terminal) (ApproveSessionSummary, error)
+
+// WaitApprove 严格只读地等待项目全部待批准与失效单位清零：启动时已清零则立即返回；超时返回错误并附剩余待批摘要。
+func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitApproveReport, error)
+```
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载快照，经 `IF-085`/`IF-072`/`IF-028`（`MOD-15`）规划全局拓扑批次、计算校验码与汇总下一步建议 skill，经 `IF-014`/`IF-036`/`IF-012` 运行全局试算预检，经 `IF-018`（`MOD-11`）在写锁前检查活跃代理命令，经 `IF-006`/`IF-074`（`MOD-06`）逐批落盘锁文件 v3 与压缩正文快照。

@@ -64,7 +64,7 @@ func Unloaded(root string, req Request, loadErr error) Decision
 
 ## 判定顺序
 
-1. `gate.protect`：写入锁文件、锁文件正文快照（`.harness/approved-texts.json.gz`，ADR-047）、违规基线（.harness/baseline.json，ADR-049）、`harness.json`、hook 配置，或产物状态行改为 Approved，或执行不带 `--dry-run` 的 `harness approve` 或执行基线冻结命令 → 拒绝（并提示由人在终端执行或改用只读命令，ADR-046、ADR-049）。执行 harness preflight、`harness approve --dry-run` 与只读迁移扫描放行。
+1. `gate.protect`：写入锁文件、锁文件正文快照（`.harness/approved-texts.json.gz`，ADR-047）、违规基线（.harness/baseline.json，ADR-049）、`harness.json`、hook 配置，或产物状态行改为 Approved，或执行不带 `--dry-run` 的 `harness approve`（含无参引导模式）或执行基线冻结命令 → 拒绝（并提示由人在终端执行或改用只读命令，ADR-046、ADR-049、ADR-050）。执行 harness preflight、`harness approve --dry-run`、只读 harness wait-approve 与只读迁移扫描放行。
 2. `gate.sensitive`：读写敏感路径 → 拒绝（`sensitiveAllow` 除外）。
 3. `gate.secret`：写入内容命中密钥规则 → 拒绝。高熵 token 去掉开头的 `变量名=` 后，按 `/` 分出的每一段都是单词形状或十六进制串时视为路径，不按熵判定（AC-025-2）。
 4. `gate.command`：危险命令 → 拒绝；命令中解析出的写入目标按第 5、6 步判定。

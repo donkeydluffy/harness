@@ -158,6 +158,7 @@ Release 16 新增的字段：
   - `maxBlocks30d`：`evo.02` 近 30 天门禁/检查拦截次数阈值，默认 `5`。
 - `mode`（Release 19 可选，FR-080、ADR-049）：`""` 为标准代码模式，`"product"` 为独立产品模式（无需配置 `languages`/`sourcePaths`/`start`/`smoke`，`harness check` 仅运行产品层适用规则）。
 - `upstreamContracts`（Release 19 可选，FR-081、ADR-049）：数组，每项含 `alias`（上游别名）与 `path`（离线契约包文件路径），供同步命令锁入本地 `harness.lock` 的 `contracts` 段。
+- `onApproveComplete`（Release 20 可选，FR-083、ADR-050）：命令字符串，当全部待批准单位清零后由 `harness approve` 经平台 shell 执行（默认超时 `30s`，标准输入传入批准完成摘要 JSON）；命令失败或超时仅打印告警并记入事件日志，不回滚已写入的 `harness.lock`。
 
 ## 7. 锁文件 `harness.lock`
 

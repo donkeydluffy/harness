@@ -11,20 +11,23 @@
 
 ### IF-044 Events
 - Module: MOD-19
-- Covers: FR-028
+- Covers: FR-028, FR-083
 
 ```go
 // IF-044
 const EventsFile = ".harness/events.jsonl"
 
 type Event struct {
-	At      time.Time
-	Trigger string   // gate:<事件> / check / pre-commit
-	Blocked bool     // 有不是告警的违规，或门禁拒绝
-	Rules   []string // 报告违规的规则编号（不含告警）
-	Files   []string // 违规所在文件，供按模块统计
-	Millis  int64
-	Tasks   []string // 当时 InProgress 的任务
+	At        time.Time
+	Trigger   string   // gate:<事件> / check / pre-commit / approve_complete
+	Blocked   bool     // 有不是告警的违规，或门禁拒绝，或完成钩子执行失败
+	Rules     []string // 报告违规的规则编号（不含告警）
+	Files     []string // 违规所在文件，供按模块统计
+	Millis    int64
+	Tasks     []string // 当时 InProgress 的任务
+	Approved  int      // approve_complete 时本次批准单位数（可选，omitempty）
+	Skipped   int      // approve_complete 时本次跳过单位数（可选，omitempty）
+	Remaining int      // approve_complete 时剩余待批单位数（可选，omitempty）
 }
 
 // Append 把事件追加为一行 JSON；文件超过 10 MB 时先轮转为 events.1.jsonl（只保留一份旧文件）。

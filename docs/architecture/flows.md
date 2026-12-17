@@ -181,3 +181,15 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-084, MOD-02 -> IF-009, MOD-02 -> IF-006, MOD-01 -> IF-022, MOD-02 -> IF-012, MOD-05 -> IF-006
 
 提供方仓调用 app.ExportContracts（IF-084）经 IF-009 读取 Active 接口/事件快照与 `HEAD` 哈希，确定性写出离线契约包 harness-contracts.json；消费方配置 `upstreamContracts` 后调用 app.SyncContracts（IF-084）将上游快照锁入本地锁文件 `contracts` 段（IF-006）并报告 `Breaking` 差异。日常 `harness check`（IF-022 → IF-012）通过内置规则 `ctr.01` 100% 离线查本地锁文件（IF-006）验证 `<alias>:IF-n`、`<alias>:EVT-n` 引用；顶层工作区存在 harness.work.json 时，cli 调用 IF-084 的只读追溯与兼容检查汇总跨仓覆盖矩阵并识别提供方/消费方契约漂移（ADR-049）。
+
+### FLOW-30 全量拓扑引导批准与全局试算预检
+- Covers: FR-082
+- Steps: MOD-01 -> IF-086, MOD-02 -> IF-009, MOD-02 -> IF-085, MOD-15 -> IF-072, MOD-02 -> IF-014, MOD-02 -> IF-036, MOD-02 -> IF-012, MOD-02 -> IF-018, MOD-02 -> IF-006, MOD-02 -> IF-074
+
+无参执行 `harness preflight [--by-unit] [--json]` 或 `harness approve --dry-run` 时，cli 调用 app.PreflightAll（IF-086）：加载快照（IF-009）、经 approval.Plan（IF-085）执行全量待批扫描与全局 Kahn 拓扑分批（含成环检测与批次 8 位校验码 IF-072），并将全部待批队列写入临时锁快照试算全部批准前规则（IF-014、IF-036、IF-012），消除顺序假阳性后一次性输出有序批次与真实阻断违规。无参执行 `harness approve --no-view`（或浏览器回退终端模式）时，cli 调用 app.ApproveGuided（IF-086）：通过全量预检后逐批提示 `y`/`s`/`q`，每批落盘前经 IF-018 等待活跃代理命令并经 IF-006/IF-074 即时写入锁文件 v3 与正文快照，跳过某上游批次时自动级联跳过下游依赖批次（ADR-050）。
+
+### FLOW-31 回环 PIN 顺序确认与批准完成自动唤醒
+- Covers: FR-083
+- Steps: MOD-01 -> IF-068, MOD-01 -> IF-086, MOD-01 -> IF-087, MOD-24 -> IF-009, MOD-24 -> IF-072, MOD-01 -> IF-044, MOD-01 -> IF-061
+
+执行 `harness preview` 时，cli 在交互终端且非无头环境下默认将 `Open` 置真（`--no-open` 可关闭）后调用 IF-068 生成并打开离线评审页。交互终端执行无参 `harness approve`（默认不传 `--no-view`）时，cli 先经 IF-086（`NewGuidedSession`）完成全量预检并构造有状态批次控制器，再经 DIP 注入 `MOD-24` 的 IF-087（`ServeApproval`）：仅监听本机 `127.0.0.1` 随机端口，内存生成 256 位随机令牌与 4 位终端一次性 PIN（5 次错锁、15 分钟空闲退出），通过 URL fragment 打开浏览器；人输入 PIN 解锁后按序逐批提交带当前 `BatchDigest`（IF-072）的确认请求，每批由控制器现场复检并落盘锁文件。批准会话结束后，cli 调用 IF-044 追加 `approve_complete` 事件，若剩余待批清零且配置了 `onApproveComplete` 则经 IF-061 执行完成钩子（失败仅告警不回滚）；后台运行中的只读命令 harness wait-approve（经 IF-086 `WaitApprove`）检测到全部待批清零后立即退出码 0 并输出可开工任务与下一步建议 skill，自动唤醒代理继续工作（ADR-050）。

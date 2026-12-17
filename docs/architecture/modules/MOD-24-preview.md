@@ -4,8 +4,8 @@
 
 ## 职责与边界
 
-- **职责范围（In-Scope）**：`MOD-24` 属于 `Tier 2 能力层`（路径覆盖 `internal/preview/**` 与 `design/**` 内嵌设计资产），负责从项目只读快照提取架构、质量场景树、领域事件与异步流、演进耦合与热点事实、任务、需求与 UI Token 数据，并以 C4 Model 官方样式渲染单文件离线 HTML 评审工作台（`C4-1` 系统上下文、`C4-2` `Tier 4`→`Tier 0` 分层容器与动态接口调用连线及可选领域事件通道/演进热力与隐性耦合叠加层、`C4-3` 模块职责/非职责聚焦及发布/订阅事件清单与含异步虚线箭头的 UML 垂直生命线时序图、`C4-4` 接口契约与 Diff、质量场景树视图、任务 DAG、需求影响面追溯图与双主题 UI Token 对比度面板）。
-- **非职责边界（Out-of-Scope）**：严格只读项目产物、源码与锁文件，不修改任何产物或锁文件；不执行人工批准动作（归 `MOD-01` / `MOD-02` / `MOD-15`）；不自行解析 Git 历史或计算变更共现（委托 `MOD-19` `IF-071`）；不引入任何外部 CDN 或网络请求，仅向 `.harness/preview/` 写出单文件 HTML（ADR-042、ADR-043、ADR-044、ADR-045）。
+- **职责范围（In-Scope）**：`MOD-24` 属于 `Tier 2 能力层`（路径覆盖 `internal/preview/**` 与 `design/**` 内嵌设计资产），负责：（1）从项目只读快照提取架构、质量场景树、领域事件与异步流、演进耦合与热点事实、任务、需求与 UI Token 数据，以 C4 Model 官方样式渲染单文件离线 HTML 评审工作台（`IF-068`）；（2）在人工交互终端执行无参 `harness approve` 时启动仅监听本机 `127.0.0.1` 的临时回环审批会话服务（`IF-087`），提供 256 位内存随机令牌与终端 4 位一次性 PIN 解锁、拓扑批次顺序锁定与图文审阅确认界面，并通过依赖倒置接口将确认/跳过指令委托给调用方传入的控制器执行（ADR-050）。
+- **非职责边界（Out-of-Scope）**：绝不发起任何外发网络请求（严禁调用 HTTP 客户端或拨号连接外部地址，`NFR-001`）；不直接读写任何产物文件或 `harness.lock`（锁文件持久化、TOCTOU 校验与跳过传播严格归 `MOD-02` `IF-086`）；不自行解析 Git 历史或计算变更共现（委托 `MOD-19` `IF-071`）；不引入任何外部 CDN 资源（ADR-042、ADR-043、ADR-044、ADR-045、ADR-050）。
 
 ## 实现要点
 
@@ -42,4 +42,49 @@ type Result struct {
 // 前置条件：root 为合法仓库目录；若 target 非空且在项目产物/单位中不存在，返回非 nil error 且不写入任何文件（AC-070-1/E1）。
 // 后置条件：成功时 Result.Path 指向自包含单文件 HTML（无外部 CDN 引用）；Open 失败仅记录在 Result.OpenErr，不使 Build 返回错误（AC-070-1/B1）。
 func Build(root string, opt Options) (Result, error)
+```
+
+### IF-087 ServeApproval
+- Module: MOD-24
+- Covers: FR-083
+
+启动受 256 位内存随机令牌与终端 4 位一次性 PIN 保护的本机 `127.0.0.1` 回环审批会话服务，按拓扑顺序在浏览器图文评审页中逐批确认或跳过，经依赖倒置控制器接口将每批落盘与跳过传播委托回 `MOD-02`（ADR-050）。
+
+```go
+// IF-087
+type ApprovalBatchView struct {
+	ID         string              `json:"id"`
+	Layer      string              `json:"layer"`
+	File       string              `json:"file"`
+	Title      string              `json:"title"`
+	Digest     string              `json:"digest"`
+	DependsOn  []string            `json:"dependsOn,omitempty"`
+	Status     string              `json:"status"` // pending / approved / skipped
+	SkipReason string              `json:"skipReason,omitempty"`
+	UnitIDs    []string            `json:"unitIds"`
+	Diffs      map[string][]string `json:"diffs,omitempty"`
+	Hints      []string            `json:"hints,omitempty"`
+}
+
+// ApprovalController 是 MOD-24 对批准落盘编排层的依赖倒置窄接口（由 MOD-01 注入包装 IF-086 GuidedSession）。
+type ApprovalController interface {
+	Batches() []ApprovalBatchView
+	CurrentIndex() int
+	ApproveCurrent(expectedDigest string) error // 校验码漂移返回带 ErrDigestDrift 语义的错误
+	SkipCurrent() error
+}
+
+type ServeOptions struct {
+	IdleTimeout time.Duration           // 空闲自动关闭超时；<= 0 时默认 15 分钟
+	MaxPinTries int                     // 连续输错 PIN 上限；<= 0 时默认 5 次
+	Notify      func(msg string)        // 仅用于向人工交互终端打印 4 位 PIN 与会话提示
+	OpenBrowser bool                    // 为真时打开带 #token=<hex> 的本机回环地址；打开失败时立即关闭服务并返回 ErrOpenBrowser
+}
+
+// ServeApproval 仅绑定本机回环 127.0.0.1:0，生成内存随机令牌与 4 位一次性 PIN（不落盘、不写入 HTML），
+// 提供顺序锁定的回环网页审批 API（/api/unlock、/api/state、/api/approve、/api/skip），
+// 全部批次处理完毕、连续输错 PIN 达上限或空闲超时后自动关闭监听。
+// 前置条件：ctrl 非 nil 且调用方已通过人工交互终端检验。
+// 后置条件：严禁发起任何外发网络请求；返回前保证关闭监听套接字。
+func ServeApproval(root string, ctrl ApprovalController, opt ServeOptions) error
 ```

@@ -1309,3 +1309,8 @@
 ### 2026-12-17 T-297
 - 结论：Done。在 `internal/preview/template.html` 与 `internal/preview/preview.js` 集成回环顺序审批面板与 4 位 PIN 解锁弹窗（全部样式 100% 引用 `design/tokens.json` 语义 token，`harness check ui` 0 违规）：静态 `harness preview`（`data-loopback="false"`）保持严格只读零写操作控件；回环模式（`data-loopback="true"`）从 `location.hash` 读取内存令牌并清理地址栏，经相对路径 `/api/state`/`/api/unlock`/`/api/approve`/`/api/skip` 实现 4 位 PIN 解锁、拓扑队列与差异展示、首位批次顺序锁定、校验码核验与跳过级联同步；在 `internal/preview/server_test.go` 补充页面零凭证泄露与静态只读隔离断言，`go test -race ./internal/preview/...` 与 `harness check ui`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-298
+- 结论：Done。更新 `internal/scaffold/templates/skills/` 下 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的验证与交接步骤：引导代理先运行无参 `harness preflight` 确认全量拓扑 0 阻断违规并附 8 位批次校验码，提示人在终端运行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按拓扑顺序逐批确认），并引导代理在后台启动只读等待命令等待批完自动唤醒（保留 `AC-070-5`、`AC-074-4`、`AC-075-5` 全部兼容）；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_AC_083_3_WakeupGuidance`，`go test -race ./internal/scaffold/...` 与 `harness check doc`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

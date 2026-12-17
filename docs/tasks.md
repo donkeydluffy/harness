@@ -2855,7 +2855,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/preview/template.html` 与 `internal/preview/preview.js` 增加回环审批面板与 4 位 PIN 解锁弹窗（样式 100% 引用 `design/tokens.json` 语义 token，保障 `harness check ui` 0 违规）：纯静态 `harness preview` 生成的 HTML 保持只读模式不渲染交互按钮；由 `ServeApproval` 提供的回环页读取 URL `location.hash` 中的 `#token=`，展示全局拓扑批次队列、当前批次差异与 8 位校验码，经 4 位 PIN 解锁后仅激活当前首位批次的「批准」与「跳过」操作并实时同步服务端状态与跳过标记；补充 server_test.go 断言回环页面 HTML 不含内存令牌与 PIN 明文且静态预览页无写操作控件。
 
 ### T-298 更新 MOD-13 产物阶段 skill 模板衔接全局预检与后台等待唤醒
-- Status: Todo
+- Status: Done
 - Covers: AC-083-3
 - Design: MOD-13, IF-020, ADR-050
 - Scope: internal/scaffold/templates/skills/**, internal/scaffold/skills_integration_test.go

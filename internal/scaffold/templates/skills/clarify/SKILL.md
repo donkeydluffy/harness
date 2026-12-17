@@ -77,7 +77,8 @@ check: harness check prd term
 ## 验证与交接（自动执行）
 
 1. 自动运行 `harness check prd term`，修复全部违规直到 0 违规。
-2. 自动运行 `harness preflight prd` 确认 0 阻断违规，并记录返回的 8 位批次校验码。
+2. 自动运行无参 `harness preflight`（或单目标 `harness preflight prd`）确认全量拓扑队列 0 阻断违规，并记录返回的 8 位批次校验码。
 3. 自动运行 `harness preview prd --open` 生成并展示需求影响面图文评审页（浏览器不可用时给出生成的本地路径）。
 4. 汇总本轮新增/修改的 `FR-n`、`NFR-n`、`TERM-n` 与 `OQ-n` 状态（如有未关闭的 `OQ-n`，明确告知阻断批准）。
-5. 告诉人：PRD 已就绪，附上 8 位批次校验码与精准批准命令（全文件 `harness approve prd`，或按单位 `harness approve <FR-n>`，也可加 `--view` 再次打开评审页）。
+5. 告诉人：PRD 已就绪，附上 8 位批次校验码，推荐人在终端直接执行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按拓扑顺序逐批确认，亦可使用 `harness approve --no-view` 或精准单目标命令 `harness approve prd` / `harness approve <FR-n>`）。
+6. 如宿主支持后台任务，在后台启动只读命令 harness wait-approve 等待人工批完后自动唤醒继续下一阶段（绝不执行 `harness approve`）。

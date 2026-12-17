@@ -571,3 +571,38 @@ func TestSkills_AC_079_3_E1(t *testing.T) {
 		}
 	}
 }
+
+// ---- AC-083-3 产物阶段 skill 接入全局预检与后台等待唤醒 ----
+
+func wakeupSkillProblems(fsys fs.FS) []string {
+	var out []string
+	for _, name := range []string{"clarify", "change", "architect", "plan"} {
+		b, err := fs.ReadFile(fsys, name+"/SKILL.md")
+		if err != nil {
+			out = append(out, name+"：缺少 SKILL.md")
+			continue
+		}
+		src := string(b)
+		for _, want := range []string{"harness preflight", "harness approve", "4 位 PIN", "harness wait-approve"} {
+			if !strings.Contains(src, want) {
+				out = append(out, name+"/SKILL.md：缺少 "+want)
+			}
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_083_3_WakeupGuidance(t *testing.T) {
+	if p := wakeupSkillProblems(skillsFS(t)); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+	fsys := fstest.MapFS{
+		"clarify/SKILL.md":   {Data: []byte("harness preflight harness approve 4 位 PIN harness wait-approve")},
+		"change/SKILL.md":    {Data: []byte("harness preflight harness approve 4 位 PIN harness wait-approve")},
+		"architect/SKILL.md": {Data: []byte("缺少等待唤醒指引")},
+		"plan/SKILL.md":      {Data: []byte("harness preflight harness approve 4 位 PIN harness wait-approve")},
+	}
+	if p := strings.Join(wakeupSkillProblems(fsys), "\n"); !strings.Contains(p, "architect/SKILL.md：缺少 harness wait-approve") {
+		t.Fatalf("缺少等待唤醒指引应报出问题：%s", p)
+	}
+}

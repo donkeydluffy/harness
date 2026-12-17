@@ -2837,7 +2837,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 wait_approve.go 实现严格只读的 `WaitApprove(ctx, root, timeout)` 与 `FormatWaitApproveText`：调用 `IF-085 Plan` 与 `IF-028 Summarize`，启动时已无待批项则立即返回 `Completed: true` 及可开工任务与下一步建议 skill；存在待批项时按可配置轮询间隔监听直至全部待批清零后返回，超时返回 `ErrWaitTimeout` 并附剩余待批摘要，绝不写任何文件；同步按 `NFR-001` 与 `ADR-050` 更新 `internal/app/determinism_integration_test.go` 的 `TestCheck_AC_N001_1_E1`，除 `internal/audit` 外仅放行 `internal/preview` 引入网络标准库且静态断言 `internal/preview` 严禁包含任何外发客户端调用（`http.Get`/`http.Post`/`http.DefaultClient`/`http.Client`/`net.Dial`）；新增 wait_approve_integration_test.go 覆盖即刻返回、异步落盘唤醒与超时场景。
 
 ### T-296 实现 MOD-24 本机 127.0.0.1 回环 4 位 PIN 审批会话服务端（IF-087）
-- Status: InProgress
+- Status: Done
 - Covers: AC-083-2
 - Design: MOD-24, IF-087, IF-072, FLOW-31, ADR-050
 - Scope: internal/preview/server.go, internal/preview/server_test.go

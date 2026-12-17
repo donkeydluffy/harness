@@ -1299,3 +1299,8 @@
 ### 2026-12-17 T-295
 - 结论：Done。在 `internal/app/wait_approve.go` 实现只读等待唤醒 `WaitApprove(ctx, root, timeout)` 与 `FormatWaitApproveText`（启动已清零立即返回、存在待批按轮询间隔监听至清零、超时返回 `ErrWaitTimeout` 且永不写盘）；在 `internal/app/determinism_integration_test.go` 按 `NFR-001` 与 `ADR-050` 仅追加放行 `internal/preview` 网络库并新增 `assertPreviewLoopbackOnly` 静态断言禁止外发客户端调用且要求 `127.0.0.1:` 监听；新增 `internal/app/wait_approve_integration_test.go` 覆盖即刻返回、异步落盘唤醒与超时，`go test -race` 与 `harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-296
+- 结论：Done。在 `internal/preview/server.go` 实现 `IF-087`（`// harness:IF-087`）`ServeApproval(root, ctrl, opt)`：严格绑定本机 `127.0.0.1:0`（零外发网络调用，通过 `NFR-001` 静态检查）、内存 `crypto/rand` 生成 256 位随机令牌与 4 位一次性 PIN（绝不落盘或写入 HTML）、经 `ApprovalController` 依赖倒置委托落盘与跳过、提供 `/api/state`/`/api/unlock`/`/api/approve`/`/api/skip`（令牌校验 403、PIN 5 次错锁 `ErrPinLocked`、顺序锁与校验码漂移 409、15 分钟空闲超时 `ErrSessionTimeout`、浏览器打开失败立即关停返回 `ErrOpenBrowser`）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/preview/server_test.go`（`TestServeApproval_IF_087`，`internal/preview` 覆盖率 86.0%），分两笔 ≤ 400 行提交，`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

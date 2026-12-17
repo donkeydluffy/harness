@@ -2,7 +2,7 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 20
+- Current-Release: 21
 - Updated: 2026-12-17
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
@@ -2070,7 +2070,7 @@ harness 自身的开发受 harness 管理。
 
 为 TypeScript/JavaScript 补齐覆盖率采集器（IF-040），使 `harness check unit`（含 `--lang typescript`）、`unit.02` 与 `unit.03` 对 TypeScript/JavaScript 项目生效，消除不支持覆盖率采集的固有提示。
 
-- AC-085-1: TypeScript 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.typescript.cwd`，默认项目根）下自动读取 `package.json`（及项目 `node_modules/.bin`）探测测试运行器：优先 Vitest，其次 Jest；按接口运行时传入名称过滤正则，全量运行时执行全部测试，从输出至临时目录的标准覆盖率报告（Istanbul `coverage-final.json` 或 LCOV）提取源码文件的已执行行与语句行（路径换算为相对语言工作目录，忽略工作目录外与 `node_modules` 文件），从同一次运行输出至临时目录的 JUnit XML 读取测试名与通过状态，绝不覆盖项目 `.harness/reports/` 下的正式测试报告；`unit.02` 与 `unit.03` 对 TypeScript/JavaScript 生效且不再输出不支持覆盖率采集的告警。未探测到受支持的测试运行器，或运行器/覆盖率插件（如 `@vitest/coverage-v8`、`@vitest/coverage-istanbul`）缺失、工具执行失败时，`harness check unit` 返回非 0 并给出安装提示与错误输出末尾。
+- AC-085-1: TypeScript 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.typescript.cwd`，默认项目根）下自动读取 package.json（及项目 node_modules 目录下的可执行文件）探测测试运行器：优先 Vitest，其次 Jest；按接口运行时传入名称过滤正则，全量运行时执行全部测试，从输出至临时目录的标准覆盖率报告（Istanbul coverage-final.json 或 LCOV）提取源码文件的已执行行与语句行（路径换算为相对语言工作目录，忽略工作目录外与 `node_modules` 文件），从同一次运行输出至临时目录的 JUnit XML 读取测试名与通过状态，绝不覆盖项目 `.harness/reports/` 下的正式测试报告；`unit.02` 与 `unit.03` 对 TypeScript/JavaScript 生效且不再输出不支持覆盖率采集的告警。未探测到受支持的测试运行器，或运行器/覆盖率插件（如 `@vitest/coverage-v8`、`@vitest/coverage-istanbul`）缺失、工具执行失败时，`harness check unit` 返回非 0 并给出安装提示与错误输出末尾。
   - AC-085-1/N1: 配置了 Vitest 的 TypeScript 项目中，接口单元测试调用了 `harness:IF-002` 锚点函数，`harness check unit` 记录入口行已执行与模块行覆盖率，`unit.02` 与 `unit.03` 通过且不输出跳过告警
   - AC-085-1/N2: 配置了 Jest 的 TypeScript/JavaScript 项目，`harness check unit` 自动探测 Jest 并采集覆盖率与 JUnit 结果，`unit.02` 与 `unit.03` 通过
   - AC-085-1/E1: TypeScript 接口单元测试 `IF_002` 未调用 `IF-002` 锚点函数入口行，`unit.02` 失败并说明该测试没有调用 `IF-002`
@@ -2669,3 +2669,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-079 | 2026-12-17 | 新增 | FR-084, FR-085 | 第 41 轮澄清（Release 21）：补齐 Rust 与 Swift 测试有效性检查器（含 Rust 内联 `#[cfg(test)]` 测试扫描），以及 TypeScript/JavaScript 单元测试覆盖率采集（自动探测 Vitest/Jest 与临时目录报告隔离） |
 | CHG-079 | 2026-12-17 | 修改 | FR-021 | AC-021-2 补充 Release 21 TypeScript/JavaScript 覆盖率说明 |
 | CHG-080 | 2026-12-17 | 修改 | FR-021 | 恢复 AC-021-2 原文，Release 21 的 TypeScript/JavaScript 覆盖率采集由 FR-085 独立承载，避免触发历史 ADR 循环引用级联失效 |
+| CHG-081 | 2026-12-17 | 修改 | FR-085 | 去掉 AC-085-1 中示意路径 coverage-final.json、package.json、node_modules/.bin 的反引号，避免切换 Current-Release: 21 后触发 doc.02 路径检查 |

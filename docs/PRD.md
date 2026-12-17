@@ -60,6 +60,9 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-039 | 环境诊断 | DoctorCheck | 对项目 Git 钩子、配置文件、工具链可执行性与代理钩子一致性的只读就绪检查 | |
 | TERM-040 | 无用代码审计 | PruneAudit | 依据需求、架构与接口追溯关系对孤儿源码、失效锚点、死测试与幽灵依赖的只读候选扫描 | |
 | TERM-041 | 文件共现剖析 | ModuleXRay | 针对单个热点模块在提交历史滑动窗口内下钻分析文件级变更频次与文件共现簇的方法 | |
+| TERM-042 | 违规基线 | ViolationBaseline | 老工程接入时冻结在受保护基线文件中的只减不增既有违规清单，用于单向棘轮收敛 | |
+| TERM-043 | 规格包 | SpecBundle | 从产品工作区导出的离线可移植需求目录包（含需求、UI 规范与已批准产品层单位出处清单），供代码仓导入与同步 | |
+| TERM-044 | 契约联邦 | ContractFederation | 多个独立代码仓库通过离线不可变契约快照与可选工作区清单开展跨仓接口事件兼容校验与需求追溯的协作机制 | |
 
 ## 3. 功能需求
 
@@ -1930,6 +1933,67 @@ harness 自身的开发受 harness 管理。
   - AC-078-2/N1: `prune` skill 模板存在且包含 `harness prune` 审计、禁止未经确认直接批量删除及先合规变更再切片清理红线，静态测试通过
   - AC-078-2/E1: `prune` skill 模板缺少 `harness prune` 或缺少禁止直接批量删除红线时，静态测试失败
 
+### FR-079 现有工程渐进式迁移与基线棘轮门禁
+- Status: Active
+- Release: 19
+- Priority: P1
+
+> 场景：作为需要将已有大量历史代码的老工程接入 `harness` 的架构师与维护者，希望先通过只读扫描量化存量违规与语言目录规模，再通过受门禁保护、只减不增的违规基线（.harness/baseline.json）冻结允许豁免的存量噪音规则，同时严守核心安全与批准红线绝不冻结、新增修改行零豁免，并由四阶段 `migrate` skill 引导绞杀切片或全仓纳管。关键步骤：运行 migrate scan 输出存量盘点 → 人工执行 baseline freeze 冻结可豁免存量违规 → 新增代码严格拦截且修复旧债后运行 baseline shrink 单向收缩基线。
+
+- AC-079-1: 提供只读存量扫描命令 harness migrate scan [--format md|json]（输出语言分布、源文件数、按规则统计的当前违规数，明确区分可冻结噪音规则与不可冻结红线规则，严格不修改磁盘）以及受保护违规基线命令 harness baseline freeze 与 harness baseline shrink：baseline freeze 仅将允许冻结的存量噪音规则（`lint.01`、`deps.03`、`deps.04`、`deps.05`、`deps.06`、`supp.01`、`ui.01`、`ui.02`、`ui.03`、`unit.03`）当前违规指纹确定性写入 .harness/baseline.json（按规则、文件、指纹排序）；核心红线规则（`approve.*`、`commit.*`、`if.05`、`prd.*`、`task.*`、`gate.*`）严禁冻结且即使手动写入也不豁免；baseline shrink 对照当前检查结果自动删除已消除的旧条目且绝不新增条目；.harness/baseline.json 列入门禁受保护文件（`gate.protect`），代理严禁直接写入。
+  - AC-079-1/N1: 对含存量可冻结违规（如 `supp.01`、`deps.03`）的仓库执行 baseline freeze 生成 .harness/baseline.json 后，再次运行 `harness check` 跳过已冻结存量违规并返回退出码 0，新引入的未冻结同类违规仍失败（退出码 1）
+  - AC-079-1/N2: 修复一条已冻结存量违规后执行 baseline shrink，该条目从 .harness/baseline.json 移除且总条目数严格减少，不新增任何条目
+  - AC-079-1/E1: 红线规则（如 `prd.01`、`task.01`、`if.05`）的违规即使出现在 .harness/baseline.json 中也不获豁免，`harness check` 仍报告失败；代理通过门禁直接写入 .harness/baseline.json 被 `gate.protect` 拒绝
+  - AC-079-1/B1: 无 .harness/baseline.json 的既有项目行为完全不变；执行 migrate scan（Markdown 与 `--format json` 数值一致）严格只读且退出码为 0
+- AC-079-2: 单向棘轮校验与新增变更行不豁免（Clean-as-You-Code）：当 Git 仓库存在 .harness/baseline.json 时，新增内置基线棘轮规则校验相对父提交或 `HEAD` 不得在无有效已批准 ADR 引用 .harness/baseline.json 的情况下新增违规指纹（仅允许删除收缩）；同时当某条可冻结规则违规落在当前工作区 `git diff` 新增或修改的行号范围内时，该违规不享受基线豁免，强制当场修复。
+  - AC-079-2/N1: 在已有 .harness/baseline.json 的 Git 仓库中修改旧文件并在新增修改行引入一条违规，即使同文件存在已冻结旧违规，该新增修改行违规仍被 `harness check` 拦截
+  - AC-079-2/E1: 相对 `HEAD` 向 .harness/baseline.json 追加新违规指纹且无有效已批准 ADR 支撑，基线棘轮规则报告失败
+  - AC-079-2/B1: 相对 `HEAD` 仅从 .harness/baseline.json 删除已消除的违规指纹（单向收缩），基线棘轮规则通过
+- AC-079-3: 新增内置 `migrate` skill 模板（internal/scaffold/templates/skills/migrate/SKILL.md）并随 `harness init` 分发：声明 frontmatter `name: migrate` 与 `check: harness check cfg arch`；规范四阶段老工程迁移流程（Phase 0 运行 migrate scan 输出《纳管评估报告》 → Phase 1 引导人工选择绞杀切片 Mode A 或全仓基线冻结 Mode B → Phase 2 按改造域增量逆向编写 PRD 与架构并分阶段提交批准 → Phase 3 日常改动先补刻画测试、消解旧债后运行 baseline shrink 单向收敛），并明确禁止代理直接编辑 .harness/baseline.json 与 `harness.json` 的红线。
+  - AC-079-3/N1: `migrate` skill 模板存在且包含四阶段流程、migrate scan、baseline freeze/shrink、绞杀切片与禁止代理直写受保护文件红线，静态测试通过
+  - AC-079-3/E1: `migrate` skill 模板缺少四阶段流程或缺少禁止代理直写 .harness/baseline.json 红线时，静态测试失败
+
+### FR-080 多阶段产物协同（独立产品模式、规格包导出与下游同步）
+- Status: Active
+- Release: 19
+- Priority: P1
+
+> 场景：作为先用 `harness` 澄清需求的产品经理与后续另开代码仓设计开发的研发团队，希望产品经理可在无编程语言、无源码目录的产品模式工作区中完成需求与 UI 规范评审批准，并导出带批准出处的离线规格包；研发代码仓导入并持续同步规格包时，保留上游产品层批准出处，同时借由锁文件上游哈希图精准失效受改动需求波及的下游设计与任务。关键步骤：产品仓执行 `harness init --mode product` → 澄清批准并运行 export spec → 研发仓运行 sync spec 导入与持续增量同步。
+
+- AC-080-1: 扩展 `harness init` 支持 `--mode product`（缺省为标准代码模式）：生成带 `"mode": "product"` 的轻量 `harness.json`（不要求声明 `languages`、`sourcePaths`、`start`、`smoke`），仅分发 `clarify`、`change`、`ui` 三个产品期 skill 与产品期 CI 模板（仅运行 `prd`、`term`、`ui`、`approve` 检查）；产品模式项目在无 Git 目录与无源代码时执行 `harness check` 仅运行产品层适用规则（自动跳过源码、工具、测试、架构与任务类规则）且通过。
+  - AC-080-1/N1: 空目录执行 `harness init --mode product` 生成 `"mode": "product"` 的 `harness.json` 与 `clarify`/`change`/`ui` 三个 skill（不含 `implement`/`architect`/`plan`），执行 `harness check` 退出码为 0
+  - AC-080-1/E1: `--mode` 传入非法取值（如 `--mode unknown`）时返回明确参数错误与非 0 退出码，且不写入任何文件
+  - AC-080-1/B1: 未指定 `--mode` 的 `harness init --lang go` 行为与生成文件列表保持完全向后兼容
+- AC-080-2: 提供产品工作区离线规格包导出命令 harness export spec --out <目录>：校验当前产品层规则通过且无 `Open` 状态待澄清项后，将 `docs/PRD.md`（及存在的 `docs/prd/*.md`、`docs/ui.md`、`design/tokens.json`）连同确定性清单 spec-manifest.json（记录规格包版本、源标识、每个导出文件的 SHA-256 哈希，以及全部产品层批准单位的规范化哈希、批准人与时间）写出至 `<目录>`；不导出任何源码或工程层任务。
+  - AC-080-2/N1: 在已批准 PRD 的产品模式工作区执行 export spec --out <目录>，输出包含 spec-manifest.json、PRD 文档与产品层批准出处的离线规格包，退出码为 0
+  - AC-080-2/E1: PRD 存在 `Open` 待澄清项或 `prd.*` 规则违规时，export spec 拒绝导出并返回非 0 退出码，不写出不完整清单
+  - AC-080-2/B1: 无 Git 目录下对同一产品工作区重复执行 export spec，导出的 spec-manifest.json 文件与单位哈希集合完全一致
+- AC-080-3: 提供代码仓上游规格同步命令 harness sync spec <规格包目录> [--dry-run]：校验 spec-manifest.json 格式与全部导出文件的 SHA-256 完整性（哈希不匹配即拒绝且不改写磁盘），将规格文件同步至本地工作区，并将规格包中已批准的产品层单位（附带 `source` 出处标记）合并写入本地锁文件，同时保留本地既有的工程层批准记录（`MOD`/`IF`/`FLOW`/`ADR`/`T`）；当上游某需求内容变化时，本地锁文件的 `upstream` 哈希图自动使依赖该需求的下游设计或任务批准失效，未变化需求对应的下游批准保持有效；`--dry-run` 仅输出拟变更文件与受影响下游单位列表而不改写磁盘。
+  - AC-080-3/N1: 研发仓首次执行 sync spec 导入规格包后，产品层已批准单位直接生效（无需重复批准 PRD），本地锁文件记录出处 `source`
+  - AC-080-3/N2: 上游规格包修改 `FR-001` 而保持 `FR-002` 不变后再次执行 sync spec，依赖 `FR-001` 的下游 `MOD-01` 批准自动失效，依赖 `FR-002` 的 `MOD-02` 批准保持有效
+  - AC-080-3/E1: 规格包缺少 spec-manifest.json 或其中任一文件被篡改导致哈希不匹配时，sync spec 拒绝同步并返回非 0 退出码，本地文件与锁文件不变
+  - AC-080-3/B1: 传入 `--dry-run` 时输出同步计划与受影响下游清单且不修改任何本地文件
+
+### FR-081 多仓库契约导出与跨仓工作区协调
+- Status: Active
+- Release: 19
+- Priority: P2
+
+> 场景：作为维护多个独立代码仓库（如后端服务仓、Web 仓与客户端仓）的团队，希望在不把所有仓库合为单仓且保持本地门禁 100% 离线毫秒级响应的前提下，由提供方导出不可变离线契约包、消费方将其锁入本地锁文件并在升级时自动检出破坏性签名差异，并按需通过顶层工作区清单（harness.work.json）执行跨仓需求覆盖追溯与跨仓契约兼容性审计。关键步骤：提供方运行 export --contracts → 消费方配置 `upstreamContracts` 并运行 sync contracts 离线锁定 → 跨仓工作区运行 workspace trace 与 workspace check。
+
+- AC-081-1: 提供只读契约包导出命令 harness export --contracts [--out <文件>]（默认写出 harness-contracts.json）：提取仓库名称、当前 Git HEAD（无 Git 时标 `none`）、全部 Active 接口（`IF-n` 编号、所属模块、规范化签名快照、Owner）与 Active 领域事件（`EVT-n` 编号、Publisher、Subscribers、Payload 签名快照），按编号确定性排序写出轻量 JSON 契约包，相同输入重复执行逐字节一致。
+  - AC-081-1/N1: 在含 Active `IF-n` 与 `EVT-n` 的仓库执行 export --contracts --out <文件>，写出含全部 Active 接口与事件签名的确定性 JSON 契约包，两次运行逐字节一致
+  - AC-081-1/B1: 无 Git 仓库或不含 `EVT-n` 的仓库执行 export --contracts，正常写出有效契约包（`events` 为空数组、`commit` 为 `none`），退出码为 0
+  - AC-081-1/E1: 输出路径不可写或传入未知参数时返回明确错误与非 0 退出码
+- AC-081-2: 消费方上游契约锁定与离线跨仓校验：扩展 `harness.json` 支持可选字段 `upstreamContracts`（数组，含 `alias` 与离线契约包路径 `path`）；新增 harness sync contracts 校验全部声明的契约包并把每个上游别名的接口/事件签名快照锁入本地 `harness.lock` 的 `contracts` 段，若相对本地已锁版本存在接口/事件被删除或签名变化，输出明确 `Breaking` 变更清单；消费方日常 `harness check` 新增离线契约引用校验规则，对文档或流程步骤中出现的命名空间引用 `<alias>:IF-n`、`<alias>:EVT-n` 100% 离线查本地锁文件校验存在性，绝不访问网络或上游目录。
+  - AC-081-2/N1: 消费方配置 `upstreamContracts` 并执行 sync contracts 锁入本地 `harness.lock` 后，即使删除上游契约包源文件，离线运行 `harness check` 对合法 `<alias>:IF-n` 引用仍通过
+  - AC-081-2/E1: 上游契约包修改或删除某接口签名后再次执行 sync contracts，输出明确 `Breaking` 差异项；本地文档引用上游不存在的 `<alias>:IF-999` 时，离线 `harness check` 报告违规
+  - AC-081-2/B1: 未配置 `upstreamContracts` 的既有项目行为完全不变，0 额外告警与 0 违规
+- AC-081-3: 可选跨仓工作区清单 harness.work.json 与联邦只读审计命令：支持在顶层工作区声明 harness.work.json（含 `repos` 列表，每项含 `name`、`path` 与可选 `role`），并提供两个只读命令——harness workspace trace [--format md|json]（汇总全部成员仓的需求到 `<repo>:<MOD-n>` 跨仓覆盖矩阵，Markdown 与 JSON 实体数一致）与 harness workspace check [--json]（校验各消费方成员仓已锁定的 `<alias>:IF-n`/`<alias>:EVT-n` 与对应提供方成员仓当前 Active 签名快照的一致性，存在缺失或签名漂移时输出具体仓库与接口并退出码 1，全部兼容退出码 0）。
+  - AC-081-3/N1: harness.work.json 声明提供方仓与消费方仓且契约签名一致时，workspace trace 输出跨仓覆盖矩阵（Markdown 与 `--format json` 数量一致），workspace check 退出码为 0
+  - AC-081-3/E1: 提供方仓修改某接口签名而消费方仓仍锁定旧签名，或清单指向不存在的成员仓路径时，workspace check 报告具体跨仓漂移或路径错误并返回退出码 1
+  - AC-081-3/B1: 目录不存在 harness.work.json 时，workspace 子命令返回明确提示与非 0 退出码且不崩溃
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -1941,6 +2005,8 @@ Release 16 不预留扩展：质量场景字段与质量场景树归组、领域
 Release 17 不预留扩展：批准预检管线、产物归档目录约定、锁文件 v3 压缩正文快照、PRD 分片命令与上下文提取均与 `harness` 固定产物模型及锁文件格式绑定，不新增代码扩展点。
 
 Release 18 不预留扩展：演进规则分布与文件共现剖析、环境诊断项清单、7 类无用代码候选审计规则及 `evolve`/`init`/`prune` 三个内置 skill 均与 `harness` 固定产物模型和现有语言包契约绑定，不新增代码扩展点。
+
+Release 19 不预留扩展：违规基线格式与单向棘轮规则、产品模式工作区、离线规格包清单与同步机制、多仓离线契约包格式及跨仓工作区清单均与 `harness` 固定产物模型和锁文件格式绑定，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2309,6 +2375,12 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: 代码清理能力（`FR-078`）是否允许直接自动删除文件？ A: 严禁自动删除。harness prune 为严格只读的确定性候选扫描（退出码 0，只列事实），`prune` skill 强制两阶段纪律——先出分级《清理候选清单》经人确认，再按现有 `CHG`/ADR 保护与小切片任务删除。
 - Q: Release 18 是否预留代码扩展点？新增哪些术语？ A: 不预留代码扩展点，均复用现有固定产物模型、语言分析器与事件日志底座；同步登记 `TERM-039`（环境诊断）、`TERM-040`（无用代码审计）与 `TERM-041`（文件共现剖析）。
 
+### 2026-12-17 第 39 轮
+- Q: 第三批能力纳入哪个 Release？包含哪些核心需求？ A: 规划为 Release 19（保持 `Current-Release: 18` 直到实现就绪），包含 `FR-079`（现有工程渐进式迁移、只减不增违规基线与单向棘轮门禁及 `migrate` skill）、`FR-080`（独立产品模式 `--mode product`、离线规格包导出与下游代码仓增量同步）及 `FR-081`（多仓库离线契约包导出、消费方契约锁定离线校验与可选跨仓工作区联邦审计）。
+- Q: 违规基线机制如何避免削弱既有核心防线？ A: 仅白名单式允许冻结 10 条存量噪音规则（`lint.01`、`deps.03`–`06`、`supp.01`、`ui.01`–`03`、`unit.03`），红线规则（`approve.*`、`commit.*`、`if.05`、`prd.*`、`task.*`、`gate.*`）永不可冻结；基线文件列入 `gate.protect` 且由单向棘轮校验阻止无批准 ADR 的基线膨胀，落在 `git diff` 新增修改行上的违规不享受基线豁免。
+- Q: 多阶段产品→研发协同与多仓库契约协调为何都采用离线包与锁文件机制？ A: 坚持零常驻服务、零外网依赖与本地门禁毫秒级离线校验底线；产品规格包与上游契约包均带确定性 SHA-256 校验与版本出处写入本地 `harness.lock`，日常检查 100% 离线运行，仅在显式执行同步或顶层工作区审计时比对跨仓状态。
+- Q: Release 19 是否预留代码扩展点？新增哪些术语？ A: 不预留代码扩展点，均与固定产物模型和锁文件格式绑定；同步登记 `TERM-042`（违规基线）、`TERM-043`（规格包）与 `TERM-044`（契约联邦）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2488,3 +2560,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-075 | 2026-12-16 | 新增 | TERM-037, TERM-038 | 新增统一语言术语：批准预检（ApprovalPreflight）、产物归档（ArtifactArchive） |
 | CHG-076 | 2026-12-16 | 新增 | FR-076, FR-077, FR-078 | 第 38 轮澄清（Release 18）：新增架构演进按规则拦截分布/文件共现剖析与 evolve skill、新工程环境诊断 harness doctor 与 init skill、以及 7 类需求/架构驱动的无用代码候选只读审计 harness prune 与 prune skill |
 | CHG-076 | 2026-12-16 | 新增 | TERM-039, TERM-040, TERM-041 | 新增统一语言术语：环境诊断（DoctorCheck）、无用代码审计（PruneAudit）、文件共现剖析（ModuleXRay） |
+| CHG-077 | 2026-12-17 | 新增 | FR-079, FR-080, FR-081 | 第 39 轮澄清（Release 19）：新增现有工程渐进式迁移与基线棘轮门禁（migrate scan、baseline freeze/shrink、Clean-as-You-Code 与 migrate skill）、多阶段产物协同（--mode product、export spec、sync spec）及多仓库离线契约联邦与跨仓工作区协调（export --contracts、sync contracts、harness.work.json） |
+| CHG-077 | 2026-12-17 | 新增 | TERM-042, TERM-043, TERM-044 | 新增统一语言术语：违规基线（ViolationBaseline）、规格包（SpecBundle）、契约联邦（ContractFederation） |

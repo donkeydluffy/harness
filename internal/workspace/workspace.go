@@ -44,6 +44,7 @@ type Snapshot struct {
 	PerfErr       error                             // perf 报告无法读取或解析
 	Commands      []string                          // cli 的子命令名，由 app 从 CheckOptions 填入；为空时不检查子命令（AC-030-2）
 	ArchivedTasks map[string]ArchivedTask           // 只读归档任务轻量索引（docs/tasks/archive/release-*.md，ADR-047）
+	Baseline      *lock.Baseline                    // 可选违规基线（.harness/baseline.json，不存在时为 nil，ADR-049）
 	Diags         []model.Diagnostic
 }
 
@@ -80,7 +81,11 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
+	bl, err := lock.ReadBaseline(filepath.Join(root, filepath.FromSlash(lock.BaselineFile)))
+	if err != nil {
+		return nil, err
+	}
+	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Baseline: bl, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
 	if r, err := vcs.Open(root); err == nil {
 		s.Repo = r
 	}
@@ -225,6 +230,10 @@ type Config struct {
 		MaxInterfaces       int     `json:"maxInterfaces"`
 		MaxBlocks30d        int     `json:"maxBlocks30d"`
 	} `json:"evolution"`
+	// Mode 为工作区模式："" 为标准代码模式，"product" 为独立产品模式（FR-080，ADR-049）。
+	Mode string `json:"mode,omitempty"`
+	// UpstreamContracts 声明多仓协作中消费的上游离线契约包（FR-081，ADR-049）。
+	UpstreamContracts []UpstreamContract `json:"upstreamContracts,omitempty"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。

@@ -1229,3 +1229,8 @@
 ### 2026-12-17 T-281
 - 结论：Done。在 `internal/lock/baseline.go` 实现 `IF-081`（`// harness:IF-081`）`ReadBaseline`、`WriteBaseline`、`AllowlistedBaselineRules`（10 条存量噪音规则白名单）与确定性 `Fingerprint` 及 `ContractLock` 结构；在 `internal/lock/lock.go` 为 `Lock` 追加可选 `Contracts`、为 `UnitApproval` 追加可选 `Source`，并在 `internal/lock/textstore.go` 的 `WriteV3` 中完整保留 `Source` 与 `Contracts`；更新 `docs/architecture/interfaces.txt`，新增 `internal/lock/baseline_test.go`（`TestBaseline_IF_081` 与 v3 保留测试），`go test -race ./internal/lock/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-282
+- 结论：Done。在 `internal/workspace/workspace.go` 为 `Config` 追加可选 `Mode` 与 `UpstreamContracts`，为 `Snapshot` 追加可选 `Baseline` 并在 `Load` 时按需读取 `.harness/baseline.json`；新增 `internal/workspace/baseline.go` 定义 `UpstreamContract`、复用导出 `BaselineFile`、实现 `IsProductMode()`、`HeadCommit()` 及基于 `s.Repo` 纯 Go 行比对的 `ChangedLines()`（支持修改/新增/未跟踪文件）；新增 `internal/workspace/baseline_test.go` 补充单元测试，`go test -race ./internal/workspace/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

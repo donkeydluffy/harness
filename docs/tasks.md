@@ -2709,7 +2709,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/lock/` 新增 baseline.go 实现 `IF-081`（`// harness:IF-081`）：定义 `BaselineFile`（`.harness/baseline.json`）、`Baseline` 与 `BaselineEntry`，提供 10 条允许冻结存量噪音规则白名单 `AllowlistedBaselineRules`（`lint.01`、`deps.03`~`deps.06`、`supp.01`、`ui.01`~`ui.03`、`unit.03`）、确定性违规指纹 `Fingerprint`、`ReadBaseline` 与按规则/文件/指纹排序去重的 `WriteBaseline`；在 `internal/lock/lock.go` 为 `Lock` 追加可选字段 `Contracts`（`ContractLock` 映射）及为 `UnitApproval` 追加可选字段 `Source`（不引入新增无锚点公开符号，保持 v1/v2/v3 向后兼容）；在 baseline_test.go 与 `internal/lock/lock_test.go` 补充 `IF-081` 接口单元测试与读写往返覆盖。
 
 ### T-282 扩展 MOD-09 快照支持违规基线、产品模式、上游契约配置与变更行号辅助
-- Status: Todo
+- Status: Done
 - Covers: AC-079-2, AC-080-1, AC-081-1, AC-081-2
 - Design: MOD-09, IF-009, IF-010, ADR-049
 - Scope: internal/workspace/workspace.go, internal/workspace/baseline.go, internal/workspace/baseline_test.go

@@ -19,15 +19,18 @@ const (
 	MaxSize       = 10 << 20
 )
 
-// Event 是一次门禁、全量检查或提交前检查的结果。
+// Event 是一次门禁、全量检查、提交前检查或批准完成的结果。
 type Event struct {
-	At      time.Time `json:"at"`
-	Trigger string    `json:"trigger"` // gate:<事件> / check / pre-commit
-	Blocked bool      `json:"blocked"`
-	Rules   []string  `json:"rules,omitempty"`
-	Files   []string  `json:"files,omitempty"`
-	Millis  int64     `json:"millis"`
-	Tasks   []string  `json:"tasks,omitempty"`
+	At        time.Time `json:"at"`
+	Trigger   string    `json:"trigger"` // gate:<事件> / check / pre-commit / approve_complete
+	Blocked   bool      `json:"blocked"`
+	Rules     []string  `json:"rules,omitempty"`
+	Files     []string  `json:"files,omitempty"`
+	Millis    int64     `json:"millis"`
+	Tasks     []string  `json:"tasks,omitempty"`
+	Approved  int       `json:"approved,omitempty"`
+	Skipped   int       `json:"skipped,omitempty"`
+	Remaining int       `json:"remaining,omitempty"`
 }
 
 // Append 把事件追加为一行 JSON；文件超过 MaxSize 时先轮转为 OldEventsFile（只保留一份旧文件）。

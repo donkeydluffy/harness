@@ -2801,7 +2801,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/workspace/workspace.go` 的 `Config` 结构体追加可选字段 `OnApproveComplete string`（`json:"onApproveComplete,omitempty"`），保持未声明该字段的既有 `harness.json` 默认空字符串且完全兼容；在 `internal/workspace/workspace_test.go` 补充配置解析与默认值单元测试。
 
 ### T-292 扩展 MOD-19 事件日志结构支持 approve_complete 计数（IF-044）
-- Status: Todo
+- Status: Done
 - Covers: AC-083-3
 - Design: MOD-19, IF-044, FLOW-31, ADR-050
 - Scope: internal/metrics/metrics.go, internal/metrics/events_test.go

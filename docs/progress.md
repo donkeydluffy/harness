@@ -1279,3 +1279,8 @@
 ### 2026-12-17 T-291
 - 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 追加可选字段 `OnApproveComplete`（`json:"onApproveComplete,omitempty"`），保持未配置项目默认空串兼容；在 `internal/workspace/workspace_test.go` 补充解析与默认行为单元测试，`go test -race ./internal/workspace/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-292
+- 结论：Done。在 `internal/metrics/metrics.go` 的 `Event` 非破坏追加可选字段 `Approved`、`Skipped`、`Remaining`（`omitempty`），支持 `approve_complete` 事件与完成钩子失败记录；在 `internal/metrics/events_test.go` 新增 `TestAppend_ApproveComplete_IF_044` 往返测试，`go test -race ./internal/metrics/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

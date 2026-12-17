@@ -99,3 +99,17 @@ func TestAppend_GitIgnore_IF_044(t *testing.T) {
 		t.Fatalf("没有 .gitignore 时应新建并忽略它自身：%q", b)
 	}
 }
+
+func TestAppend_ApproveComplete_IF_044(t *testing.T) {
+	dir := project(t)
+	if err := Append(dir, Event{At: t0, Trigger: "approve_complete", Approved: 3, Skipped: 1, Remaining: 2}); err != nil {
+		t.Fatal(err)
+	}
+	es, err := Read(dir, time.Time{})
+	if err != nil || len(es) != 1 {
+		t.Fatalf("读取 approve_complete 事件失败：%v %+v", err, es)
+	}
+	if es[0].Trigger != "approve_complete" || es[0].Approved != 3 || es[0].Skipped != 1 || es[0].Remaining != 2 {
+		t.Fatalf("approve_complete 计数字段异常：%+v", es[0])
+	}
+}

@@ -4793,6 +4793,40 @@
         "MOD-13": "sha256:da08b7581560388b873b42c80b716128ee5b83496747fee79577a94e06715462"
       }
     },
+    "T-311": {
+      "at": "2026-12-17T13:23:49Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:0145f68fe94042b5b2a01d418b4c641556ff53cf81ad04bbe78d4dd52f1a8649",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-022": "sha256:25ae2353aa038bd4566971561308015d40e373aa3fce9871566f4fc894ada747",
+        "MOD-02": "sha256:1f49d171eeb5b3bfbbcd8d5998a253f3213f8c664483378db9db9c4edd82aed1"
+      }
+    },
+    "T-312": {
+      "at": "2026-12-17T13:23:49Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:1518112130579c5074678d42975bffbd673676d6e8f27b2cc5ba061510adf5d8",
+      "upstream": {
+        "ADR-039": "sha256:5c3a5c705a85180e9753cb4d60c34a92cc15617493fa4763901aeb23692e2580",
+        "FR-067": "sha256:00fdcc7a2bc11537c9f7fb695fea6af24206219d76755bcfdd16231bb314f545",
+        "IF-017": "sha256:7122372bc41b8367d2a8181a72168e7b4b40cba77ce36aef9bb50c2515c85f6e",
+        "MOD-11": "sha256:718a2aad1a41469b0a34b08d21c1cf670cf9d3d21e35438acdccf34c1bda8141"
+      }
+    },
+    "T-313": {
+      "at": "2026-12-17T13:23:49Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:3ca4bf065b0d03fe7610201e59d451d34eb87bbf544ab1362989e345fa50e04e",
+      "upstream": {
+        "ADR-050": "sha256:6167d5f80e16eb61dddd297410a1602b6082664d29b2c04368b4b71c1e081b35",
+        "FR-082": "sha256:5a8e823e95e0785c7c184c24288789283011ac2279c9ac7f183b094b61d14ebc",
+        "IF-027": "sha256:00e5b4378b0ddea71745e4655bfee554ace206cbf492d0b48f2ce97c23d0a2e4",
+        "IF-085": "sha256:06b2a36617abef41cacc658feb0786011e8c79ff4dc4350d0e3d058d093cc2c1",
+        "MOD-15": "sha256:fda2272190bad4e9541e4bb8104eef68213c9959490915da0736b0de56834f46"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

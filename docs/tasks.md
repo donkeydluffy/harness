@@ -226,3 +226,33 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-307
 
 去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 中对示意路径 package.json 与 node_modules/.bin 的行内代码反引号，避免 `harness init --lang typescript` 在空目录初始化后触发 `doc.02` 路径不存在告警（回归修复 `TestInit_AC_001_1_B1`）。
+
+### T-311 修复 MOD-02 Stage 3 纯任务规划提交被 task.08 阻断（DEBT-033）
+- Status: Todo
+- Kind: fix
+- Covers: AC-067-1
+- Design: MOD-02, IF-022, ADR-039
+- Scope: internal/app/check.go, internal/app/stage_gate_integration_test.go
+- Depends:
+
+清理 `DEBT-033`（上）：在 `internal/app/check.go` 为纯 Stage 3 任务文档提交（仅暂存 `docs/tasks.md`、`docs/debt.md`、`harness.lock` 及上游文档，且相对 `HEAD` 不存在新标为 `Done` 的任务）新增排除 `task.08` 的 `preCommitStage3Rules`（保留 `task.01`–`task.07`、`task.09`、`task.10` 与全部上游文档规则），消除工作区存在回归失败测试或过期 `unit.json` 时无法先提交 `Kind: fix` 修复任务的死锁；若存在相对 `HEAD` 新标 `Done` 的任务或暂存了源码，仍回退 `preCommitAllRules` 严格校验 `task.08`；在 `internal/app/stage_gate_integration_test.go` 补充纯 Stage 3 修复任务提交豁免 `task.08` 与新标 `Done` 仍拦 `task.08` 回归集成测试。
+
+### T-312 完善 MOD-11 gate.stop 阶段感知与待批上游豁免（DEBT-033）
+- Status: Todo
+- Kind: fix
+- Covers: AC-067-1
+- Design: MOD-11, IF-017, ADR-039
+- Scope: internal/gate/stage.go, internal/gate/stage_test.go
+- Depends: T-311
+
+清理 `DEBT-033`（下）：完善 `internal/gate/stage.go` 的 `stopSelector` 阶段感知：（1）无 `InProgress` 任务且非 `.harness/` 改动仅涉及 Stage 1/2/3 文档（含 `docs/tasks.md`、`docs/debt.md`、`harness.lock`）且无相对 `HEAD` 新标 `Done` 任务时，裁剪为 Stage 3 文档规则（排除 `task.08`）；（2）即便存在 `InProgress` 任务，若工作区存在未提交且尚有未批准或失效单位的 Stage 1（PRD）或 Stage 2（架构/ADR）改动，停止检查优先按对应上游阶段文档规则执行，避免等待人工审批上游文档期间连续 3 次被下游报告阻断并向 `docs/progress.md` 写入未完成段；在 `internal/gate/stage_test.go` 补充回归单元测试，完成后在 `docs/debt.md` 将 `DEBT-033` 标为 `Resolved`。
+
+### T-313 消除 MOD-15 豁免 ADR 双向引用导致的审批拓扑伪循环
+- Status: Todo
+- Kind: fix
+- Covers: AC-082-1
+- Design: MOD-15, IF-027, IF-085, ADR-050
+- Scope: internal/approval/approval.go, internal/approval/plan_test.go
+- Depends:
+
+修复 `MOD-04 ↔ ADR-022`、`MOD-12 ↔ ADR-022` 等豁免 ADR 双向引用阻断全局拓扑审批的问题：在 `internal/approval/approval.go` 的 `Units` 中记录各 `ADR-k` 通过 `Exempt-Stability` 或 `Exempt-Cycle` 豁免的实体集合，当 `ADR-k` 的 `Relates` 回指已被该 `ADR-k` 豁免的实体（`MOD-n` / `EVT-n`）时，仅保留 `被豁免实体 → ADR-k` 的单向上游授权边（严格满足 `AC-068-6`），去除 `ADR-k → 被豁免实体` 的反向边；真实循环引用（如 `ADR-A ↔ ADR-B`）仍由 `IF-085 Plan` 确定性检出并阻断（`AC-082-1/E1`）；在 `internal/approval/plan_test.go` 补充豁免 ADR 双向引用无环拓扑排序与真实环阻断单元测试。

@@ -1254,3 +1254,8 @@
 ### 2026-12-17 T-286
 - 结论：Done。在 `internal/app/spec.go` 实现 `IF-083`（`// harness:IF-083`）`ExportSpec`（校验产品层规则 0 违规且无 `Open` `OQ-n` 后导出 PRD/UI 产物与确定性 `spec-manifest.json`）与 `SyncSpec`（核验相对路径安全与文件 SHA-256 完整性，支持 `dryRun` 零写盘预演，合并已批准产品层单位并附 `source` 出处且保留本地工程层批准，基于 `upstream` 哈希图精准报告受波及下游单位）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/spec_integration_test.go`（`TestSpecBundle_IF_083`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestSpecBundle_IF_083`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-287
+- 结论：Done。在 `internal/app/federation.go` 实现 `IF-084`（`// harness:IF-084`）`ExportContracts`（确定性导出全部 Active `IF-n`/`EVT-n` 签名快照与 `HeadCommit()` 至 `harness-contracts.json`）、`SyncContracts`（校验 `upstreamContracts` 契约包并锁入本地锁文件 `contracts` 段，检测删除与签名修改并输出 `Breaking` 差异）、`WorkspaceTrace`（读取 `harness.work.json` 输出跨仓需求到 `<repo>:<MOD-n>` 覆盖矩阵，支持 `md`/`json`）与 `WorkspaceCheck`（核验各消费方锁定契约与提供方当前 Active 快照一致性）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/federation_integration_test.go`（`TestFederation_IF_084`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestFederation_IF_084`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

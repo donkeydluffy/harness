@@ -2754,7 +2754,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 spec.go 实现 `IF-083`（`// harness:IF-083`）：`ExportSpec(root, outDir)` 校验产品层规则通过且无 `Open` 待澄清项后，导出 `docs/PRD.md`（及存在的 `docs/prd/*.md`、UI 规范与设计 token）与确定性清单 spec-manifest.json（含文件 SHA-256 与已批准产品层单位哈希/批准人/时间，无易变时间戳）；`SyncSpec(root, bundleDir, dryRun)` 校验清单格式与全部文件 SHA-256（篡改或缺失即拒绝且不改写磁盘），将规格文件同步至工作区，把已批准产品层单位（附 `source` 出处）合并入本地锁文件（保留本地工程层批准与 v3 正文快照），并利用 `upstream` 哈希图报告受改动需求波及的下游单位；`dryRun` 仅返回同步计划不写磁盘；新增 spec_integration_test.go 覆盖 `IF-083` 单元测试与导出/同步/篡改校验场景。
 
 ### T-287 实现 MOD-02 多仓契约导出、离线锁定与跨仓工作区协调（IF-084 Federation）
-- Status: Todo
+- Status: Done
 - Covers: AC-081-1, AC-081-2, AC-081-3
 - Design: MOD-02, IF-084, FLOW-29, ADR-049
 - Scope: internal/app/federation.go, internal/app/federation_integration_test.go

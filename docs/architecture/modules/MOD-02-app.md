@@ -6,7 +6,7 @@
 
 ### IF-022 Check
 - Module: MOD-02
-- Covers: FR-007, FR-017
+- Covers: FR-007, FR-017, FR-079, FR-080
 
 ```go
 // IF-022
@@ -18,6 +18,8 @@ type CheckOptions struct {
 	Commands    []string // cli 的全部子命令名（AC-030-2）
 }
 // Check 注册内置规则与项目自定义规则（IF-036），先用样本验证自定义规则（IF-013），再运行引擎。
+// 产品模式（mode == "product"）在未显式指定规则列表时自动仅运行产品层适用规则（AC-080-1）；
+// 存在 .harness/baseline.json 时仅豁免命中 10 条允许冻结存量噪音规则且未落在当前 git diff 变更行号范围内的已冻结违规，核心红线规则永不豁免（AC-079-1、AC-079-2）。
 // 返回的 error 只表示内部错误（产物不可读、选择器没有匹配的规则），与"有违规"区分。
 func Check(root string, opt CheckOptions) (engine.Report, error)
 
@@ -317,3 +319,163 @@ func Doctor(root string) (DoctorReport, error)
 ```
 
 调用下游接口：经 `IF-009`/`IF-010`/`IF-062`（`MOD-09`）加载快照与合并后的语言工具设置，经 `IF-021`（`MOD-13`）比对已启用代理钩子配置一致性，经标准库 `os.Stat` 与 `exec.LookPath` 检测 Git 钩子与工具链可执行性。
+
+### IF-082 MigrateBaseline
+- Module: MOD-02
+- Covers: FR-079
+
+用于老工程渐进式迁移的只读存量盘点、白名单噪音规则违规基线冻结与单向收缩（ADR-049）。
+
+```go
+// IF-082
+type RuleCount struct {
+	Rule      string `json:"rule"`
+	Count     int    `json:"count"`
+	Freezable bool   `json:"freezable"`
+}
+
+type MigrateScanReport struct {
+	Languages       []string    `json:"languages"`
+	SourceCount     int         `json:"sourceCount"`
+	TotalViolations int         `json:"totalViolations"`
+	FreezableCount  int         `json:"freezableCount"`
+	RedlineCount    int         `json:"redlineCount"`
+	Rules           []RuleCount `json:"rules"`
+}
+
+type BaselineResult struct {
+	File    string `json:"file"`
+	Before  int    `json:"before"`
+	After   int    `json:"after"`
+	Removed int    `json:"removed"`
+}
+
+// MigrateScan 对目标仓库执行只读存量盘点，输出语言分布、源文件数及按规则区分可冻结噪音与不可冻结红线的违规统计。
+// 前置条件：root 为合法目录路径。
+// 后置条件：严格只读不修改任何文件，相同输入输出确定（NFR-001）。
+func MigrateScan(root string) (MigrateScanReport, error)
+
+// BaselineFreeze 仅将 10 条允许冻结噪音规则的当前违规指纹确定性写入 .harness/baseline.json（IF-081），绝不写入核心红线规则。
+func BaselineFreeze(root string) (BaselineResult, error)
+
+// BaselineShrink 对照当前全量检查结果从 .harness/baseline.json 单向移除已消除条目，绝不新增条目。
+func BaselineShrink(root string) (BaselineResult, error)
+```
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载快照，经 `IF-014`/`IF-036`/`IF-012`（`MOD-05`/`MOD-17`/`MOD-04`）运行未经过滤的原始规则结果，经 `IF-081`（`MOD-06`）计算白名单、指纹并确定性读写违规基线。
+
+### IF-083 SpecBundle
+- Module: MOD-02
+- Covers: FR-080
+
+用于产品模式工作区导出离线规格包及代码仓校验完整性后增量同步上游需求与产品层批准出处（ADR-049）。
+
+```go
+// IF-083
+type SpecUnit struct {
+	Hash     string            `json:"hash"`
+	Text     string            `json:"text,omitempty"`
+	By       string            `json:"by"`
+	At       time.Time         `json:"at"`
+	Upstream map[string]string `json:"upstream,omitempty"`
+}
+
+type SpecManifest struct {
+	Version int                 `json:"version"`
+	Source  string              `json:"source"`
+	Files   map[string]string   `json:"files"` // 仓库相对路径 -> "sha256:<hex>"
+	Units   map[string]SpecUnit `json:"units"` // 已批准的产品层单位
+}
+
+type SpecSyncResult struct {
+	Source        string   `json:"source"`
+	DryRun        bool     `json:"dryRun"`
+	ChangedFiles  []string `json:"changedFiles"`
+	SyncedUnits   []string `json:"syncedUnits"`
+	AffectedUnits []string `json:"affectedUnits"`
+}
+
+// ExportSpec 校验产品层规则通过且无 Open 待澄清项后，将 PRD/UI 产物与确定性清单 spec-manifest.json 写出至 outDir。
+// 前置条件：root 为有效项目目录，outDir 非空；存在产品层规则违规或 Open OQ-n 时返回错误且不写出不完整清单。
+// 后置条件：相同输入重复执行产生完全一致的 spec-manifest.json 文件与单位哈希集合（NFR-001）。
+func ExportSpec(root, outDir string) (SpecManifest, error)
+
+// SyncSpec 校验规格包清单与全部文件 SHA-256 完整性后，将规格文件同步至本地并合并产品层批准单位（附带 source 出处），保留本地工程层批准，报告受上游变更波及的下游单位。
+// 前置条件：bundleDir 包含有效 spec-manifest.json 且全部导出文件哈希匹配；否则返回错误且不修改本地文件与锁文件。
+// 后置条件：dryRun 为真时不修改任何磁盘文件。
+func SyncSpec(root, bundleDir string, dryRun bool) (SpecSyncResult, error)
+```
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载快照，经 `IF-012`/`IF-014` 校验产品层规则，经 `IF-029`（`MOD-15`）识别产品层批准单位与同步后受波及的下游单位，经 `IF-006`/`IF-074`（`MOD-06`）读写锁文件与压缩正文快照。
+
+### IF-084 Federation
+- Module: MOD-02
+- Covers: FR-081
+
+用于多仓库契约包导出、消费方离线契约锁定及跨仓工作区只读追溯与兼容性审计（ADR-049）。
+
+```go
+// IF-084
+type ContractInterface struct {
+	ID        string `json:"id"`
+	Module    string `json:"module"`
+	Signature string `json:"signature"`
+	Owner     string `json:"owner,omitempty"`
+}
+
+type ContractEvent struct {
+	ID          string   `json:"id"`
+	Publisher   []string `json:"publisher"`
+	Subscribers []string `json:"subscribers"`
+	Signature   string   `json:"signature"`
+}
+
+type ContractBundle struct {
+	Version    int                 `json:"version"`
+	Repo       string              `json:"repo"`
+	Commit     string              `json:"commit"`
+	Interfaces []ContractInterface `json:"interfaces"`
+	Events     []ContractEvent     `json:"events"`
+}
+
+type ContractDiff struct {
+	Alias    string `json:"alias"`
+	ID       string `json:"id"`
+	Kind     string `json:"kind"` // removed / modified
+	Breaking bool   `json:"breaking"`
+	Before   string `json:"before,omitempty"`
+	After    string `json:"after,omitempty"`
+}
+
+type ContractSyncResult struct {
+	Aliases  []string       `json:"aliases"`
+	Breaking []ContractDiff `json:"breaking,omitempty"`
+}
+
+type WorkspaceIssue struct {
+	Consumer string `json:"consumer"`
+	Provider string `json:"provider"`
+	ID       string `json:"id"`
+	Message  string `json:"message"`
+}
+
+type WorkspaceCheckReport struct {
+	Repos  []string         `json:"repos"`
+	Issues []WorkspaceIssue `json:"issues,omitempty"`
+}
+
+// ExportContracts 确定性导出当前仓库全部 Active 接口与领域事件快照至 outFile（空时默认 harness-contracts.json）。
+// 后置条件：相同输入两次运行逐字节一致（NFR-001）；非 Git 仓库 Commit 记为 "none"，无事件时 Events 为空数组。
+func ExportContracts(root, outFile string) (ContractBundle, error)
+
+// SyncContracts 校验 harness.json 声明的全部 upstreamContracts 契约包并锁入本地 harness.lock 的 contracts 段，输出相对已锁版本的破坏性变更清单。
+func SyncContracts(root string) (ContractSyncResult, error)
+
+// WorkspaceTrace 读取顶层 harness.work.json 汇总各成员仓需求到 <repo>:<MOD-n> 的跨仓覆盖矩阵，支持 md 与 json。
+func WorkspaceTrace(root, format string) ([]byte, error)
+
+// WorkspaceCheck 读取顶层 harness.work.json 校验全部消费方成员仓已锁定契约与提供方当前 Active 快照的一致性。
+func WorkspaceCheck(root string) (WorkspaceCheckReport, error)
+```
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载各仓库快照、接口/事件快照与 HEAD 哈希，经 `IF-006`/`IF-074`（`MOD-06`）读写本地锁文件的 `contracts` 段。

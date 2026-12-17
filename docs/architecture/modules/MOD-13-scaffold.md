@@ -10,7 +10,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080
 
 ```go
 // IF-020
@@ -19,11 +19,13 @@ type InitOptions struct {
 	CI, Binary        string
 	Version           string // 当前 harness 版本（IF-037）
 	CIVersion         string // --ci-version；为空时用 Version
+	Mode              string // ""（标准代码模式）或 "product"（产品模式，AC-080-1）
 }
 type Result struct{ Written, Skipped []string }
 // Generate 写入模板；已存在且内容不同的文件跳过并列入 Skipped（AC-001-2）。
 // 各语言工具的配置文件（AC-014-6）只在缺失时写入，不属于生成文件。
 // 每个启用的代理写入 hook 配置、skill 目录（同一目录只写一次）与 docs/agents/<代理>.md（AC-044-3、AC-044-4）。
+// Mode == "product" 时仅写入带 "mode": "product" 的轻量 harness.json、clarify/change/ui 三个产品期 skill 与产品期 CI 模板；非法 Mode 返回参数错误且不写任何文件（AC-080-1）。
 // CI 固定的版本不是发布版本号（IF-037 Release）且项目不是 harness 自身仓库时返回错误，不写任何文件（AC-051-2）。
 func Generate(root string, opt InitOptions) (Result, error)
 ```
@@ -93,3 +95,8 @@ Release 18（FR-076、FR-077、FR-078，ADR-048）：
 - 新增 `evolve` skill 模板（`templates/skills/evolve/SKILL.md`，frontmatter 声明 `check: harness check evo arch trace`）：规范五源只读诊断、`--xray` 行为接缝定位、证据→演进动作决策矩阵、冷模块与样本不足不动红线及 `harness preflight`/`harness preview --open` 审批交接（AC-076-2）；
 - 新增 `init` skill 模板（`templates/skills/init/SKILL.md`，frontmatter 声明 `check: harness check cfg ci`）：引导语言清单探测、运行环境诊断、严守 `gate.protect` 禁止代理直写 `harness.json` 红线并衔接 `clarify`（AC-077-2）；
 - 新增 `prune` skill 模板（`templates/skills/prune/SKILL.md`，frontmatter 声明 `check: harness check trace deps test`）：规范两阶段安全清理——先只读审计输出分级《清理候选清单》经人确认、严禁未经确认批量删代码，再核对 `CHG`/ADR 与保护 `EXT-n`/动态入口后按单任务小切片删除验证（AC-078-2）。
+
+Release 19（FR-079、FR-080，ADR-049）：
+
+- 支持产品模式初始化（`InitOptions.Mode == "product"`）：生成带 `"mode": "product"` 的轻量 `harness.json`（不要求声明 `languages`/`sourcePaths`/`start`/`smoke`），仅分发 `clarify`、`change`、`ui` 三个产品期 skill 与仅执行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板；`IF-021 Expected` 识别快照 `Config.Mode == "product"` 时对齐产品期 skill 与产品期 CI 期望内容（AC-080-1）。
+- 新增四阶段老工程迁移 skill 模板（templates/skills/migrate/SKILL.md，frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`）：规范 Phase 0 只读存量盘点输出《纳管评估报告》 → Phase 1 人工抉择绞杀切片（Mode A）或全仓基线冻结（Mode B） → Phase 2 按改造域增量逆向编写 PRD 与架构并分阶段批准提交 → Phase 3 先补刻画测试、消解旧债后单向收缩基线，并明确禁止代理直接编辑 .harness/baseline.json 与 `harness.json` 的红线（AC-079-3）。

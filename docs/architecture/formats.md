@@ -156,6 +156,8 @@ Release 16 新增的字段：
   - `maxFiles`：`evo.02` 非测试源文件数阈值，默认 `15`；
   - `maxInterfaces`：`evo.02` 对外接口数阈值，默认 `8`；
   - `maxBlocks30d`：`evo.02` 近 30 天门禁/检查拦截次数阈值，默认 `5`。
+- `mode`（Release 19 可选，FR-080、ADR-049）：`""` 为标准代码模式，`"product"` 为独立产品模式（无需配置 `languages`/`sourcePaths`/`start`/`smoke`，`harness check` 仅运行产品层适用规则）。
+- `upstreamContracts`（Release 19 可选，FR-081、ADR-049）：数组，每项含 `alias`（上游别名）与 `path`（离线契约包文件路径），供同步命令锁入本地 `harness.lock` 的 `contracts` 段。
 
 ## 7. 锁文件 `harness.lock`
 
@@ -196,6 +198,14 @@ JSON，键按字典序排序，两次生成逐字节一致。
 历史任务与进度归档目录（Release 17，ADR-047）：`docs/tasks/archive/release-<R>.md` 与 `docs/progress/archive/release-<R>.md` 存放已完成 Release 的只读归档记录；归档任务继续参与 `T-n` 编号唯一性校验，不进入活跃批准单位列表。
 
 `deps` 由 `harness audit deps` 写入（AC-026-3）：键为 `<生态>:<包>`；`firstPublished` 缺省表示包仓库不提供发布时间，冷却期不适用；`ok` 为 false 时 `reason` 写明原因。`harness lock` 保留 `deps` 不变。
+
+Release 19 可选扩展（FR-079、FR-080、FR-081，ADR-049）：
+
+- `units.<ID>.source`：来自产品规格包同步的产品层批准出处标记（本地批准省略该字段）。
+- `contracts`：上游契约别名到已锁定离线快照的映射（含 `repo`、`commit`、`interfaces`、`events`），由契约同步命令写入、`harness lock` 保留不变，供 `ctr.01` 100% 离线校验。
+- 违规基线文件 .harness/baseline.json（受 `gate.protect` 保护）：含 `version`（当前为 1）与按规则、文件、指纹排序的 `entries` 数组，仅允许登记 10 条存量噪音规则，受 `base.01` 单向棘轮约束。
+- 离线规格包清单 spec-manifest.json：含 `version`、`source`、`files`（导出文件相对路径到 SHA-256 映射）与 `units`（已批准产品层单位哈希、批准人与时间），确定性排序写出。
+- 离线契约包 harness-contracts.json 与顶层跨仓工作区清单 harness.work.json：前者含 `version`、`repo`、`commit`、`interfaces` 与 `events`；后者含 `repos` 数组（`name`、`path` 与可选 `role`），供跨仓只读追溯与兼容检查读取。
 
 锁文件不存在时视为空基线：依赖锁文件的规则不报告"消失"或"未登记"，`harness lock` 生成第一份锁文件。
 

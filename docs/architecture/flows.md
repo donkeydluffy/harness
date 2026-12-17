@@ -163,3 +163,21 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-080, MOD-19 -> IF-009, MOD-19 -> IF-035, MOD-19 -> IF-046
 
 执行 harness prune [--format md|json] 时，cli 调用 metrics.Prune（IF-080）：metrics 加载含源码快照（IF-009），结合语言源码分析器（IF-035）与依赖清单解析器（IF-046），零外部依赖地扫描 7 类无用代码与冗余依赖候选并输出确定性只读清单，供 `prune` skill 经人确认后走合规变更与小切片清理（ADR-048）。
+
+### FLOW-27 现有工程存量扫描与基线棘轮
+- Covers: FR-079
+- Steps: MOD-01 -> IF-082, MOD-02 -> IF-009, MOD-02 -> IF-012, MOD-02 -> IF-081, MOD-01 -> IF-022, MOD-05 -> IF-081, MOD-02 -> IF-017
+
+老工程迁移时，cli 调用 app.MigrateScan（IF-082）加载快照（IF-009）并运行原始规则集（IF-012），对照白名单（IF-081）只读输出存量可冻结噪音与红线统计；人在终端执行基线冻结或单向收缩后，IF-081 确定性写入 .harness/baseline.json。日常执行 `harness check`（IF-022）时，app 在返回前过滤命中的白名单旧债（落在当前 `git diff` 变更行号内或属红线规则的违规绝不豁免），同时内置规则 `base.01`（经 IF-081）校验相对 `HEAD` 不得无有效已批准 ADR 新增指纹；门禁判定（IF-017）将 .harness/baseline.json 列为受保护文件并禁止代理直接写入或冻结基线（ADR-049）。
+
+### FLOW-28 产品模式与离线规格包跨仓同步
+- Covers: FR-080
+- Steps: MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-01 -> IF-083, MOD-02 -> IF-009, MOD-02 -> IF-029, MOD-02 -> IF-006
+
+产品经理执行 `harness init --mode product`（IF-026 → IF-020）生成轻量产品工作区，完成需求与 UI 澄清批准后调用 app.ExportSpec（IF-083）：校验产品层规则通过且无 `Open` 待澄清项后导出 PRD/UI 产物与确定性清单 spec-manifest.json（含文件 SHA-256 与产品层已批准单位）。研发代码仓调用 app.SyncSpec（IF-083）核验完整性并同步文件，经 IF-029 与 IF-006 将上游产品层批准（附 `source` 出处）合并入本地锁文件，同时保留本地工程层批准并利用 `upstream` 哈希图精准失效受改动需求波及的下游设计与任务（ADR-049）。
+
+### FLOW-29 多仓契约导出与跨仓工作区协调
+- Covers: FR-081
+- Steps: MOD-01 -> IF-084, MOD-02 -> IF-009, MOD-02 -> IF-006, MOD-01 -> IF-022, MOD-02 -> IF-012, MOD-05 -> IF-006
+
+提供方仓调用 app.ExportContracts（IF-084）经 IF-009 读取 Active 接口/事件快照与 `HEAD` 哈希，确定性写出离线契约包 harness-contracts.json；消费方配置 `upstreamContracts` 后调用 app.SyncContracts（IF-084）将上游快照锁入本地锁文件 `contracts` 段（IF-006）并报告 `Breaking` 差异。日常 `harness check`（IF-022 → IF-012）通过内置规则 `ctr.01` 100% 离线查本地锁文件（IF-006）验证 `<alias>:IF-n`、`<alias>:EVT-n` 引用；顶层工作区存在 harness.work.json 时，cli 调用 IF-084 的只读追溯与兼容检查汇总跨仓覆盖矩阵并识别提供方/消费方契约漂移（ADR-049）。

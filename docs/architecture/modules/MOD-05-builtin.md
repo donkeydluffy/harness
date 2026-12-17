@@ -204,3 +204,10 @@ Release 16 既有规则扩展：
 - `arch.01`、`arch.03`：识别 `FLOW-n` 中的同步 `->` 与异步 `=>` 混合步骤，`arch.03` 仅校验同步步骤的静态 `Depends` 关系，异步步骤交由 `evt.02` 校验（ADR-044）。
 - `trace.01` ~ `trace.03`、`term.02`、`doc.04`：将 `EVT-n` 纳入有效设计元素与追溯编号集合，支持 `EVT-n` 的 `Domain` 字段统一语言校验（ADR-044）。
 - `pre-commit` 与 `harness lock`：`prd.13`、`qual.01`、`qual.02`、`evt.01` ~ `evt.03` 均只读产物文档与配置（`Needs() == 0`），自动纳入 `harness lock` 与 `pre-commit`；`evt.04` 声明 `InputSources`，`evo.01`/`evo.02` 声明 `InputGit | InputSources` 且默认 `Warn: true`（不阻断提交与任务完成）。
+
+## 规则目录（Release 19 新增）
+
+| 规则 | 检查 | 覆盖的验收标准 |
+|---|---|---|
+| base.01 | 违规基线单向棘轮：当 Git 仓库存在 .harness/baseline.json 时，对比 `HEAD`（检查提交范围时对比父提交）校验不得在无有效已批准 ADR（IF-028）引用 .harness/baseline.json 的情况下新增违规指纹；仅删除旧条目（单向收缩）或首次不存在基线时通过 | AC-079-2 |
+| ctr.01 | 离线跨仓契约引用校验：当项目配置 `upstreamContracts` 或锁文件 `contracts` 段存在时，100% 离线扫描架构文档与流程步骤中的命名空间引用 `<alias>:IF-n`、`<alias>:EVT-n`，校验目标别名及对应接口/事件在本地 `harness.lock` 的 `contracts` 段中存在，绝不访问网络或上游目录；未配置多仓契约的项目静默通过 | AC-081-2 |

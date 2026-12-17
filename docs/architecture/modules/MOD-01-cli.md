@@ -6,7 +6,7 @@
 
 | 命令 | 调用 |
 |---|---|
-| `harness init [--lang go,...] [--ci github|gitlab] [--ci-version <版本>]` | IF-037 取版本 → IF-026 |
+| `harness init [--mode product] [--lang go,...] [--ci github|gitlab] [--ci-version <版本>]` | IF-037 取版本 → IF-026（`--mode product` 仅生成产品模式骨架，非法 mode 退出码 2，ADR-049） |
 | `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |
 | `harness trace [--quality] [--format md|json]` | 无 `--quality` 调用 IF-022 Trace；带 `--quality` 调用 IF-069 QualityTree（ADR-043） |
 | `harness lock` | IF-023 |
@@ -22,6 +22,11 @@
 | `harness index [--format md|json]` / `harness context <ID> [--format md|json]` | IF-077（ADR-047） |
 | harness doctor [--json] | IF-079（只读环境诊断，存在 fail 项退出码 1，否则 0，ADR-048） |
 | harness prune [--format md|json] | IF-080（只读 7 类无用代码候选审计，退出码 0，非法格式退出码 2，ADR-048） |
+| harness migrate scan [--format md|json] | IF-082（只读老工程存量盘点，退出码 0，非法格式退出码 2，ADR-049） |
+| harness baseline freeze / baseline shrink | IF-082（白名单存量违规冻结与单向收缩，ADR-049） |
+| harness export spec --out <目录> / export --contracts [--out <文件>] | IF-083 / IF-084（产品离线规格包导出与多仓契约包导出，ADR-049） |
+| harness sync spec <目录> [--dry-run] / sync contracts | IF-083 / IF-084（上游规格包同步与上游契约离线锁入，ADR-049） |
+| harness workspace trace [--format md|json] / workspace check [--json] | IF-084（基于 harness.work.json 的跨仓覆盖矩阵与跨仓契约兼容审计，ADR-049） |
 | `harness approve [--view] [--cascade] <产物路径、prd 或单位编号>` | 带 `--view` 时先调用 IF-068 打开评审页，再调用 IF-024 由人在终端确认 |
 | `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |
 | `harness phase ...` | 已删除：输出"阶段已取消，改由批准状态判定（FR-048）"，退出码 1 |

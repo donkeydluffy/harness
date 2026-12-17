@@ -64,11 +64,11 @@ func Agents() []AgentFiles
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073
+- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073, FR-080, FR-081
 
 ```go
 // IF-010
-type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段 */ }
+type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段；Release 19 新增 mode（"" 或 "product"）与 upstreamContracts */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 ```
 
@@ -142,3 +142,9 @@ Release 17（FR-075，ADR-047）：
 
 - **归档目录识别与编号唯一性支撑**：`Load` 额外扫描只读归档路径 `docs/tasks/archive/release-*.md`，提取轻量已归档任务编号集合（及各归档任务的 `Kind` 供演进统计排除机械重构任务）存入快照字段，不把归档任务并入活跃 `Project.Docs` 与批准单位列表；同时在热路径加载 `harness.lock` 时绝不解压 `.harness/approved-texts.json.gz`。
 - **受保护正文快照路径常量**：复用 `lock.TextStoreFile` 导出统一路径常量供 `MOD-11 gate` 纳入受保护文件清单，不增加模块间依赖边。
+
+Release 19（FR-079、FR-080、FR-081，ADR-049）：
+
+- **违规基线加载与路径常量**：`Load` 自动读取可选的 .harness/baseline.json 至 `Snapshot.Baseline`（不存在时为 `nil`，零额外开销）；复用 `lock.BaselineFile` 导出路径常量供 `MOD-11 gate` 纳入 `gate.protect` 受保护清单。
+- **变更行号与 HEAD 辅助**：在 `Snapshot` 上提供基于 `s.Repo`（`IF-007`）的只读方法：计算工作区相对 `HEAD` 的新增/修改行号映射（通过 `DiffFiles("HEAD")` 与 `FileAt("HEAD", path)` 纯 Go 行比对，未跟踪新文件视为全行变更，供 Clean-as-You-Code 判定），以及返回当前 `HEAD` 提交哈希（非 Git 或无提交时返回 `"none"`，供契约导出复用）。
+- **产品模式与上游契约配置**：`Config` 新增可选字段 `Mode string`（`""` 为标准代码模式，`"product"` 为产品模式）与 `UpstreamContracts []UpstreamContract`（每项含 `alias` 与离线契约包路径 `path`）；未设置时与既有配置 100% 兼容。

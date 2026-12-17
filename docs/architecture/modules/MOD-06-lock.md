@@ -18,17 +18,18 @@ func Hash(text string) string
 
 ### IF-006 Lockfile
 - Module: MOD-06
-- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026
+- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026, FR-080, FR-081
 
 ```go
 // IF-006
 type Lock struct {
-	Version   int                     // 2；读到 1 时 Units 为空，Legacy 保留按文件批准供迁移
+	Version   int                     // 2 或 3；读到 1 时 Units 为空，Legacy 保留按文件批准供迁移
 	Items     map[string]string
 	Units     map[string]UnitApproval // 按批准单位编号（AC-047-1）
 	Legacy    []Approval              // Release 1 的按文件批准，只读；Write 不再写出
 	Audit     map[string]json.RawMessage
-	Deps      map[string]DepAudit // "<生态>:<包>" -> 审计结果（AC-026-3）
+	Deps      map[string]DepAudit     // "<生态>:<包>" -> 审计结果（AC-026-3）
+	Contracts map[string]ContractLock // Release 19：上游别名 -> 已锁定的离线契约快照（AC-081-2）
 }
 type DepAudit struct {
 	Exists         bool
@@ -41,6 +42,13 @@ type UnitApproval struct {
 	Hash, Text, By string
 	At             time.Time
 	Upstream       map[string]string // 批准时各上游单位的哈希
+	Source         string            // Release 19：来自上游规格包的批准出处，本地批准为空（AC-080-3）
+}
+type ContractLock struct {
+	Repo       string            `json:"repo"`
+	Commit     string            `json:"commit"`
+	Interfaces map[string]string `json:"interfaces,omitempty"` // IF-n -> 规范化签名
+	Events     map[string]string `json:"events,omitempty"`     // EVT-n -> 规范化 Payload 签名
 }
 type Approval struct{ Artifact, Hash, By string; At time.Time }
 
@@ -68,4 +76,39 @@ func WriteTexts(path string, texts map[string]string) error
 // 前置条件：l 非 nil；lockPath、textPath 为合法路径。
 // 后置条件：两次对相同内容调用 WriteV3 产生逐字节一致的 lockPath 与 textPath；不修改 l 内存中各 UnitApproval.Text。
 func (l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool) error
+```
+
+### IF-081 Baseline
+- Module: MOD-06
+- Covers: FR-079
+
+用于读写老工程渐进式迁移的受保护违规基线文件 .harness/baseline.json、计算确定性违规指纹并维护 10 条允许冻结存量噪音规则白名单（ADR-049）。
+
+```go
+// IF-081
+const BaselineFile = ".harness/baseline.json"
+
+type BaselineEntry struct {
+	Rule        string `json:"rule"`
+	File        string `json:"file"`
+	Message     string `json:"message"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+type Baseline struct {
+	Version int             `json:"version"`
+	Entries []BaselineEntry `json:"entries"`
+}
+
+// AllowlistedBaselineRules 返回允许冻结进违规基线的 10 条存量噪音规则集合（lint.01、deps.03~06、supp.01、ui.01~03、unit.03）。
+func AllowlistedBaselineRules() map[string]bool
+
+// Fingerprint 对违规的规则编号、规范化路径与归一化消息计算确定性 SHA-256 指纹（"sha256:<hex>"）。
+func Fingerprint(rule, file, message string) string
+
+// ReadBaseline 读取违规基线文件；文件不存在时返回 nil, nil；格式非法时返回非 nil error。
+func ReadBaseline(path string) (*Baseline, error)
+
+// WriteBaseline 按规则、文件、指纹确定性排序并去重后写入违规基线文件，保证两次写出逐字节一致（NFR-001）。
+func (b *Baseline) WriteBaseline(path string) error
 ```

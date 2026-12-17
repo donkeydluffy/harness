@@ -2864,7 +2864,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 更新 `internal/scaffold/templates/skills/` 下的 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板：在验证与交接步骤中引导代理先运行无参 `harness preflight` 确认全量 0 违规，提示人直接在终端执行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按序确认），并引导代理在后台启动只读等待命令等待人工批完自动续跑（避免在未注册子命令前使用反引号引发 `doc.03`）；在 `internal/scaffold/skills_integration_test.go` 补充 `AC-083-3` 静态测试验证四份模板均包含全局预检与等待唤醒指引。
 
 ### T-299 接入 MOD-01 引导批准、preview TTY 默认打开、回环 PIN 会话、wait-approve 与完成钩子
-- Status: Todo
+- Status: InProgress
 - Covers: AC-082-1, AC-082-2, AC-082-3, AC-083-1, AC-083-2, AC-083-3
 - Design: MOD-01, IF-068, IF-086, IF-087, IF-044, IF-061, FLOW-30, FLOW-31, ADR-050
 - Scope: internal/cli/cli.go, internal/cli/preflight.go, internal/cli/preview.go, internal/cli/terminal.go, internal/cli/approve_guided.go

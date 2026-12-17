@@ -32,6 +32,13 @@ func (t *stdTerminal) Confirm(prompt string) bool {
 	return a == "y" || a == "yes"
 }
 
+// Choose 实现 app.ChoiceTerminal，支持引导批准的 y/s/q 选择（AC-082-3）。
+func (t *stdTerminal) Choose(prompt string) string {
+	fmt.Fprint(t.out, prompt)
+	line, _ := t.in.ReadString('\n')
+	return strings.TrimSpace(line)
+}
+
 // Notify 向批准人显示一条提示，不等待输入。
 func (t *stdTerminal) Notify(msg string) { fmt.Fprint(t.out, msg) }
 

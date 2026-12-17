@@ -2819,7 +2819,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/gate/command.go` 核验并完善 `harness approve` 拦截判定：无目标参数的 `harness approve`（含 `--by-unit`、`--no-view` 等参数且不含 `--dry-run`）一律拒绝并提示改用只读 `harness preflight` 或交由人在终端执行，同时显式放行只读等待命令 harness wait-approve（允许代理后台挂起等待批准完成）；在 `internal/gate/command_test.go` 补充无参 `approve` 拦截与只读 wait-approve 放行单元测试。
 
 ### T-294 实现 MOD-02 全局试算预检与有状态引导批准会话（IF-086）
-- Status: Todo
+- Status: Done
 - Covers: AC-082-1, AC-082-2, AC-082-3
 - Design: MOD-02, IF-086, IF-085, IF-072, FLOW-30, ADR-050
 - Scope: internal/app/guided.go, internal/app/guided_integration_test.go

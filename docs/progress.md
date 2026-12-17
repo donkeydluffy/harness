@@ -1289,3 +1289,8 @@
 ### 2026-12-17 T-293
 - 结论：Done。在 `internal/gate/command.go` 完善 `humanOnlyReason` 说明与单命令解析 `singleHarnessArgs`、新增 `IsReadOnlyWait` 识别独立只读 `wait-approve` 命令；在 `internal/gate/command_test.go` 新增 `TestGateGuidedApproveAndWaitApprove_IF_017` 验证无参 `harness approve`（含 `--by-unit`/`--no-view`）均被 `gate.protect` 拦截且无参 `preflight`、`approve --dry-run` 与只读 `wait-approve` 均放行，`go test -race ./internal/gate/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-294
+- 结论：Done。在 `internal/app/guided.go` 实现 `IF-086`（`// harness:IF-086`）`PreflightAll`、`FormatGuidedPreflightText`、`NewGuidedSession`、`GuidedSession`（`ApproveCurrent` 现场重载+TOCTOU 校验码复核+即时落盘锁文件 v3、`SkipCurrent` 沿 `DependsOn` 级联跳过下游、`Summary`）及终端 `ApproveGuided`（`ChoiceTerminal` `y`/`s`/`q`）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/guided_integration_test.go`（`TestGuided_IF_086`），分两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestGuided_IF_086` 与 `harness check lint`/`unit`/`if`/`deps` 均 0 违规通过。
+- 遗留：无。

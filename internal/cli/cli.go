@@ -55,8 +55,18 @@ const usage = `用法：harness <命令> [参数]
                                    按追溯图提取目标实体的最小依赖锥上下文与命中术语定义
   trace [--quality] [--format md|json]
                                    输出需求 × 设计元素覆盖矩阵；--quality 输出按质量属性分组的质量场景树与适应度状态
-  init --lang <语言列表> [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
-                                   生成项目骨架；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
+  init [--mode product] [--lang <语言列表>] [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
+                                   生成项目骨架；--mode product 生成独立产品模式工作区；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
+  migrate scan [--format md|json]  老工程只读存量盘点：输出语言分布、源文件数及按规则区分可冻结噪音与不可冻结红线的违规统计
+  baseline freeze|shrink           冻结白名单存量噪音违规至 .harness/baseline.json（需人执行），或单向移除已消除条目（只减不增）
+  export spec --out <目录>         从产品模式工作区导出离线规格包与确定性清单 spec-manifest.json
+  export --contracts [--out <文件>]
+                                   确定性导出本仓库全部 Active 接口与领域事件离线契约包（默认 harness-contracts.json）
+  sync spec <目录> [--dry-run]     校验并同步上游离线规格包至本地工作区与锁文件（--dry-run 仅预演不写盘）
+  sync contracts                   校验 harness.json 的 upstreamContracts 并将契约快照离线锁入本地锁文件，检出 Breaking 差异
+  workspace trace [--format md|json]
+                                   基于 harness.work.json 汇总跨仓需求到 <repo>:<MOD-n> 覆盖矩阵
+  workspace check [--json]         基于 harness.work.json 核验跨仓消费方锁定契约与提供方当前 Active 快照一致性
   gate <代理> <事件>               代理 hook 入口：从标准输入读取 hook 输入，输出门禁判定
   stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
   stats --modules [--format md|json]
@@ -71,7 +81,7 @@ const usage = `用法：harness <命令> [参数]
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "doctor", "prune", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "doctor", "prune", "migrate", "baseline", "export", "sync", "workspace", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -117,12 +127,22 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return doctorCmd(root, args[1:], stdout, stderr)
 	case "prune":
 		return pruneCmd(root, args[1:], stdout, stderr)
+	case "migrate":
+		return migrateCmd(root, args[1:], stdout, stderr)
+	case "baseline":
+		return baselineCmd(root, args[1:], stdout, stderr)
+	case "export":
+		return exportCmd(root, args[1:], stdout, stderr)
+	case "sync":
+		return syncCmd(root, args[1:], stdout, stderr)
+	case "workspace":
+		return workspaceCmd(root, args[1:], stdout, stderr)
 	case "phase":
 		return phaseCmd(stderr)
 	case "trace":
 		return traceCmd(root, args[1:], stdout, stderr)
 	case "init":
-		return initCmd(root, args[1:], stdout, stderr)
+		return initWithModeCmd(root, args[1:], stdout, stderr)
 	case "gate":
 		return gateCmd(root, args[1:], os.Stdin, stdout, stderr)
 	case "stats":

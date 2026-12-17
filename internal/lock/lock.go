@@ -63,6 +63,8 @@ type Lock struct {
 	Audit   map[string]json.RawMessage `json:"audit"`
 	// Deps 是 harness audit deps 写入的依赖审计结果，键为 "<生态>:<包>"；harness lock 保留不变（AC-026-3）。
 	Deps map[string]DepAudit `json:"deps,omitempty"`
+	// Contracts 是 harness sync contracts 写入的上游契约快照，键为上游别名；harness lock 保留不变（AC-081-2）。
+	Contracts map[string]ContractLock `json:"contracts,omitempty"`
 }
 
 // DepAudit 是一个依赖的审计结果（formats.md 第 7 节）。
@@ -82,6 +84,7 @@ type UnitApproval struct {
 	By       string            `json:"by"`
 	At       time.Time         `json:"at"`
 	Upstream map[string]string `json:"upstream"`
+	Source   string            `json:"source,omitempty"` // 上游规格包批准出处（AC-080-3）
 }
 
 // UnitVersion 是按批准单位记录批准的锁文件版本。

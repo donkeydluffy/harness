@@ -231,3 +231,6 @@ func Doctor(root string) (DoctorReport, error)
 
 IF-080
 func Prune(root string) (PruneReport, error)
+
+IF-081
+func ReadBaseline(path string) (*Baseline, error)

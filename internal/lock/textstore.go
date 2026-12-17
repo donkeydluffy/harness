@@ -24,14 +24,16 @@ type slimUnitApproval struct {
 	By       string            `json:"by"`
 	At       time.Time         `json:"at"`
 	Upstream map[string]string `json:"upstream"`
+	Source   string            `json:"source,omitempty"`
 }
 
 type slimLock struct {
-	Version int                         `json:"version"`
-	Items   map[string]string           `json:"items"`
-	Units   map[string]slimUnitApproval `json:"units,omitempty"`
-	Audit   map[string]json.RawMessage  `json:"audit"`
-	Deps    map[string]DepAudit         `json:"deps,omitempty"`
+	Version   int                         `json:"version"`
+	Items     map[string]string           `json:"items"`
+	Units     map[string]slimUnitApproval `json:"units,omitempty"`
+	Audit     map[string]json.RawMessage  `json:"audit"`
+	Deps      map[string]DepAudit         `json:"deps,omitempty"`
+	Contracts map[string]ContractLock     `json:"contracts,omitempty"`
 }
 
 // ReadTexts 按需解压读取已批正文快照；文件不存在时返回空 map 与 nil error，
@@ -114,17 +116,19 @@ func (l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool) erro
 			By:       u.By,
 			At:       u.At,
 			Upstream: ups,
+			Source:   u.Source,
 		}
 		if !archived[id] && u.Text != "" {
 			texts[id] = u.Text
 		}
 	}
 	payload := slimLock{
-		Version: SlimVersion,
-		Items:   items,
-		Units:   slimUnits,
-		Audit:   audit,
-		Deps:    l.Deps,
+		Version:   SlimVersion,
+		Items:     items,
+		Units:     slimUnits,
+		Audit:     audit,
+		Deps:      l.Deps,
+		Contracts: l.Contracts,
 	}
 	b, err := marshalSorted(payload)
 	if err != nil {

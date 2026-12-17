@@ -2700,7 +2700,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/cli/stats.go` 接入 `blocksByRule` 输出与 `--xray <MOD-n>` 子开关（未搭配 `--evolution` 单独使用时返回参数错误与非 0 退出码）；新增 doctor.go 与 prune.go 接入 harness doctor [--json]（存在 `fail` 项退出码 1，否则 0）与 harness prune [--format md|json]（只列事实退出码 0，非法 `--format` 退出码 2），同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；同步消除 `internal/scaffold/templates/skills/init/SKILL.md` 示意语言清单路径的 `doc.02` 误报并更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 期望技能清单；新增 release18_integration_test.go 端到端集成测试覆盖 `FR-076`、`FR-077`、`FR-078` 全部 17 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 18、同步新 skill 至本仓库并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
 
 ### T-281 实现 MOD-06 违规基线存储（IF-081）与锁文件多仓契约/出处扩展（IF-006）
-- Status: Todo
+- Status: Done
 - Covers: AC-079-1, AC-080-3, AC-081-2
 - Design: MOD-06, IF-006, IF-081, ADR-049
 - Scope: internal/lock/lock.go, internal/lock/textstore.go, internal/lock/baseline.go, internal/lock/baseline_test.go, internal/lock/lock_test.go

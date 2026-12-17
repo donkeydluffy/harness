@@ -1224,3 +1224,8 @@
 ### 2026-12-17 T-280
 - 结论：Done。在 `MOD-01 cli` 接入 `harness stats --evolution` 的 `blocksByRule` 按规则拦截分布表与 `--xray <MOD-n>` 文件共现剖析子开关（未搭配 `--evolution` 单独使用时返回退出码 2）、`harness doctor [--json]`（存在 `fail` 退出码 1，否则 0）与 `harness prune [--format md|json]`（只列事实退出码 0，非法 `--format` 退出码 2），同步更新 `usage` 与 `commands` 列表；同步修正 `internal/scaffold/templates/skills/init/SKILL.md` 示意语言清单路径的 `doc.02` 误报并更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 期望技能清单；新增 `internal/cli/release18_integration_test.go` 端到端验证 `FR-076`、`FR-077`、`FR-078` 全链路并经 `TestRelease18_AllAcceptanceCasesCovered` 核查 Release 18 全部 17 条验收用例 100% 覆盖；安装 Release 18 `harness` 二进制并同步本仓库 `.claude/skills`，将 `docs/PRD.md` 的 `Current-Release` 切换为 `18`，刷新全量测试报告（`go.jsonl`）、`lint`、`unit`、`ui`、`smoke` 并通过全量 `harness check`（0 违规）。
 - 遗留：切换 `docs/PRD.md` 的 `Current-Release` 为 `18` 后，`approve.01` 会输出预期的非阻断告警（`docs/PRD.md#正文` 批准已失效），请人在终端执行 `harness approve docs/PRD.md#正文` 并提交更新后的 `harness.lock`（及 `.harness/approved-texts.json.gz`）。
+
+
+### 2026-12-17 T-281
+- 结论：Done。在 `internal/lock/baseline.go` 实现 `IF-081`（`// harness:IF-081`）`ReadBaseline`、`WriteBaseline`、`AllowlistedBaselineRules`（10 条存量噪音规则白名单）与确定性 `Fingerprint` 及 `ContractLock` 结构；在 `internal/lock/lock.go` 为 `Lock` 追加可选 `Contracts`、为 `UnitApproval` 追加可选 `Source`，并在 `internal/lock/textstore.go` 的 `WriteV3` 中完整保留 `Source` 与 `Contracts`；更新 `docs/architecture/interfaces.txt`，新增 `internal/lock/baseline_test.go`（`TestBaseline_IF_081` 与 v3 保留测试），`go test -race ./internal/lock/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

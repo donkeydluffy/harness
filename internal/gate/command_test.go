@@ -158,3 +158,40 @@ func TestGateApprovePreflight_AC_074_3_N1_E1(t *testing.T) {
 		}
 	}
 }
+
+func TestGateGuidedApproveAndWaitApprove_IF_017(t *testing.T) {
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`}))
+	// 无参 harness approve（含 --by-unit / --no-view）均须拦截（AC-082-3）
+	for _, cmd := range []string{
+		"harness approve",
+		"harness approve --by-unit",
+		"harness approve --no-view",
+		"go run ./cmd/harness approve",
+	} {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if d.Allow || d.Rule != "gate.protect" || !strings.Contains(d.Reason, "harness preflight") {
+			t.Errorf("无参批准命令 %q 应被拒绝，实际：%+v", cmd, d)
+		}
+	}
+	// 无参 preflight、无参 approve --dry-run 与只读 wait-approve 均应放行（AC-083-3）
+	for _, cmd := range []string{
+		"harness preflight",
+		"harness preflight --by-unit --json",
+		"harness approve --dry-run",
+		"harness approve --dry-run --by-unit",
+		"harness wait-approve",
+		"harness wait-approve --timeout 5m --json",
+		"go run ./cmd/harness wait-approve --timeout 10s",
+	} {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if !d.Allow {
+			t.Errorf("只读命令 %q 应放行，实际拒绝：%+v", cmd, d)
+		}
+	}
+	if !IsReadOnlyWait("harness wait-approve --timeout 5m") || !IsReadOnlyWait("go run ./cmd/harness wait-approve") {
+		t.Fatal("IsReadOnlyWait 应识别独立 wait-approve 命令")
+	}
+	if IsReadOnlyWait("harness wait-approve && rm -f x") || IsReadOnlyWait("harness preflight") {
+		t.Fatal("IsReadOnlyWait 不应误判串联或非 wait-approve 命令")
+	}
+}

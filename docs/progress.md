@@ -1284,3 +1284,8 @@
 ### 2026-12-17 T-292
 - 结论：Done。在 `internal/metrics/metrics.go` 的 `Event` 非破坏追加可选字段 `Approved`、`Skipped`、`Remaining`（`omitempty`），支持 `approve_complete` 事件与完成钩子失败记录；在 `internal/metrics/events_test.go` 新增 `TestAppend_ApproveComplete_IF_044` 往返测试，`go test -race ./internal/metrics/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-293
+- 结论：Done。在 `internal/gate/command.go` 完善 `humanOnlyReason` 说明与单命令解析 `singleHarnessArgs`、新增 `IsReadOnlyWait` 识别独立只读 `wait-approve` 命令；在 `internal/gate/command_test.go` 新增 `TestGateGuidedApproveAndWaitApprove_IF_017` 验证无参 `harness approve`（含 `--by-unit`/`--no-view`）均被 `gate.protect` 拦截且无参 `preflight`、`approve --dry-run` 与只读 `wait-approve` 均放行，`go test -race ./internal/gate/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

@@ -185,7 +185,9 @@ func words(ws []*syntax.Word) []string {
 	return out
 }
 
-// humanOnlyReason 判断命令是否调用仅限人工执行的命令：不带 --dry-run 的 harness approve 或 harness baseline freeze（AC-074-3、AC-079-1、ADR-049）。
+// humanOnlyReason 判断命令是否调用仅限人工执行的命令：不带 --dry-run 的 harness approve（含无参引导模式）
+// 或 harness baseline freeze（AC-074-3、AC-079-1、AC-082-3、ADR-049、ADR-050）。
+// 只读命令 harness preflight、harness approve --dry-run 与 harness wait-approve 均放行（AC-083-3）。
 func humanOnlyReason(args []string) string {
 	for i, a := range args {
 		if filepath.Base(a) != "harness" || i+1 >= len(args) {
@@ -294,21 +296,35 @@ func commitOptTakesValue(a string) bool {
 
 // onlyHarness 判断整条命令只有一个简单命令且调用 harness。
 func onlyHarness(cmd string) bool {
+	args, ok := singleHarnessArgs(cmd)
+	return ok && len(args) > 0
+}
+
+// IsReadOnlyWait 判断整条命令是否为单独调用只读的 harness wait-approve（不含重定向、管道或串联命令，AC-083-3，ADR-050）。
+func IsReadOnlyWait(cmd string) bool {
+	args, ok := singleHarnessArgs(cmd)
+	return ok && len(args) >= 2 && args[1] == "wait-approve"
+}
+
+func singleHarnessArgs(cmd string) ([]string, bool) {
 	f, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
 	if err != nil || len(f.Stmts) != 1 || f.Stmts[0].Redirs != nil {
-		return false
+		return nil, false
 	}
 	call, ok := f.Stmts[0].Cmd.(*syntax.CallExpr)
-	if !ok {
-		return false
+	if !ok || len(call.Assigns) > 0 {
+		return nil, false
 	}
 	args := words(call.Args)
 	for i, a := range args {
 		if filepath.Base(a) == "harness" {
-			return i == 0 || (i == 2 && args[0] == "go" && args[1] == "run")
+			if i == 0 || (i == 2 && args[0] == "go" && args[1] == "run") {
+				return args[i:], true
+			}
+			return nil, false
 		}
 	}
-	return false
+	return nil, false
 }
 
 // regenRemovals 返回整条命令只是 rm 可重新生成的生成文件时被删除的文件（仓库相对路径）；

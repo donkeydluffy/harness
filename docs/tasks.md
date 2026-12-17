@@ -2810,7 +2810,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/metrics/metrics.go` 的 `Event` 结构体非破坏追加可选 JSON 字段 `Approved`、`Skipped`、`Remaining`（均带 `omitempty`），供 `approve_complete` 事件与完成钩子失败告警记录；在 `internal/metrics/events_test.go` 补充 `approve_complete` 事件追加与读取往返测试，确认不破坏既有事件日志字段与轮转行为。
 
 ### T-293 更新 MOD-11 门禁命令判定（拦截无参 approve、放行只读 wait-approve）
-- Status: Todo
+- Status: Done
 - Covers: AC-082-3, AC-083-3
 - Design: MOD-11, IF-017, ADR-050
 - Scope: internal/gate/command.go, internal/gate/command_test.go

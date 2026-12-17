@@ -2703,7 +2703,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Status: Todo
 - Covers: AC-079-1, AC-080-3, AC-081-2
 - Design: MOD-06, IF-006, IF-081, ADR-049
-- Scope: internal/lock/lock.go, internal/lock/baseline.go, internal/lock/baseline_test.go, internal/lock/lock_test.go
+- Scope: internal/lock/lock.go, internal/lock/textstore.go, internal/lock/baseline.go, internal/lock/baseline_test.go, internal/lock/lock_test.go
 - Depends:
 
 在 `internal/lock/` 新增 baseline.go 实现 `IF-081`（`// harness:IF-081`）：定义 `BaselineFile`（`.harness/baseline.json`）、`Baseline` 与 `BaselineEntry`，提供 10 条允许冻结存量噪音规则白名单 `AllowlistedBaselineRules`（`lint.01`、`deps.03`~`deps.06`、`supp.01`、`ui.01`~`ui.03`、`unit.03`）、确定性违规指纹 `Fingerprint`、`ReadBaseline` 与按规则/文件/指纹排序去重的 `WriteBaseline`；在 `internal/lock/lock.go` 为 `Lock` 追加可选字段 `Contracts`（`ContractLock` 映射）及为 `UnitApproval` 追加可选字段 `Source`（不引入新增无锚点公开符号，保持 v1/v2/v3 向后兼容）；在 baseline_test.go 与 `internal/lock/lock_test.go` 补充 `IF-081` 接口单元测试与读写往返覆盖。
@@ -2730,7 +2730,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Status: Todo
 - Covers: AC-079-2, AC-081-2
 - Design: MOD-05, IF-014, IF-081, IF-006, FLOW-27, FLOW-29, ADR-049
-- Scope: internal/rules/builtin/base_01.go, internal/rules/builtin/ctr_01.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/base.01/**, internal/rules/builtin/testdata/ctr.01/**, internal/rules/builtin/release19_test.go
+- Scope: internal/rules/builtin/base_01.go, internal/rules/builtin/ctr_01.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/util.go, internal/rules/builtin/arch_03.go, internal/rules/builtin/evt_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/base.01/**, internal/rules/builtin/testdata/ctr.01/**, internal/rules/builtin/release19_test.go
 - Depends: T-282
 
 在 `internal/rules/builtin/` 新增 base_01.go 实现 `base.01`（声明 `InputGit`；当仓库存在违规基线时对比 `HEAD` 或提交范围父提交，若在无有效已批准 ADR 引用 .harness/baseline.json 的情况下新增违规指纹则报告违规，仅删除旧条目收缩时通过）与 ctr_01.go 实现 `ctr.01`（当项目配置 `upstreamContracts` 或锁文件含 `contracts` 段时，100% 离线扫描架构文档与流程步骤中的 `<alias>:IF-n`、`<alias>:EVT-n` 引用并核验其存在于本地 `s.Lock.Contracts`，绝不访问网络或上游目录）；在 `internal/rules/builtin/registry.go` 登记两条规则，补齐 `testdata/` 违规/合规样本与 release19_test.go 单元测试。
@@ -2767,7 +2767,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Covers: AC-079-3, AC-080-1
 - Design: MOD-13, MOD-02, IF-020, IF-021, IF-026, FLOW-07, FLOW-28, ADR-049
 - Flow: FLOW-07
-- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/templates/skills/migrate/SKILL.md, internal/scaffold/skills_integration_test.go, internal/scaffold/scaffold_test.go, internal/app/init_integration_test.go
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/rule.go, internal/scaffold/templates/skills/migrate/SKILL.md, internal/scaffold/skills_integration_test.go, internal/scaffold/scaffold_test.go, internal/app/init_integration_test.go
 - Depends: T-285
 
 在 `internal/scaffold/scaffold.go` 与 `internal/scaffold/ci.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` 标准模式 / `"product"` 产品模式，非法取值返回参数错误且不写文件）：产品模式生成带 `"mode": "product"` 的轻量 `harness.json`、仅分发 `clarify`/`change`/`ui` 三个产品期 skill 与仅运行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板，并同步更新 `IF-021 Expected`；新增内置四阶段 migrate skill 模板（frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`，规范 Phase 0~3 存量评估、绞杀切片/全仓冻结抉择、增量逆向与基线单向收缩及禁止代理直写受保护文件红线，正文避免反引号包裹示意路径或未注册子命令）；同步更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 列表并在 `internal/scaffold/skills_integration_test.go` 与 `internal/scaffold/scaffold_test.go` 补充 `AC-079-3` 与 `AC-080-1` 覆盖测试。

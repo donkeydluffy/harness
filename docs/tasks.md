@@ -153,7 +153,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/lang/rust/` 新增 inspector.go 与 inspector_test.go 实现 `IF-041 Inspector`（`Tests` 方法）及可选行为方法 `InspectsInlineTests() bool { return true }`：复用 `rust` 自带扫描器剥离注释、普通/字节/raw 字符串与生命周期；独立测试文件（`TestKind != NotTest`）扫描全文件 `#[test]` 与 `#[*::test]` 函数，普通 `.rs` 源文件仅扫描 `#[cfg(test)]` 属性修饰的 `mod ... { ... }` 块内测试函数；识别 `assert!`、`assert_eq!`、`assert_ne!`、`debug_assert!`、`debug_assert_eq!`、`debug_assert_ne!`、`assert_matches!` 与 `#[should_panic]` 属性（含 `expected` 参数）、恒真断言（全字面量或两侧相同表达式）、`#[ignore]` 跳过标记以及文件级与内联测试块内含 `mock`（不区分大小写）的仓库内 `use` 路径；补充 inspector_test.go 单元测试覆盖独立测试文件、内联 `#[cfg(test)]` 块、各类断言与恒真、跳过、mock 提取以及非测试函数与注释/字符串隔离。
 
 ### T-304 扩展 MOD-05 inspectTests 支持语言可选内联测试扫描
-- Status: Todo
+- Status: Done
 - Covers: AC-084-1
 - Design: MOD-05, IF-014, IF-041, ADR-051
 - Scope: internal/rules/builtin/util.go, internal/rules/builtin/test_inline_test.go

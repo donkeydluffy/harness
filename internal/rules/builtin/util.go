@@ -1072,24 +1072,42 @@ func traced(name string) bool {
 	return len(caseRefs(name)) > 0 || ifTokenRe.MatchString(name)
 }
 
-// inspectTests 返回有测试检查器的测试文件中的测试函数与辅助函数，以及没有检查器的语言名。
+// inlineTestInspector 是语言测试检查器的可选行为接口：声明该语言支持在非测试源文件（如 Rust #[cfg(test)]）
+// 中内联单元测试，供 inspectTests 动态识别而无需硬编码语言名（FR-084，ADR-051）。
+type inlineTestInspector interface {
+	InspectsInlineTests() bool
+}
+
+// inspectTests 返回有测试检查器的测试文件（及声明支持源文件内联测试的源文件）中的测试函数与辅助函数，
+// 以及没有检查器的语言名。
 func inspectTests(s *workspace.Snapshot) (out []inspectedTest, missing []string) {
 	miss := map[string]bool{}
 	for _, f := range s.Sources {
-		if f.Kind == lang.NotTest {
-			continue
-		}
 		in, ok := lang.InspectorFor(f.Path)
-		if !ok {
-			miss[f.Lang.Name()] = true
+		if f.Kind == lang.NotTest {
+			if !ok {
+				continue
+			}
+			ia, inlineOK := in.(inlineTestInspector)
+			if !inlineOK || !ia.InspectsInlineTests() {
+				continue
+			}
+		} else if !ok {
+			if f.Lang != nil {
+				miss[f.Lang.Name()] = true
+			}
 			continue
 		}
 		src, err := f.Content()
 		if err != nil {
 			continue
 		}
+		kind := f.Kind
+		if kind == lang.NotTest {
+			kind = lang.Unit
+		}
 		for _, tf := range in.Tests(f.Path, src) {
-			out = append(out, inspectedTest{TestFunc: tf, File: f.Path, Kind: f.Kind})
+			out = append(out, inspectedTest{TestFunc: tf, File: f.Path, Kind: kind})
 		}
 	}
 	for l := range miss {

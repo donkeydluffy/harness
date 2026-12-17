@@ -144,7 +144,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 ## Release 21
 
 ### T-303 实现 MOD-14 Rust 测试有效性检查器（IF-041，含内联 #[cfg(test)] 块）
-- Status: Todo
+- Status: Done
 - Covers: AC-084-1
 - Design: MOD-14, IF-041, ADR-051
 - Scope: internal/lang/rust/inspector.go, internal/lang/rust/inspector_test.go

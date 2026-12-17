@@ -70,3 +70,8 @@
 ### 2026-12-17 T-302
 - 结论：Done。在 `internal/metrics/prune.go` 的 `buildRemovedCases` 严格按 `AC-078-1` 仅对 `- Status: Removed` 需求与 `workspace.CaseRemoved(c.Text)` 用例判定死测试，消除对正文以 `"Removed"` 开头的活跃 `AC-n`（如 `AC-003-3`）以及被 `Replaces` 补充豁免但仍保留常规回归的活跃旧 `AC-n` 的 13 条误报（全仓库 `harness prune` 误报由 15 项降至仅 2 项已在锁文件登记 `removed:` 的历史文案用例）；在 `internal/metrics/prune_integration_test.go` 新增 `TestPrune_DeadTestIgnoresActiveRemovedPrefixACAndReplaces` 回归测试，`go test -race ./internal/metrics/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-303
+- 结论：Done。在 `internal/lang/rust/inspector.go` 实现 `IF-041 Inspector`（`Tests` 方法）与 `InspectsInlineTests() bool`：复用 Rust 自带扫描器剥离注释与字面量，独立测试文件全文件扫描 `#[test]` / `#[*::test]` 函数，普通 `.rs` 源文件仅扫描内联 `#[cfg(test)]` 修饰的 `mod` 块；识别宏断言（`assert*`、`debug_assert*`、`assert_matches!`）与 `#[should_panic]`、恒真断言、`#[ignore]` 跳过标记及仓库内 mock `use` 路径；新增 `internal/lang/rust/inspector_test.go`（`internal/lang/rust` 覆盖率 88.8%），`go test -race ./internal/lang/rust/...` 与 `harness check lint`/`unit`/`deps`/`if` 均 0 违规通过。
+- 遗留：无（既有 `internal/app/rust_integration_test.go` 中的空测试体夹具 `rustInitTest` 将在集成测试阶段同步补上断言）。

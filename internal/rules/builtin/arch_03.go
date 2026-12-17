@@ -1,6 +1,8 @@
 package builtin
 
 import (
+	"strings"
+
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -27,6 +29,9 @@ func (arch03) Check(s *workspace.Snapshot) []engine.Violation {
 			if caller == nil || caller.Kind != "MOD" {
 				out = append(out, at(f, "%s 第 %d 步的调用方 %s 不存在", f.ID, i+1, st.Caller))
 				continue
+			}
+			if strings.Contains(st.IF, ":") {
+				continue // 跨仓命名空间接口引用（<alias>:IF-n）由 ctr.01 离线校验
 			}
 			target := s.Project.ByID[st.IF]
 			if target == nil || target.Kind != "IF" {

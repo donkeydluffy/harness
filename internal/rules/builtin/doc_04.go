@@ -46,6 +46,9 @@ func (doc04) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 		seen := map[string]bool{}
 		for _, m := range docRefRe.FindAllStringSubmatchIndex(l.Text, -1) {
+			if m[2] > 0 && l.Text[m[2]-1] == ':' {
+				continue // 命名空间跨仓契约引用（如 <alias>:IF-n / <alias>:EVT-n）交由 ctr.01 校验
+			}
 			id := l.Text[m[2]:m[3]]
 			if !refBoundary(l.Text, m[2], m[3]) || id == def || seen[id] {
 				continue

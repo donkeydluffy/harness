@@ -1,0 +1,11 @@
+{
+  "entries": [
+    {
+      "file": "internal/a/a.go",
+      "fingerprint": "sha256:1111",
+      "message": "old",
+      "rule": "supp.01"
+    }
+  ],
+  "version": 1
+}

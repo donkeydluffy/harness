@@ -22,7 +22,7 @@ func (evt02) Check(s *workspace.Snapshot) []engine.Violation {
 	for _, f := range liveArch(s, "FLOW") {
 		steps, _ := parseSteps(f.Fields["Steps"])
 		for i, st := range steps {
-			if !st.Async || st.Caller == "" {
+			if !st.Async || st.Caller == "" || strings.Contains(st.Caller, ":") || strings.Contains(st.IF, ":") {
 				continue
 			}
 			if strings.HasPrefix(st.Caller, "MOD-") && strings.HasPrefix(st.IF, "EVT-") {

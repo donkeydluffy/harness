@@ -225,7 +225,7 @@ type flowStep struct {
 
 var (
 	stepModRe = regexp.MustCompile(`^MOD-\d+$`)
-	stepEvtRe = regexp.MustCompile(`^EVT-\d+$`)
+	stepEvtRe = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9_-]*:)?EVT-\d+$`)
 )
 
 // parseSteps 解析 Steps 字段；同时识别同步调用（->）与异步发布/订阅（=>），格式错误的步骤返回其序号（从 1 开始）。

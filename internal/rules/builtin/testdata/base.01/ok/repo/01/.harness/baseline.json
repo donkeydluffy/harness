@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "file": "internal/a/a.go",
+      "fingerprint": "sha256:1111",
+      "message": "old",
+      "rule": "supp.01"
+    },
+    {
+      "file": "internal/b/b.go",
+      "fingerprint": "sha256:2222",
+      "message": "old2",
+      "rule": "deps.03"
+    }
+  ],
+  "version": 1
+}

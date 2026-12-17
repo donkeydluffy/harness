@@ -1,0 +1,14 @@
+{
+  "audit": {},
+  "contracts": {
+    "core": {
+      "commit": "abc123",
+      "interfaces": {
+        "IF-001": "func Fetch() error"
+      },
+      "repo": "core-svc"
+    }
+  },
+  "items": {},
+  "version": 2
+}

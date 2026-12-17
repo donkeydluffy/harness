@@ -1274,3 +1274,8 @@
 ### 2026-12-17 T-290
 - 结论：Done。在 `internal/approval/plan.go` 实现 `IF-085`（`// harness:IF-085`）`Plan(s, byUnit)`：全量扫描未批准与失效单位（沿用 `approve.01` 过滤历史 `Done` 任务级联失效）、全局 Kahn 拓扑排序与成环检测、默认按 `(拓扑层, 文件)` 聚类并自动拆分跨文件依赖交错、`--by-unit` 单单位分批、`IF-072` 批次校验码与 `DependsOn` 计算；新增 `internal/approval/plan_test.go`（覆盖率 85.3%），刷新 `docs/architecture/interfaces.txt`。
 - 遗留：无。
+
+
+### 2026-12-17 T-291
+- 结论：Done。在 `internal/workspace/workspace.go` 的 `Config` 追加可选字段 `OnApproveComplete`（`json:"onApproveComplete,omitempty"`），保持未配置项目默认空串兼容；在 `internal/workspace/workspace_test.go` 补充解析与默认行为单元测试，`go test -race ./internal/workspace/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

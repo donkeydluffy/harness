@@ -234,6 +234,8 @@ type Config struct {
 	Mode string `json:"mode,omitempty"`
 	// UpstreamContracts 声明多仓协作中消费的上游离线契约包（FR-081，ADR-049）。
 	UpstreamContracts []UpstreamContract `json:"upstreamContracts,omitempty"`
+	// OnApproveComplete 为全部待批准清零后可选执行的本地命令钩子（FR-083，ADR-050）。
+	OnApproveComplete string `json:"onApproveComplete,omitempty"`
 }
 
 // Stability 是 harness.json 的 stability 字段；文件中缺省的子字段保持默认值。

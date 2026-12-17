@@ -23,9 +23,9 @@ func TestLoadConfig_IF_010(t *testing.T) {
 	if err != nil || cfg.CommitMaxLines != 400 || len(cfg.VagueWords) != 12 {
 		t.Fatalf("default: %+v %v", cfg, err)
 	}
-	write(t, dir, "harness.json", `{"commitMaxLines": 200, "vagueWords": ["快速"]}`)
+	write(t, dir, "harness.json", `{"commitMaxLines": 200, "vagueWords": ["快速"], "onApproveComplete": "echo done"}`)
 	cfg, err = LoadConfig(filepath.Join(dir, "harness.json"))
-	if err != nil || cfg.CommitMaxLines != 200 || len(cfg.VagueWords) != 1 || cfg.StopMaxBlocks != 3 {
+	if err != nil || cfg.CommitMaxLines != 200 || len(cfg.VagueWords) != 1 || cfg.StopMaxBlocks != 3 || cfg.OnApproveComplete != "echo done" {
 		t.Fatalf("override: %+v %v", cfg, err)
 	}
 	write(t, dir, "bad.json", `{`)

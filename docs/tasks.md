@@ -2792,7 +2792,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/approval/` 新增 plan.go 实现纯只读 `IF-085`（`// harness:IF-085`）`Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error)`：扫描全项目未批准与批准失效单位（沿用 `approve.01` 约定忽略历史 `Done` 任务因上游演进引起的级联失效），执行全局 Kahn 拓扑排序并检测上游引用环（成环时返回确定性成环单位列表 `Cycle` 且 `Batches` 为空）；默认按 `(拓扑层, 文件)` 聚类为有序 `PlanBatch`（遇跨文件依赖交错时自动拆分为前后批次确保批内及批间零上游缺口），`byUnit` 为真时按拓扑序逐单位独立成批；每批经 `IF-072 BatchDigest` 计算 8 位防漂移校验码、记录前置批次依赖 `DependsOn` 并经 `HydratePending` 按需回填旧正文；新增 plan_test.go 覆盖多文件拓扑、跨文件交错拆分、`--by-unit`、历史 `Done` 任务过滤与引用环检测单元测试。
 
 ### T-291 扩展 MOD-09 配置支持可选 onApproveComplete 完成钩子（IF-010）
-- Status: Todo
+- Status: Done
 - Covers: AC-083-3
 - Design: MOD-09, IF-010, ADR-050
 - Scope: internal/workspace/workspace.go, internal/workspace/workspace_test.go

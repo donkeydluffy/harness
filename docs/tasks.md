@@ -122,7 +122,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 
 
 ### T-301 修复 MOD-14 Rust 内联模块 mod x; 路径解析偏差（DEBT-028）
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: FR-059
 - Design: MOD-14, IF-034, IF-035, ADR-031

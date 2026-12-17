@@ -60,3 +60,8 @@
 ### 2026-12-17 T-300
 - 结论：Done。新增 `internal/cli/release20_integration_test.go`（399 行）端到端覆盖 Release 20 `FR-082`、`FR-083` 全部 25 条验收用例及 `TestRelease20_AllAcceptanceCasesCovered` 静态守卫（全量拓扑分批、`--by-unit`、成环阻断、去假阳性全局预检、终端 `y`/`s`/`q` 与跳过级联、非交互与门禁拦截、`preview` TTY 默认打开与 `--no-open`/非 TTY 静默、回环 4 位 PIN 顺序确认/跳过级联/5 次错锁/漂移拒绝/空闲超时/浏览器回退、只读 `wait-approve` 唤醒与超时、`onApproveComplete` 成功与失败不回滚）；刷新全量测试报告 `.harness/reports/go.jsonl` 与接口快照 `docs/architecture/interfaces.txt`，同步本仓库 `.agents/skills` 与 `.claude/skills`，安装最新 `harness` 二进制并切换 `docs/PRD.md` 的 `Current-Release: 20`，`harness check lint`/`unit`/`smoke`/`ui`/`test` 均 0 违规通过。
 - 遗留：无（`Current-Release: 20` PRD 头部改动交由人在终端运行无参 `harness approve` 完成批准）。
+
+
+### 2026-12-17 T-301
+- 结论：Done。清理技术债 `DEBT-028`：在 `internal/lang/rust/analyzer.go` 扩展 `inlineModRe` 与 `inlineMods` 记录外层内联模块名，`Imports` 提取内联模块内的 `mod x;` 时按外层到内层拼接 `mod:<外层>/.../<x>` 路径前缀，使 `Resolve` 准确解析 `<子模块目录>/<外层>/.../<x>.rs` 或 `mod.rs` 且不误匹配文件模块同级同名文件；在 `internal/lang/rust/analyzer_test.go` 新增 `TestImportsAndResolve_InlineModDecl` 覆盖单层/嵌套内联模块与防误匹配用例，在 `docs/debt.md` 将 `DEBT-028` 标为 `Resolved`（全库 `Open` 技术债归零）；`go test -race ./internal/lang/rust/...` 与 `harness check lint`/`debt`/`unit` 均 0 违规通过。
+- 遗留：无。

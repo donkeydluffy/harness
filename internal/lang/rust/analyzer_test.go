@@ -82,6 +82,57 @@ use super::after::B;
 	}
 }
 
+func TestImportsAndResolve_InlineModDecl(t *testing.T) {
+	src := `mod top;
+mod tests {
+    mod helper;
+    pub mod deep {
+        mod nested;
+    }
+}
+`
+	got := Lang{}.Imports([]byte(src))
+	want := []spec.Import{
+		{Path: "mod:top", Line: 1},
+		{Path: "mod:tests/helper", Line: 3},
+		{Path: "mod:tests/deep/nested", Line: 5},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("inline mod Imports:\n got  %v\n want %v", got, want)
+	}
+	root := writeTree(t, map[string]string{
+		"Cargo.toml":                     "[package]\nname = \"demo\"\n",
+		"src/store.rs":                   src,
+		"src/store/helper.rs":            "// 同级同名文件，不应被内联模块误匹配\n",
+		"src/store/tests/helper.rs":      "",
+		"src/store/tests/deep/nested.rs": "",
+		"src/store/tests/sub/mod.rs":     "",
+	})
+	for _, tc := range []struct {
+		imp, want string
+		ok        bool
+	}{
+		{"mod:tests/helper", "src/store/tests/helper.rs", true},
+		{"mod:tests/deep/nested", "src/store/tests/deep/nested.rs", true},
+		{"mod:tests/sub", "src/store/tests/sub/mod.rs", true},
+		{"mod:tests/missing", "", false},
+	} {
+		gotPath, ok := (Lang{}).Resolve(root, "src/store.rs", tc.imp)
+		if ok != tc.ok || gotPath != tc.want {
+			t.Errorf("Resolve(%q) = (%q, %v), want (%q, %v)", tc.imp, gotPath, ok, tc.want, tc.ok)
+		}
+	}
+	// 当仅存在同级 src/store/helper.rs 而不存在 src/store/tests/helper.rs 时，绝不能误解析为 src/store/helper.rs
+	onlySibling := writeTree(t, map[string]string{
+		"Cargo.toml":          "[package]\nname = \"demo\"\n",
+		"src/store.rs":        src,
+		"src/store/helper.rs": "",
+	})
+	if gotPath, ok := (Lang{}).Resolve(onlySibling, "src/store.rs", "mod:tests/helper"); ok {
+		t.Fatalf("内联模块 mod helper; 不应误匹配同级文件：%s", gotPath)
+	}
+}
+
 func TestModuleDecl_IF_035(t *testing.T) {
 	src := "[workspace]\nmembers = [\"crates/*\"]\n\n[package]\nversion = \"0.1.0\"\nname = \"my-app\"\n\n[dependencies]\nname = \"x\"\n"
 	if mod, line, ok := (Lang{}).ModuleDecl("crates/app/Cargo.toml", []byte(src)); !ok || mod != "my-app" || line != 6 {

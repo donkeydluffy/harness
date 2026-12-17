@@ -227,10 +227,10 @@ doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配�
 已解决（T-156，CHG-062）：Rust 语言包的测试命令在没有 cargo 时用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview）并在当前 shell 生效，再安装 cargo-nextest 与 cargo-llvm-cov 的预编译包；GitLab 一个任务的各行脚本共用一个 shell，后续 lint、unit 步骤可用。镜像与 CI 生成代码不变。
 
 ### DEBT-028 Rust 内联模块中的 `mod x;` 按文件模块的子模块目录查找
-- Status: Open
+- Status: Resolved
 - Module: MOD-14
 
-Rust 的 Imports 把内联模块中的 `mod x;` 与文件顶层的一样记为 mod:x，Resolve 在文件模块的子模块目录下查找。例如 src/store.rs 中 `mod tests { mod helper; }`，Rust 编译器查找 src/store/tests/helper.rs，harness 查找的是 src/store/helper.rs。通常找不到文件，不解析，最多漏掉一条同模块内的依赖；只有 src/store/helper.rs 恰好存在、且属于架构中的另一个模块时，才会误报（T-153 发现）。修复方向：inlineMods 同时记录内联模块名，`mod x;` 的路径前加上外层内联模块名，Resolve 按该路径查找。
+已解决（T-301）：`inlineModRe` 与 `inlineMods` 同步记录外层内联模块名，`Imports` 提取内联模块内的 `mod x;` 时按外层到内层拼接 `mod:<外层>/.../<x>` 路径前缀，`Resolve` 在 `<子模块目录>/<外层>/.../<x>.rs` 或 `mod.rs` 查找，不再误匹配文件模块同级目录的同名文件。
 
 ### DEBT-029 纯产物阶段会话结束时 gate.stop 仍执行源码与任务全量检查并写入进度文件
 - Status: Resolved

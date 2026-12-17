@@ -15,8 +15,8 @@ import (
 var (
 	useRe = regexp.MustCompile(`(?:^|[\s;{}])use\s+([^;]+);`)
 	modRe = regexp.MustCompile(`(?m)^[ \t]*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+(\w+)\s*;`)
-	// inlineModRe 匹配内联模块 `mod 名称 {` 的开头（含可见性修饰）。
-	inlineModRe = regexp.MustCompile(`(?:^|[\s;{}])mod\s+\w+\s*\{`)
+	// inlineModRe 匹配内联模块 `mod 名称 {` 的开头（含可见性修饰），捕获模块名（T-301）。
+	inlineModRe = regexp.MustCompile(`(?:^|[\s;{}])mod\s+(\w+)\s*\{`)
 )
 
 // Imports 返回 use 路径（`{}` 分组展开第一级，去掉 as 改名、`::*` 与 `::self`）与 `mod x;`（记为 mod:x），按位置排序。
@@ -32,7 +32,7 @@ func (Lang) Imports(src []byte) []spec.Import {
 	for _, m := range useRe.FindAllStringSubmatchIndex(s, -1) {
 		depth := 0
 		for _, r := range inline {
-			if r[0] < m[0] && m[0] < r[1] {
+			if r.open < m[0] && m[0] < r.end {
 				depth++
 			}
 		}
@@ -41,7 +41,14 @@ func (Lang) Imports(src []byte) []spec.Import {
 		}
 	}
 	for _, m := range modRe.FindAllStringSubmatchIndex(s, -1) {
-		items = append(items, at{m[2], "mod:" + s[m[2]:m[3]]})
+		var parts []string
+		for _, r := range inline {
+			if r.open < m[2] && m[2] < r.end {
+				parts = append(parts, r.name)
+			}
+		}
+		parts = append(parts, s[m[2]:m[3]])
+		items = append(items, at{m[2], "mod:" + strings.Join(parts, "/")})
 	}
 	var out []spec.Import
 	for len(items) > 0 { // 按偏移排序（条目少，选择排序即可）
@@ -57,10 +64,15 @@ func (Lang) Imports(src []byte) []spec.Import {
 	return out
 }
 
-// inlineMods 返回内联模块 `mod 名称 { … }` 的花括号范围 [开括号偏移, 闭括号偏移]；s 为去掉注释与字面量的源码。
-func inlineMods(s string) [][2]int {
-	var out [][2]int
-	for _, m := range inlineModRe.FindAllStringIndex(s, -1) {
+type inlineMod struct {
+	open, end int
+	name      string
+}
+
+// inlineMods 返回内联模块 `mod 名称 { … }` 的花括号范围与模块名（按外层到内层顺序）；s 为去掉注释与字面量的源码。
+func inlineMods(s string) []inlineMod {
+	var out []inlineMod
+	for _, m := range inlineModRe.FindAllStringSubmatchIndex(s, -1) {
 		open, depth := m[1]-1, 0
 		end := len(s)
 		for j := open; j < len(s); j++ {
@@ -73,7 +85,7 @@ func inlineMods(s string) [][2]int {
 				}
 			}
 		}
-		out = append(out, [2]int{open, end})
+		out = append(out, inlineMod{open: open, end: end, name: s[m[2]:m[3]]})
 	}
 	return out
 }

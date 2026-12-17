@@ -100,3 +100,8 @@
 ### 2026-12-17 T-307
 - 结论：Done。同步更新 `internal/scaffold/templates/langs/` 下 `rust.md`、`swift.md`、`typescript.md` 三份语言约定模板文档，补充 Rust 独立/内联测试有效性检查、Swift XCTest/Swift Testing 断言跳过与 mock 识别、以及 TypeScript/JavaScript `harness check unit` 自动探测 Vitest/Jest 与前置插件（`@vitest/coverage-v8`、`jest-junit`）说明；`go test ./internal/scaffold/...` 与 `harness check lint`/`doc` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-310
+- 结论：Done。去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 第 14 行对示意路径 package.json 与 node_modules 目录的反引号，修复空目录 `harness init --lang typescript` 触发 `doc.02` 的回归（`TestInit_AC_001_1_B1` 通过）；同步在 `docs/debt.md` 登记本轮发现的 Stage 3 纯任务文档提交与 `task.08` 门禁死锁问题为 `DEBT-033`。
+- 遗留：无。

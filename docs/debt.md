@@ -263,3 +263,9 @@ doc.04 的 docRefRe 用 `(?:^|[^A-Za-z0-9-])` 与 `(?:$|[^A-Za-z0-9-])` 匹配�
 `internal/rules/builtin/if_01.go` 遍历 `s.Anchors()` 时未限定 `IF-` 前缀，`internal/rules/builtin/if_04.go` 筛选锁文件快照条目时匹配全部 `snapshot:` 前缀而未限定 `snapshot:IF-`。在存在 `harness:EVT-n` 源码锚点或 `snapshot:EVT-n` 锁条目的仓库中，`if.01` 会误报未知接口锚点，`if.04` 会误报事件快照变更并与 `evt.05` 双重报告。`T-248` 与 `T-254` 的已批准 `Scope` 均不含 `if_01.go`/`if_04.go`，需在 `T-255` 端到端集成验收前通过扩展范围或独立 `Kind: fix` 任务补齐前缀隔离及回归测试后再标为 `Resolved`。
 
 已解决（T-260，ADR-044）：`internal/rules/builtin/if_01.go` 按 `IF-` 前缀过滤 `s.Anchors()`，`internal/rules/builtin/if_04.go` 按 `snapshot:IF-` 前缀隔离接口快照条目，并补充 `testdata/if.01/ok-with-events` 与 `testdata/if.04/ok-with-events` 回归样本通过样本自检。
+
+### DEBT-033 阶段提交门禁与 pre-commit/gate.stop 的 task.08 环状死锁
+- Status: Open
+- Module: MOD-02
+
+`internal/app/check.go` 的 `preCommitRulesFor` 仅对 Stage 1（PRD）与 Stage 2（架构/ADR）裁剪 `pre-commit` 规则集，对仅暂存 `docs/tasks.md` 与锁文件的 Stage 3 纯任务规划提交仍回落到含 `task.08` 的 `preCommitAllRules`；当工作区存在回归失败测试（`test.03`）或过期 `unit.json`（`unit.02`）时，无法按正规流程先提交新增的 `Kind: fix` 修复任务，从而与 `gate.write`（只允许写入已批准 `InProgress` 任务的 `Scope`）形成环状阻断。同时：（1）手动运行无暂存文件的 `harness check pre-commit` 因 `Staged()` 为空退回全量 44 条规则，与实际 `git commit` 暂存 Stage 1/2 时的裁剪规则集不一致，容易导致误判 PRD 无法先提交；（2）存在 `InProgress` 任务期间若触发上游 PRD 修改，`gate.stop`（`internal/gate/stage.go`）在等待人工审批阶段仍因下游测试报告状态连续阻止 3 次并向 `docs/progress.md` 写入“未完成”段。修复方向：为纯 Stage 3 任务文档提交（仅暂存 `docs/tasks.md` 与锁文件且无新标 `Done` 的任务）新增排除 `task.08` 的 `preCommitStage3Rules`；在 `harness check pre-commit` 输出中提示暂存区裁剪规则口径；并完善 `gate.stop` 在存在未提交上游 PRD/架构待审批时的阶段感知，补充对应回归用例。

@@ -206,3 +206,23 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-303
 
 修复 `T-303` 独立只读评审发现的 `internal/lang/rust/inspector.go` 边界缺陷：（1）移除 `rustLitRe` 中会跨表达式贪婪匹配的 raw string 正则，改为复用 `rawPrefix` 精确校验 `#` 配对且闭合符恰落于串尾，消除 `assert!(r#"a"# == got || got == r#"b"#)` 等合法组合断言的恒真误报；（2）在 `isTrivialCond` 与 `isTrivialMacro` 中统一对双参断言做 `trimParens`，并借助 `code` 抹去字符串后按括号与泛型层级切分顶层比较运算符（支持 `assert!("a<b" == "a<b")` 与 `foo::<i32>() == foo::<i32>()` 及 `&&`/`||` 优先拆解）；（3）补充 `internal/lang/rust/inspector_test.go` 回归用例覆盖 raw string 组合断言、括号包裹参数、含 `<` 字符串字面量、裸 `#[ignore]` / `#[should_panic]` 与 `#![cfg(test)]` 文件。
+
+    ### T-310 清理 MOD-13 typescript.md 模板中的非存在路径反引号
+    - Status: Todo
+    - Kind: fix
+    - Covers: AC-085-1
+    - Design: MOD-13, ADR-051
+    - Scope: internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md
+    - Depends: T-307
+
+    去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 中对示意路径 package.json 与 node_modules/.bin 的行内代码反引号，避免 `harness init --lang typescript` 在空目录初始化后触发 `doc.02` 路径不存在告警（回归修复 `TestInit_AC_001_1_B1`）。
+
+### T-310 清理 MOD-13 typescript.md 模板中的非存在路径反引号
+- Status: Done
+- Kind: fix
+- Covers: AC-085-1
+- Design: MOD-13, ADR-051
+- Scope: internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md
+- Depends: T-307
+
+去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 中对示意路径 package.json 与 node_modules/.bin 的行内代码反引号，避免 `harness init --lang typescript` 在空目录初始化后触发 `doc.02` 路径不存在告警（回归修复 `TestInit_AC_001_1_B1`）。

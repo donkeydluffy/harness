@@ -162,7 +162,7 @@ func TestCheck_AC_059_3_B2(t *testing.T) {
 
 // ---- AC-059-4 测试识别与追溯 ----
 
-const rustInitTest = "use demo::*;\n\n#[test]\n#[allow(non_snake_case)]\nfn init_AC_001_1_N1() {}\n"
+const rustInitTest = "use demo::*;\n\n#[test]\n#[allow(non_snake_case)]\nfn init_AC_001_1_N1() {\n    assert_eq!(demo::run(), 1);\n}\n"
 
 func rustJUnit(cases ...string) string {
 	s := `<testsuites name="nextest-run"><testsuite name="demo::init">`

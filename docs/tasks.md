@@ -189,7 +189,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 更新 `internal/scaffold/templates/langs/` 下 Rust、Swift、TypeScript 三份语言约定模板文档：在 rust.md 补充独立测试文件与 `src/**/*.rs` 内联 `#[cfg(test)]` 块的测试有效性检查（断言、`#[should_panic]`、`#[ignore]` 与 mock 路径）说明；在 swift.md 补充 XCTest 与 Swift Testing 的断言、跳过与 mock 导入识别说明；在 typescript.md 补充 `harness check unit` 自动探测 Vitest/Jest 覆盖率采集及前置插件（`@vitest/coverage-v8`、`jest-junit`）安装说明。
 
 ### T-308 完成 Release 21 端到端集成测试并切换 Current-Release 至 21
-- Status: Todo
+- Status: Done
 - Covers: FR-084, FR-085
 - Design: MOD-02, IF-040, IF-041, ADR-051
 - Scope: internal/app/release21_integration_test.go, internal/app/rust_integration_test.go

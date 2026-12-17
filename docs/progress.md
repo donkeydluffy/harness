@@ -105,3 +105,8 @@
 ### 2026-12-17 T-310
 - 结论：Done。去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 第 14 行对示意路径 package.json 与 node_modules 目录的反引号，修复空目录 `harness init --lang typescript` 触发 `doc.02` 的回归（`TestInit_AC_001_1_B1` 通过）；同步在 `docs/debt.md` 登记本轮发现的 Stage 3 纯任务文档提交与 `task.08` 门禁死锁问题为 `DEBT-033`。
 - 遗留：无。
+
+
+### 2026-12-17 T-308
+- 结论：Done。新增 `internal/app/release21_integration_test.go`（373 行）完整覆盖 Release 21 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1`、`AC-084-2/N1,E1,E2,E3,B1`）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`）全部 16 条端到端验收用例并验证零跳过告警；同步为 `internal/app/rust_integration_test.go` 中的既有 `rustInitTest` 空测试体夹具补齐有效断言使 `TestCheck_AC_059_4_N1` 通过 `test.04`；安装最新 `harness` 二进制并切换 `docs/PRD.md` 的 `Current-Release: 21`，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui` 与全量 `harness check` 均 0 违规通过。
+- 遗留：无（本轮发现的阶段提交门禁与 `task.08` 环状死锁已按规范登记为 `DEBT-033` 留待后续版本修复）。

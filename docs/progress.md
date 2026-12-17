@@ -85,3 +85,8 @@
 ### 2026-12-17 T-305
 - 结论：Done。在 `internal/lang/swift/inspector.go` 实现 `IF-041 Inspector`（`Tests` 方法）：复用 Swift 扫描器剥离注释、多行与原始字符串，识别 XCTest（`func test...`）与 Swift Testing（`@Test` 含 `package`/`override`/泛型），排除无函数体协议声明，识别 `XCTAssert*`/`XCTFail`/`XCTUnwrap`/`#expect`/`#require`/`Issue.record` 断言（排除含插值字符串、按 `&&`/`||` 优先拆解恒真比较）、`XCTSkip*` 与 `@Test` 顶层 `.disabled` 跳过标记及 `Mock*` 目标导入；新增 `internal/lang/swift/inspector_test.go`（`internal/lang/swift` 覆盖率 83.7%），分两笔 ≤ 400 行提交，`go test -race ./internal/lang/swift/...`、`go test ./internal/app -run TestSwift` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-306
+- 结论：Done。在 `internal/lang/typescript/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：采用 `tsRunner` 分派结构，在语言工作目录读取 `package.json` 与 `node_modules/.bin`（含祖先目录 hoisted 查找）自动探测运行器（优先 Vitest，其次 Jest），临时目录隔离输出覆盖率（优先 Istanbul JSON、回退 LCOV）与 JUnit XML 绝不污染 `.harness/reports/`（Vitest 仅传 `--coverage.enabled=true` + `--coverage.*` 避免 `cac/mri` 冲突，Jest 显式覆写 `JEST_JUNIT_OUTPUT_FILE`/`DIR`/`NAME`），路径规范化相对 `root` 并过滤 `node_modules/` 与根外路径，缺报告时再判定缺插件错误并附安装命令与输出末尾；新增 `internal/lang/typescript/cover_test.go`（`internal/lang/typescript` 覆盖率 81.8%）并同步更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040`，分两笔 ≤ 400 行提交，`go test -race ./internal/lang/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

@@ -4736,9 +4736,9 @@
       }
     },
     "T-306": {
-      "at": "2026-12-17T10:41:19Z",
+      "at": "2026-12-17T12:19:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:3c5dae7703a6e2babc0bf935398c548967159166a849b8695b00319dafb314cc",
+      "hash": "sha256:59fb7f561a9f633f6ad02661322813e46ed95034ce8958da4fba9f155b7ebb49",
       "upstream": {
         "ADR-051": "sha256:4726e5b8540af6aa078f26702d321fc7f0b96290df85dc0235f28e12db566284",
         "FR-085": "sha256:ddd57eeff546c186c7d2f624c58ee70c741a34a5189f3e8155f7db59cf33ef14",
@@ -4758,9 +4758,9 @@
       }
     },
     "T-308": {
-      "at": "2026-12-17T10:41:19Z",
+      "at": "2026-12-17T12:19:57Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1c99af59adf96ee5d4c287e1f7fdc8d232d79b471a185a3d9afe4bfa8c633f6b",
+      "hash": "sha256:591e635faf3b91761098a852920b7dbc977502eaa092743adb2d899d8acb1998",
       "upstream": {
         "ADR-051": "sha256:4726e5b8540af6aa078f26702d321fc7f0b96290df85dc0235f28e12db566284",
         "FR-084": "sha256:f1f57d3a05122401d56c64568a8cf826352ea112817e04e610d8f1bf9593d33d",
@@ -4768,6 +4768,17 @@
         "IF-040": "sha256:93117655f86cd58f67c8afc3193d8a8adca2a0c5db5310e9fdd1184b7aa1eb09",
         "IF-041": "sha256:389b9845899b12e2d493adc195ebd5f6321e8de7b0f5be679dfa656d91254f51",
         "MOD-02": "sha256:1f49d171eeb5b3bfbbcd8d5998a253f3213f8c664483378db9db9c4edd82aed1"
+      }
+    },
+    "T-309": {
+      "at": "2026-12-17T12:19:57Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:a212352d77de53ed22d8cb5c940c39ec2586790eb8a0f554bbc5bfd86bb3cd59",
+      "upstream": {
+        "ADR-051": "sha256:4726e5b8540af6aa078f26702d321fc7f0b96290df85dc0235f28e12db566284",
+        "FR-084": "sha256:f1f57d3a05122401d56c64568a8cf826352ea112817e04e610d8f1bf9593d33d",
+        "IF-041": "sha256:389b9845899b12e2d493adc195ebd5f6321e8de7b0f5be679dfa656d91254f51",
+        "MOD-14": "sha256:e7900ddeeea9c42e6b0293949f4318a1db17fa58a8f2ce0d3636748420527833"
       }
     },
     "TERM": {

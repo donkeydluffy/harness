@@ -171,13 +171,13 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/lang/swift/` 新增 inspector.go 与 inspector_test.go 实现 `IF-041 Inspector`（`Tests` 方法）：复用 `swift` 自带扫描器剥离行/嵌套块注释、`"""` 多行字符串与 `#"…"#` 原始字符串，识别 XCTest（`func test...`）与 Swift Testing（`@Test` 函数）的函数体范围；识别 `XCTAssert*`、`XCTFail`、`XCTUnwrap`、`#expect(...)`、`#require(...)`、`Issue.record(...)` 断言，判定全字面量参数（含 `#expect(1 == 1)` 等字面量比较）与比较两侧相同表达式（如 `XCTAssertEqual(got, got)`、`#expect(got == got)`）为恒真断言；识别 `XCTSkip`、`XCTSkipIf`、`XCTSkipUnless` 与 `@Test(.disabled(...))` 为跳过标记；提取导入目标名以 `Mock` 开头或结尾（不区分大小写）的 `import` / `@testable import` 作为 mock 目标；补充 inspector_test.go 单元测试覆盖 XCTest、Swift Testing、恒真、跳过、mock 及多行/原始字符串防误报。
 
 ### T-306 实现 MOD-14 TypeScript/JavaScript 单元测试覆盖率采集器（IF-040）
-- Status: Todo
+- Status: Done
 - Covers: AC-085-1
 - Design: MOD-14, IF-040, ADR-051
-- Scope: internal/lang/typescript/cover.go, internal/lang/typescript/cover_test.go
+- Scope: internal/lang/typescript/cover.go, internal/lang/typescript/cover_test.go, internal/lang/lang_test.go
 - Depends:
 
-在 `internal/lang/typescript/` 新增 cover.go 与 cover_test.go 实现 `IF-040 Coverer`（`Coverage` 方法）：内部采用 `tsRunner` 分派结构，在语言工作目录 `root` 读取 package.json（`devDependencies`、`dependencies`、`scripts.test`）与 `node_modules/.bin` 自动探测测试运行器（优先 Vitest，其次 Jest），优先调用项目本地 `node_modules/.bin/<runner>` 并回退 `PATH`；每次采集在独立临时目录产出覆盖率与 JUnit XML（Vitest 传 `--coverage` 与 `--reporter=junit --outputFile`，Jest 传 `--coverage`、`--reporters=jest-junit` 与 `JEST_JUNIT_OUTPUT_DIR`/`JEST_JUNIT_OUTPUT_NAME`，按接口运行时附加 `-t <pattern>`），绝不覆写 `.harness/reports/` 正式报告；优先解析 Istanbul JSON 覆盖率报告并支持回退 LCOV（`SF:`/`DA:`），路径规范化为相对 `root`（兼容符号链接）并忽略 `root` 外与 `node_modules/` 文件；测试失败但临时报告均有效产出时返回 `passed=false` 与完整数据，运行器、覆盖率插件（如 `@vitest/coverage-v8` / `@vitest/coverage-istanbul`）或 JUnit 报告器缺失、命令失败无报告时返回带安装命令与错误输出末尾的非 0 错误；补充 cover_test.go 单元测试覆盖探测优先级、Istanbul JSON 与 LCOV 解析、路径过滤、临时目录隔离与各类报错路径。
+在 `internal/lang/typescript/` 新增 cover.go 与 cover_test.go 实现 `IF-040 Coverer`（`Coverage` 方法），并同步更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040` 将 `web/a.ts` 纳入正向覆盖率支持断言：内部采用 `tsRunner` 分派结构，在语言工作目录 `root` 读取 package.json（`devDependencies`、`dependencies`、`scripts.test`）与 `node_modules/.bin`（含祖先目录 hoisted 查找）自动探测测试运行器（优先 Vitest，其次 Jest），优先调用项目本地可执行文件并回退 `PATH`；每次采集在独立临时目录产出覆盖率与 JUnit XML（Vitest 传 `--coverage.enabled=true` 与 `--reporter=junit --outputFile`，Jest 传 `--coverage`、`--reporters=jest-junit` 并显式覆写 `JEST_JUNIT_OUTPUT_FILE`/`DIR`/`NAME`，按接口运行时附加 `-t <pattern>`），绝不覆写 `.harness/reports/` 正式报告；优先解析 Istanbul JSON 覆盖率报告并支持回退 LCOV（`SF:`/`DA:`），路径规范化为相对 `root`（兼容符号链接）并忽略 `root` 外与 `node_modules/` 文件；测试失败但临时 JUnit 与覆盖率报告均有效产出时返回 `passed=false` 与完整数据，运行器、覆盖率插件（如 `@vitest/coverage-v8` / `@vitest/coverage-istanbul`）或 JUnit 报告器缺失、或任一必要报告缺失时返回带安装命令与错误输出末尾的非 0 错误；补充 cover_test.go 单元测试覆盖探测优先级、Istanbul JSON 与 LCOV 解析、路径过滤、临时目录隔离与各类报错路径。
 
 ### T-307 同步 MOD-13 Rust/Swift/TypeScript 语言约定模板文档
 - Status: Todo
@@ -192,7 +192,17 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Status: Todo
 - Covers: FR-084, FR-085
 - Design: MOD-02, IF-040, IF-041, ADR-051
-- Scope: internal/app/release21_integration_test.go
-- Depends: T-304, T-305, T-306, T-307
+- Scope: internal/app/release21_integration_test.go, internal/app/rust_integration_test.go
+- Depends: T-304, T-305, T-306, T-307, T-309
 
-在 `internal/app/` 新增 release21_integration_test.go 端到端集成测试，完整覆盖 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1` 与 `AC-084-2/N1,E1,E2,E3,B1`，验证 Rust 独立与内联测试及 Swift XCTest/Swift Testing 下 `test.04`、`test.05`、`test.06` 均生效且无跳过告警）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`，验证 Vitest 与 Jest 自动探测、入口行未命中失败、缺运行器/覆盖率插件报错、与 Go 混合项目覆盖率统计及 `.harness/reports/*.xml` 正式报告隔离、`tools.typescript.cwd` 子目录路径前缀且无跳过告警）；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `21` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+在 `internal/app/` 新增 release21_integration_test.go 端到端集成测试并更新 `internal/app/rust_integration_test.go` 中既有空测试体夹具 `rustInitTest` 补齐有效断言，完整覆盖 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1` 与 `AC-084-2/N1,E1,E2,E3,B1`，验证 Rust 独立与内联测试及 Swift XCTest/Swift Testing 下 `test.04`、`test.05`、`test.06` 均生效且无跳过告警）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`，验证 Vitest 与 Jest 自动探测、入口行未命中失败、缺运行器/覆盖率插件报错、与 Go 混合项目覆盖率统计及 `.harness/reports/*.xml` 正式报告隔离、`tools.typescript.cwd` 子目录路径前缀且无跳过告警）；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `21` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+
+### T-309 加固 MOD-14 Rust Inspector 原始字符串字面量与顶层比较判定
+- Status: Todo
+- Kind: fix
+- Covers: AC-084-1
+- Design: MOD-14, IF-041, ADR-051
+- Scope: internal/lang/rust/inspector.go, internal/lang/rust/inspector_test.go
+- Depends: T-303
+
+修复 `T-303` 独立只读评审发现的 `internal/lang/rust/inspector.go` 边界缺陷：（1）移除 `rustLitRe` 中会跨表达式贪婪匹配的 raw string 正则，改为复用 `rawPrefix` 精确校验 `#` 配对且闭合符恰落于串尾，消除 `assert!(r#"a"# == got || got == r#"b"#)` 等合法组合断言的恒真误报；（2）在 `isTrivialCond` 与 `isTrivialMacro` 中统一对双参断言做 `trimParens`，并借助 `code` 抹去字符串后按括号与泛型层级切分顶层比较运算符（支持 `assert!("a<b" == "a<b")` 与 `foo::<i32>() == foo::<i32>()` 及 `&&`/`||` 优先拆解）；（3）补充 `internal/lang/rust/inspector_test.go` 回归用例覆盖 raw string 组合断言、括号包裹参数、含 `<` 字符串字面量、裸 `#[ignore]` / `#[should_panic]` 与 `#![cfg(test)]` 文件。

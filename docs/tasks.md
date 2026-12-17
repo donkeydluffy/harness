@@ -2828,7 +2828,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 guided.go 实现 `IF-086`（`// harness:IF-086`）的 `PreflightAll(root, byUnit)`、`FormatGuidedPreflightText`、`NewGuidedSession(root, byUnit, identity)` 与 `ApproveGuided(root, byUnit, t)`：全局预检将完整拓扑待批队列一次性写入 `provisionalSnapshot` 试算全部批准前规则（文档规则、`AC-065-3`、`AC-046-7` 与复用提示），消除前置未批上游引发的假性 `approve.01` 报错并一次性暴露全部真实阻断违规与成环引用；`GuidedSession` 暴露 `Batches()`、`CurrentIndex()`、`ApproveCurrent(expectedDigest)`（现场重载快照、按 `AC-056-1` 等待活跃代理命令、核验 `BatchDigest` 防 TOCTOU 漂移并立即写锁文件 v3 与正文快照）、`SkipCurrent()`（沿 `DependsOn` 级联跳过下游依赖批次并写明上游编号）及 `Summary()`；`ApproveGuided` 通过可选 `ChoiceTerminal` 支持终端 `y`/`s`/`q` 交互（向后兼容原 `Terminal`）；新增 guided_integration_test.go 覆盖全局去假阳性预检、违规前置阻断、逐批落盘、`q` 中断保留与跳过级联传播。
 
 ### T-295 实现 MOD-02 只读等待唤醒（WaitApprove）并更新 NFR-001 回环静态检查
-- Status: Todo
+- Status: Done
 - Covers: AC-083-3
 - Design: MOD-02, IF-086, FLOW-31, ADR-050
 - Scope: internal/app/wait_approve.go, internal/app/wait_approve_integration_test.go, internal/app/determinism_integration_test.go

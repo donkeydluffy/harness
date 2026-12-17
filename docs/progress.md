@@ -1294,3 +1294,8 @@
 ### 2026-12-17 T-294
 - 结论：Done。在 `internal/app/guided.go` 实现 `IF-086`（`// harness:IF-086`）`PreflightAll`、`FormatGuidedPreflightText`、`NewGuidedSession`、`GuidedSession`（`ApproveCurrent` 现场重载+TOCTOU 校验码复核+即时落盘锁文件 v3、`SkipCurrent` 沿 `DependsOn` 级联跳过下游、`Summary`）及终端 `ApproveGuided`（`ChoiceTerminal` `y`/`s`/`q`）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/guided_integration_test.go`（`TestGuided_IF_086`），分两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestGuided_IF_086` 与 `harness check lint`/`unit`/`if`/`deps` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-295
+- 结论：Done。在 `internal/app/wait_approve.go` 实现只读等待唤醒 `WaitApprove(ctx, root, timeout)` 与 `FormatWaitApproveText`（启动已清零立即返回、存在待批按轮询间隔监听至清零、超时返回 `ErrWaitTimeout` 且永不写盘）；在 `internal/app/determinism_integration_test.go` 按 `NFR-001` 与 `ADR-050` 仅追加放行 `internal/preview` 网络库并新增 `assertPreviewLoopbackOnly` 静态断言禁止外发客户端调用且要求 `127.0.0.1:` 监听；新增 `internal/app/wait_approve_integration_test.go` 覆盖即刻返回、异步落盘唤醒与超时，`go test -race` 与 `harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

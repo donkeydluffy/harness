@@ -40,7 +40,7 @@ func initDir(t *testing.T, langs string) string {
 // goInitFiles 是 harness init --lang go 生成的全部文件；内嵌模板缺失时与之不符（AC-N002-2/E1）。
 var goInitFiles = []string{
 	".claude/settings.json", ".claude/skills/architect/SKILL.md", ".claude/skills/change/SKILL.md",
-	".claude/skills/clarify/SKILL.md", ".claude/skills/evolve/SKILL.md", ".claude/skills/implement/SKILL.md", ".claude/skills/init/SKILL.md", ".claude/skills/plan/SKILL.md", ".claude/skills/prune/SKILL.md", ".claude/skills/review/SKILL.md",
+	".claude/skills/clarify/SKILL.md", ".claude/skills/evolve/SKILL.md", ".claude/skills/implement/SKILL.md", ".claude/skills/init/SKILL.md", ".claude/skills/migrate/SKILL.md", ".claude/skills/plan/SKILL.md", ".claude/skills/prune/SKILL.md", ".claude/skills/review/SKILL.md",
 	".claude/skills/test/SKILL.md", ".claude/skills/ui/SKILL.md", ".github/workflows/harness.yml", ".harness/.gitignore", "docs/PRD.md", "docs/agents/claudecode.md", "docs/architecture/overview.md", "docs/debt.md",
 	"docs/lang/go.md", "docs/progress.md", "docs/tasks.md", "harness.json",
 }

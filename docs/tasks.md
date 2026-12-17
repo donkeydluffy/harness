@@ -2763,7 +2763,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/app/` 新增 federation.go 实现 `IF-084`（`// harness:IF-084`）：`ExportContracts(root, outFile)` 确定性提取仓库名、`HeadCommit()`（无 Git 记 `"none"`）与全部 Active `IF-n`/`EVT-n` 签名快照写出离线契约包（默认 harness-contracts.json）；`SyncContracts(root)` 读取 `Config.UpstreamContracts` 校验各契约包并写入本地锁文件 `Contracts` 段，检测相对已锁版本的删除或签名变更并输出 `Breaking` 差异清单；`WorkspaceTrace(root, format)` 与 `WorkspaceCheck(root)` 读取顶层 harness.work.json 汇总跨仓需求到 `<repo>:<MOD-n>` 覆盖矩阵并核验各消费方锁定契约与提供方当前 Active 快照的一致性；新增 federation_integration_test.go 覆盖 `IF-084` 单元测试与联邦场景。
 
 ### T-288 实现 MOD-13 产品模式初始化支持与四阶段 migrate 内置 skill 模板
-- Status: Todo
+- Status: Done
 - Covers: AC-079-3, AC-080-1
 - Design: MOD-13, MOD-02, IF-020, IF-021, IF-026, FLOW-07, FLOW-28, ADR-049
 - Flow: FLOW-07

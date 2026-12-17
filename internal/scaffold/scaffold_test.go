@@ -185,3 +185,43 @@ func TestGenerate_Baseline_IF_020(t *testing.T) {
 		t.Fatalf("existing baseline overwritten: %q %v", cfg.Baseline, err)
 	}
 }
+
+func TestGenerate_ProductMode(t *testing.T) {
+	// 1. 非法 mode 拒绝且不写任何文件
+	badDir := t.TempDir()
+	if _, err := scaffold.Generate(badDir, scaffold.InitOptions{Mode: "unknown", CIVersion: "0.2.0"}); err == nil {
+		t.Fatalf("invalid mode should return error")
+	}
+	if entries, _ := os.ReadDir(badDir); len(entries) != 0 {
+		t.Fatalf("invalid mode must not write files: %v", entries)
+	}
+
+	// 2. 产品模式仅生成轻量 harness.json、PRD、clarify/change/ui 与产品期 CI，且 Expected 一致
+	dir := t.TempDir()
+	res, err := scaffold.Generate(dir, scaffold.InitOptions{Mode: "product", CI: "github", CIVersion: "0.2.0"})
+	if err != nil {
+		t.Fatalf("product Generate: %v", err)
+	}
+	for _, want := range []string{"harness.json", "docs/PRD.md", ".claude/skills/clarify/SKILL.md", ".claude/skills/change/SKILL.md", ".claude/skills/ui/SKILL.md", ".github/workflows/harness.yml"} {
+		if !slices.Contains(res.Written, want) {
+			t.Errorf("product mode missing %s: %v", want, res.Written)
+		}
+	}
+	for _, forbid := range []string{".claude/skills/implement/SKILL.md", ".claude/skills/architect/SKILL.md", ".claude/skills/plan/SKILL.md", "docs/tasks.md"} {
+		if slices.Contains(res.Written, forbid) {
+			t.Errorf("product mode must not write %s", forbid)
+		}
+	}
+	s, err := workspace.Load(dir, workspace.LoadOptions{})
+	if err != nil || !s.Config.IsProductMode() {
+		t.Fatalf("product mode config mismatch: %v %+v", err, s.Config)
+	}
+	exp, err := scaffold.Expected(s)
+	if err != nil {
+		t.Fatalf("Expected product: %v", err)
+	}
+	ciBytes, _ := os.ReadFile(filepath.Join(dir, ".github/workflows/harness.yml"))
+	if !bytes.Equal(exp[".github/workflows/harness.yml"], ciBytes) || !strings.Contains(string(ciBytes), "harness check prd term ui approve") {
+		t.Fatalf("product CI mismatch:\nwant=%s\ngot=%s", exp[".github/workflows/harness.yml"], ciBytes)
+	}
+}

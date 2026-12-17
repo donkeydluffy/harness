@@ -49,8 +49,12 @@ func ciLangs(cfg *workspace.Config) []ciLang {
 	return out
 }
 
-// ciConfig 按 Config.Lang 渲染 CI 配置：单一语言保持单任务，多种语言按语言生成任务并由汇总任务收集报告（AC-061-4，ADR-033）。
+// ciConfig 按 Config.Lang 渲染 CI 配置：产品模式仅运行 prd/term/ui/approve 检查；
+// 单一语言保持单任务，多种语言按语言生成任务并由汇总任务收集报告（AC-061-4、AC-080-1，ADR-033、ADR-049）。
 func ciConfig(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error) {
+	if opt.Mode == "product" || (cfg != nil && cfg.IsProductMode()) {
+		return ciProductConfig(ci, opt), nil
+	}
 	items := ciLangs(cfg)
 	if len(items) > 1 {
 		return ciMulti(ci, items, opt)
@@ -229,4 +233,21 @@ func testSteps(ci string, items []ciLang) string {
 		}
 	}
 	return b.String()
+}
+
+func ciProductConfig(ci string, opt InitOptions) []byte {
+	var b strings.Builder
+	b.WriteString("# 由 harness init 生成。修改后 harness check（规则 cfg.02）会失败；需要调整时删除本文件并重新运行 harness init --mode product。\n")
+	if ci == "gitlab" {
+		b.WriteString("harness:\n")
+		fmt.Fprintf(&b, "  image: %s\n", gitlabImage(opt.SelfHosted, nil))
+		b.WriteString("  variables:\n    GIT_DEPTH: \"0\"\n  script:\n")
+		b.WriteString(installSteps("gitlab", "ubuntu-latest", nil, opt))
+		b.WriteString("    - harness check prd term ui approve\n")
+		return []byte(b.String())
+	}
+	b.WriteString("name: harness\non: [push, pull_request]\njobs:\n  harness:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n")
+	b.WriteString(installSteps("github", "ubuntu-latest", nil, opt))
+	b.WriteString("      - name: harness check (product)\n        run: harness check prd term ui approve\n")
+	return []byte(b.String())
 }

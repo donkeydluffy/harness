@@ -38,7 +38,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error) {
 			continue
 		}
 		files := map[string][]byte{}
-		if err := agentFiles(files, a, "harness"); err != nil {
+		if err := agentFilesForMode(files, a, "harness", s.Config.IsProductMode()); err != nil {
 			return nil, err
 		}
 		hook, _ := a.HookConfig("harness")
@@ -54,7 +54,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error) {
 			continue
 		}
 		pin, _ := pinned(cur)
-		b, err := ciConfig(ci, s.Config, InitOptions{SelfHosted: selfHosted(s.Root), CIVersion: pin})
+		b, err := ciConfig(ci, s.Config, InitOptions{SelfHosted: selfHosted(s.Root), CIVersion: pin, Mode: s.Config.Mode})
 		if err != nil {
 			return nil, err
 		}

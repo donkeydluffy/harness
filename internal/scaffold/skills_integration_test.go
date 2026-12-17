@@ -527,3 +527,47 @@ func TestSkills_AC_078_2_E1(t *testing.T) {
 		}
 	}
 }
+
+// ---- AC-079-3 migrate skill ----
+
+func migrateSkillProblems(src string) []string {
+	var out []string
+	fm := frontmatter(src)
+	if fm["name"] != "migrate" || fm["check"] != "harness check cfg arch" {
+		out = append(out, "frontmatter 须声明 name: migrate 与 check: harness check cfg arch")
+	}
+	for _, want := range []string{
+		"Phase 0",
+		"Phase 1",
+		"Phase 2",
+		"Phase 3",
+		"migrate scan",
+		"baseline freeze",
+		"baseline shrink",
+		"绞杀切片",
+		"纳管评估报告",
+		"禁止代理直写",
+		".harness/baseline.json",
+		"harness.json",
+	} {
+		if !strings.Contains(src, want) {
+			out = append(out, "migrate/SKILL.md 缺少："+want)
+		}
+	}
+	return out
+}
+
+func TestSkills_AC_079_3_N1(t *testing.T) {
+	if p := migrateSkillProblems(skill(t, "migrate")); len(p) > 0 {
+		t.Fatal(strings.Join(p, "\n"))
+	}
+}
+
+func TestSkills_AC_079_3_E1(t *testing.T) {
+	src := skill(t, "migrate")
+	for _, cut := range []string{"Phase 0", ".harness/baseline.json", "禁止代理直写"} {
+		if p := migrateSkillProblems(strings.ReplaceAll(src, cut, "")); len(p) == 0 {
+			t.Errorf("去掉 %q 后 migrate 静态检查应失败", cut)
+		}
+	}
+}

@@ -36,6 +36,7 @@ type InitOptions struct {
 	SelfHosted bool
 	Version    string // 当前 harness 版本（IF-037）
 	CIVersion  string // --ci-version；为空时用 Version
+	Mode       string // ""（标准代码模式）或 "product"（独立产品模式，AC-080-1）
 }
 
 // pin 返回 CI 中固定的 harness 版本。
@@ -185,9 +186,9 @@ func Files(opt InitOptions) (map[string][]byte, error) {
 }
 
 func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
-	supported := Languages()
-	if len(opt.Languages) == 0 {
-		return nil, &UnsupportedError{"语言", "", supported}
+	mode := strings.TrimSpace(opt.Mode)
+	if mode != "" && mode != "product" {
+		return nil, &UnsupportedError{"模式", mode, []string{"product"}}
 	}
 	agents := opt.Agents
 	if len(agents) == 0 {
@@ -197,10 +198,47 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 	if binary == "" {
 		binary = "harness"
 	}
+	ci := opt.CI
+	if ci == "" {
+		ci = "github"
+	}
+	ciPath, ok := ciFiles[ci]
+	if !ok {
+		return nil, &UnsupportedError{"CI", ci, []string{"github", "gitlab"}}
+	}
 	out := map[string][]byte{}
 	// 门禁的快照与会话计数是运行时状态：用 .harness/ 下的 .gitignore 忽略它们（连同它自身），
 	// 不改项目根目录的 .gitignore，也不需要提交。
 	out[gateIgnoreFile] = []byte("snap/\nsession/\n.gitignore\n")
+
+	if mode == "product" {
+		prdBytes, err := templates.ReadFile("templates/artifacts/docs/PRD.md")
+		if err != nil {
+			return nil, err
+		}
+		out["docs/PRD.md"] = prdBytes
+		out[workspace.ConfigFile] = []byte("{\n  \"mode\": \"product\"\n}\n")
+		b, err := ciConfig(ci, &workspace.Config{Mode: "product"}, opt)
+		if err != nil {
+			return nil, err
+		}
+		out[ciPath] = b
+		for _, name := range agents {
+			a, ok := adapter.Get(name)
+			if !ok {
+				return nil, &UnsupportedError{"代理", name, adapter.Names()}
+			}
+			if err := agentFilesForMode(out, a, binary, true); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
+
+	supported := Languages()
+	if len(opt.Languages) == 0 {
+		return nil, &UnsupportedError{"语言", "", supported}
+	}
 	if err := copyTree(out, "templates/artifacts"); err != nil {
 		return nil, err
 	}
@@ -240,14 +278,6 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 	enc.SetIndent("", "  ")
 	enc.Encode(cfg)
 	out[workspace.ConfigFile] = buf.Bytes()
-	ci := opt.CI
-	if ci == "" {
-		ci = "github"
-	}
-	ciPath, ok := ciFiles[ci]
-	if !ok {
-		return nil, &UnsupportedError{"CI", ci, []string{"github", "gitlab"}}
-	}
 	ciCfg := &workspace.Config{Languages: cfg.Languages, Tools: cfg.Tools}
 	if root != "" {
 		if _, err := os.Stat(filepath.Join(root, workspace.ConfigFile)); err == nil {
@@ -266,19 +296,27 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		if !ok {
 			return nil, &UnsupportedError{"代理", name, adapter.Names()}
 		}
-		if err := agentFiles(out, a, binary); err != nil {
+		if err := agentFilesForMode(out, a, binary, false); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
 }
 
-// agentFiles 放入一个代理的生成文件：hook 配置、skill 目录下的全部 skill（多个代理共用目录时内容相同）
-// 与代理说明 docs/agents/<代理>.md（AC-044-2、AC-044-3、AC-044-4）。
-func agentFiles(out map[string][]byte, a adapter.Adapter, binary string) error {
+var productSkills = []string{"clarify", "change", "ui"}
+
+// agentFilesForMode 放入一个代理的生成文件：hook 配置、skill 目录下的 skill（产品模式仅分发 clarify/change/ui）
+// 与代理说明 docs/agents/<代理>.md（AC-044-2、AC-044-3、AC-044-4、AC-080-1）。
+func agentFilesForMode(out map[string][]byte, a adapter.Adapter, binary string, productMode bool) error {
 	p, content := a.HookConfig(binary)
 	out[p] = content
-	if err := copyTreeTo(out, "templates/skills", a.SkillDir()); err != nil {
+	if productMode {
+		for _, sk := range productSkills {
+			if err := copyTreeTo(out, "templates/skills/"+sk, path.Join(a.SkillDir(), sk)); err != nil {
+				return err
+			}
+		}
+	} else if err := copyTreeTo(out, "templates/skills", a.SkillDir()); err != nil {
 		return err
 	}
 	doc, err := templates.ReadFile("templates/agents/" + a.Name() + "/README.md")

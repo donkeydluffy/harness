@@ -1259,3 +1259,8 @@
 ### 2026-12-17 T-287
 - 结论：Done。在 `internal/app/federation.go` 实现 `IF-084`（`// harness:IF-084`）`ExportContracts`（确定性导出全部 Active `IF-n`/`EVT-n` 签名快照与 `HeadCommit()` 至 `harness-contracts.json`）、`SyncContracts`（校验 `upstreamContracts` 契约包并锁入本地锁文件 `contracts` 段，检测删除与签名修改并输出 `Breaking` 差异）、`WorkspaceTrace`（读取 `harness.work.json` 输出跨仓需求到 `<repo>:<MOD-n>` 覆盖矩阵，支持 `md`/`json`）与 `WorkspaceCheck`（核验各消费方锁定契约与提供方当前 Active 快照一致性）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/app/federation_integration_test.go`（`TestFederation_IF_084`），拆为两笔 ≤ 400 行提交，`go test -race ./internal/app -run TestFederation_IF_084`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-288
+- 结论：Done。在 `internal/scaffold/scaffold.go`、`ci.go` 与 `rule.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` / `"product"`，非法取值返回错误且不写文件），产品模式仅生成带 `"mode": "product"` 的轻量 `harness.json`、`docs/PRD.md`、`clarify`/`change`/`ui` 三个产品期 skill 与产品期 CI 模板并同步 `IF-021 Expected`；新增内置四阶段 `migrate` skill 模板（`internal/scaffold/templates/skills/migrate/SKILL.md`），更新 `internal/app/init_integration_test.go` 的 `goInitFiles`，在 `internal/scaffold/skills_integration_test.go` 与 `scaffold_test.go` 补充 `AC-079-3`、`AC-080-1` 测试；`go test -race ./internal/scaffold/...`、`go test -race ./internal/app -run "TestInit_AC_001|TestInit_AC_N002|TestDoc_AC_030_1_B4"`、`harness check if`/`deps`/`doc`/`cfg`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

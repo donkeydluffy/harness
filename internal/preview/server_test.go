@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -174,8 +175,29 @@ func TestServeApproval_IF_087(t *testing.T) {
 		base, tok, pin, doneCh := startTestServer(t, dir, ctrl, ServeOptions{IdleTimeout: 5 * time.Second, MaxPinTries: 5})
 
 		code, htmlBody := apiCall(t, http.MethodGet, base+"/", "", nil)
-		if code != http.StatusOK || strings.Contains(string(htmlBody), tok) || strings.Contains(string(htmlBody), pin) {
-			t.Fatalf("GET / status=%d or leaked secrets", code)
+		htmlStr := string(htmlBody)
+		if code != http.StatusOK || strings.Contains(htmlStr, tok) || strings.Contains(htmlStr, pin) || strings.Contains(htmlStr, "http://") || strings.Contains(htmlStr, "https://") {
+			t.Fatalf("GET / status=%d or leaked secrets/external URLs", code)
+		}
+		for _, want := range []string{`data-loopback="true"`, `id="pin-modal"`, `id="loopback-approval-bar"`, `id="btn-approve-batch"`, `id="btn-skip-batch"`, `/api/unlock`, `/api/approve`, `/api/skip`} {
+			if !strings.Contains(htmlStr, want) {
+				t.Errorf("回环审批页缺少控件 %q", want)
+			}
+		}
+		// 静态 preview.Build 输出保持只读模式，不得包含回环写操作控件
+		staticRes, serr := Build(dir, Options{})
+		if serr != nil {
+			t.Fatalf("static Build failed: %v", serr)
+		}
+		staticHTML, _ := os.ReadFile(staticRes.Path)
+		staticStr := string(staticHTML)
+		if !strings.Contains(staticStr, `data-loopback="false"`) {
+			t.Errorf("静态预览页应标记 data-loopback=false")
+		}
+		for _, forbid := range []string{`id="pin-modal"`, `id="loopback-approval-bar"`, `id="btn-approve-batch"`, `id="btn-skip-batch"`} {
+			if strings.Contains(staticStr, forbid) {
+				t.Errorf("静态只读预览页不应渲染回环写控件 %q", forbid)
+			}
 		}
 		if code, _ := apiCall(t, http.MethodGet, base+"/api/state", "wrong", nil); code != http.StatusForbidden {
 			t.Fatalf("bad token should return 403, got %d", code)

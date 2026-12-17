@@ -2846,7 +2846,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/preview/` 新增 server.go 实现 `IF-087`（`// harness:IF-087`）`ServeApproval(root, ctrl, opt)`：仅监听本机回环 `127.0.0.1:0`（零外发网络调用），使用 `crypto/rand` 在内存生成 256 位十六进制访问令牌与 4 位数字一次性 PIN 码（PIN 仅通过 `opt.Notify` 打印到人工交互终端，绝不落盘或写入 HTML）；若 `opt.OpenBrowser` 为真则打开带 `#token=<令牌>` 的回环地址，打开失败立即关闭监听并返回 `ErrOpenBrowser`；提供 `/api/state`、`/api/unlock`（校验令牌与 4 位 PIN，连续输错 5 次立即锁定并终止服务返回错误）、`/api/approve`（校验令牌、已解锁状态、仅限首位批次且携带当前 `BatchDigest`，漂移返回 409、未授权返回 403）与 `/api/skip`（仅限首位批次，调用 `ctrl.SkipCurrent()`）；支持空闲超时（默认 15 分钟）自动关闭与全部处理完毕自动退出；新增 server_test.go 覆盖令牌校验、PIN 5 次错锁、顺序锁、漂移拒绝、跳过传播、空闲超时与浏览器打开失败回退。
 
 ### T-297 在 MOD-24 图文评审页模板集成回环顺序审批面板与 4 位 PIN 解锁界面
-- Status: Todo
+- Status: Done
 - Covers: AC-083-2
 - Design: MOD-24, IF-087, IF-068, ADR-050
 - Scope: internal/preview/template.html, internal/preview/preview.js, internal/preview/server.go, internal/preview/server_test.go

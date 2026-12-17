@@ -446,10 +446,113 @@ document.getElementById('btn-toggle-insp').addEventListener('click',e=>{
   setTimeout(fitCanvas,220);
 });
 document.getElementById('btn-theme').addEventListener('click',e=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;e.currentTarget.textContent=n==='dark'?'浅色模式':'深色模式';renderAll();});
-document.getElementById('copy-cmd').addEventListener('click',e=>{const b=e.currentTarget;if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById('approve-cmd').textContent).catch(()=>{});b.textContent='✓ 已复制';b.classList.add('copied');setTimeout(()=>{b.textContent='复制命令';b.classList.remove('copied');},1800);});
+document.getElementById('copy-cmd')?.addEventListener('click',e=>{const b=e.currentTarget;if(navigator.clipboard)navigator.clipboard.writeText(document.getElementById('approve-cmd').textContent).catch(()=>{});b.textContent='✓ 已复制';b.classList.add('copied');setTimeout(()=>{b.textContent='复制命令';b.classList.remove('copied');},1800);});
 document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
   if(e.key==='Escape'&&c4Level==='l2'&&l2PinnedMod){l2PinnedMod='';updateL2FocusOverlay('');if(curTier)inspectEntity('tier',curTier);renderArchOutline();return;}
   if(['1','2','3','4'].includes(e.key)){activeTab='arch';c4Level='l'+e.key;renderAll();}
 });
 renderAll();
+
+if(document.body.dataset.loopback==='true'){
+  (function initLoopbackApproval(){
+    const m=(location.hash||'').match(/token=([0-9a-fA-F]+)/);
+    const lbToken=m?m[1]:'';
+    if(m&&history.replaceState)history.replaceState(null,'',location.pathname+location.search);
+    const modal=document.getElementById('pin-modal'),pinIn=document.getElementById('pin-input'),pinBtn=document.getElementById('btn-pin-unlock'),pinSt=document.getElementById('pin-status');
+    const qEl=document.getElementById('lb-queue'),msgEl=document.getElementById('lb-msg'),digEl=document.getElementById('lb-digest');
+    const okBtn=document.getElementById('btn-approve-batch'),skBtn=document.getElementById('btn-skip-batch');
+    let lbState=null,busy=false;
+    const hdr=()=>({'Content-Type':'application/json','X-Harness-Token':lbToken});
+    const inspectBatch=b=>{
+      if(!b)return;
+      document.getElementById('drawer-title').textContent=`${b.id} ${b.title}`;
+      document.getElementById('insp-kicker').textContent=`回环审批批次 · ${b.layer} · ${b.file}`;
+      const stCls=b.status==='approved'?'approved':b.status==='skipped'?'warn':'unapproved';
+      document.getElementById('insp-badge').innerHTML=`<span class="st-tag st-tag-${stCls}">${esc(b.status)}</span>`;
+      const diffs=Object.entries(b.diffs||{}).map(([uid,lines])=>`<div class="insp-block"><h4>${esc(uid)} 变更差异</h4>${(lines||[]).map(l=>`<span class="${l.startsWith('+')?'diff-add':'diff-del'}">${esc(l)}</span>`).join('')}</div>`).join('');
+      const hints=(b.hints||[]).length?`<div class="insp-block"><h4>复用与检查提示</h4><ul>${b.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></div>`:'';
+      document.getElementById('drawer-body').innerHTML=
+        `<div class="insp-block"><h4>包含单位 (${(b.unitIds||[]).length}) · 校验码 <code>${esc(b.digest)}</code></h4><div class="muted">${(b.unitIds||[]).map(esc).join(', ')}</div></div>`+
+        (b.dependsOn?.length?`<div class="insp-block"><h4>前置依赖批次</h4><div class="muted">${b.dependsOn.map(esc).join(', ')}</div></div>`:'')+
+        (b.skipReason?`<div class="insp-block"><h4>跳过原因</h4><div class="muted">${esc(b.skipReason)}</div></div>`:'')+hints+diffs;
+    };
+    const renderLoopback=st=>{
+      lbState=st;
+      if(modal)modal.classList.toggle('hidden',!!st.unlocked);
+      const bs=st.batches||[],cur=st.currentIndex;
+      if(qEl){
+        qEl.innerHTML=bs.map((b,i)=>{
+          const icon=b.status==='approved'?'✓':b.status==='skipped'?'⊘':i===cur?'●':'○';
+          const cls=b.status==='approved'?'lb-pill-approved':b.status==='skipped'?'lb-pill-skipped':i===cur?'lb-pill-cur':'';
+          return `<button type="button" class="lb-pill ${cls}" data-bidx="${i}" title="${esc(b.skipReason||b.title)}">${icon} ${esc(b.id)} ${esc(trim(b.title,16))}</button>`;
+        }).join('');
+        qEl.querySelectorAll('[data-bidx]').forEach(btn=>btn.addEventListener('click',()=>inspectBatch(bs[Number(btn.dataset.bidx)])));
+      }
+      if(st.done){
+        if(msgEl){msgEl.textContent='✓ 全部批次已处理完成，审批服务已关闭，可返回终端继续';msgEl.classList.remove('lb-msg-err');}
+        if(digEl)digEl.textContent='DONE';
+        if(okBtn)okBtn.disabled=true;
+        if(skBtn)skBtn.disabled=true;
+        return;
+      }
+      const head=cur>=0&&cur<bs.length?bs[cur]:null;
+      if(digEl)digEl.textContent=head?head.digest:'--------';
+      if(msgEl){msgEl.textContent=head?`当前首位：${head.id} ${head.title}（${(head.unitIds||[]).length} 单位）`:'等待队列加载';msgEl.classList.remove('lb-msg-err');}
+      const canAct=!!st.unlocked&&!st.locked&&!!head&&!busy;
+      if(okBtn)okBtn.disabled=!canAct;
+      if(skBtn)skBtn.disabled=!canAct;
+      if(head)inspectBatch(head);
+    };
+    const api=async(path,method,body)=>{
+      const resp=await fetch(path,{method,headers:hdr(),body:body?JSON.stringify(body):undefined});
+      const data=await resp.json().catch(()=>({}));
+      return {ok:resp.ok,status:resp.status,data};
+    };
+    const unlock=async()=>{
+      const pin=(pinIn?.value||'').trim();
+      if(pin.length!==4){if(pinSt)pinSt.textContent='请输入 4 位数字 PIN 码';return;}
+      if(pinBtn)pinBtn.disabled=true;
+      const res=await api('/api/unlock','POST',{pin});
+      if(pinBtn)pinBtn.disabled=false;
+      if(!res.ok){
+        if(pinSt)pinSt.textContent=res.data.error||'PIN 码错误';
+        if(pinIn){pinIn.value='';pinIn.focus();}
+        if(res.data.locked&&pinBtn)pinBtn.disabled=true;
+        return;
+      }
+      if(pinSt)pinSt.textContent='';
+      renderLoopback(res.data);
+    };
+    pinBtn?.addEventListener('click',unlock);
+    pinIn?.addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
+    okBtn?.addEventListener('click',async()=>{
+      if(!lbState||lbState.currentIndex<0||busy)return;
+      const head=(lbState.batches||[])[lbState.currentIndex];
+      if(!head)return;
+      busy=true;okBtn.disabled=true;skBtn.disabled=true;
+      const res=await api('/api/approve','POST',{batchIndex:lbState.currentIndex,digest:head.digest});
+      busy=false;
+      if(!res.ok){
+        if(msgEl){msgEl.textContent=res.data.error||`批准失败 (${res.status})`;msgEl.classList.add('lb-msg-err');}
+        okBtn.disabled=false;skBtn.disabled=false;
+        return;
+      }
+      renderLoopback(res.data);
+    });
+    skBtn?.addEventListener('click',async()=>{
+      if(!lbState||lbState.currentIndex<0||busy)return;
+      busy=true;okBtn.disabled=true;skBtn.disabled=true;
+      const res=await api('/api/skip','POST',{batchIndex:lbState.currentIndex});
+      busy=false;
+      if(!res.ok){
+        if(msgEl){msgEl.textContent=res.data.error||`跳过失败 (${res.status})`;msgEl.classList.add('lb-msg-err');}
+        okBtn.disabled=false;skBtn.disabled=false;
+        return;
+      }
+      renderLoopback(res.data);
+    });
+    api('/api/state','GET').then(res=>{if(res.ok)renderLoopback(res.data);else if(pinSt)pinSt.textContent=res.data.error||'会话令牌无效';});
+    pinIn?.focus();
+  })();
+}

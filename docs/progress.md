@@ -1304,3 +1304,8 @@
 ### 2026-12-17 T-296
 - 结论：Done。在 `internal/preview/server.go` 实现 `IF-087`（`// harness:IF-087`）`ServeApproval(root, ctrl, opt)`：严格绑定本机 `127.0.0.1:0`（零外发网络调用，通过 `NFR-001` 静态检查）、内存 `crypto/rand` 生成 256 位随机令牌与 4 位一次性 PIN（绝不落盘或写入 HTML）、经 `ApprovalController` 依赖倒置委托落盘与跳过、提供 `/api/state`/`/api/unlock`/`/api/approve`/`/api/skip`（令牌校验 403、PIN 5 次错锁 `ErrPinLocked`、顺序锁与校验码漂移 409、15 分钟空闲超时 `ErrSessionTimeout`、浏览器打开失败立即关停返回 `ErrOpenBrowser`）；刷新 `docs/architecture/interfaces.txt` 并新增 `internal/preview/server_test.go`（`TestServeApproval_IF_087`，`internal/preview` 覆盖率 86.0%），分两笔 ≤ 400 行提交，`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-297
+- 结论：Done。在 `internal/preview/template.html` 与 `internal/preview/preview.js` 集成回环顺序审批面板与 4 位 PIN 解锁弹窗（全部样式 100% 引用 `design/tokens.json` 语义 token，`harness check ui` 0 违规）：静态 `harness preview`（`data-loopback="false"`）保持严格只读零写操作控件；回环模式（`data-loopback="true"`）从 `location.hash` 读取内存令牌并清理地址栏，经相对路径 `/api/state`/`/api/unlock`/`/api/approve`/`/api/skip` 实现 4 位 PIN 解锁、拓扑队列与差异展示、首位批次顺序锁定、校验码核验与跳过级联同步；在 `internal/preview/server_test.go` 补充页面零凭证泄露与静态只读隔离断言，`go test -race ./internal/preview/...` 与 `harness check ui`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

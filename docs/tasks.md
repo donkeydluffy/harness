@@ -119,3 +119,24 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-299
 
 新增 release20_integration_test.go 端到端集成测试完整覆盖 `FR-082` 与 `FR-083` 全部验收用例（全量拓扑分批、`--by-unit`、成环阻断、去假阳性全局预检、终端 `y`/`s`/`q` 与跳过级联传播、非交互与门禁拦截、`preview` TTY 默认打开与 `--no-open`/非 TTY 静默、回环 4 位 PIN 顺序确认/5 次错锁/漂移拒绝/空闲超时/浏览器回退、只读 wait-approve 唤醒与超时、`onApproveComplete` 成功与失败不回滚）；验证通过后刷新 `docs/architecture/interfaces.txt`、同步更新本仓库 `.agents/skills` 与 `.claude/skills`、将 `docs/PRD.md` 的 `Current-Release` 切换为 20 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+
+
+### T-301 修复 MOD-14 Rust 内联模块 mod x; 路径解析偏差（DEBT-028）
+- Status: Todo
+- Kind: fix
+- Covers: FR-059
+- Design: MOD-14, IF-034, IF-035, ADR-031
+- Scope: internal/lang/rust/analyzer.go, internal/lang/rust/analyzer_test.go
+- Depends:
+
+清理技术债 `DEBT-028`：在 `internal/lang/rust/analyzer.go` 中扩展 `inlineModRe` 与 `inlineMods` 同步记录外层内联模块名，`Imports` 提取内联模块体内的 `mod x;` 时在 `mod:` 路径前按外层到内层拼接内联模块目录前缀（如 `mod tests { mod helper; }` 记为 `mod:tests/helper`，嵌套内联模块依次拼接，文件顶层 `mod x;` 保持 `mod:x` 不变），使 `Resolve` 准确在 `src/store/tests/helper.rs` 与 `src/store/tests/helper/mod.rs` 查找而不误匹配同级 `src/store/helper.rs`；在 `internal/lang/rust/analyzer_test.go` 补充单层与嵌套内联模块 `mod x;` 解析及防误匹配单元测试，完成后在 `docs/debt.md` 将 `DEBT-028` 标为 `Resolved`。
+
+### T-302 修复 MOD-19 prune dead-test 对活跃 AC 与 Replaces 条目的误报
+- Status: Todo
+- Kind: fix
+- Covers: AC-078-1
+- Design: MOD-19, IF-080, ADR-048
+- Scope: internal/metrics/prune.go, internal/metrics/prune_integration_test.go
+- Depends:
+
+在 `internal/metrics/prune.go` 的 `buildRemovedCases` 中修正两处 `dead-test` 误判：严格遵循 `AC-078-1`（仅将明确 `Removed` 的需求或验收用例计入死测试），（1）不再把描述正文碰巧以 `"Removed"` 开头的活跃 `AC-n` 行误判为已删除验收标准（如 `AC-003-3` 描述对已删需求编号的保留要求），仅对需求 `- Status: Removed` 与用例 `workspace.CaseRemoved(c.Text)` 判定；（2）不再把被 `Replaces` 引用的活跃旧验收标准误判为已 `Removed`（避免把由 `FR-050` 补充机械改动豁免、但仍承担常规规则回归的旧验收用例测试误列为死测试）；在 `internal/metrics/prune_integration_test.go` 补充回归测试覆盖以 `"Removed"` 开头的活跃 AC 文案与 `Replaces` 取代场景，验证真实 `Status: Removed` 仍准确检出且本仓库误报清零。

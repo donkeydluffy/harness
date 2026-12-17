@@ -10,8 +10,9 @@ import (
 
 var (
 	swiftTestAttrRe = regexp.MustCompile(`@Test\b`)
-	swiftFuncHeadRe = regexp.MustCompile(`^(?:(?:public|internal|private|fileprivate|open|static|class|final|nonisolated|mutating)\s+)*func\s+(\w+)\s*\(`)
-	xcTestDeclRe    = regexp.MustCompile(`\bfunc\s+(test\w*)\s*\(`)
+	swiftFuncHeadRe = regexp.MustCompile(`^(?:(?:public|internal|package|private|fileprivate|open|static|class|final|override|nonisolated|mutating)\s+)*func\s+(\w+)\s*(?:<[^>]*>\s*)?\(`)
+	xcTestDeclRe    = regexp.MustCompile(`\bfunc\s+(test\w*)\s*(?:<[^>]*>\s*)?\(`)
+	swiftDisabledRe = regexp.MustCompile(`^(?:ConditionTrait)?\.disabled\b`)
 	swiftAssertRe   = regexp.MustCompile(`(?:#(?:expect|require)|\bXCTAssert\w*|\bXCTFail|\bXCTUnwrap|\bIssue\.record)\s*\(`)
 	swiftSkipCallRe = regexp.MustCompile(`\bXCTSkip(?:If|Unless)?\s*\(`)
 	swiftSimpleLit  = regexp.MustCompile(`^(?:true|false|nil|-?\d[\d_]*(?:\.[\d_]+)?)$`)
@@ -37,7 +38,7 @@ func (l Lang) Tests(_ string, src []byte) []spec.TestFunc {
 		if off < len(cd) && cd[off] == '(' {
 			end := matchParen(cd, off)
 			if end > off {
-				if strings.Contains(cd[off:end], ".disabled") {
+				if hasDisabledTrait(cd[off+1 : end-1]) {
 					skipped = true
 				}
 				off = end
@@ -139,11 +140,22 @@ func isTrivialSwiftAssert(callee string, args []string) bool {
 
 func isTrivialSwiftCond(expr string) bool {
 	expr = trimSwiftParens(expr)
+	if strings.HasPrefix(expr, "!") && !strings.HasPrefix(expr, "!=") {
+		return isTrivialSwiftCond(expr[1:])
+	}
 	if isSwiftLiteral(expr) {
 		return true
 	}
-	// 在抹去字符串的副本上按括号深度寻找顶层比较运算符，避免字符串内字符误切分
+	// 先按顶层低优先级逻辑运算符（&& / ||）拆解递归判定，避免与高优先级 == 混淆
 	c := code([]byte(expr))
+	if parts := splitTopLogical(expr, c); len(parts) > 1 {
+		for _, p := range parts {
+			if !isTrivialSwiftCond(p) {
+				return false
+			}
+		}
+		return true
+	}
 	depth := 0
 	for i := 0; i < len(c); i++ {
 		switch c[i] {
@@ -155,6 +167,15 @@ func isTrivialSwiftCond(expr string) bool {
 			}
 		default:
 			if depth != 0 {
+				continue
+			}
+			// 跳过非比较运算符 ->、<<、>>、..<
+			if strings.HasPrefix(c[i:], "->") || strings.HasPrefix(c[i:], "<<") ||
+				strings.HasPrefix(c[i:], ">>") || strings.HasPrefix(c[i:], "..<") {
+				i++
+				if strings.HasPrefix(c[i-1:], "..<") {
+					i++
+				}
 				continue
 			}
 			for _, op := range []string{"===", "!==", "==", "!=", "<=", ">=", "<", ">"} {
@@ -173,6 +194,32 @@ func isTrivialSwiftCond(expr string) bool {
 	return false
 }
 
+// splitTopLogical 按括号深度 0 处的 && / || 切分复合布尔表达式。
+func splitTopLogical(expr, c string) []string {
+	var out []string
+	depth, start := 0, 0
+	for i := 0; i < len(c); i++ {
+		switch c[i] {
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth == 0 && (strings.HasPrefix(c[i:], "&&") || strings.HasPrefix(c[i:], "||")) {
+				out = append(out, strings.TrimSpace(expr[start:i]))
+				start = i + 2
+				i++
+			}
+		}
+	}
+	if len(out) > 0 {
+		out = append(out, strings.TrimSpace(expr[start:]))
+	}
+	return out
+}
+
 func isSwiftLiteral(s string) bool {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -183,9 +230,58 @@ func isSwiftLiteral(s string) bool {
 	}
 	if s[0] == '"' || s[0] == '#' {
 		stop, ok := scanString(s, 0)
-		return ok && stop == len(s)
+		if !ok || stop != len(s) {
+			return false
+		}
+		return !hasSwiftInterpolation(s)
 	}
 	return false
+}
+
+// hasSwiftInterpolation 检测 Swift 字符串字面量中是否包含未转义的插值序列（\ + #*N + (）。
+func hasSwiftInterpolation(s string) bool {
+	hashes := 0
+	for hashes < len(s) && s[hashes] == '#' {
+		hashes++
+	}
+	interp := `\` + strings.Repeat("#", hashes) + "("
+	esc := `\` + strings.Repeat("#", hashes) + `\`
+	for i := hashes; i < len(s); i++ {
+		if strings.HasPrefix(s[i:], esc) {
+			i += len(esc) - 1
+			continue
+		}
+		if strings.HasPrefix(s[i:], interp) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasDisabledTrait 仅在 @Test(...) 顶层参数中按词边界识别 .disabled / ConditionTrait.disabled。
+func hasDisabledTrait(args string) bool {
+	depth, start := 0, 0
+	check := func(seg string) bool {
+		return swiftDisabledRe.MatchString(strings.TrimSpace(seg))
+	}
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		case ',':
+			if depth == 0 {
+				if check(args[start:i]) {
+					return true
+				}
+				start = i + 1
+			}
+		}
+	}
+	return check(args[start:])
 }
 
 func trimSwiftParens(s string) string {
@@ -252,6 +348,10 @@ func findSwiftBodyOpen(cd string, parenOpen int) int {
 		case ')', ']':
 			if depth > 0 {
 				depth--
+			}
+		case '}', ';':
+			if depth == 0 {
+				return -1 // 协议或声明方法无函数体，避免越界错绑后续类体
 			}
 		case '{':
 			if depth == 0 {

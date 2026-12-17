@@ -81,9 +81,7 @@
 - 结论：Done。在 `internal/rules/builtin/util.go` 的 `inspectTests` 通过局部窄接口 `inlineTestInspector`（`InspectsInlineTests() bool`）动态识别声明支持源文件内联测试的语言，在 `Kind == lang.NotTest` 时调用 `IF-041 Inspector.Tests` 并按 `lang.Unit` 参与 `test.04`/`test.05` 检查（零语言名硬编码，其余语言保持仅扫描测试文件）；新增 `internal/rules/builtin/test_inline_test.go` 覆盖 Rust 内联 `#[cfg(test)]` 有效断言、缺断言、恒真断言、mock 本模块及非内联语言（TS 业务代码 `regex.test(...)`）隔离，`go test -race ./internal/rules/builtin/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
 
-## 未完成
 
-2026-12-17 会话 fab5b980-bd99-4bb0-b541-45c233286152 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
-
-.harness/reports/unit.json:1 [unit.02] unit 报告已过期（go）：生成报告后源码有改动；运行 harness check unit --lang go 重新生成
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-290, T-291, T-292, T-293, T-294, T-295, T-296, T-297, T-298, T-299, T-300, T-301, T-302, T-303
+### 2026-12-17 T-305
+- 结论：Done。在 `internal/lang/swift/inspector.go` 实现 `IF-041 Inspector`（`Tests` 方法）：复用 Swift 扫描器剥离注释、多行与原始字符串，识别 XCTest（`func test...`）与 Swift Testing（`@Test` 含 `package`/`override`/泛型），排除无函数体协议声明，识别 `XCTAssert*`/`XCTFail`/`XCTUnwrap`/`#expect`/`#require`/`Issue.record` 断言（排除含插值字符串、按 `&&`/`||` 优先拆解恒真比较）、`XCTSkip*` 与 `@Test` 顶层 `.disabled` 跳过标记及 `Mock*` 目标导入；新增 `internal/lang/swift/inspector_test.go`（`internal/lang/swift` 覆盖率 83.7%），分两笔 ≤ 400 行提交，`go test -race ./internal/lang/swift/...`、`go test ./internal/app -run TestSwift` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

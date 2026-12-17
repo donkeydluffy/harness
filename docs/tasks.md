@@ -162,7 +162,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/rules/builtin/util.go` 的 `inspectTests` 中通过局部窄接口 `type inlineTestInspector interface{ InspectsInlineTests() bool }` 动态识别声明支持源文件内联测试的语言：当 `f.Kind == lang.NotTest` 且所属语言 `Inspector` 实现该接口并返回 `true` 时，调用 `in.Tests(f.Path, src)` 并将返回的测试按 `lang.Unit` 参与 `test.04` 与 `test.05` 检查（不硬编码语言名，其余语言保持仅扫描 `Kind != lang.NotTest` 的测试文件）；在 `internal/rules/builtin/` 新增 test_inline_test.go 覆盖 Rust 源文件内联 `#[cfg(test)]` 块在 `test.04`（有效断言、缺断言、恒真断言）与 `test.05`（mock 本模块）下的判定及非内联语言隔离。
 
 ### T-305 实现 MOD-14 Swift 测试有效性检查器（IF-041）
-- Status: Todo
+- Status: Done
 - Covers: AC-084-2
 - Design: MOD-14, IF-041, ADR-051
 - Scope: internal/lang/swift/inspector.go, internal/lang/swift/inspector_test.go

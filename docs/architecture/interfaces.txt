@@ -237,3 +237,6 @@ func ReadBaseline(path string) (*Baseline, error)
 
 IF-082
 func MigrateScan(root string) (MigrateScanReport, error)
+
+IF-083
+func ExportSpec(root, outDir string) (SpecManifest, error)

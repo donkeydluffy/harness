@@ -13,8 +13,11 @@ harness 按以下约定识别测试、依赖与注释。
   ```rust
   #[test]
   #[allow(non_snake_case)]
-  fn init_AC_001_1_N1() {}
+  fn init_AC_001_1_N1() {
+      assert_eq!(init(), 0);
+  }
   ```
+- 测试有效性检查（`test.04`、`test.05`、`test.06`）：同时扫描独立测试文件与 `src/**/*.rs` 内联 `#[cfg(test)]` 块中的测试函数；识别 `assert!`、`assert_eq!`、`assert_ne!`、`debug_assert*!`、`assert_matches!` 与 `#[should_panic]` 为断言，`#[ignore]` 为跳过标记，含 `mock`（不区分大小写）的仓库内 `use` 路径为 mock 目标。
 
 ## 测试报告
 

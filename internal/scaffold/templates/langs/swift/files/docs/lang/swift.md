@@ -8,6 +8,7 @@ harness 按以下约定识别 Swift 测试、依赖与注释（以 SwiftPM 包�
 - 单元测试：`Tests` 目录下其余测试目标（例如 `Tests/CoreTests/`）。
 - 测试名：XCTestCase 子类中以 `test` 开头的方法，或带 `@Test` 属性的函数。
 - 测试名引用验收用例或接口：把编号中的 `-` 与 `/` 换成 `_`，例如 `func test_AC_001_1_N1()` 引用 `AC-001-1/N1`，`@Test func save_IF_002()` 引用 `IF-002`。JUnit 报告中 `模块.类.方法` 形式的测试名按方法名中的编号追溯。
+- 测试有效性检查（`test.04`、`test.05`、`test.06`）：识别 XCTest（`XCTAssert*`、`XCTFail`、`XCTUnwrap`）与 Swift Testing（`#expect(...)`、`#require(...)`、`Issue.record(...)`）断言，`XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` 与 `@Test(.disabled(...))` 跳过标记，以及以 `Mock` 开头或结尾（不区分大小写）的 `import` / `@testable import` 目标。
 
 ## 测试报告与覆盖率
 

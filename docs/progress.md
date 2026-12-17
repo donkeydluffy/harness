@@ -95,3 +95,8 @@
 ### 2026-12-17 T-309
 - 结论：Done。修复 `T-303` 独立只读评审发现的 `internal/lang/rust/inspector.go` 边界缺陷：移除 `rustLitRe` 贪婪 raw string 正则，改为复用 `rawPrefix` 校验首尾 `#` 配对且闭合符恰落于串尾；`isTrivialCond` 与 `isTrivialMacro` 统一 `trimParens`、先拆解顶层 `&&`/`||` 并借助 `code` 抹去字符串与追踪 turbofish `::<...>` 切分比较运算符；在 `internal/lang/rust/inspector_test.go` 补充 raw string 组合断言、含 `<` 字符串、turbofish 比较、裸 `#[ignore]`/`#[should_panic]` 与 `#![cfg(test)]` 回归测试（`internal/lang/rust` 覆盖率 90.4%），`go test -race ./internal/lang/rust/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-307
+- 结论：Done。同步更新 `internal/scaffold/templates/langs/` 下 `rust.md`、`swift.md`、`typescript.md` 三份语言约定模板文档，补充 Rust 独立/内联测试有效性检查、Swift XCTest/Swift Testing 断言跳过与 mock 识别、以及 TypeScript/JavaScript `harness check unit` 自动探测 Vitest/Jest 与前置插件（`@vitest/coverage-v8`、`jest-junit`）说明；`go test ./internal/scaffold/...` 与 `harness check lint`/`doc` 均 0 违规通过。
+- 遗留：无。

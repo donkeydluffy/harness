@@ -180,7 +180,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/lang/typescript/` 新增 cover.go 与 cover_test.go 实现 `IF-040 Coverer`（`Coverage` 方法），并同步更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040` 将 `web/a.ts` 纳入正向覆盖率支持断言：内部采用 `tsRunner` 分派结构，在语言工作目录 `root` 读取 package.json（`devDependencies`、`dependencies`、`scripts.test`）与 `node_modules/.bin`（含祖先目录 hoisted 查找）自动探测测试运行器（优先 Vitest，其次 Jest），优先调用项目本地可执行文件并回退 `PATH`；每次采集在独立临时目录产出覆盖率与 JUnit XML（Vitest 传 `--coverage.enabled=true` 与 `--reporter=junit --outputFile`，Jest 传 `--coverage`、`--reporters=jest-junit` 并显式覆写 `JEST_JUNIT_OUTPUT_FILE`/`DIR`/`NAME`，按接口运行时附加 `-t <pattern>`），绝不覆写 `.harness/reports/` 正式报告；优先解析 Istanbul JSON 覆盖率报告并支持回退 LCOV（`SF:`/`DA:`），路径规范化为相对 `root`（兼容符号链接）并忽略 `root` 外与 `node_modules/` 文件；测试失败但临时 JUnit 与覆盖率报告均有效产出时返回 `passed=false` 与完整数据，运行器、覆盖率插件（如 `@vitest/coverage-v8` / `@vitest/coverage-istanbul`）或 JUnit 报告器缺失、或任一必要报告缺失时返回带安装命令与错误输出末尾的非 0 错误；补充 cover_test.go 单元测试覆盖探测优先级、Istanbul JSON 与 LCOV 解析、路径过滤、临时目录隔离与各类报错路径。
 
 ### T-307 同步 MOD-13 Rust/Swift/TypeScript 语言约定模板文档
-- Status: Todo
+- Status: Done
 - Covers: AC-084-1, AC-084-2, AC-085-1
 - Design: MOD-13, ADR-051
 - Scope: internal/scaffold/templates/langs/rust/files/docs/lang/rust.md, internal/scaffold/templates/langs/swift/files/docs/lang/swift.md, internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md

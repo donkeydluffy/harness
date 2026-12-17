@@ -2698,3 +2698,85 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 - Depends: T-276, T-277, T-278, T-279
 
 在 `internal/cli/stats.go` 接入 `blocksByRule` 输出与 `--xray <MOD-n>` 子开关（未搭配 `--evolution` 单独使用时返回参数错误与非 0 退出码）；新增 doctor.go 与 prune.go 接入 harness doctor [--json]（存在 `fail` 项退出码 1，否则 0）与 harness prune [--format md|json]（只列事实退出码 0，非法 `--format` 退出码 2），同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；同步消除 `internal/scaffold/templates/skills/init/SKILL.md` 示意语言清单路径的 `doc.02` 误报并更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 期望技能清单；新增 release18_integration_test.go 端到端集成测试覆盖 `FR-076`、`FR-077`、`FR-078` 全部 17 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 18、同步新 skill 至本仓库并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+
+### T-281 实现 MOD-06 违规基线存储（IF-081）与锁文件多仓契约/出处扩展（IF-006）
+- Status: Todo
+- Covers: AC-079-1, AC-080-3, AC-081-2
+- Design: MOD-06, IF-006, IF-081, ADR-049
+- Scope: internal/lock/lock.go, internal/lock/baseline.go, internal/lock/baseline_test.go, internal/lock/lock_test.go
+- Depends:
+
+在 `internal/lock/` 新增 baseline.go 实现 `IF-081`（`// harness:IF-081`）：定义 `BaselineFile`（`.harness/baseline.json`）、`Baseline` 与 `BaselineEntry`，提供 10 条允许冻结存量噪音规则白名单 `AllowlistedBaselineRules`（`lint.01`、`deps.03`~`deps.06`、`supp.01`、`ui.01`~`ui.03`、`unit.03`）、确定性违规指纹 `Fingerprint`、`ReadBaseline` 与按规则/文件/指纹排序去重的 `WriteBaseline`；在 `internal/lock/lock.go` 为 `Lock` 追加可选字段 `Contracts`（`ContractLock` 映射）及为 `UnitApproval` 追加可选字段 `Source`（不引入新增无锚点公开符号，保持 v1/v2/v3 向后兼容）；在 baseline_test.go 与 `internal/lock/lock_test.go` 补充 `IF-081` 接口单元测试与读写往返覆盖。
+
+### T-282 扩展 MOD-09 快照支持违规基线、产品模式、上游契约配置与变更行号辅助
+- Status: Todo
+- Covers: AC-079-2, AC-080-1, AC-081-1, AC-081-2
+- Design: MOD-09, IF-009, IF-010, ADR-049
+- Scope: internal/workspace/workspace.go, internal/workspace/baseline.go, internal/workspace/baseline_test.go
+- Depends: T-281
+
+在 `internal/workspace/workspace.go` 为 `Config` 追加可选字段 `Mode` 与 `UpstreamContracts`，为 `Snapshot` 追加可选字段 `Baseline` 并在 `Load` 时按需加载违规基线（不存在时为 `nil`）；新增 baseline.go 定义 `UpstreamContract`、复用导出 `BaselineFile = lock.BaselineFile` 供门禁保护、实现基于 `s.Repo`（`IF-007`）的 `(s *Snapshot) ChangedLines()`（结合 `DiffFiles("HEAD")` 与 `FileAt("HEAD", path)` 做纯 Go 行比对，未跟踪文件视为全行变更）与 `(s *Snapshot) HeadCommit()`（非 Git 或无提交返回 `"none"`）；在 baseline_test.go 补充配置加载、变更行号与 HEAD 哈希单元测试。
+
+### T-283 加固 MOD-11 门禁保护违规基线文件与阻断代理冻结基线
+- Status: Todo
+- Covers: AC-079-1
+- Design: MOD-11, IF-017, FLOW-27, ADR-049
+- Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go
+- Depends: T-282
+
+在 `internal/gate/gate.go` 将 `workspace.BaselineFile` 加入 `protectedFiles()`，确保代理通过写入或重定向直接修改 .harness/baseline.json 被 `gate.protect` 拒绝；在 `internal/gate/command.go` 的 `humanOnly` 判定中拦截代理调用基线冻结命令并提示由人在终端执行，放行只读迁移扫描与单向收缩；在 `internal/gate/gate_test.go` 补充写保护与命令拦截单元测试。
+
+### T-284 新增 MOD-05 内置规则 base.01（基线单向棘轮）与 ctr.01（离线跨仓契约引用）
+- Status: Todo
+- Covers: AC-079-2, AC-081-2
+- Design: MOD-05, IF-014, IF-081, IF-006, FLOW-27, FLOW-29, ADR-049
+- Scope: internal/rules/builtin/base_01.go, internal/rules/builtin/ctr_01.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/base.01/**, internal/rules/builtin/testdata/ctr.01/**, internal/rules/builtin/release19_test.go
+- Depends: T-282
+
+在 `internal/rules/builtin/` 新增 base_01.go 实现 `base.01`（声明 `InputGit`；当仓库存在违规基线时对比 `HEAD` 或提交范围父提交，若在无有效已批准 ADR 引用 .harness/baseline.json 的情况下新增违规指纹则报告违规，仅删除旧条目收缩时通过）与 ctr_01.go 实现 `ctr.01`（当项目配置 `upstreamContracts` 或锁文件含 `contracts` 段时，100% 离线扫描架构文档与流程步骤中的 `<alias>:IF-n`、`<alias>:EVT-n` 引用并核验其存在于本地 `s.Lock.Contracts`，绝不访问网络或上游目录）；在 `internal/rules/builtin/registry.go` 登记两条规则，补齐 `testdata/` 违规/合规样本与 release19_test.go 单元测试。
+
+### T-285 实现 MOD-02 存量扫描与基线编排（IF-082）及 Check 过滤（基线/变更行/产品模式）
+- Status: Todo
+- Covers: AC-079-1, AC-079-2, AC-080-1
+- Design: MOD-02, IF-022, IF-082, FLOW-27, ADR-049
+- Scope: internal/app/baseline.go, internal/app/check.go, internal/app/baseline_integration_test.go
+- Depends: T-283, T-284
+
+在 `internal/app/` 新增 baseline.go 实现 `IF-082`（`// harness:IF-082`）：`MigrateScan(root)` 只读盘点语言分布、源文件数及按规则区分可冻结噪音与不可冻结红线的违规计数；`BaselineFreeze(root)` 仅将 10 条允许冻结存量噪音规则的当前违规指纹确定性写入 .harness/baseline.json；`BaselineShrink(root)` 对照当前原始检查结果单向移除已消除条目且绝不新增；更新 `internal/app/check.go` 的 `IF-022 Check`：（1）当 `Config.Mode == "product"` 且未显式指定规则时仅运行产品层适用规则（跳过源码/工具/测试/架构/任务规则）；（2）当存在违规基线时仅豁免命中白名单且行号不在 `s.ChangedLines()` 范围内的已冻结旧债，红线规则永不豁免；新增 baseline_integration_test.go 覆盖 `IF-082` 单元测试与基线/变更行/产品模式场景。
+
+### T-286 实现 MOD-02 产品离线规格包导出与下游增量同步（IF-083 SpecBundle）
+- Status: Todo
+- Covers: AC-080-2, AC-080-3
+- Design: MOD-02, IF-083, FLOW-28, ADR-049
+- Scope: internal/app/spec.go, internal/app/spec_integration_test.go
+- Depends: T-285
+
+在 `internal/app/` 新增 spec.go 实现 `IF-083`（`// harness:IF-083`）：`ExportSpec(root, outDir)` 校验产品层规则通过且无 `Open` 待澄清项后，导出 `docs/PRD.md`（及存在的 `docs/prd/*.md`、UI 规范与设计 token）与确定性清单 spec-manifest.json（含文件 SHA-256 与已批准产品层单位哈希/批准人/时间，无易变时间戳）；`SyncSpec(root, bundleDir, dryRun)` 校验清单格式与全部文件 SHA-256（篡改或缺失即拒绝且不改写磁盘），将规格文件同步至工作区，把已批准产品层单位（附 `source` 出处）合并入本地锁文件（保留本地工程层批准与 v3 正文快照），并利用 `upstream` 哈希图报告受改动需求波及的下游单位；`dryRun` 仅返回同步计划不写磁盘；新增 spec_integration_test.go 覆盖 `IF-083` 单元测试与导出/同步/篡改校验场景。
+
+### T-287 实现 MOD-02 多仓契约导出、离线锁定与跨仓工作区协调（IF-084 Federation）
+- Status: Todo
+- Covers: AC-081-1, AC-081-2, AC-081-3
+- Design: MOD-02, IF-084, FLOW-29, ADR-049
+- Scope: internal/app/federation.go, internal/app/federation_integration_test.go
+- Depends: T-286
+
+在 `internal/app/` 新增 federation.go 实现 `IF-084`（`// harness:IF-084`）：`ExportContracts(root, outFile)` 确定性提取仓库名、`HeadCommit()`（无 Git 记 `"none"`）与全部 Active `IF-n`/`EVT-n` 签名快照写出离线契约包（默认 harness-contracts.json）；`SyncContracts(root)` 读取 `Config.UpstreamContracts` 校验各契约包并写入本地锁文件 `Contracts` 段，检测相对已锁版本的删除或签名变更并输出 `Breaking` 差异清单；`WorkspaceTrace(root, format)` 与 `WorkspaceCheck(root)` 读取顶层 harness.work.json 汇总跨仓需求到 `<repo>:<MOD-n>` 覆盖矩阵并核验各消费方锁定契约与提供方当前 Active 快照的一致性；新增 federation_integration_test.go 覆盖 `IF-084` 单元测试与联邦场景。
+
+### T-288 实现 MOD-13 产品模式初始化支持与四阶段 migrate 内置 skill 模板
+- Status: Todo
+- Covers: AC-079-3, AC-080-1
+- Design: MOD-13, MOD-02, IF-020, IF-021, IF-026, FLOW-07, FLOW-28, ADR-049
+- Flow: FLOW-07
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/ci.go, internal/scaffold/templates/skills/migrate/SKILL.md, internal/scaffold/skills_integration_test.go, internal/scaffold/scaffold_test.go, internal/app/init_integration_test.go
+- Depends: T-285
+
+在 `internal/scaffold/scaffold.go` 与 `internal/scaffold/ci.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` 标准模式 / `"product"` 产品模式，非法取值返回参数错误且不写文件）：产品模式生成带 `"mode": "product"` 的轻量 `harness.json`、仅分发 `clarify`/`change`/`ui` 三个产品期 skill 与仅运行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板，并同步更新 `IF-021 Expected`；新增内置四阶段 migrate skill 模板（frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`，规范 Phase 0~3 存量评估、绞杀切片/全仓冻结抉择、增量逆向与基线单向收缩及禁止代理直写受保护文件红线，正文避免反引号包裹示意路径或未注册子命令）；同步更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 列表并在 `internal/scaffold/skills_integration_test.go` 与 `internal/scaffold/scaffold_test.go` 补充 `AC-079-3` 与 `AC-080-1` 覆盖测试。
+
+### T-289 接入 MOD-01 Release 19 CLI 子命令、端到端验收与切换 Current-Release
+- Status: Todo
+- Covers: FR-079, FR-080, FR-081
+- Design: MOD-01, IF-026, IF-082, IF-083, IF-084, FLOW-27, FLOW-28, FLOW-29, ADR-049
+- Scope: internal/cli/cli.go, internal/cli/migrate.go, internal/cli/spec.go, internal/cli/federation.go, internal/cli/release19_integration_test.go
+- Depends: T-286, T-287, T-288
+
+在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 migrate.go、spec.go 与 federation.go 接入迁移扫描、基线冻结与单向收缩、规格包导出与同步、契约导出与锁定及跨仓工作区追溯与兼容审计全部子命令，同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；新增 release19_integration_test.go 端到端集成测试完整覆盖 `FR-079`、`FR-080`、`FR-081` 全部 28 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、同步新 skill 至本仓库、将 `docs/PRD.md` 的 `Current-Release` 切换为 19 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。

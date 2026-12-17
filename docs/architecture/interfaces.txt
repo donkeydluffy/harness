@@ -234,3 +234,6 @@ func Prune(root string) (PruneReport, error)
 
 IF-081
 func ReadBaseline(path string) (*Baseline, error)
+
+IF-082
+func MigrateScan(root string) (MigrateScanReport, error)

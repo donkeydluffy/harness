@@ -1244,3 +1244,8 @@
 ### 2026-12-17 T-284
 - 结论：Done。在 `internal/rules/builtin/` 新增 `base_01.go`（`base.01` 违规基线单向棘轮：相对 `HEAD` 或提交范围父提交禁止在无有效已批准 ADR 引用 `.harness/baseline.json` 时新增指纹，允许删除收缩）与 `ctr_01.go`（`ctr.01` 100% 离线跨仓契约引用校验：对照本地 `harness.lock` 的 `contracts` 段校验 `<alias>:IF-n`/`<alias>:EVT-n`）；扩展 `doc_04.go`、`util.go`、`arch_03.go`、`evt_02.go` 放行命名空间跨仓引用交由 `ctr.01` 校验；在 `registry.go` 登记两条规则并补齐 `testdata/{base.01,ctr.01}/` 样本与 `release19_test.go`，`go test -race ./internal/rules/builtin/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-285
+- 结论：Done。在 `internal/app/baseline.go` 实现 `IF-082`（`// harness:IF-082`）`MigrateScan`（只读盘点语言、源文件数及按规则区分可冻结噪音与不可冻结红线的违规计数）、`BaselineFreeze`（仅冻结 10 条白名单规则至 `.harness/baseline.json`）与 `BaselineShrink`（单向移除已消除条目且绝不新增）；更新 `internal/app/check.go` 使 `IF-022 Check` 在产品模式自动仅运行产品层规则，并在存在违规基线时仅豁免命中白名单且不在当前 `git diff` 变更行号内的旧债（红线规则永不豁免）；刷新 `docs/architecture/interfaces.txt` 并在 `internal/app/baseline_integration_test.go` 补充 `TestMigrateBaseline_IF_082`，`go test -race ./internal/app -run TestMigrateBaseline_IF_082`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

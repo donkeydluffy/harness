@@ -2736,7 +2736,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/rules/builtin/` 新增 base_01.go 实现 `base.01`（声明 `InputGit`；当仓库存在违规基线时对比 `HEAD` 或提交范围父提交，若在无有效已批准 ADR 引用 .harness/baseline.json 的情况下新增违规指纹则报告违规，仅删除旧条目收缩时通过）与 ctr_01.go 实现 `ctr.01`（当项目配置 `upstreamContracts` 或锁文件含 `contracts` 段时，100% 离线扫描架构文档与流程步骤中的 `<alias>:IF-n`、`<alias>:EVT-n` 引用并核验其存在于本地 `s.Lock.Contracts`，绝不访问网络或上游目录）；在 `internal/rules/builtin/registry.go` 登记两条规则，补齐 `testdata/` 违规/合规样本与 release19_test.go 单元测试。
 
 ### T-285 实现 MOD-02 存量扫描与基线编排（IF-082）及 Check 过滤（基线/变更行/产品模式）
-- Status: Todo
+- Status: Done
 - Covers: AC-079-1, AC-079-2, AC-080-1
 - Design: MOD-02, IF-022, IF-082, FLOW-27, ADR-049
 - Scope: internal/app/baseline.go, internal/app/check.go, internal/app/baseline_integration_test.go

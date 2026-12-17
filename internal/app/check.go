@@ -37,7 +37,11 @@ func Check(root string, opt CheckOptions) (engine.Report, error) {
 		return engine.Report{}, err
 	}
 	s.Commands = opt.Commands
-	sel := selector(expandPreCommit(s, opt.Rules))
+	rawRules := expandPreCommit(s, opt.Rules)
+	if len(rawRules) == 0 && s.Config.IsProductMode() {
+		rawRules = productModeRules
+	}
+	sel := selector(rawRules)
 	rules, bad := projectRules(s)
 	var unknown []string
 	for _, u := range sel.Unknown() {
@@ -54,6 +58,7 @@ func Check(root string, opt CheckOptions) (engine.Report, error) {
 		return rep, rep.Errors[0]
 	}
 	runProject(s, sel, rules, bad, &rep)
+	filterBaseline(s, &rep)
 	return rep, nil
 }
 

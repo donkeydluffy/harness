@@ -1264,3 +1264,8 @@
 ### 2026-12-17 T-288
 - 结论：Done。在 `internal/scaffold/scaffold.go`、`ci.go` 与 `rule.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` / `"product"`，非法取值返回错误且不写文件），产品模式仅生成带 `"mode": "product"` 的轻量 `harness.json`、`docs/PRD.md`、`clarify`/`change`/`ui` 三个产品期 skill 与产品期 CI 模板并同步 `IF-021 Expected`；新增内置四阶段 `migrate` skill 模板（`internal/scaffold/templates/skills/migrate/SKILL.md`），更新 `internal/app/init_integration_test.go` 的 `goInitFiles`，在 `internal/scaffold/skills_integration_test.go` 与 `scaffold_test.go` 补充 `AC-079-3`、`AC-080-1` 测试；`go test -race ./internal/scaffold/...`、`go test -race ./internal/app -run "TestInit_AC_001|TestInit_AC_N002|TestDoc_AC_030_1_B4"`、`harness check if`/`deps`/`doc`/`cfg`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-289
+- 结论：Done。在 `internal/cli/` 扩展 `init` 支持 `--mode product`（非法 mode 退出码 2），新增 `migrate.go`、`spec.go` 与 `federation.go` 接入 `migrate scan`、`baseline freeze/shrink`、`export spec/--contracts`、`sync spec/contracts` 与 `workspace trace/check` 全部子命令并更新 `cli.go`；在 `internal/lock/baseline.go` 修复父路径 `.harness` 为普通文件时 `ReadBaseline` 跨平台返回 `nil, nil`（保障 `AC-028-2/E1` 回归通过）；新增 `internal/cli/release19_integration_test.go` 完整覆盖 `FR-079`/`FR-080`/`FR-081` 全部 28 条验收用例及覆盖守卫测试 `TestRelease19_AllAcceptanceCasesCovered`；已安装 Release 19 `harness` 二进制并全量跑通 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui`/`test`（0 违规）。
+- 遗留：切换 `docs/PRD.md` `Current-Release: 19` 后需人工在终端执行 `harness approve docs/PRD.md#正文` 与同步本仓 `migrate` skill。

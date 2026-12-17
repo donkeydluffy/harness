@@ -2773,7 +2773,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/scaffold/scaffold.go` 与 `internal/scaffold/ci.go` 扩展 `IF-020 InitOptions` 支持 `Mode`（`""` 标准模式 / `"product"` 产品模式，非法取值返回参数错误且不写文件）：产品模式生成带 `"mode": "product"` 的轻量 `harness.json`、仅分发 `clarify`/`change`/`ui` 三个产品期 skill 与仅运行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板，并同步更新 `IF-021 Expected`；新增内置四阶段 migrate skill 模板（frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`，规范 Phase 0~3 存量评估、绞杀切片/全仓冻结抉择、增量逆向与基线单向收缩及禁止代理直写受保护文件红线，正文避免反引号包裹示意路径或未注册子命令）；同步更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 列表并在 `internal/scaffold/skills_integration_test.go` 与 `internal/scaffold/scaffold_test.go` 补充 `AC-079-3` 与 `AC-080-1` 覆盖测试。
 
 ### T-289 接入 MOD-01 Release 19 CLI 子命令、端到端验收与切换 Current-Release
-- Status: InProgress
+- Status: Done
 - Covers: FR-079, FR-080, FR-081
 - Design: MOD-01, MOD-06, IF-026, IF-081, IF-082, IF-083, IF-084, FLOW-27, FLOW-28, FLOW-29, ADR-049
 - Flow: FLOW-27

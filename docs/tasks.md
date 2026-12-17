@@ -2690,10 +2690,11 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/scaffold/templates/skills/` 新增 evolve/SKILL.md、init/SKILL.md 与 prune/SKILL.md 三个由 `go:embed` 自动分发的内嵌 skill 模板：`evolve` 声明 `check: harness check evo arch trace`，规范五源诊断、`--xray` 拆分接缝、冷模块不动红线、`Kind: mechanical` 搬迁及 ADR 经 `harness preflight` 与 `harness preview --open` 交接；`init` 声明 `check: harness check cfg ci`，规范只读探测、环境诊断体检、禁止代理直写 `harness.json` 红线及衔接 `clarify`；`prune` 声明 `check: harness check trace deps test`，规范两阶段安全清理、严禁未经人确认直接批量删代码与先合规变更再切片清理红线；在 `internal/scaffold/skills_integration_test.go` 补充 `AC-076-2`、`AC-077-2`、`AC-078-2` 静态测试。
 
 ### T-280 接入 MOD-01 CLI 子命令、完成 Release 18 端到端验收与切换 Current-Release
-- Status: Todo
+- Status: Done
 - Covers: FR-076, FR-077, FR-078
-- Design: MOD-01, IF-071, IF-078, IF-079, IF-080, FLOW-24, FLOW-25, FLOW-26, ADR-048
-- Scope: internal/cli/cli.go, internal/cli/stats.go, internal/cli/doctor.go, internal/cli/prune.go, internal/cli/release18_integration_test.go
+- Design: MOD-01, MOD-02, MOD-13, IF-020, IF-026, IF-071, IF-078, IF-079, IF-080, FLOW-07, FLOW-24, FLOW-25, FLOW-26, ADR-048
+- Flow: FLOW-07
+- Scope: internal/cli/cli.go, internal/cli/stats.go, internal/cli/doctor.go, internal/cli/prune.go, internal/cli/release18_integration_test.go, internal/scaffold/templates/skills/init/SKILL.md, internal/app/init_integration_test.go
 - Depends: T-276, T-277, T-278, T-279
 
-在 `internal/cli/stats.go` 接入 `blocksByRule` 输出与 `--xray <MOD-n>` 子开关（未搭配 `--evolution` 单独使用时返回参数错误与非 0 退出码）；新增 doctor.go 与 prune.go 接入 harness doctor [--json]（存在 `fail` 项退出码 1，否则 0）与 harness prune [--format md|json]（只列事实退出码 0，非法 `--format` 退出码 2），同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；新增 release18_integration_test.go 端到端集成测试覆盖 `FR-076`、`FR-077`、`FR-078` 全部 17 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 18、同步新 skill 至本仓库并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+在 `internal/cli/stats.go` 接入 `blocksByRule` 输出与 `--xray <MOD-n>` 子开关（未搭配 `--evolution` 单独使用时返回参数错误与非 0 退出码）；新增 doctor.go 与 prune.go 接入 harness doctor [--json]（存在 `fail` 项退出码 1，否则 0）与 harness prune [--format md|json]（只列事实退出码 0，非法 `--format` 退出码 2），同步更新 `internal/cli/cli.go` 的 `usage`、`commands` 列表与主分发；同步消除 `internal/scaffold/templates/skills/init/SKILL.md` 示意语言清单路径的 `doc.02` 误报并更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 期望技能清单；新增 release18_integration_test.go 端到端集成测试覆盖 `FR-076`、`FR-077`、`FR-078` 全部 17 条验收用例；验证通过后刷新 `docs/architecture/interfaces.txt`、将 `docs/PRD.md` 的 `Current-Release` 切换为 18、同步新 skill 至本仓库并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。

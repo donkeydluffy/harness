@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -12,10 +13,10 @@ import (
 	"github.com/donkeydluffy/harness/internal/metrics"
 )
 
-// statsCmd 输出规则统计、模块健康或演进耦合观测（IF-045、IF-071，AC-028-3、AC-032-1、AC-073-1）。
+// statsCmd 输出规则统计、模块健康、演进耦合观测或单模块文件共现剖析（IF-045、IF-071、IF-078）。
 func statsCmd(root string, args []string, stdout, stderr io.Writer) int {
-	days, commits, modules, evolution, format, by := 30, 0, false, false, "md", ""
-	const statsUsage = "harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit]] [--format md|json]"
+	days, commits, modules, evolution, format, by, xray := 30, 0, false, false, "md", "", ""
+	const statsUsage = "harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit] [--xray <MOD-n>]] [--format md|json]"
 	nextVal := func(flag string, i *int) (string, bool) {
 		if strings.Contains(args[*i], "=") {
 			_, v, _ := strings.Cut(args[*i], "=")
@@ -77,6 +78,16 @@ func statsCmd(root string, args []string, stdout, stderr io.Writer) int {
 				return ExitInternal
 			}
 			by = v
+		case a == "--xray" || strings.HasPrefix(a, "--xray="):
+			v, ok := nextVal("--xray", &i)
+			if !ok {
+				return ExitInternal
+			}
+			if strings.TrimSpace(v) == "" {
+				fmt.Fprintln(stderr, "harness stats: --xray 需要指定模块编号（如 MOD-01）")
+				return ExitInternal
+			}
+			xray = strings.TrimSpace(v)
 		default:
 			fmt.Fprintf(stderr, "harness stats: 未知参数 %q（用法：%s）\n", a, statsUsage)
 			return ExitInternal
@@ -86,12 +97,15 @@ func statsCmd(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "harness stats: --modules 与 --evolution 不能同时使用")
 		return ExitInternal
 	}
-	if !evolution && (commits > 0 || by != "") {
-		fmt.Fprintln(stderr, "harness stats: --commits 与 --by 仅与 --evolution 配合使用")
+	if !evolution && (commits > 0 || by != "" || xray != "") {
+		fmt.Fprintln(stderr, "harness stats: --commits、--by 与 --xray 仅与 --evolution 配合使用")
 		return ExitInternal
 	}
 	app.RegisterRules()
 	if evolution {
+		if xray != "" {
+			return xrayReport(root, xray, commits, by, format, stdout, stderr)
+		}
 		return evolutionReport(root, commits, by, format, stdout, stderr)
 	}
 	if modules {
@@ -191,6 +205,70 @@ func evolutionReport(root string, commits int, by, format string, stdout, stderr
 		b.WriteString("| 模块 A | 模块 B | 共现次数 | 耦合度 | 隐性耦合 (implicit) | 跨 Owner (crossOwner) |\n|---|---|---|---|---|---|\n")
 		for _, c := range rep.Couplings {
 			fmt.Fprintf(&b, "| %s | %s | %d | %.2f | %t | %t |\n", c.ModuleA, c.ModuleB, c.CoChanges, c.Coupling, c.Implicit, c.CrossOwner)
+		}
+	}
+	hasRuleBlocks := false
+	for _, m := range rep.Modules {
+		if len(m.BlocksByRule) > 0 {
+			hasRuleBlocks = true
+			break
+		}
+	}
+	if hasRuleBlocks {
+		b.WriteString("\n## 近 30 天拦截规则分布\n\n| 模块 | 规则 | 拦截次数 |\n|---|---|---|\n")
+		for _, m := range rep.Modules {
+			if len(m.BlocksByRule) == 0 {
+				continue
+			}
+			rules := make([]string, 0, len(m.BlocksByRule))
+			for r := range m.BlocksByRule {
+				rules = append(rules, r)
+			}
+			sort.Strings(rules)
+			for _, r := range rules {
+				fmt.Fprintf(&b, "| %s | %s | %d |\n", m.Module, r, m.BlocksByRule[r])
+			}
+		}
+	}
+	io.WriteString(stdout, b.String())
+	return ExitOK
+}
+
+// xrayReport 输出单模块文件级变更热点与文件共现簇（IF-078，AC-076-1）：Markdown 与 JSON 取自同一份结构体。
+func xrayReport(root, moduleID string, commits int, by, format string, stdout, stderr io.Writer) int {
+	rep, err := metrics.XRay(root, moduleID, metrics.EvolutionOptions{Commits: commits, By: by, Now: time.Now().UTC()})
+	if err != nil {
+		fmt.Fprintln(stderr, "harness stats:", err)
+		return ExitInternal
+	}
+	if format == "json" {
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(rep); err != nil {
+			fmt.Fprintln(stderr, "harness stats:", err)
+			return ExitInternal
+		}
+		return ExitOK
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "# 模块文件共现剖析（%s，近 %d 次提交，维度：%s，有效样本：%d）\n", rep.Module, rep.WindowCommits, rep.By, rep.Samples)
+	if rep.InsufficientReason != "" {
+		fmt.Fprintf(&b, "\n原因：%s\n\n文件热点：空\n文件共现对：空\n", rep.InsufficientReason)
+		io.WriteString(stdout, b.String())
+		return ExitOK
+	}
+	b.WriteString("\n## 文件变更热点\n\n| 文件 | 变更数 | 增删行 | 作者数 |\n|---|---|---|---|\n")
+	for _, f := range rep.Files {
+		fmt.Fprintf(&b, "| %s | %d | %d | %d |\n", f.File, f.Commits, f.LinesChanged, f.Authors)
+	}
+	b.WriteString("\n## 文件变更共现对\n\n")
+	if len(rep.Couplings) == 0 {
+		b.WriteString("无满足阈值的文件变更共现对\n")
+	} else {
+		b.WriteString("| 文件 A | 文件 B | 共现次数 | 耦合度 |\n|---|---|---|---|\n")
+		for _, c := range rep.Couplings {
+			fmt.Fprintf(&b, "| %s | %s | %d | %.2f |\n", c.FileA, c.FileB, c.CoChanges, c.Coupling)
 		}
 	}
 	io.WriteString(stdout, b.String())

@@ -15,7 +15,7 @@ check: harness check cfg ci
 
 动手初始化前，先执行只读扫描：
 
-1. 探测仓库语言清单文件（如 `go.mod`、`package.json`、`pyproject.toml`、`Cargo.toml`、`pom.xml`、`Package.swift`、`*.csproj`、`CMakeLists.txt`），识别单语言或多子工程目录布局。
+1. 探测仓库语言清单文件（如 go.mod、package.json、pyproject.toml、Cargo.toml、pom.xml、Package.swift、*.csproj、CMakeLists.txt），识别单语言或多子工程目录布局。
 2. 自动运行 `harness doctor` 检查 Git 仓库、本地 `pre-commit`/`commit-msg` 钩子、`harness.json`、语言工具链可执行性、代理钩子一致性与 `start`/`smoke` 状态。
 
 ## 第二步：与人确认初始化参数
@@ -30,7 +30,7 @@ check: harness check cfg ci
 
 ## 第三步：执行初始化与严守写保护红线
 
-- **严守 `gate.protect` 红线（禁止代理直写 `harness.json`）**：代理严禁直接编辑或覆写 `harness.json` 与 `harness.lock`。
+- **严守 `gate.protect` 红线（禁止代理直写 `harness.json`）**：代理严禁直接编辑或覆写 `harness.json` 与锁文件（harness.lock）。
 - 给出精确的初始化命令（如 `harness init --lang <语言列表> --agent <代理列表> --ci <平台>`，按需附加 `--ui`）完成骨架生成；若仓库尚未初始化 Git，先提示人执行 `git init`。
 - 对于需要写入 `harness.json` 的配置项（`start`、`smoke`、`tools.<lang>.cwd`、`sourcePaths`），输出可直接粘贴的最小 JSON 配置片段，由人在终端或编辑器中手动补齐。
 

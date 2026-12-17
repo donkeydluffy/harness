@@ -61,15 +61,17 @@ const usage = `用法：harness <命令> [参数]
   stats [--days N]                 按事件日志输出各规则的拦截次数、任务首次检查通过率与 N 天（默认 30）内从未触发的规则
   stats --modules [--format md|json]
                                    按模块输出覆盖率与阈值、依赖违规、无效测试、Open 技术债、未通过的验收用例与近 30 天拦截次数
-  stats --evolution [--commits N] [--by task|commit] [--format md|json]
-                                   按滑动窗口提交历史输出模块演进事实表与变更共现对（只列事实、不打分）
+  stats --evolution [--commits N] [--by task|commit] [--xray <MOD-n>] [--format md|json]
+                                   按滑动窗口提交历史输出模块演进事实表、按规则拦截分布与变更共现对（--xray 下钻单模块文件热点与共现簇；只列事实、不打分）
+  doctor [--json]                  只读环境与配置诊断（Git 钩子、harness.json、语言工具链、代理钩子与 start/smoke）
+  prune [--format md|json]         零外部依赖只读扫描 7 类需求/架构驱动的无用代码与冗余依赖候选（只列事实、退出码 0）
   audit deps                       联网查询包仓库，审计依赖白名单中的包（存在、首次发布早于冷却期），结果写入 harness.lock
   ui build                         由 design/tokens.json 生成 CSS 变量 design/tokens.css 与 Tailwind 主题 design/tailwind.theme.js
   version                          输出 harness 版本（也可写作 --version）
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "doctor", "prune", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -111,6 +113,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return indexCmd(root, args[1:], stdout, stderr)
 	case "context":
 		return contextCmd(root, args[1:], stdout, stderr)
+	case "doctor":
+		return doctorCmd(root, args[1:], stdout, stderr)
+	case "prune":
+		return pruneCmd(root, args[1:], stdout, stderr)
 	case "phase":
 		return phaseCmd(stderr)
 	case "trace":

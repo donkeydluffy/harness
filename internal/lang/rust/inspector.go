@@ -11,8 +11,7 @@ var (
 	inlineCfgModRe = regexp.MustCompile(`^(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+\w+\s*\{`)
 	fnHeaderRe     = regexp.MustCompile(`^(?:pub(?:\s*\([^)]*\))?\s+)?(?:(?:const|async|unsafe|extern(?:\s+"[^"]*")?)\s+)*fn\s+(\w+)\b`)
 	assertMacroRe  = regexp.MustCompile(`\b(assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|assert_matches)\s*!\s*([(\[{])`)
-	rustLitRe      = regexp.MustCompile(`^(?:true|false|-?\d[\d_]*(?:\.[\d_]+)?(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?|[bc]?r#*"[\s\S]*"#*|[bc]?"(?:\\.|[^"\\])*"|b?'(?:\\.|[^'\\])*')$`)
-	rustCmpRe      = regexp.MustCompile(`^(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)$`)
+	rustLitRe      = regexp.MustCompile(`^(?:true|false|-?\d[\d_]*(?:\.[\d_]+)?(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?|[bc]?"(?:\\.|[^"\\])*"|b?'(?:\\.|[^'\\])*')$`)
 	rustSpaceRe    = regexp.MustCompile(`\s+`)
 )
 
@@ -218,38 +217,112 @@ func isTrivialMacro(macro string, args []string) bool {
 		if len(args) < 2 {
 			return false
 		}
-		return (isRustLiteral(args[0]) && isRustLiteral(args[1])) || args[0] == args[1]
+		a, b := trimParens(args[0]), trimParens(args[1])
+		return (isRustLiteral(a) && isRustLiteral(b)) || a == b
 	case "assert_matches":
-		return isRustLiteral(args[0])
+		return isRustLiteral(trimParens(args[0]))
 	}
 	return false
 }
 
 func isTrivialCond(expr string) bool {
 	expr = trimParens(expr)
+	if strings.HasPrefix(expr, "!") && !strings.HasPrefix(expr, "!=") {
+		return isTrivialCond(expr[1:])
+	}
 	if isRustLiteral(expr) {
 		return true
 	}
-	if m := rustCmpRe.FindStringSubmatch(expr); m != nil {
-		lhs, rhs := trimParens(m[1]), trimParens(m[3])
-		if lhs == rhs || (isRustLiteral(lhs) && isRustLiteral(rhs)) {
-			return true
+	c := code([]byte(expr))
+	if parts := splitRustLogical(expr, c); len(parts) > 1 {
+		for _, p := range parts {
+			if !isTrivialCond(p) {
+				return false
+			}
+		}
+		return true
+	}
+	depth, angle := 0, 0
+	for i := 0; i < len(c); i++ {
+		switch c[i] {
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth != 0 {
+				continue
+			}
+			// 追踪 turbofish `::<...>` 泛型层级，避免在 `<` 处误切分比较运算符
+			if strings.HasPrefix(c[i:], "::<") {
+				angle++
+				i += 2
+				continue
+			}
+			if angle > 0 {
+				if c[i] == '<' {
+					angle++
+				} else if c[i] == '>' {
+					angle--
+				}
+				continue
+			}
+			if strings.HasPrefix(c[i:], "->") || strings.HasPrefix(c[i:], "<<") || strings.HasPrefix(c[i:], ">>") {
+				i++
+				continue
+			}
+			for _, op := range []string{"==", "!=", "<=", ">=", "<", ">"} {
+				if strings.HasPrefix(c[i:], op) {
+					lhs, rhs := trimParens(expr[:i]), trimParens(expr[i+len(op):])
+					if lhs != "" && rhs != "" && (lhs == rhs || (isRustLiteral(lhs) && isRustLiteral(rhs))) {
+						return true
+					}
+					i += len(op) - 1
+					break
+				}
+			}
 		}
 	}
 	return false
 }
 
+func splitRustLogical(expr, c string) []string {
+	var out []string
+	depth, start := 0, 0
+	for i := 0; i < len(c); i++ {
+		switch c[i] {
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth == 0 && (strings.HasPrefix(c[i:], "&&") || strings.HasPrefix(c[i:], "||")) {
+				out = append(out, strings.TrimSpace(expr[start:i]))
+				start = i + 2
+				i++
+			}
+		}
+	}
+	if len(out) > 0 {
+		out = append(out, strings.TrimSpace(expr[start:]))
+	}
+	return out
+}
+
 func trimParens(s string) string {
 	s = strings.TrimSpace(s)
 	for len(s) >= 2 && s[0] == '(' && s[len(s)-1] == ')' {
-		depth := 0
-		balanced := true
-		for i := 0; i < len(s)-1; i++ {
-			if s[i] == '(' {
+		depth, balanced := 0, true
+		c := code([]byte(s))
+		for i := 0; i < len(c)-1; i++ {
+			if c[i] == '(' {
 				depth++
-			} else if s[i] == ')' {
-				depth--
-				if depth == 0 {
+			} else if c[i] == ')' {
+				if depth--; depth == 0 {
 					balanced = false
 					break
 				}
@@ -263,8 +336,21 @@ func trimParens(s string) string {
 	return s
 }
 
+// isRustLiteral 判定 s 是否为单个 Rust 字面量；raw string 复用 rawPrefix 校验首尾 # 配对且闭合符恰落于串尾。
 func isRustLiteral(s string) bool {
-	return rustLitRe.MatchString(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return false
+	}
+	if rustLitRe.MatchString(s) {
+		return true
+	}
+	if n := rawPrefix(s); n > 0 {
+		closer := `"` + strings.Repeat("#", strings.Count(s[:n], "#"))
+		idx := strings.Index(s[n:], closer)
+		return idx >= 0 && n+idx+len(closer) == len(s)
+	}
+	return false
 }
 
 func splitMacroArgs(stripped, cd string, open, closeIdx int) []string {

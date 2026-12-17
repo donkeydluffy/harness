@@ -198,7 +198,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/app/` 新增 release21_integration_test.go 端到端集成测试并更新 `internal/app/rust_integration_test.go` 中既有空测试体夹具 `rustInitTest` 补齐有效断言，完整覆盖 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1` 与 `AC-084-2/N1,E1,E2,E3,B1`，验证 Rust 独立与内联测试及 Swift XCTest/Swift Testing 下 `test.04`、`test.05`、`test.06` 均生效且无跳过告警）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`，验证 Vitest 与 Jest 自动探测、入口行未命中失败、缺运行器/覆盖率插件报错、与 Go 混合项目覆盖率统计及 `.harness/reports/*.xml` 正式报告隔离、`tools.typescript.cwd` 子目录路径前缀且无跳过告警）；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `21` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
 
 ### T-309 加固 MOD-14 Rust Inspector 原始字符串字面量与顶层比较判定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-084-1
 - Design: MOD-14, IF-041, ADR-051

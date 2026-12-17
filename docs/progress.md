@@ -90,3 +90,8 @@
 ### 2026-12-17 T-306
 - 结论：Done。在 `internal/lang/typescript/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：采用 `tsRunner` 分派结构，在语言工作目录读取 `package.json` 与 `node_modules/.bin`（含祖先目录 hoisted 查找）自动探测运行器（优先 Vitest，其次 Jest），临时目录隔离输出覆盖率（优先 Istanbul JSON、回退 LCOV）与 JUnit XML 绝不污染 `.harness/reports/`（Vitest 仅传 `--coverage.enabled=true` + `--coverage.*` 避免 `cac/mri` 冲突，Jest 显式覆写 `JEST_JUNIT_OUTPUT_FILE`/`DIR`/`NAME`），路径规范化相对 `root` 并过滤 `node_modules/` 与根外路径，缺报告时再判定缺插件错误并附安装命令与输出末尾；新增 `internal/lang/typescript/cover_test.go`（`internal/lang/typescript` 覆盖率 81.8%）并同步更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040`，分两笔 ≤ 400 行提交，`go test -race ./internal/lang/...` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-309
+- 结论：Done。修复 `T-303` 独立只读评审发现的 `internal/lang/rust/inspector.go` 边界缺陷：移除 `rustLitRe` 贪婪 raw string 正则，改为复用 `rawPrefix` 校验首尾 `#` 配对且闭合符恰落于串尾；`isTrivialCond` 与 `isTrivialMacro` 统一 `trimParens`、先拆解顶层 `&&`/`||` 并借助 `code` 抹去字符串与追踪 turbofish `::<...>` 切分比较运算符；在 `internal/lang/rust/inspector_test.go` 补充 raw string 组合断言、含 `<` 字符串、turbofish 比较、裸 `#[ignore]`/`#[should_panic]` 与 `#![cfg(test)]` 回归测试（`internal/lang/rust` 覆盖率 90.4%），`go test -race ./internal/lang/rust/...` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

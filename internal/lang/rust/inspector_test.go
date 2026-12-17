@@ -136,4 +136,59 @@ mod tests {
 			t.Fatalf("expected no tests, got %+v", got)
 		}
 	})
+
+	t.Run("raw_string_and_top_level_cmp_regressions", func(t *testing.T) {
+		src := []byte(`#![cfg(test)]
+
+#[should_panic]
+#[test]
+fn bare_panic_AC_084_1_N1() {
+    trigger();
+}
+
+#[ignore]
+#[test]
+fn bare_ignore_raw_valid_AC_084_1_N1() {
+    assert!(r#"a"# == got || got == r#"b"#);
+    assert!(r"prefix" == got || got == "suffix");
+    assert_eq!(r#"hello "#.to_owned() + &name + "!", "hello world!");
+    assert!(flag && ok == flag && ok);
+}
+
+#[test]
+fn trivial_edge_cases_AC_084_1_E1() {
+    assert!("a<b" == "a<b");
+    assert!(foo::<i32>() == foo::<i32>());
+    assert!(1 == 1 && 2 == 2);
+    assert!(!false);
+    assert_eq!((got), got);
+    assert_eq!((1), 1);
+    assert_matches!((42), 42);
+    assert_eq!(r#"same"#, r#"same"#);
+}
+`)
+		got := l.Tests("src/extra.rs", src)
+		if len(got) != 3 {
+			t.Fatalf("got %d tests, want 3: %+v", len(got), got)
+		}
+		if got[0].Name != "bare_panic_AC_084_1_N1" || len(got[0].Assertions) != 1 || got[0].Assertions[0].Trivial {
+			t.Fatalf("got[0] = %+v", got[0])
+		}
+		if got[1].Name != "bare_ignore_raw_valid_AC_084_1_N1" || !got[1].Skipped || len(got[1].Assertions) != 4 {
+			t.Fatalf("got[1] = %+v", got[1])
+		}
+		for _, a := range got[1].Assertions {
+			if a.Trivial {
+				t.Errorf("expected non-trivial assertion for raw string/logical expr, got %+v", a)
+			}
+		}
+		if got[2].Name != "trivial_edge_cases_AC_084_1_E1" || len(got[2].Assertions) != 8 {
+			t.Fatalf("got[2] = %+v", got[2])
+		}
+		for _, a := range got[2].Assertions {
+			if !a.Trivial {
+				t.Errorf("expected trivial assertion, got %+v", a)
+			}
+		}
+	})
 }

@@ -40,12 +40,14 @@ const usage = `用法：harness <命令> [参数]
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖
-  approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>
-                                   由人在终端批准（prd、产物路径或单位编号），--cascade 同时级联批准受影响下游，--view 批准前生成并打开图文评审页，--dry-run 路由至只读预检（与 --view 互斥）
-  preflight [--cascade] [--json] <产物或单位>
-                                   批准前只读预检：复用与真实批准一致的规则与上游校验，输出 8 位批次校验码与精确人工批准命令（永不写 harness.lock）
-  preview [目标] [--open] [--cascade]
-                                   生成离线单文件 HTML 图文评审页至 .harness/preview/，--open 尝试用系统浏览器打开
+  approve [--by-unit] [--no-view] [--cascade] [--view] [--dry-run] [--json] [<产物或单位>]
+                                   由人在终端批准；无目标参数时全量扫描并全局试算预检后默认打开本机回环 4 位 PIN 审批页按拓扑序逐批确认（--no-view 回退终端 y/s/q，--by-unit 逐单位分批）；指定目标时保留单目标与 --cascade/--view 兼容，--dry-run 路由至只读预检
+  wait-approve [--timeout <时长>] [--json]
+                                   严格只读等待全部待批单位清零（默认超时 30m，绝不写锁文件），批完立即退出并输出可开工任务与下一步建议 skill
+  preflight [--by-unit] [--cascade] [--json] [<产物或单位>]
+                                   批准前只读预检：无目标时执行全量拓扑分批与全局去假阳性试算，指定目标时兼容单目标与 --cascade（永不写 harness.lock）
+  preview [目标] [--open] [--no-open] [--cascade]
+                                   生成离线单文件 HTML 图文评审页至 .harness/preview/；交互终端且非 CI 默认自动打开浏览器（--no-open 关闭，--open 强制打开）
   archive --release <R> [--only-done] [--dry-run]
                                    将已完成 Release 的历史任务与进度迁入只读归档目录，并升级写出 version: 3 锁文件与裁剪后的正文快照
   shard prd [--by release|group] [--dry-run] [--force]
@@ -81,7 +83,7 @@ const usage = `用法：harness <命令> [参数]
 `
 
 // commands 是全部子命令名，传给文档引用检查（AC-030-2）；与 Main 中的分支一致。
-var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "preflight", "preview", "archive", "shard", "index", "context", "doctor", "prune", "migrate", "baseline", "export", "sync", "workspace", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
+var commands = []string{"check", "lock", "snapshot", "codeowners", "approve", "wait-approve", "preflight", "preview", "archive", "shard", "index", "context", "doctor", "prune", "migrate", "baseline", "export", "sync", "workspace", "phase", "trace", "init", "gate", "stats", "audit", "ui", "version", "help"}
 
 // Main 执行命令并返回退出码。
 func Main(args []string, stdout, stderr io.Writer) int {
@@ -110,6 +112,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return codeownersCmd(root, stdout, stderr)
 	case "approve":
 		return approveCmd(root, args[1:], stdout, stderr)
+	case "wait-approve":
+		return waitApproveCmd(root, args[1:], stdout, stderr)
 	case "preflight":
 		return preflightCmd(root, args[1:], stdout, stderr)
 	case "preview":
@@ -318,8 +322,10 @@ func printReport(rep engine.Report, asJSON bool, stdout, stderr io.Writer) int {
 }
 
 func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
-	var cascade, view, dryRun, asJSON bool
+	start := time.Now()
+	var cascade, view, noView, byUnit, dryRun, asJSON bool
 	var targets []string
+	const approveUsage = "用法：harness approve [--by-unit] [--no-view] [--cascade] [--view] [--dry-run] [--json] [<产物或单位>]（无目标时全量引导批准；指定目标可为 prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）"
 	for _, a := range args {
 		switch a {
 		case "--cascade":
@@ -327,6 +333,12 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 			continue
 		case "--view":
 			view = true
+			continue
+		case "--no-view":
+			noView = true
+			continue
+		case "--by-unit":
+			byUnit = true
 			continue
 		case "--dry-run":
 			dryRun = true
@@ -336,7 +348,7 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 			continue
 		}
 		if strings.HasPrefix(a, "-") {
-			fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+			fmt.Fprintln(stderr, approveUsage)
 			return ExitInternal
 		}
 		targets = append(targets, a)
@@ -345,12 +357,41 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "harness approve: --dry-run 与 --view 不能同时使用（只读预检不打开浏览器）")
 		return ExitInternal
 	}
+	if dryRun && noView {
+		fmt.Fprintln(stderr, "harness approve: --dry-run 与 --no-view 不能同时使用（只读预检不启动审批会话）")
+		return ExitInternal
+	}
+	if view && noView {
+		fmt.Fprintln(stderr, "harness approve: --view 与 --no-view 不能同时使用")
+		return ExitInternal
+	}
 	if !dryRun && asJSON {
 		fmt.Fprintln(stderr, "harness approve: --json 仅与 --dry-run 配合使用")
 		return ExitInternal
 	}
-	if len(targets) != 1 {
-		fmt.Fprintln(stderr, "用法：harness approve [--cascade] [--view] [--dry-run] [--json] <产物或单位>（prd、产物路径如 docs/architecture/overview.md，或单位编号如 FR-047）")
+	if len(targets) > 1 {
+		fmt.Fprintln(stderr, approveUsage)
+		return ExitInternal
+	}
+	if len(targets) == 0 {
+		if cascade {
+			fmt.Fprintln(stderr, approveUsage)
+			return ExitInternal
+		}
+		if dryRun {
+			var pArgs []string
+			if byUnit {
+				pArgs = append(pArgs, "--by-unit")
+			}
+			if asJSON {
+				pArgs = append(pArgs, "--json")
+			}
+			return preflightCmd(root, pArgs, stdout, stderr)
+		}
+		return runGuidedApprove(root, byUnit, noView, stdout, stderr, start)
+	}
+	if byUnit || noView {
+		fmt.Fprintln(stderr, "harness approve: --by-unit 与 --no-view 仅用于无目标引导批准")
 		return ExitInternal
 	}
 	if dryRun {
@@ -387,25 +428,12 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 	} else {
 		err = app.Approve(root, targets[0], term)
 	}
-	var ve *app.ViolationsError
-	switch {
-	case err == nil:
-		fmt.Fprintln(stdout, "已批准，批准记录写入 harness.lock")
-		return ExitOK
-	case errors.Is(err, app.ErrNothingPending):
-		fmt.Fprintln(stdout, "没有待批准的内容，锁文件未改变")
-		return ExitOK
-	case errors.As(err, &ve):
-		printReport(ve.Report, false, stdout, stderr)
-		fmt.Fprintln(stderr, "harness approve: 检查未通过，拒绝批准")
-		return ExitViolated
-	case errors.Is(err, app.ErrNotInteractive), errors.Is(err, app.ErrDeclined):
-		fmt.Fprintln(stderr, "harness approve:", err)
-		return ExitViolated
-	default:
-		fmt.Fprintln(stderr, "harness approve: 内部错误：", err)
-		return ExitInternal
+	if code, handled := handleApproveErr(err, stdout, stderr); handled {
+		return code
 	}
+	finalizeApprove(root, app.BuildApproveSummary(root, 1, 0), start, stderr)
+	fmt.Fprintln(stdout, "已批准，批准记录写入 harness.lock")
+	return ExitOK
 }
 
 // phaseCmd：阶段已取消（AC-048-1），提示改由批准状态判定。

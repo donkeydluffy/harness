@@ -1314,3 +1314,8 @@
 ### 2026-12-17 T-298
 - 结论：Done。更新 `internal/scaffold/templates/skills/` 下 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板的验证与交接步骤：引导代理先运行无参 `harness preflight` 确认全量拓扑 0 阻断违规并附 8 位批次校验码，提示人在终端运行无参 `harness approve`（自动打开本机回环评审页并用终端 4 位 PIN 按拓扑顺序逐批确认），并引导代理在后台启动只读等待命令等待批完自动唤醒（保留 `AC-070-5`、`AC-074-4`、`AC-075-5` 全部兼容）；在 `internal/scaffold/skills_integration_test.go` 新增 `TestSkills_AC_083_3_WakeupGuidance`，`go test -race ./internal/scaffold/...` 与 `harness check doc`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-299
+- 结论：Done。在 `internal/cli/` 新增 `approve_guided.go` 并更新 `cli.go`、`preflight.go`、`preview.go`、`terminal.go`：（1）无参 `harness preflight [--by-unit] [--json]` 路由至 `IF-086 PreflightAll`（无参搭配 `--cascade` 返回退出码 2），完整保留单目标与 `--cascade` 兼容；（2）`harness preview` 在交互终端且非 `CI=true`/`HEADLESS=true` 下默认打开浏览器，新增 `--no-open` 与 `--open` 互斥校验；（3）无参 `harness approve [--by-unit] [--no-view] [--dry-run] [--json]` 经 `IF-086 NewGuidedSession` 全量预检后默认通过 DIP 适配器启动 `IF-087 ServeApproval` 回环 4 位 PIN 审批页，`--no-view` 或 `ErrOpenBrowser` 时自动回退终端 `IF-086 ApproveGuided`（支持 `stdTerminal.Choose` 的 `y`/`s`/`q`）；（4）任意批准写锁后经 `IF-044` 记 `approve_complete` 事件，全部清零且配置了 `onApproveComplete` 时经 `IF-061 shell.Command` 以 30s 超时传入摘要 JSON 执行完成钩子（失败仅告警并记事件日志，绝不回滚 `harness.lock`）；（5）将 `wait-approve` 注册至 `usage`、`commands` 与主分发；`go test -race ./internal/cli/...` 与 `harness check deps`/`if`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

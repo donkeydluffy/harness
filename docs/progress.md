@@ -110,3 +110,8 @@
 ### 2026-12-17 T-308
 - 结论：Done。新增 `internal/app/release21_integration_test.go`（373 行）完整覆盖 Release 21 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1`、`AC-084-2/N1,E1,E2,E3,B1`）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`）全部 16 条端到端验收用例并验证零跳过告警；同步为 `internal/app/rust_integration_test.go` 中的既有 `rustInitTest` 空测试体夹具补齐有效断言使 `TestCheck_AC_059_4_N1` 通过 `test.04`；安装最新 `harness` 二进制并切换 `docs/PRD.md` 的 `Current-Release: 21`，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无（本轮发现的阶段提交门禁与 `task.08` 环状死锁已按规范登记为 `DEBT-033` 留待后续版本修复）。
+
+
+### 2026-12-17 T-311
+- 结论：Done。清理 `DEBT-033`（上）：在 `internal/app/check.go` 为纯 Stage 3 任务文档提交（仅暂存 `docs/tasks.md`、`docs/debt.md`、`harness.lock`、`.harness/approved-texts.json.gz` 及上游 PRD/架构/ADR 文档，且相对 `HEAD` 无论暂存区或工作区均无新标 `Done` 的任务）新增排除 `task.08` 的 `preCommitStage3Rules`（完整保留 `task.01`–`task.07`、`task.09`、`task.10` 与全部上游文档规则）；按独立只读评审意见加固 `hasNewlyDoneTask`（双查暂存区 `:docs/tasks.md` 与工作区，封堵暂存区新标 `Done` 后工作区改回 `Todo` 的绕过）与 `parseDoneTaskIDs`（严格对齐 `model.ParseMarkdown` 的 2–4 级标题、字段区 `inFields` 边界与缩进围栏代码块处理）；在 `internal/app/stage_gate_integration_test.go` 新增 `TestPreCommitStage3FixTask_AC_067_1` 回归集成测试，`go test -race` 与 `harness check lint`/`unit`/`test` 均 0 违规通过。
+- 遗留：无（`DEBT-033` 下半部分 `gate.stop` 阶段感知与清偿由 `T-312` 接续完成）。

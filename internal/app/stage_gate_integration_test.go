@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
 )
 
 func gitExec(t *testing.T, dir string, args ...string) {
@@ -195,5 +197,89 @@ func TestPreCommitStageDeadlock_AC_067_1(t *testing.T) {
 	gitExec(t, dir, "add", "docs/tasks.md")
 	if r := runHarness(t, dir, "check", "pre-commit"); r.Code == 0 || !strings.Contains(r.Stdout, "task.02") {
 		t.Fatalf("Stage 3 暂存 tasks.md 且未覆盖 FR-009 时应报 task.02：%d %s", r.Code, r.Stdout)
+	}
+}
+
+func TestPreCommitStage3FixTask_AC_067_1(t *testing.T) {
+	doneT1 := taskDoc(task("T-001", "Done", "FR-001, FR-002", "MOD-01", "internal/api/**", "", "")) +
+		"\n说明正文中包含字段示例：\n- Status: Todo\n\n  ```markdown\n### T-003 缩进围栏中的示例\n- Status: Done\n  ```\n\n##### T-003 五级非实体标题\n- Status: Done\n"
+	dir := stageGateRepo(t, doneT1)
+	writeFile(t, dir, "docs/progress.md", "# 进度\n\n### 2026-12-12 T-001\n- 结论：完成\n- 遗留：无\n")
+	writeFile(t, dir, ".harness/reports/go.jsonl", `{"Action":"fail","Package":"example/api","Test":"TestBroken"}`+"\n")
+	gitExec(t, dir, "add", "docs/progress.md")
+	gitExec(t, dir, "commit", "-m", "docs(progress): record T-001")
+
+	// 暂存区为空时运行全套 pre-commit 规则，工作区红测必须触发 task.08
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code == 0 || !strings.Contains(r.Stdout, "task.08") {
+		t.Fatalf("暂存区为空且存在失败测试时 pre-commit 应报 task.08：%d %s", r.Code, r.Stdout)
+	}
+
+	// Stage 3 纯任务规划：新增 Kind: fix 的 Todo 修复任务 + 登记 DEBT-999，仅暂存 Stage 3 文档与锁文件应豁免 task.08
+	// 同时验证 HEAD 中 T-001 正文里的 "- Status: Todo" 不会误清除 T-001 的已 Done 状态。
+	withFix := taskDoc(
+		task("T-001", "Done", "FR-001, FR-002", "MOD-01", "internal/api/**", "", ""),
+		task("T-003", "Todo", "FR-001", "MOD-01", "internal/api/**", "", "- Kind: fix\n"),
+	)
+	writeFile(t, dir, "docs/tasks.md", withFix)
+	mustApprove(t, dir, "T-003")
+	writeFile(t, dir, "docs/debt.md", "# 技术债\n\n### DEBT-999 示例债务\n- Status: Open\n- Severity: P1\n- Module: MOD-01\n- Impact: 回归测试失败\n- Fix: 修复实现\n\n登记用于复现 Stage 3 修复任务提交豁免 task.08 的技术债。\n")
+	gitExec(t, dir, "add", "docs/tasks.md", "docs/debt.md", "harness.lock", ".harness/approved-texts.json.gz")
+	if r := runHarness(t, dir, "check", "pre-commit"); r.Code != 0 {
+		t.Fatalf("Stage 3 纯修复任务提交应豁免 task.08 通过：%d %s%s", r.Code, r.Stdout, r.Stderr)
+	}
+	if rep, err := app.Check(dir, app.CheckOptions{Rules: []string{"pre-commit"}}); err != nil || len(rep.Violations) != 0 {
+		t.Fatalf("进程内 app.Check Stage 3 应通过：err=%v viol=%v", err, rep.Violations)
+	}
+
+	// 同时暂存源码文件时回退全套 pre-commit 规则，应报 task.08
+	writeFile(t, dir, "internal/api/a.go", "package api\n// touch\n")
+	gitExec(t, dir, "add", "internal/api/a.go")
+	if rep, err := app.Check(dir, app.CheckOptions{Rules: []string{"pre-commit"}}); err != nil {
+		t.Fatalf("app.Check 失败：%v", err)
+	} else {
+		found := false
+		for _, v := range rep.Violations {
+			if v.Rule == "task.08" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("暂存源码文件时 pre-commit 应回退检查 task.08：%v", rep.Violations)
+		}
+	}
+	gitExec(t, dir, "reset", "HEAD", "internal/api/a.go")
+
+	// 仅暂存 docs/tasks.md 且将 T-003 新标为 Done（忽略 HEAD 缩进围栏与五级标题中的假 Done）时，必须仍拦 task.08
+	withDone := strings.Replace(withFix, "### T-003 某任务\n- Status: Todo", "### T-003 某任务\n- Status: Done", 1)
+	writeFile(t, dir, "docs/tasks.md", withDone)
+	gitExec(t, dir, "add", "docs/tasks.md")
+	if rep, err := app.Check(dir, app.CheckOptions{Rules: []string{"pre-commit"}}); err != nil {
+		t.Fatalf("app.Check 失败：%v", err)
+	} else {
+		found := false
+		for _, v := range rep.Violations {
+			if v.Rule == "task.08" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("相对 HEAD 新标 Done 任务时 pre-commit 必须仍拦 task.08：%v", rep.Violations)
+		}
+	}
+
+	// 暂存区与工作区不一致防绕过：暂存区 T-003 为 Done，但工作区改回 Todo 后，仍必须触发 task.08
+	writeFile(t, dir, "docs/tasks.md", withFix)
+	if rep, err := app.Check(dir, app.CheckOptions{Rules: []string{"pre-commit"}}); err != nil {
+		t.Fatalf("app.Check 失败：%v", err)
+	} else {
+		found := false
+		for _, v := range rep.Violations {
+			if v.Rule == "task.08" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("暂存区新标 Done 而工作区改回 Todo 时仍应触发 task.08：%v", rep.Violations)
+		}
 	}
 }

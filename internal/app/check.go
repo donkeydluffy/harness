@@ -116,12 +116,15 @@ var (
 	preCommitAllRules    = []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03", "trace", "adr", "debt", "task", "approve"}
 	preCommitStage1Rules = []string{"prd", "qual", "term", "approve"}
 	preCommitStage2Rules = []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03", "trace", "adr", "approve"}
+	preCommitStage3Rules = []string{"prd", "qual", "term", "arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03", "trace", "adr", "debt", "task.01", "task.02", "task.03", "task.04", "task.05", "task.06", "task.07", "task.09", "task.10", "approve"}
 	preCommitLockRules   = []string{"approve"}
 )
 
 // expandPreCommit 将选择器中的 "pre-commit" 按 git 暂存区所处治理阶段展开为对应规则集：
-// 仅暂存 Stage 1（PRD 与 harness.lock）或 Stage 2（架构/ADR 与 harness.lock）时不运行下游覆盖规则，
-// 避免同版本新增需求时与 AC-067-1 阶段提交门禁形成死锁；暂存区为空或含任务/源码时保持全套 pre-commit 规则。
+// 仅暂存 Stage 1（PRD 与 harness.lock）、Stage 2（架构/ADR 与 harness.lock）或纯 Stage 3 任务规划
+// （docs/tasks.md、docs/debt.md 及上游文档，且相对 HEAD 无新标 Done 任务）时裁剪掉下游规则，
+// 避免同版本新增需求或工作区红测时新建 Kind: fix 修复任务形成提交死锁；
+// 暂存区为空、存在新标 Done 任务或含源码/其他文件时保持全套 pre-commit 规则。
 func expandPreCommit(s *workspace.Snapshot, rules []string) []string {
 	var out []string
 	for _, r := range rules {
@@ -155,6 +158,10 @@ func preCommitRulesFor(s *workspace.Snapshot) []string {
 			if maxStage < 2 {
 				maxStage = 2
 			}
+		case p == "docs/tasks.md" || p == "docs/debt.md":
+			if maxStage < 3 {
+				maxStage = 3
+			}
 		default:
 			return preCommitAllRules
 		}
@@ -166,9 +173,148 @@ func preCommitRulesFor(s *workspace.Snapshot) []string {
 		return preCommitStage1Rules
 	case 2:
 		return preCommitStage2Rules
+	case 3:
+		if hasNewlyDoneTask(s) {
+			return preCommitAllRules
+		}
+		return preCommitStage3Rules
 	default:
 		return preCommitAllRules
 	}
+}
+
+func hasNewlyDoneTask(s *workspace.Snapshot) bool {
+	var headDone map[string]bool
+	var stagedDone map[string]bool
+	if s.Repo != nil {
+		if b, err := s.Repo.FileAt("HEAD", "docs/tasks.md"); err == nil {
+			headDone = parseDoneTaskIDs(b)
+		}
+		if b, err := s.Repo.FileAt("", "docs/tasks.md"); err == nil {
+			stagedDone = parseDoneTaskIDs(b)
+		}
+	}
+	for id := range stagedDone {
+		if !headDone[id] {
+			return true
+		}
+	}
+	if d := s.Doc("docs/tasks.md"); d != nil {
+		for _, e := range d.Entities {
+			if e.Kind == "T" && e.Fields["Status"] == "Done" && !headDone[e.ID] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func parseDoneTaskIDs(src []byte) map[string]bool {
+	out := map[string]bool{}
+	text := strings.ReplaceAll(string(src), "\r\n", "\n")
+	fence := ""
+	curID := ""
+	inFields := false
+	for _, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if fence != "" {
+			if strings.HasPrefix(trimmed, fence) {
+				fence = ""
+			}
+			continue
+		}
+		if strings.HasPrefix(trimmed, "```") {
+			fence = "```"
+			continue
+		}
+		if strings.HasPrefix(trimmed, "~~~") {
+			fence = "~~~"
+			continue
+		}
+		if strings.HasPrefix(line, "#") {
+			rest := strings.TrimLeft(line, "#")
+			level := len(line) - len(rest)
+			if level >= 1 && level <= 6 && (strings.HasPrefix(rest, " ") || strings.HasPrefix(rest, "\t")) {
+				curID = ""
+				inFields = false
+				if level >= 2 && level <= 4 {
+					if fields := strings.Fields(rest); len(fields) > 0 && isTaskIDToken(fields[0]) {
+						curID = fields[0]
+						inFields = true
+					}
+				}
+				continue
+			}
+		}
+		if !inFields {
+			continue
+		}
+		if trimmed == "" {
+			inFields = false
+			continue
+		}
+		k, v, ok := parseFieldLine(line)
+		if !ok {
+			inFields = false
+			continue
+		}
+		if k == "Status" {
+			if strings.TrimSpace(v) == "Done" {
+				out[curID] = true
+			} else {
+				delete(out, curID)
+			}
+		}
+	}
+	return out
+}
+
+func parseFieldLine(line string) (string, string, bool) {
+	if !strings.HasPrefix(line, "- ") {
+		return "", "", false
+	}
+	rest := line[2:]
+	colon := strings.IndexByte(rest, ':')
+	if colon <= 0 {
+		return "", "", false
+	}
+	key := rest[:colon]
+	for i := 0; i < len(key); i++ {
+		c := key[i]
+		if i == 0 && !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+			return "", "", false
+		}
+		if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-') {
+			return "", "", false
+		}
+	}
+	after := rest[colon+1:]
+	if after == "" {
+		return key, "", true
+	}
+	if after[0] != ' ' && after[0] != '\t' {
+		return "", "", false
+	}
+	return key, after[1:], true
+}
+
+func isTaskIDToken(tok string) bool {
+	if len(tok) < 2 || tok[0] != 'T' {
+		return false
+	}
+	rest := tok[1:]
+	if strings.HasPrefix(rest, "-") {
+		rest = rest[1:]
+	}
+	if rest == "" {
+		return false
+	}
+	for i := 0; i < len(rest); i++ {
+		if rest[i] < '0' || rest[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func selector(args []string) engine.Selector {

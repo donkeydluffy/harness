@@ -228,7 +228,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 去掉 `internal/scaffold/templates/langs/typescript/files/docs/lang/typescript.md` 中对示意路径 package.json 与 node_modules/.bin 的行内代码反引号，避免 `harness init --lang typescript` 在空目录初始化后触发 `doc.02` 路径不存在告警（回归修复 `TestInit_AC_001_1_B1`）。
 
 ### T-311 修复 MOD-02 Stage 3 纯任务规划提交被 task.08 阻断（DEBT-033）
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-067-1
 - Design: MOD-02, IF-022, ADR-039

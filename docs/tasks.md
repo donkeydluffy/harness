@@ -2727,7 +2727,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/gate/gate.go` 将 `workspace.BaselineFile` 加入 `protectedFiles()`，确保代理通过写入或重定向直接修改 .harness/baseline.json 被 `gate.protect` 拒绝；在 `internal/gate/command.go` 的 `humanOnly` 判定中拦截代理调用基线冻结命令并提示由人在终端执行，放行只读迁移扫描与单向收缩；在 `internal/gate/gate_test.go` 补充写保护与命令拦截单元测试。
 
 ### T-284 新增 MOD-05 内置规则 base.01（基线单向棘轮）与 ctr.01（离线跨仓契约引用）
-- Status: Todo
+- Status: Done
 - Covers: AC-079-2, AC-081-2
 - Design: MOD-05, IF-014, IF-081, IF-006, FLOW-27, FLOW-29, ADR-049
 - Scope: internal/rules/builtin/base_01.go, internal/rules/builtin/ctr_01.go, internal/rules/builtin/doc_04.go, internal/rules/builtin/util.go, internal/rules/builtin/arch_03.go, internal/rules/builtin/evt_02.go, internal/rules/builtin/registry.go, internal/rules/builtin/testdata/base.01/**, internal/rules/builtin/testdata/ctr.01/**, internal/rules/builtin/release19_test.go

@@ -1239,3 +1239,8 @@
 ### 2026-12-17 T-283
 - 结论：Done。在 `internal/gate/gate.go` 将 `workspace.BaselineFile`（`.harness/baseline.json`）纳入 `protectedFiles()`，阻断代理直接写入或重定向修改违规基线；在 `internal/gate/command.go` 扩展 `humanOnlyReason` 拦截代理执行 `harness baseline freeze`（放行 `harness migrate scan` 与 `harness baseline shrink`）；在 `internal/gate/gate_test.go` 新增 `TestGateProtectBaselineAndFreeze`，`go test -race ./internal/gate/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-284
+- 结论：Done。在 `internal/rules/builtin/` 新增 `base_01.go`（`base.01` 违规基线单向棘轮：相对 `HEAD` 或提交范围父提交禁止在无有效已批准 ADR 引用 `.harness/baseline.json` 时新增指纹，允许删除收缩）与 `ctr_01.go`（`ctr.01` 100% 离线跨仓契约引用校验：对照本地 `harness.lock` 的 `contracts` 段校验 `<alias>:IF-n`/`<alias>:EVT-n`）；扩展 `doc_04.go`、`util.go`、`arch_03.go`、`evt_02.go` 放行命名空间跨仓引用交由 `ctr.01` 校验；在 `registry.go` 登记两条规则并补齐 `testdata/{base.01,ctr.01}/` 样本与 `release19_test.go`，`go test -race ./internal/rules/builtin/...`、`harness check if`/`deps`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

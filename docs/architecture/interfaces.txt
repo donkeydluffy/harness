@@ -246,3 +246,6 @@ func ExportContracts(root, outFile string) (ContractBundle, error)
 
 IF-085
 func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error)
+
+IF-086
+func PreflightAll(root string, byUnit bool) (GuidedPreflightReport, error)

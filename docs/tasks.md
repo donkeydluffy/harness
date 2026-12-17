@@ -2873,7 +2873,7 @@ IF-035 的 Resolve 可以返回目录或文件（Rust 跨 crate 的 use 返回�
 在 `internal/cli/` 新增 approve_guided.go 并更新 cli.go、preflight.go、preview.go、terminal.go：（1）无参 `harness preflight [--by-unit] [--json]` 路由至 `app.PreflightAll`（无参搭配 `--cascade` 返回退出码 2），保留单目标与 `--cascade` 兼容；（2）`harness preview` 在交互终端且非 `CI=true` 环境下默认设置 `Open: true`，新增 `--no-open`（与 `--open` 互斥返回退出码 2）；（3）无参 `harness approve [--by-unit] [--no-view] [--dry-run] [--json]` 路由至引导批准流程（默认经 `IF-087 ServeApproval` 注入 `IF-086 GuidedSession` 适配器，传入 `--no-view` 或 `ErrOpenBrowser` 时自动回退终端 `IF-086 ApproveGuided` 并支持 `terminal.Choose` 的 `y`/`s`/`q`）；（4）任意批准会话写入锁文件后经 `IF-044 Append` 记录 `approve_complete` 事件，若剩余待批清零且配置了 `onApproveComplete` 则经 `IF-061 shell.Command` 以 30 秒超时与摘要 JSON 标准输入执行完成钩子（失败或超时仅打印告警并记事件日志，绝不回滚锁文件）；（5）注册子命令 wait-approve（`--timeout` 默认 `30m`、`--json`）至 `usage`、`commands` 与主分发。
 
 ### T-300 完成 Release 20 端到端验收测试、同步快照与技能并切换 Current-Release
-- Status: Todo
+- Status: Done
 - Covers: FR-082, FR-083
 - Design: MOD-01, IF-085, IF-086, IF-087, FLOW-30, FLOW-31, ADR-050
 - Scope: internal/cli/release20_integration_test.go

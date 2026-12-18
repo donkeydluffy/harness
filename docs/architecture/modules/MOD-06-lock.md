@@ -112,3 +112,45 @@ func ReadBaseline(path string) (*Baseline, error)
 // WriteBaseline 按规则、文件、指纹确定性排序并去重后写入违规基线文件，保证两次写出逐字节一致（NFR-001）。
 func (b *Baseline) WriteBaseline(path string) error
 ```
+
+### IF-088 Manifest
+- Module: MOD-06
+- Covers: FR-089
+
+用于读写项目升级清单 .harness/manifest.json（入库追踪且受 `gate.protect` 写保护）及计算托管文件的 LF 规范化 SHA-256 哈希，支撑离线四态托管资产协调与版本漂移守卫（ADR-054）。
+
+```go
+// IF-088
+const (
+	ManifestFile          = ".harness/manifest.json"
+	ManifestSchemaVersion = 1
+)
+
+type ManagedFile struct {
+	Tier   string `json:"tier"`   // "managed"
+	SHA256 string `json:"sha256"` // "sha256:<hex>"（经 LF 规范化）
+}
+
+type Manifest struct {
+	SchemaVersion     int                    `json:"schemaVersion"`
+	HarnessVersion    string                 `json:"harnessVersion"`
+	MinHarnessVersion string                 `json:"minHarnessVersion"`
+	Mode              string                 `json:"mode,omitempty"`
+	Agents            []string               `json:"agents"`
+	CI                string                 `json:"ci,omitempty"`
+	LockVersion       int                    `json:"lockVersion"`
+	LastUpgradeCommit string                 `json:"lastUpgradeCommit,omitempty"`
+	Managed           map[string]ManagedFile `json:"managed"`
+}
+
+// HashContent 将 CRLF/CR 统一转换为 LF（保留原有行尾空白与空行结构）后返回 "sha256:<hex>"，
+// 保证跨平台换行符一致且不掩盖模板内有意义的格式差异（AC-089-1/B1）。
+func HashContent(b []byte) string
+
+// ReadManifest 读取升级清单；文件不存在时返回 nil, nil；JSON 非法时返回非 nil error。
+func ReadManifest(path string) (*Manifest, error)
+
+// WriteManifest 将清单按键排序确定性写入 path（2 空格缩进、末尾换行），保证两次写出逐字节一致（NFR-001）。
+// 前置条件：m 非 nil 且 path 合法；Agents 切片与 Managed 映射写出前确定性排序。
+func (m *Manifest) WriteManifest(path string) error
+```

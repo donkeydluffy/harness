@@ -18,6 +18,19 @@ func Current() string
 func Release(v string) bool
 ```
 
+### IF-089 Compare
+- Module: MOD-18
+- Covers: FR-089
+
+用于比较两个 `X.Y.Z` 发布版本号的大小，为旧二进制版本漂移 Fail-Closed 拦截（AC-089-4）提供零依赖的纯语义比较。
+
+```go
+// IF-089
+// Compare 按主/次/修订号数值比较两个发布版本号（允许可选前缀 v），返回 -1（a < b）、0（a == b）或 +1（a > b）与 ok=true；
+// 任一入参非合法 X.Y.Z 发布版本时返回 0, false。
+func Compare(a, b string) (int, bool)
+```
+
 ## 内部设计
 
 - 叶子模块，只用 `runtime/debug.ReadBuildInfo`。发布配置（`.goreleaser.yaml`，MOD-01）注入 `internal/version` 包的变量 `injected`。

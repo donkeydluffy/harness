@@ -54,6 +54,60 @@ func TokenSkeleton() []byte
 func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 ```
 
+### IF-091 PlanManaged
+- Module: MOD-13
+- Covers: FR-089
+
+基于内嵌模板、当前项目配置与现有升级清单（.harness/manifest.json），纯只读计算托管资产四态升级计划（CREATE / UPDATE / SYNC / CONFLICT / PRUNE / ORPHAN）、冷启动推断上下文、统一差异与下一版升级清单（ADR-054）。
+
+```go
+// IF-091
+type ActionKind string // "create" / "update" / "sync" / "conflict" / "prune" / "orphan"
+
+type ManagedAction struct {
+	Path        string      `json:"path"`
+	Action      ActionKind  `json:"action"`
+	BaseHash    string      `json:"baseHash,omitempty"`
+	CurrentHash string      `json:"currentHash,omitempty"`
+	TargetHash  string      `json:"targetHash,omitempty"`
+	Content     []byte      `json:"-"`
+	Mode        fs.FileMode `json:"-"`
+	Diff        string      `json:"diff,omitempty"`
+	SidecarPath string      `json:"sidecarPath,omitempty"`
+}
+
+type PlanOptions struct {
+	Binary       string // harness 命令名，空时默认 "harness"
+	Version      string // 当前 harness 版本（IF-037）
+	CIVersion    string // 可选覆盖 CI 固定版本
+	HooksOnly    bool   // 仅规划带生成标记的 .git/hooks/{pre-commit,commit-msg}
+	ForceManaged bool   // 显式强制将冲突托管文件覆盖收敛为新版模板
+}
+
+type ManagedPlan struct {
+	Bootstrap      bool            `json:"bootstrap"`
+	FromVersion    string          `json:"fromVersion,omitempty"`
+	ToVersion      string          `json:"toVersion"`
+	Mode           string          `json:"mode,omitempty"`
+	Agents         []string        `json:"agents"`
+	CI             string          `json:"ci,omitempty"`
+	Actions        []ManagedAction `json:"actions"`
+	NextManifest   *lock.Manifest  `json:"-"`
+}
+
+// PlanManaged 严格只读规划 root 下的托管资产升级动作：
+// 1) 读取现有 .harness/manifest.json；缺失时进入 Bootstrap 模式，从 harness.json、已有代理 hook 配置与 CI 文件自动推断上下文；
+// 2) 仅纳入托管层文件（已启用代理的 hook 配置、该模式下全部 skill 含新版新增 skill、代理说明、CI 配置、带生成标记的 git hooks），
+//    永不纳入 docs/PRD.md、docs/tasks.md、harness.json、语言配置文件与 design/tokens.json 等用户脚手架；
+// 3) 经 IF-088 HashContent 对比 (base, disk, target) 分类动作并生成可读 unified diff；
+//    双方修改（disk != base && target != base && disk != target）在未设 ForceManaged 时标为 conflict 并填充 SidecarPath（<path>.harness-new）；
+//    上游废弃（base 存在且 target 缺失）时未改动标为 prune，用户改过标为 orphan（保留不删）。
+// 后置条件：不写入任何磁盘文件；相同仓库状态产生完全确定的计划排序与哈希（NFR-001）。
+func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error)
+```
+
+调用下游接口：经 `IF-088`（`MOD-06`）读取现有升级清单并计算 LF 规范化 SHA-256 哈希，经 `IF-010`/`IF-052`（`MOD-09`）与 `IF-019`（`MOD-12`）读取项目配置及各代理模板，经 `IF-037`（`MOD-18`）判定发布版本号。
+
 ## 规则
 
 本模块注册规则 `cfg.02`：生成文件与 IF-021 的期望内容一致；本地 harness 是发布版且与 CI 固定版本不同时，报告两个版本并提示重新生成（AC-051-3）。
@@ -100,3 +154,8 @@ Release 19（FR-079、FR-080，ADR-049）：
 
 - 支持产品模式初始化（`InitOptions.Mode == "product"`）：生成带 `"mode": "product"` 的轻量 `harness.json`（不要求声明 `languages`/`sourcePaths`/`start`/`smoke`），仅分发 `clarify`、`change`、`ui` 三个产品期 skill 与仅执行 `prd`/`term`/`ui`/`approve` 检查的产品期 CI 模板；`IF-021 Expected` 识别快照 `Config.Mode == "product"` 时对齐产品期 skill 与产品期 CI 期望内容（AC-080-1）。
 - 新增四阶段老工程迁移 skill 模板（templates/skills/migrate/SKILL.md，frontmatter 声明 `name: migrate` 与 `check: harness check cfg arch`）：规范 Phase 0 只读存量盘点输出《纳管评估报告》 → Phase 1 人工抉择绞杀切片（Mode A）或全仓基线冻结（Mode B） → Phase 2 按改造域增量逆向编写 PRD 与架构并分阶段批准提交 → Phase 3 先补刻画测试、消解旧债后单向收缩基线，并明确禁止代理直接编辑 .harness/baseline.json 与 `harness.json` 的红线（AC-079-3）。
+
+Release 23（FR-089，ADR-054）：
+
+- `IF-020 Generate` 在初始化新项目完成后，同步收集本次生成的全部托管文件（skill、代理说明、CI 配置与代理 hook 配置），经 `IF-088` 计算 LF 规范化 SHA-256 哈希并确定性写出初始 .harness/manifest.json（常规既有 `harness.json` 跳过逻辑不变）。
+- 规则 `cfg.02` 在检测到 CI 固定版本漂移或生成文件不一致时，将修复建议升级为引导运行 harness upgrade --dry-run 与 harness upgrade 平滑升级（替代手动删文件重跑 init，AC-089-4/N1）。

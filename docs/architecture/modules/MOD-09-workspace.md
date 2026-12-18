@@ -122,6 +122,40 @@ func (m *IgnoreMatcher) Ignored(rel string, isDir bool) bool
 
 `Snapshot` 增加 `Ignore *IgnoreMatcher` 字段，供 `workspace` 源码收集、`gate.write` 与命令前后快照、`ui.03` 与 `pkg.01` 统一复用，消除分散在各处的硬编码目录表。
 
+### IF-090 VersionCompat
+- Module: MOD-09
+- Covers: FR-089
+
+用于加载与暴露受保护升级清单路径常量并执行旧二进制版本漂移 Fail-Closed 校验，阻止旧版 `harness` 误写新版项目状态（AC-089-4，ADR-054）。
+
+```go
+// IF-090
+const ManifestFile = lock.ManifestFile
+
+type VersionSkewError struct {
+	Current   string
+	Required  string
+	Schema    int
+	MaxSchema int
+}
+
+func (e *VersionSkewError) Error() string
+
+// CheckManifestCompat 校验已加载升级清单与运行版本 currentVer 的兼容性：
+// 1) m 为 nil 时放行（兼容尚未生成升级清单的老项目）；
+// 2) m.SchemaVersion > lock.ManifestSchemaVersion 时始终返回 *VersionSkewError（Fail-Closed）；
+// 3) currentVer 与 m.MinHarnessVersion 均为合法发布版且经 IF-089 Compare 判定 currentVer < m.MinHarnessVersion 时返回 *VersionSkewError；
+//    非发布开发版在非自托管仓库上若声明了 minHarnessVersion 且显式要求校验，按同口径返回错误提示。
+func CheckManifestCompat(m *lock.Manifest, currentVer string) error
+
+// CheckVersionCompat 读取 root 下 .harness/manifest.json 并使用当前二进制版本（IF-037）执行 CheckManifestCompat；
+// CheckVersionCompatFor 允许调用方与测试显式传入运行版本号。
+func CheckVersionCompat(root string) error
+func CheckVersionCompatFor(root, currentVer string) error
+```
+
+调用下游接口：经 `IF-088`（`MOD-06`）读取 .harness/manifest.json，经 `IF-037` 与 `IF-089`（`MOD-18`）取得当前版本并比较发布版本号。
+
 ## 内部设计
 
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。
@@ -148,3 +182,7 @@ Release 19（FR-079、FR-080、FR-081，ADR-049）：
 - **违规基线加载与路径常量**：`Load` 自动读取可选的 .harness/baseline.json 至 `Snapshot.Baseline`（不存在时为 `nil`，零额外开销）；复用 `lock.BaselineFile` 导出路径常量供 `MOD-11 gate` 纳入 `gate.protect` 受保护清单。
 - **变更行号与 HEAD 辅助**：在 `Snapshot` 上提供基于 `s.Repo`（`IF-007`）的只读方法：计算工作区相对 `HEAD` 的新增/修改行号映射（通过 `DiffFiles("HEAD")` 与 `FileAt("HEAD", path)` 纯 Go 行比对，未跟踪新文件视为全行变更，供 Clean-as-You-Code 判定），以及返回当前 `HEAD` 提交哈希（非 Git 或无提交时返回 `"none"`，供契约导出复用）。
 - **产品模式与上游契约配置**：`Config` 新增可选字段 `Mode string`（`""` 为标准代码模式，`"product"` 为产品模式）与 `UpstreamContracts []UpstreamContract`（每项含 `alias` 与离线契约包路径 `path`）；未设置时与既有配置 100% 兼容。
+
+Release 23（FR-089，ADR-054）：
+
+- **升级清单加载与受保护常量**：`Load` 自动读取可选的 .harness/manifest.json 至 `Snapshot.Manifest`（不存在时为 `nil`，零额外开销；不直接阻断只读快照加载，由 `IF-090` 在门禁与受保护写/查入口统一执行 Fail-Closed）；复用 `lock.ManifestFile` 导出统一路径常量供 `MOD-11 gate` 纳入 `gate.protect`。

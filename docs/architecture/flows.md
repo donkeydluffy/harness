@@ -193,3 +193,9 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-068, MOD-01 -> IF-086, MOD-01 -> IF-087, MOD-24 -> IF-009, MOD-24 -> IF-072, MOD-01 -> IF-044, MOD-01 -> IF-061
 
 执行 `harness preview` 时，cli 在交互终端且非无头环境下默认将 `Open` 置真（`--no-open` 可关闭）后调用 IF-068 生成并打开离线评审页。交互终端执行无参 `harness approve`（默认不传 `--no-view`）时，cli 先经 IF-086（`NewGuidedSession`）完成全量预检并构造有状态批次控制器，再经 DIP 注入 `MOD-24` 的 IF-087（`ServeApproval`）：仅监听本机 `127.0.0.1` 随机端口，内存生成 256 位随机令牌与 4 位终端一次性 PIN（5 次错锁、15 分钟空闲退出），通过 URL fragment 打开浏览器；人输入 PIN 解锁后按序逐批提交带当前 `BatchDigest`（IF-072）的确认请求，每批由控制器现场复检并落盘锁文件。批准会话结束后，cli 调用 IF-044 追加 `approve_complete` 事件，若剩余待批清零且配置了 `onApproveComplete` 则经 IF-061 执行完成钩子（失败仅告警不回滚）；后台运行中的只读命令 harness wait-approve（经 IF-086 `WaitApprove`）检测到全部待批清零后立即退出码 0 并输出可开工任务与下一步建议 skill，自动唤醒代理继续工作（ADR-050）。
+
+### FLOW-32 项目平滑升级与托管资产四态协调
+- Covers: FR-089
+- Steps: MOD-01 -> IF-092, MOD-02 -> IF-090, MOD-09 -> IF-089, MOD-02 -> IF-091, MOD-13 -> IF-088, MOD-02 -> IF-028, MOD-02 -> IF-006, MOD-02 -> IF-074, MOD-02 -> IF-088, MOD-11 -> IF-090
+
+用户升级本机二进制后执行 harness upgrade（支持 `--dry-run`/`--diff`/`--json`/`--force-managed`/`--allow-dirty`/`--hooks-only`/`--rollback`）时，cli 调用 app.Upgrade（IF-092）：先经 workspace.CheckVersionCompat（IF-090 → IF-089）验证当前二进制不低于项目 .harness/manifest.json 声明的 `minHarnessVersion` 与 `schemaVersion`（旧二进制立即 Fail-Closed）；再经 scaffold.PlanManaged（IF-091 → IF-088）离线计算托管资产四态动作（CREATE / UPDATE / SYNC / CONFLICT / PRUNE / ORPHAN）与冷启动推断，绝不覆写用户脚手架文件；落盘前经 approval.Evaluate（IF-028）记录既有批准基线并将受影响旧文件备份至 .harness/backups/<timestamp>/，存在冲突且未传 `--force-managed` 时写出旁路参考文件并中止覆盖；随后原子替换托管文件、经 IF-006/IF-074 幂等迁移锁文件至 v3 并同步 `.harness/.gitignore`，经 IF-088 写出最新升级清单；落盘后复核审批不变量确认零新增 `Stale` 单位，任一步骤失败则自动全量回滚。同时，日常门禁（MOD-11）经 IF-090 拦截旧二进制版本漂移，保护 .harness/manifest.json 不被 AI 代理篡改，并仅放行只读的 harness upgrade --dry-run（ADR-054）。

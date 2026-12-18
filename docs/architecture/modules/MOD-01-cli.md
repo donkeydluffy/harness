@@ -29,6 +29,7 @@
 | harness workspace trace [--format md|json] / workspace check [--json] | IF-084（基于 harness.work.json 的跨仓覆盖矩阵与跨仓契约兼容审计，ADR-049） |
 | `harness approve [--by-unit] [--no-view] [--view] [--cascade] [--dry-run] [--json] [<产物路径、prd 或单位编号>]` | 无目标时经 IF-086 全局预检后默认经 IF-087 启动本机回环 4 位 PIN 审批页（`--no-view` 或浏览器失败回退 IF-086 终端按序 `y`/`s`/`q`）；有目标时兼容原 IF-068 + IF-024 路径；写锁完成后经 IF-044 记 `approve_complete` 事件，全部清零且配置了 `onApproveComplete` 时经 IF-061 执行完成钩子（ADR-050） |
 | harness wait-approve [--timeout <时长>] [--json] | IF-086 `WaitApprove`：严格只读等待全部待批清零并输出可开工任务与下一步建议 skill（默认超时 `30m`，ADR-050） |
+| harness upgrade [--dry-run] [--diff] [--json] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes] | IF-037 取版本 → IF-092（`--dry-run` 严格只读输出分类计划与差异；`--rollback` 从备份快照恢复；冲突或旧二进制版本漂移退出码 1，参数非法退出码 2，ADR-054） |
 | `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |
 | `harness phase ...` | 已删除：输出"阶段已取消，改由批准状态判定（FR-048）"，退出码 1 |
 | `harness gate <代理> <事件>` | IF-019 解码 → IF-025 → IF-019 编码 |

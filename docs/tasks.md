@@ -139,7 +139,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 对照 `CHG-082` 对 `AC-021-2/B1` 的修订，将 `internal/app/unit_integration_test.go` 中 `TestUnit_AC_021_2_B1` 的测试夹具由 `python` 切换为无 `IF-040 Coverer` 的契约语言 `protobuf`，验证仅含不支持覆盖率采集语言源码的项目仍正确跳过 `unit.02`/`unit.03` 并输出告警，为 Python 补齐 `IF-040 Coverer` 铺平回归测试基线。
 
 ### T-317 实现 MOD-14 Python 单元测试覆盖率采集器（IF-040）
-- Status: Todo
+- Status: Done
 - Covers: AC-087-1
 - Design: MOD-14, IF-040, ADR-052
 - Scope: internal/lang/python/cover.go, internal/lang/python/cover_test.go, internal/lang/lang_test.go

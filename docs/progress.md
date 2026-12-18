@@ -60,3 +60,8 @@
 ### 2026-12-18 T-316
 - 结论：Done。按 `CHG-082` 对 `AC-021-2/B1` 的修订，将 `internal/app/unit_integration_test.go` 的 `TestUnit_AC_021_2_B1` 夹具从 `python` 切换为无 `IF-040 Coverer` 的契约语言 `protobuf`，`go test -race -v ./internal/app -run TestUnit_AC_021_2_B1` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-317
+- 结论：Done。在 `internal/lang/python/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：按 `.venv`/`venv` → `uv.lock`/`poetry.lock` → 系统 PATH 严格优先级探测 pytest 运行入口，通过 `COVERAGE_FILE` 与独立临时目录隔离 Cobertura XML、JUnit XML 与 `.coverage` 数据文件（绝不污染工作区与 `.harness/reports/`）；按接口提取 `-k` 过滤词并在解析嵌套 JUnit XML 后用原正则二次过滤，解析 Cobertura XML 换算符号链接兼容的相对路径并忽略根外与虚拟环境目录；经独立只读评审修复退出码 2 收集期失败伴随非匹配 JUnit XML 防吞错边界后，新增 `cover_test.go`（`internal/lang/python` 覆盖率 92.8%）并更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040`，分两笔 ≤ 400 行提交，`go test -race` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

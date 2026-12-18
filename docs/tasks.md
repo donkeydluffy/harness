@@ -248,7 +248,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 清理 `DEBT-033`（下）：完善 `internal/gate/stage.go` 的 `stopSelector` 阶段感知：（1）无 `InProgress` 任务且非 `.harness/` 改动仅涉及 Stage 1/2/3 文档（含 `docs/tasks.md`、`docs/debt.md`、`harness.lock`）且无相对 `HEAD` 新标 `Done` 任务时，裁剪为 Stage 3 文档规则（排除 `task.08`）；（2）即便存在 `InProgress` 任务，若工作区存在未提交且尚有未批准或失效单位的 Stage 1（PRD）或 Stage 2（架构/ADR）改动，停止检查优先按对应上游阶段文档规则执行，避免等待人工审批上游文档期间连续 3 次被下游报告阻断并向 `docs/progress.md` 写入未完成段；在 `internal/gate/stage_test.go` 补充回归单元测试，完成后在 `docs/debt.md` 将 `DEBT-033` 标为 `Resolved`。
 
 ### T-313 消除 MOD-15 豁免 ADR 双向引用导致的审批拓扑伪循环
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-082-1
 - Design: MOD-15, IF-027, IF-085, ADR-050

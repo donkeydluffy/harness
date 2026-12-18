@@ -107,3 +107,71 @@ func TestPlan_IF_085_CycleAndHistoricalDoneFilter(t *testing.T) {
 		t.Fatalf("历史 Done 任务级联失效不应进入待批队列：err=%v all=%v", err, dp.All)
 	}
 }
+
+func TestPlan_IF_085_ExemptionADRNoPseudoCycle(t *testing.T) {
+	// MOD-04 与 MOD-12 通过 Exempt-Stability 引用 ADR-022，EVT-01 通过 Exempt-Cycle 引用 ADR-022，
+	// 同时 ADR-022 的 Relates 回指 MOD-02、MOD-04、MOD-12、EVT-01：
+	// 应保留 MOD-04/MOD-12/EVT-01 → ADR-022（AC-068-6）并去除 ADR-022 → 被豁免实体的反向边，
+	// 产出无环拓扑排序（MOD-02 → ADR-022 → MOD-04/MOD-12/EVT-01）。
+	files := map[string]string{
+		"docs/PRD.md": "# PRD: demo\n\n- Status: Approved\n- Current-Release: 1\n\n### FR-036 稳定性\n- Status: Active\n- Release: 1\n- Priority: P0\n\n描述。\n",
+		"docs/architecture/overview.md": "# 架构\n\n" +
+			"### MOD-02 编排\n- Status: Active\n- Paths: internal/app/**\n- Public: internal/app/app.go\n- Depends:\n- Interfaces:\n- Covers: FR-036\n- Core: false\n- Coverage: 80\n\n" +
+			"### MOD-04 引擎\n- Status: Active\n- Paths: internal/engine/**\n- Public: internal/engine/engine.go\n- Depends:\n- Exempt-Stability: MOD-02 (ADR-022)\n- Interfaces:\n- Covers: FR-036\n- Core: false\n- Coverage: 80\n\n" +
+			"### MOD-12 适配\n- Status: Active\n- Paths: internal/adapter/**\n- Public: internal/adapter/adapter.go\n- Depends:\n- Exempt-Stability: MOD-02 (ADR-022)\n- Interfaces:\n- Covers: FR-036\n- Core: false\n- Coverage: 80\n",
+		"docs/architecture/events.md": "# 事件\n\n### EVT-01 异步环豁免事件\n- Status: Active\n- Publisher: MOD-02\n- Subscribers: MOD-04\n- Covers: FR-036\n- Exempt-Cycle: ADR-022\n\n```go\n// EVT-01\ntype Evt struct{}\n```\n",
+		"docs/adr/ADR-022-exempt.md":  "# ADR-022 豁免\n\n- Status: Accepted\n- Relates: FR-036, MOD-02, MOD-04, MOD-12, EVT-01\n",
+	}
+	s := snapFromDocs(t, files, nil)
+	byUnit := map[string]Unit{}
+	for _, u := range Units(s) {
+		byUnit[u.ID] = u
+	}
+	// 验证 AC-068-6 授权方向：MOD-04、MOD-12、EVT-01 的上游仍含 ADR-022。
+	for _, id := range []string{"MOD-04", "MOD-12", "EVT-01"} {
+		found := false
+		for _, up := range byUnit[id].Upstream {
+			if up == "ADR-022" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("%s 的上游应保留 ADR-022，实际 %v", id, byUnit[id].Upstream)
+		}
+	}
+	// 验证 ADR-022 的上游保留 FR-036 与 MOD-02，且去除了被其豁免的 MOD-04、MOD-12、EVT-01。
+	adrUps := map[string]bool{}
+	for _, up := range byUnit["ADR-022"].Upstream {
+		adrUps[up] = true
+	}
+	if !adrUps["FR-036"] || !adrUps["MOD-02"] {
+		t.Fatalf("ADR-022 上游应保留 FR-036 与 MOD-02，实际 %v", byUnit["ADR-022"].Upstream)
+	}
+	for _, exempted := range []string{"MOD-04", "MOD-12", "EVT-01"} {
+		if adrUps[exempted] {
+			t.Fatalf("ADR-022 上游不应包含已被其豁免的 %s：%v", exempted, byUnit["ADR-022"].Upstream)
+		}
+	}
+
+	plan, err := Plan(s, false)
+	if err != nil || len(plan.Cycle) != 0 {
+		t.Fatalf("豁免型 ADR 双向引用不应成环：err=%v cycle=%v", err, plan.Cycle)
+	}
+	pos := map[string]int{}
+	for i, p := range plan.All {
+		pos[p.Unit.ID] = i
+	}
+	if !(pos["FR-036"] < pos["MOD-02"] && pos["MOD-02"] < pos["ADR-022"] && pos["ADR-022"] < pos["MOD-04"] && pos["ADR-022"] < pos["MOD-12"] && pos["ADR-022"] < pos["EVT-01"]) {
+		t.Fatalf("拓扑顺序不符合 FR-036 < MOD-02 < ADR-022 < {MOD-04, MOD-12, EVT-01}：%v", pos)
+	}
+
+	// 验证真实非豁免循环（MOD-01 Relates ADR-001 且 ADR-001 Relates MOD-01）仍被检出阻断。
+	realCycle := snapFromDocs(t, map[string]string{
+		"docs/architecture/overview.md": "# 架构\n\n### MOD-01 环\n- Status: Active\n- Paths: a/**\n- Public: a/a.go\n- Relates: ADR-001\n",
+		"docs/adr/ADR-001-cycle.md":     "# ADR-001 环\n\n- Status: Proposed\n- Relates: MOD-01\n",
+	}, nil)
+	rcp, err := Plan(realCycle, false)
+	if err != nil || len(rcp.Cycle) != 2 || len(rcp.Batches) != 0 {
+		t.Fatalf("非豁免双向 Relates 应仍检出成环：err=%v cycle=%v batches=%d", err, rcp.Cycle, len(rcp.Batches))
+	}
+}

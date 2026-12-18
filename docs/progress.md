@@ -120,3 +120,8 @@
 ### 2026-12-17 T-312
 - 结论：Done。清理 `DEBT-033`（下）：完善 `internal/gate/stage.go` 的 `stopSelector`：（1）无 `InProgress` 任务且非 `.harness/` 改动仅涉及 Stage 1/2/3 文档（含 `docs/tasks.md`、`docs/debt.md`、`harness.lock`）且相对 `HEAD`（工作区与暂存区）均无新标 `Done` 任务时，裁剪为与 `preCommitStage3Rules` 1:1 对齐的 `任务规划阶段检查`（排除 `task.08`）；（2）在单位锁（`s.Lock.ByUnit() && len(s.Lock.Units) > 0`）且无新标 `Done` 任务的前提下，即便存在 `InProgress` 任务，若工作区含未提交且尚有未批准或失效单位的 Stage 1（PRD）或 Stage 2（架构/ADR）改动，停止检查优先按对应上游阶段文档规则执行，消除等待人工审批上游文档期间连续阻止并向 `docs/progress.md` 写入未完成段的问题（按独立评审加固 v1/空 `units` 锁文件防绕过与新标 `Done` 优先拦截）；在 `internal/gate/stage_test.go` 补齐全部边界单测，并在 `docs/debt.md` 将 `DEBT-033` 标为 `Resolved`（全库 `Open` 技术债归零）；`go test -race ./internal/gate/...` 与 `harness check lint`/`debt`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-17 T-313
+- 结论：Done。修复 `MOD-04 ↔ ADR-022`、`MOD-12 ↔ ADR-022` 等豁免 ADR 双向引用导致的全局拓扑审批伪循环：在 `internal/approval/approval.go` 抽取 `exemptADRs(e)`，在 `Units(s)` 中仅对 `Design` 实体（`MOD-n` / `EVT-n`）收集其 `Exempt-Stability` / `Exempt-Cycle` 指向的 `ADR-k` 集合，并在生成 `ADR-k` 的 `Upstream` 时跳过回指已被该 `ADR-k` 豁免实体的反向边；严格保留 `被豁免实体 → ADR-k` 的单向上游授权边（`AC-068-6`）且不破坏既有 `harness.lock` 记录或真实循环检测（`AC-082-1/E1`）；在 `internal/approval/plan_test.go` 新增 `TestPlan_IF_085_ExemptionADRNoPseudoCycle` 覆盖 `Exempt-Stability`、`Exempt-Cycle` 无环拓扑序及非豁免双向 `Relates` 真环阻断；独立只读评审双轴通过，安装最新 `harness` 二进制并刷新全量 `.harness/reports/go.jsonl` 与 `.harness/reports/unit.json`，`harness check` 99 条规则 0 违规通过。
+- 遗留：无。

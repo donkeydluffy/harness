@@ -78,7 +78,8 @@ var statusRe = regexp.MustCompile(`^- Status:`)
 // harness:IF-027
 func Units(s *workspace.Snapshot) []Unit {
 	var out []Unit
-	owner := map[string]string{} // 验收标准 -> 所属需求
+	owner := map[string]string{}               // 验收标准 -> 所属需求
+	exemptedBy := map[string]map[string]bool{} // 豁免 ADR -> 被其豁免的 MOD/EVT 实体集合
 	for _, d := range s.Project.Docs {
 		if !unitFile(d.Path) {
 			continue
@@ -96,6 +97,14 @@ func Units(s *workspace.Snapshot) []Unit {
 			}
 			text := lock.Normalize(strings.Join(dropStatus(raw), "\n"))
 			out = append(out, Unit{ID: e.ID, Kind: k, File: d.Path, Line: e.Line, End: end, Hash: lock.Hash(text), Text: text, Upstream: upstreamRefs(e, k)})
+			if k == Design {
+				for _, adrID := range exemptADRs(e) {
+					if exemptedBy[adrID] == nil {
+						exemptedBy[adrID] = map[string]bool{}
+					}
+					exemptedBy[adrID][e.ID] = true
+				}
+			}
 			for _, it := range e.Items {
 				owner[it.ID] = e.ID
 			}
@@ -121,6 +130,11 @@ func Units(s *workspace.Snapshot) []Unit {
 		for _, r := range out[i].Upstream {
 			if o, ok := owner[r]; ok {
 				r = o
+			}
+			// 豁免型 ADR（Exempt-Stability / Exempt-Cycle）的授权方向为“被豁免实体 → ADR”，
+			// 跳过 ADR.Relates 回指被豁免实体的反向边，避免形成审批拓扑伪循环（AC-068-6、AC-082-1）。
+			if out[i].Kind == ADR && exemptedBy[out[i].ID][r] {
+				continue
 			}
 			if ids[r] && r != out[i].ID && !seen[r] {
 				seen[r] = true
@@ -156,15 +170,23 @@ func dropStatus(raw []string) []string {
 
 var exemptADRRe = regexp.MustCompile(`ADR-\d+`)
 
+func exemptADRs(e *model.Entity) []string {
+	var refs []string
+	for _, ex := range e.List("Exempt-Stability") {
+		refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
+	}
+	for _, ex := range e.List("Exempt-Cycle") {
+		refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
+	}
+	return refs
+}
+
 func upstreamRefs(e *model.Entity, k UnitKind) []string {
 	switch k {
 	case Design, ADR:
 		refs := append(e.List("Covers"), e.List("Relates")...)
-		for _, ex := range e.List("Exempt-Stability") {
-			refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
-		}
-		for _, ex := range e.List("Exempt-Cycle") {
-			refs = append(refs, exemptADRRe.FindAllString(ex, -1)...)
+		if k == Design {
+			refs = append(refs, exemptADRs(e)...)
 		}
 		return refs
 	case Task:

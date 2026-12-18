@@ -3,7 +3,7 @@
 - Status: Approved
 - Version: 1.0-rc3
 - Current-Release: 21
-- Updated: 2026-12-17
+- Updated: 2026-12-18
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
 
@@ -627,7 +627,7 @@ harness 自身的开发受 harness 管理。
   - AC-021-2/N1: `TestSave_IF_002` 调用了 IF-002 的实现，报告记录入口行已执行，通过
   - AC-021-2/E1: `TestSave_IF_002` 只调用了别的函数，失败并说明该测试没有调用 IF-002
   - AC-021-2/E2: 没有 unit 报告，全量检查失败并提示运行 `harness check unit`
-  - AC-021-2/B1: 只有 Python 源码的项目，跳过本条并在输出中说明
+  - AC-021-2/B1: 只有不支持覆盖率采集的语言（如 protobuf）源码的项目，跳过本条并在输出中说明
 - AC-021-3: 架构声明中模块可用 Coverage 字段设置行覆盖率阈值，Core 为 true 的模块必须设置；`harness check unit` 记录各模块的行覆盖率，低于阈值时失败。
   - AC-021-3/N1: MOD-01 阈值 60，实际 72，通过
   - AC-021-3/E1: MOD-01 阈值 60，实际 55，失败并给出两个数值
@@ -2078,6 +2078,56 @@ harness 自身的开发受 harness 管理。
   - AC-085-1/B1: TypeScript 与 Go（或 Rust）混合项目运行 `harness check unit` 时，两种语言的覆盖率各自计入所属模块，且采集前后 `.harness/reports/*.xml` 正式测试报告内容不变
   - AC-085-1/B2: `tools.typescript.cwd` 指向子目录（如 `apps/web`）时，在子目录中探测 `package.json` 并运行覆盖率采集，输出报告中的文件路径以 `apps/web/` 为前缀
 
+### FR-086 C# 测试有效性检查器
+- Status: Active
+- Release: 22
+- Priority: P1
+
+为 C# 补齐测试有效性检查器（IF-041），同时完整识别 xUnit、MSTest 与 NUnit 三套测试框架，消除 `test.04`、`test.05` 对 C# 的固有跳过提示，并使基线测试防削弱规则（`test.06`）覆盖 C#。
+
+- AC-086-1: C# 语言包实现测试检查器（IF-041），同时在测试函数识别上覆盖 xUnit（`[Fact]`、`[Theory]`）、MSTest（`[TestMethod]`、`[DataTestMethod]`）与 NUnit（`[Test]`、`[TestCase]`、`[TestCaseSource]`）三套测试框架，支持块体与表达式体测试方法并忽略非 `.cs` 文件；`test.04`、`test.05` 与 `test.06` 对 C# 生效且不再输出没有测试检查器的告警。断言识别 `Assert.*`、`StringAssert.*`、`CollectionAssert.*`、`Should.*`、`.Should()`（FluentAssertions / Shouldly）以及 MSTest `[ExpectedException]` 属性；参数全为字面量（如 `Assert.True(true)`、`Assert.Equal(1, 1)`）或比较两侧表达式相同时（如 `Assert.Equal(got, got)`）判为恒真断言；`[Fact(Skip = ...)]`、`[Theory(Skip = ...)]`、`[Ignore]`、`[Explicit]` 及函数体内调用 `Assert.Skip`、`Assert.Ignore`、`Assert.Inconclusive` 判为跳过标记；`new Mock<T>(...)`（Moq）、`Substitute.For<T>(...)`（NSubstitute）、`A.Fake<T>(...)`（FakeItEasy）及含 `Mock` 或 `Mocks` 命名空间段的 `using` 导入映射为仓库内可解析的命名空间或项目引用路径供 `test.05` 检查。
+  - AC-086-1/N1: xUnit、MSTest 与 NUnit 的被追溯测试分别包含有效断言（如 `Assert.Equal(1, got)`、`got.Should().Be(1)` 或 `[ExpectedException]`），`test.04` 通过且不输出跳过告警
+  - AC-086-1/E1: C# 被追溯测试没有断言或只有恒真断言（如 `Assert.True(true)`、`Assert.Equal(got, got)`），`test.04` 失败并给出测试名与行号
+  - AC-086-1/E2: C# 接口单元测试 `Save_IF_002` 通过 Moq、NSubstitute、FakeItEasy 或 `using` Mock 命名空间 mock 了归属于 `IF-002` 所属模块的类型，`test.05` 失败并列出模块编号与路径
+  - AC-086-1/E3: 相对基线分支，C# 被追溯测试的断言数减少、被删除或新增 `Skip`/`[Ignore]` 跳过标记且没有引用对应编号的新 CHG，`test.06` 失败
+  - AC-086-1/B1: 目录或名称以 `IntegrationTests` 结尾的 C# 集成测试使用 mock 不触发 `test.05`；注释及各类字符串字面量（普通、逐字、插值与原始字符串）中的伪断言与伪跳过不计入，非 `.cs` 文件返回空列表
+
+### FR-087 Python、Java/Kotlin 与 C/C++ 单元测试覆盖率采集
+- Status: Active
+- Release: 22
+- Priority: P1
+
+为 Python、Java/Kotlin 与 C/C++ 补齐覆盖率采集器（IF-040），使全部 8 门编程语言均支持 `harness check unit`、`unit.02` 与 `unit.03`，消除编程语言维度不支持覆盖率采集的固有提示。
+
+- AC-087-1: Python 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.python.cwd`，默认项目根）下按顺序自动探测 pytest 运行入口：优先项目虚拟环境（.venv、venv），其次锁文件对应的环境管理器（uv 或 poetry），最后回退系统 PATH（pytest 或 python -m pytest）；调用 pytest 配合 pytest-cov 执行测试，将 Cobertura XML 覆盖率报告、JUnit XML 测试报告与覆盖率数据文件全部输出至独立临时目录（通过 `COVERAGE_FILE` 环境变量隔离，绝不污染项目工作区与 `.harness/reports/` 正式测试报告）；按接口运行时传入 `-k` 过滤词并在解析 JUnit XML 时按传入正则二次精确过滤测试名，全量运行时执行全部测试；从 Cobertura XML 提取相对语言工作目录的已执行行与语句行（忽略工作目录外与虚拟环境目录文件）；`unit.02` 与 `unit.03` 对 Python 生效且不再输出不支持覆盖率采集的告警。未安装 pytest、缺少 pytest-cov 插件或执行失败且未产出有效报告时，`harness check unit` 返回非 0 并给出安装命令与错误输出末尾。
+  - AC-087-1/N1: 配置了 pytest 与 pytest-cov 的 Python 项目中，接口单元测试调用了 `harness:IF-002` 锚点函数，`harness check unit` 记录入口行已执行与模块行覆盖率，`unit.02` 与 `unit.03` 通过且不输出跳过告警
+  - AC-087-1/E1: Python 接口单元测试 `test_IF_002` 未调用 `IF-002` 锚点函数入口行，`unit.02` 失败并说明该测试没有调用 `IF-002`
+  - AC-087-1/E2: 未安装 pytest 或缺少 pytest-cov 插件时，`harness check unit` 退出码非 0 并给出安装命令与错误输出末尾
+  - AC-087-1/B1: `tools.python.cwd` 指向子目录或项目使用本地虚拟环境时，在对应目录与虚拟环境中运行采集，输出报告的文件路径以子目录为前缀，且采集前后工作区覆盖率数据文件与 `.harness/reports/` 正式测试报告内容不变
+- AC-087-2: Java/Kotlin 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.java.cwd`，默认项目根）下自动探测构建工具：存在 pom.xml 时使用 Maven（优先项目包装脚本 mvnw，其次系统 mvn），存在 build.gradle 或 build.gradle.kts 时使用 Gradle（优先项目包装脚本 gradlew，其次系统 gradle）；按接口运行时传入对应测试过滤参数并在解析 JUnit XML 时按传入正则二次精确过滤测试名，全量运行时执行全部测试；运行测试并生成 JaCoCo XML 覆盖率报告，绝不覆写 `.harness/reports/` 正式测试报告，从 JaCoCo XML 解析单模块与多模块子工程的源码相对路径（匹配标准源码目录如 src/main/java、src/main/kotlin）及已执行行与语句行，从同次运行产出的 Surefire 或 Gradle JUnit XML 读取测试名与通过状态；`unit.02` 与 `unit.03` 对 Java/Kotlin 生效且不再输出不支持覆盖率采集的告警。未检测到 Maven/Gradle 构建文件、缺少构建工具可执行文件、未配置 JaCoCo XML 报告输出或构建失败时，`harness check unit` 返回非 0 并给出安装或插件配置提示与错误输出末尾。
+  - AC-087-2/N1: Maven 或 Gradle 的 Java/Kotlin 项目中，接口单元测试调用了 `harness:IF-002` 锚点方法，`harness check unit` 解析 JaCoCo XML 与 JUnit XML 记录入口行已执行与模块行覆盖率，`unit.02` 与 `unit.03` 通过且不输出跳过告警
+  - AC-087-2/E1: Java 接口单元测试 `save_IF_002` 未调用 `IF-002` 锚点方法入口行，`unit.02` 失败并说明该测试没有调用 `IF-002`
+  - AC-087-2/E2: 缺少构建工具可执行文件或未启用 JaCoCo XML 报告插件时，`harness check unit` 退出码非 0 并给出安装或插件配置提示与错误输出末尾
+  - AC-087-2/B1: 项目存在 mvnw 或 gradlew 包装脚本时优先于系统命令执行；多模块子工程与 `tools.java.cwd` 子目录路径正确换算为相对项目根路径且 `.harness/reports/` 正式测试报告内容不变
+- AC-087-3: C/C++ 语言包实现覆盖率采集器（IF-040），在语言工作目录（`tools.cpp.cwd`，默认项目根）下基于 CMake 与 CTest 采集覆盖率：在独立临时构建目录中附加 `--coverage` 标志执行 cmake 配置与构建（绝不修改项目已有构建目录与 `.harness/reports/` 正式测试报告），调用 ctest 输出 JUnit XML 至临时目录（按接口运行时传 `-R` 正则过滤，全量运行时执行全部测试），随后从临时构建目录采集行覆盖率（优先 gcovr 生成 Cobertura XML，其次回退 lcov 生成 LCOV 报告），将文件路径换算为相对语言工作目录并忽略工作目录外文件，采集完成后清理临时构建目录；`unit.02` 与 `unit.03` 对 C/C++ 生效且不再输出不支持覆盖率采集的告警。缺少 CMakeLists.txt、cmake、ctest、或 gcovr 与 lcov 均缺失，或配置、编译、采集失败时，`harness check unit` 返回非 0 并给出安装提示与错误输出末尾。
+  - AC-087-3/N1: CMake 与 CTest 构建的 C/C++ 项目中，接口单元测试调用了 `harness:IF-002` 锚点函数，`harness check unit` 经 gcovr（或回退 lcov）与 CTest JUnit XML 记录入口行已执行与模块行覆盖率，`unit.02` 与 `unit.03` 通过且不输出跳过告警
+  - AC-087-3/E1: C/C++ 接口单元测试 `IF_002` 未调用 `IF-002` 锚点函数入口行，`unit.02` 失败并说明该测试没有调用 `IF-002`
+  - AC-087-3/E2: 缺少 CMakeLists.txt、cmake、ctest 或 gcovr 与 lcov 均未安装时，`harness check unit` 退出码非 0 并给出安装命令与错误输出末尾
+  - AC-087-3/B1: C/C++ 与 Go 混合项目或 `tools.cpp.cwd` 指向子目录时，覆盖率按各自模块正确统计，临时构建目录在采集后清理且项目工作区已有构建目录与 `.harness/reports/` 正式测试报告内容不变
+
+### FR-088 TypeScript/JavaScript 覆盖率采集扩展：Bun 与 node --test
+- Status: Active
+- Release: 22
+- Priority: P1
+
+扩展 TypeScript/JavaScript 覆盖率采集器（IF-040）的测试运行器分派，在既有 Vitest 与 Jest 基础上支持 Bun（`bun test`）与 Node 内置测试运行器（`node --test`）。
+
+- AC-088-1: TypeScript 语言包覆盖率采集器（IF-040）的自动探测优先级扩展为：Vitest、Jest、Bun（`bun test`）、`node --test`。未探测到 Vitest 与 Jest 时，若 package.json 的 `scripts.test` 包含 `bun test` 或语言工作目录存在 Bun 锁文件/配置文件，则探测为 Bun；若 `scripts.test` 包含 `node` 与 `--test`，则探测为 `node --test`。两者均将 LCOV 覆盖率报告与 JUnit XML 测试报告输出至独立临时目录（Bun 按接口传 `-t`，`node --test` 按接口传 `--test-name-pattern`），绝不覆写 `.harness/reports/` 正式测试报告，路径换算为相对语言工作目录并忽略工作目录外与 `node_modules` 文件。当可执行文件缺失、Node 版本不支持内置覆盖率或 JUnit 报告器，或运行失败未生成有效报告时，`harness check unit` 返回非 0 并给出安装或版本升级提示与错误输出末尾。
+  - AC-088-1/N1: 使用 `bun test` 的 TypeScript 项目，`harness check unit` 自动探测 Bun 并经 LCOV 与 JUnit XML 记录接口入口行已执行与模块覆盖率，`unit.02` 与 `unit.03` 通过
+  - AC-088-1/N2: 使用 `node --test` 的 TypeScript/JavaScript 项目，`harness check unit` 自动探测 Node 内置运行器并经 LCOV 与 JUnit XML 采集覆盖率与测试结果，`unit.02` 与 `unit.03` 通过
+  - AC-088-1/E1: 项目配置了 `bun test` 或 `node --test`，但对应可执行文件缺失或未产出有效 LCOV/JUnit 报告时，`harness check unit` 退出码非 0 并给出安装或版本升级提示与错误输出末尾
+  - AC-088-1/B1: 项目同时存在 Bun 锁文件与 Vitest 或 Jest 依赖时，仍严格按 Vitest、Jest、Bun、`node --test` 顺序选择运行器，不改变既有 Vitest 与 Jest 行为
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2095,6 +2145,8 @@ Release 19 不预留扩展：违规基线格式与单向棘轮规则、产品模
 Release 20 不预留扩展：引导批准队列算法、回环审批会话与只读等待唤醒命令均与 `harness` 固定产物模型和锁文件格式绑定，不新增代码扩展点；外部完成钩子或特定代理续跑集成统一通过 `harness.json` 声明式配置 `onApproveComplete` 命令承接。
 
 Release 21 不预留扩展：Rust 与 Swift 的测试有效性检查器及 TypeScript/JavaScript 的单元测试覆盖率采集均复用现有语言扩展点 NFR-006（EXT-01）与固定接口 IF-040、IF-041；TypeScript/JavaScript 覆盖率采集内部按测试运行器分派组织以便后续接入更多运行器，不新增代码扩展点。
+
+Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单元测试覆盖率采集以及 TypeScript 的 Bun 与 `node --test` 运行器扩展均复用现有语言扩展点 NFR-006（EXT-01）与固定接口 IF-040、IF-041，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2482,6 +2534,12 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: Rust 与 Swift 的 `Inspector` 断言、跳过与 Mock 识别范围如何界定？ A: 按两语言标准生态识别：Rust 认 `assert*`/`debug_assert*`/`assert_matches!`/`#[should_panic]`、`#[ignore]` 与 mock 导入路径；Swift 认 `XCTAssert*`/`XCTFail`/`XCTUnwrap`/`#expect`/`#require`/`Issue.record`、`XCTSkip*`/`@Test(.disabled)` 与 `Mock*` 目标导入；缺断言、恒真断言与相对基线削弱（`test.06`）均生效。
 - Q: 未来可能为更多语言或 JS 测试运行器扩展类似能力，是否新增扩展点 NFR？ A: 复用现有语言扩展点 `NFR-006`（`EXT-01`），不新增扩展点 NFR；TypeScript 覆盖率采集内部采用测试运行器分派结构，便于后续平滑接入 Bun 或 `node --test` 等运行器。
 
+### 2026-12-18 第 42 轮
+- Q: C# `IF-041 Inspector`（`FR-086`）支持的测试框架与识别范围如何界定？ A: 完整覆盖 xUnit（`[Fact]`/`[Theory]`）、MSTest（`[TestMethod]`/`[DataTestMethod]`）与 NUnit（`[Test]`/`[TestCase]`/`[TestCaseSource]`）三套框架，识别 `Assert.*`/`StringAssert.*`/`CollectionAssert.*`/`Should.*`/`.Should()`/`[ExpectedException]` 断言、`Skip`/`[Ignore]`/`[Explicit]`/`Assert.Skip`/`Assert.Ignore`/`Assert.Inconclusive` 跳过标记，以及 Moq/NSubstitute/FakeItEasy 与 `Mock`/`Mocks` 命名空间导入供 `test.05` 检查。
+- Q: Python、Java/Kotlin 与 C/C++ 三门语言 `IF-040 Coverer`（`FR-087`）的工具链探测与隔离策略如何确定？ A: Python 优先 `.venv`/venv、其次 uv/poetry、再回退 PATH 运行 pytest+pytest-cov 并用 `COVERAGE_FILE` 与临时目录隔离；Java 自动探测 Maven（优先 mvnw）与 Gradle（优先 gradlew）并解析 JaCoCo XML 与 JUnit XML；C++ 基于 CMake+CTest 在临时构建目录加 `--coverage` 编译测试，优先 gcovr 回退 lcov，采集后清理临时目录。
+- Q: TypeScript Bun 与 `node --test` 运行器（`FR-088`）优先级及 `AC-021-2/B1` 边界用例如何处理？ A: 探测优先级为 Vitest、Jest、Bun（`bun test`）、`node --test`；全部 8 门编程语言齐平后，经 `CHG-082` 将 `FR-021` 的 `AC-021-2/B1` 边界示例从 Python 改为 `protobuf`。
+- Q: Release 22 是否新增扩展点 NFR，失败与边界如何统一约束？ A: 不新增扩展点 NFR（复用 `NFR-006`/`EXT-01`）；缺工具、缺插件或缺失有效报告一律返回非 0 并附安装/配置提示与错误输出末尾，且绝不覆写 `.harness/reports/` 正式测试报告。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2670,3 +2728,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-079 | 2026-12-17 | 修改 | FR-021 | AC-021-2 补充 Release 21 TypeScript/JavaScript 覆盖率说明 |
 | CHG-080 | 2026-12-17 | 修改 | FR-021 | 恢复 AC-021-2 原文，Release 21 的 TypeScript/JavaScript 覆盖率采集由 FR-085 独立承载，避免触发历史 ADR 循环引用级联失效 |
 | CHG-081 | 2026-12-17 | 修改 | FR-085 | 去掉 AC-085-1 中示意路径 coverage-final.json、package.json、node_modules/.bin 的反引号，避免切换 Current-Release: 21 后触发 doc.02 路径检查 |
+| CHG-082 | 2026-12-18 | 新增 | FR-086, FR-087, FR-088 | 第 42 轮澄清（Release 22）：补齐 C# 测试有效性检查器（xUnit/MSTest/NUnit）、Python/Java/C++ 单元测试覆盖率采集（全 8 门编程语言实现 IF-040 与 IF-041 齐平）以及 TypeScript 的 Bun 与 `node --test` 运行器支持 |
+| CHG-082 | 2026-12-18 | 修改 | FR-021 | AC-021-2/B1 不支持覆盖率采集的语言边界示例从 Python 改为 protobuf |

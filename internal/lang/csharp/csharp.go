@@ -3,7 +3,6 @@ package csharp
 
 import (
 	"path"
-	"regexp"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang/spec"
@@ -15,15 +14,6 @@ type Lang struct{}
 func (Lang) Name() string                       { return "csharp" }
 func (Lang) Extensions() []string               { return []string{".cs", ".xaml", ".csproj"} }
 func (Lang) Comments(src []byte) []spec.Comment { return comments(src) }
-
-var (
-	// testAttrRe 匹配 xUnit 的 [Fact]/[Theory] 与 MSTest 的 [TestMethod]（含命名空间前缀与可选参数）及其后的方法名。
-	testAttrRe = regexp.MustCompile(`\[\s*(?:[\w.]+\.)?(?:Fact|Theory|TestMethod)\b[^\]]*\]` +
-		`(?:\s*\[[^\]]*\])*` +
-		`(?:\s+(?:public|internal|private|protected|static|async|virtual|override|sealed|new|unsafe))*` +
-		`\s+[\w<>\[\].,?]+\s+(\w+)\s*\(`)
-	hasTestAttrRe = regexp.MustCompile(`\[\s*(?:[\w.]+\.)?(?:Fact|Theory|TestMethod)\b[^\]]*\]`)
-)
 
 // TestKind 按 AC-063-4 判定：所在项目名或目录名以 IntegrationTests 结尾的 .cs 文件为集成测试，
 // 其他测试项目（目录名以 Tests/Test 结尾、文件名以 Tests.cs/Test.cs 结尾或含测试属性）的 .cs 为单元测试；
@@ -48,24 +38,24 @@ func (Lang) TestKind(p string, src []byte) spec.TestKind {
 			return spec.Unit
 		}
 	}
-	if strings.HasSuffix(base, "Tests") || strings.HasSuffix(base, "Test") || hasTestAttrRe.MatchString(code(src)) {
+	if strings.HasSuffix(base, "Tests") || strings.HasSuffix(base, "Test") || len((Lang{}).TestNames(src)) > 0 {
 		return spec.Unit
 	}
 	return spec.NotTest
 }
 
-// TestNames 返回带 [Fact]、[Theory]、[TestMethod] 属性的测试方法名；注释与字符串中的内容不计入（AC-063-4）。
+// TestNames 返回带 xUnit（[Fact]/[Theory]）、MSTest（[TestMethod]/[DataTestMethod]）或 NUnit（[Test]/[TestCase]/[TestCaseSource]）
+// 属性的测试方法名；注释与字符串中的内容不计入（AC-063-4、AC-086-1）。
 func (Lang) TestNames(src []byte) []string {
 	if isXML(string(src)) {
 		return nil
 	}
-	stripped := code(src)
 	seen := map[string]bool{}
 	var out []string
-	for _, m := range testAttrRe.FindAllStringSubmatch(stripped, -1) {
-		if !seen[m[1]] {
-			seen[m[1]] = true
-			out = append(out, m[1])
+	for _, tf := range (Lang{}).Tests("", src) {
+		if !seen[tf.Name] {
+			seen[tf.Name] = true
+			out = append(out, tf.Name)
 		}
 	}
 	return out

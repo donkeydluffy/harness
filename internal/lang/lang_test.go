@@ -128,9 +128,9 @@ func TestRegister_IF_004(t *testing.T) {
 	Register(g)
 }
 
-// Coverer 与 Analyzer 分开：只有能采集覆盖率的语言返回 Coverer（Go、Rust、Swift、C#、TypeScript/JavaScript、Python）。
+// Coverer 与 Analyzer 分开：只有能采集覆盖率的语言返回 Coverer（Go、Rust、Swift、C#、TypeScript/JavaScript、Python、Java/Kotlin）。
 func TestCovererFor_IF_040(t *testing.T) {
-	for _, p := range []string{"internal/a/a.go", "web/a.ts", "a.py"} {
+	for _, p := range []string{"internal/a/a.go", "web/a.ts", "a.py", "src/App.java", "src/App.kt"} {
 		if _, ok := CovererFor(p); !ok {
 			t.Fatalf("%s 应有 Coverer", p)
 		}

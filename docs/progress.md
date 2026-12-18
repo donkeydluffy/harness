@@ -75,3 +75,8 @@
 ### 2026-12-18 T-319
 - 结论：Done。在 `internal/lang/cpp/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：校验 `CMakeLists.txt` 及 cmake/ctest/gcovr/lcov 工具链，在独立临时构建目录附加 `--coverage` 标志完成配置编译与 CTest 执行（`--output-junit` 与 `-R` 过滤），优先 gcovr Cobertura XML 回退 lcov LCOV 报告解析，路径符号链接兼容且屏蔽临时构建目录（含 `TMPDIR` 位于根内）、`CMakeFiles/` 及根外路径，采集后清理临时目录且不改动已有 `build/` 与 `.harness/reports/`；新增 `cover_test.go`（`internal/lang/cpp` 覆盖率 91.2%）并更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040` 完成全部 8 门编程语言全量覆盖率接口断言；经独立只读评审双轴一次全通过，分两笔 ≤ 400 行提交，`go test -race` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-320
+- 结论：Done。扩展 `internal/lang/typescript/cover.go` 的 `tsRunner` 分派表与探测逻辑，支持 Vitest → Jest → Bun（`bun test`）→ `node --test` 四运行器严格优先级探测，在临时目录预创建覆盖率输出目录并解析嵌套 `<testsuite>` JUnit XML 与 LCOV 报告（绝不覆写 `.harness/reports/`）；经独立只读评审修复 `node --test` 子目录测试文件合成包装节点路径后缀过滤、收紧 `bun.pluginHint` 与 `nodeTestRe` 跨命令分隔符并补充 `cover_test.go` 回归单测（`internal/lang/typescript` 覆盖率 85.2%），`go test -race`、`TestRelease21_AC_085_1` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

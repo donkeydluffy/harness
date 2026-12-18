@@ -80,3 +80,8 @@
 ### 2026-12-18 T-320
 - 结论：Done。扩展 `internal/lang/typescript/cover.go` 的 `tsRunner` 分派表与探测逻辑，支持 Vitest → Jest → Bun（`bun test`）→ `node --test` 四运行器严格优先级探测，在临时目录预创建覆盖率输出目录并解析嵌套 `<testsuite>` JUnit XML 与 LCOV 报告（绝不覆写 `.harness/reports/`）；经独立只读评审修复 `node --test` 子目录测试文件合成包装节点路径后缀过滤、收紧 `bun.pluginHint` 与 `nodeTestRe` 跨命令分隔符并补充 `cover_test.go` 回归单测（`internal/lang/typescript` 覆盖率 85.2%），`go test -race`、`TestRelease21_AC_085_1` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-321
+- 结论：Done。同步更新 `internal/scaffold/templates/langs/` 下 `csharp.md`、`python.md`、`java.md`、`cpp.md` 与 `typescript.md` 五份语言约定模板文档（均未对不存在示意路径加反引号以符合 `doc.02`），补齐 C# 三框架测试与 `IF-041` 检查说明、Python/Java/C++ `IF-040` 覆盖率采集与前置配置说明以及 TypeScript 的 Bun/`node --test` 四运行器探测优先级；`go test ./internal/scaffold/...`、`go test ./internal/app -run TestInit`、`harness check lint`/`doc`/`unit.02` 均 0 违规通过。
+- 遗留：无。

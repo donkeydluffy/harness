@@ -8,9 +8,11 @@ harness 按以下约定识别测试与注释。
 - 集成测试：`*IT`（Maven failsafe 约定），或位于 `integrationTest` 等含 integration 的目录
 - 测试名引用验收用例：把用例编号中的 `-` 与 `/` 换成 `_`，例如 `void init_AC_001_1_N1()` 引用 `AC-001-1/N1`。
 
-## 测试报告
+## 测试报告与覆盖率
 
-Maven surefire/failsafe 或 Gradle 的 JUnit XML 报告复制到 `.harness/reports/`。
+- 正式测试报告：Maven surefire/failsafe 或 Gradle 的 JUnit XML 报告复制到 `.harness/reports/`。
+- 单元测试覆盖率采集（`harness check unit`）：在语言工作目录（`tools.java.cwd`，默认项目根）自动识别 Maven（pom.xml，优先 mvnw，其次 mvn）或 Gradle（build.gradle / build.gradle.kts，优先 gradlew，其次 gradle），执行测试并生成 JaCoCo XML 覆盖率报告，不覆盖 `.harness/reports/` 正式报告，并自动解析单模块与多模块 Java/Kotlin 源码路径。
+- 前置配置：Maven 需配置 `jacoco-maven-plugin`，Gradle 需启用 `jacoco` 插件并开启 XML 报告（`xml.required = true`）。
 
 ## 注释
 

@@ -8,9 +8,11 @@ harness 按以下约定识别测试与注释。
 - 集成测试：位于 `integration` 目录或文件名含 `integration`
 - 测试名引用验收用例：把用例编号中的 `-` 与 `/` 换成 `_`，例如 `TEST(Init, AC_001_1_N1)` 引用 `AC-001-1/N1`。
 
-## 测试报告
+## 测试报告与覆盖率
 
-GoogleTest：`--gtest_output=xml:.harness/reports/gtest.xml`。
+- 正式测试报告：GoogleTest 使用 `--gtest_output=xml:.harness/reports/gtest.xml`。
+- 单元测试覆盖率采集（`harness check unit`）：在语言工作目录（`tools.cpp.cwd`，默认项目根）需存在 CMakeLists.txt，并安装 cmake、ctest（>= 3.21）与 gcovr（优先）或 lcov；在隔离的临时构建目录中使用 `--coverage` 配置并编译（不修改现有构建目录与 `.harness/reports/`），运行 ctest 输出 JUnit XML 并通过 gcovr 采集 Cobertura XML 或通过 lcov 采集 LCOV，结束后清理临时目录。
+- 前置工具：安装 `cmake`、`pip install gcovr`（或 `lcov`）。
 
 ## 注释
 

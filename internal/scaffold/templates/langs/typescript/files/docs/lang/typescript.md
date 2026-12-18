@@ -11,8 +11,8 @@ harness 按以下约定识别测试与注释。
 ## 测试报告与覆盖率
 
 - 正式测试报告：用 JUnit 报告器（如 jest-junit、vitest `--reporter=junit`）输出到 `.harness/reports/*.xml`。
-- 单元测试覆盖率采集（`harness check unit`）：在语言工作目录（`tools.typescript.cwd`，默认项目根）自动探测 package.json 与 node_modules 目录下的可执行文件（优先 Vitest，其次 Jest），在临时目录生成 Istanbul JSON / LCOV 与 JUnit 报告，不覆盖 `.harness/reports/` 正式报告。
-- 前置插件：Vitest 需安装 `@vitest/coverage-v8`（或 `@vitest/coverage-istanbul`），Jest 需安装 `jest-junit`。
+- 单元测试覆盖率采集（`harness check unit`）：在语言工作目录（`tools.typescript.cwd`，默认项目根）按优先级自动探测运行器：**Vitest → Jest → Bun（`bun test`）→ `node --test`**。其中 Vitest / Jest 探测 package.json 与 node_modules 下的可执行文件，Bun 通过 `scripts.test` 或 bun 锁/配置文件（bun.lock、bun.lockb、bunfig.toml，需 Bun >= 1.1）识别，`node --test` 通过 `scripts.test`（需 Node.js >= 22，支持 `--experimental-test-coverage` 与 `--test-reporter` 输出 junit / lcov）识别；均在隔离的临时目录生成 LCOV（或 Istanbul JSON）与 JUnit XML 报告，不覆盖 `.harness/reports/` 正式报告。
+- 前置插件：Vitest 需安装 `@vitest/coverage-v8`（或 `@vitest/coverage-istanbul`），Jest 需安装 `jest-junit`；Bun 与 `node --test` 使用内置能力。
 
 ## 注释
 

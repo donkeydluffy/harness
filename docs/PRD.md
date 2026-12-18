@@ -2153,6 +2153,11 @@ Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单�
 - Release: 1
 - Type: Constraint
 - Priority: P0
+- Attribute: Reliability
+- Stimulus: 断网或离线环境连续执行全部内置检查与门禁
+- Environment: 本地无外网访问的单二进制运行环境
+- Response: 相同仓库快照产生逐字节一致输出，除依赖审计与隔离的本机回环审批外不引入网络依赖
+- Fitness: test.02, test.03
 
 所有检查不调用大模型，相同输入产生相同输出。
 
@@ -2165,6 +2170,11 @@ Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单�
 - Release: 1
 - Type: Constraint
 - Priority: P0
+- Attribute: Portability
+- Stimulus: 在仅安装单二进制的跨平台主机执行初始化与交叉编译发布
+- Environment: macOS、Linux 与 Windows 六平台无外部运行时环境
+- Response: 全部模板、规则与语言包经 go:embed 自包含于单二进制且跨平台构建校验通过
+- Fitness: test.02, test.03, smoke.01
 
 检查工具用 Go 实现，编译为无运行时依赖的单个二进制。
 
@@ -2184,6 +2194,11 @@ Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单�
 - Release: 1
 - Type: Quantitative
 - Priority: P1
+- Attribute: Performance
+- Stimulus: 在 5000 源文件与 200 任务规模仓库运行写门禁与全量检查
+- Environment: 本地开发机工作区与 50000 行 PRD 文本输入
+- Response: PreToolUse 写门禁 p95 < 200ms、全量检查 < 10s、大 PRD 检查 < 2s
+- Fitness: test.02, test.03
 
 - AC-N003-1: 写操作门禁（PreToolUse）单次耗时 < 200ms。
   - AC-N003-1/N1: 5000 个源文件、200 个任务的样例仓库上，PreToolUse 门禁 p95 < 200ms
@@ -2197,6 +2212,11 @@ Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单�
 - Release: 1
 - Type: Constraint
 - Priority: P0
+- Attribute: Usability
+- Stimulus: 任意内置检查规则检出违规或遭遇不可读文件等内部错误
+- Environment: 终端可读文本输出与 `--json` 机器解析模式
+- Response: 每条违规必含规则编号、文件、行号与修复建议，退出码严格区分 0、1 与 2
+- Fitness: test.02, test.03, unit.02
 
 - AC-N004-1: 每条违规包含规则编号、文件、行号、修复建议。
   - AC-N004-1/N1: 每条违规输出含规则编号、文件、行号、修复建议
@@ -2210,6 +2230,11 @@ Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单�
 - Release: 1
 - Type: Constraint
 - Priority: P1
+- Attribute: Maintainability
+- Stimulus: 初始化或更新工程产物文档与锁文件
+- Environment: Git 版本控制、人工代码审阅与离线检查环境
+- Response: 全部产物保持 Markdown、YAML 或 JSON 纯文本格式，锁文件按键排序且同态逐字节一致
+- Fitness: test.02, test.03, doc.01, doc.02
 
 - AC-N005-1: 所有产物为 Markdown 或 YAML/JSON 文本，人可直接编辑，git diff 可读。
   - AC-N005-1/N1: `harness init` 生成的全部产物扩展名为 .md、.yaml 或 .json
@@ -2730,3 +2755,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-081 | 2026-12-17 | 修改 | FR-085 | 去掉 AC-085-1 中示意路径 coverage-final.json、package.json、node_modules/.bin 的反引号，避免切换 Current-Release: 21 后触发 doc.02 路径检查 |
 | CHG-082 | 2026-12-18 | 新增 | FR-086, FR-087, FR-088 | 第 42 轮澄清（Release 22）：补齐 C# 测试有效性检查器（xUnit/MSTest/NUnit）、Python/Java/C++ 单元测试覆盖率采集（全 8 门编程语言实现 IF-040 与 IF-041 齐平）以及 TypeScript 的 Bun 与 `node --test` 运行器支持 |
 | CHG-082 | 2026-12-18 | 修改 | FR-021 | AC-021-2/B1 不支持覆盖率采集的语言边界示例从 Python 改为 protobuf |
+| CHG-083 | 2026-12-18 | 修改 | NFR-001, NFR-002, NFR-003, NFR-004, NFR-005 | Release 22 架构演进五源诊断收敛：补齐 NFR-001..NFR-005 的 ISO/IEC 25010 质量属性、三要素质量场景与适应度函数绑定，消除质量场景树全部 Uncategorized 与 unbound 缺口 |

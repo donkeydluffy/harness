@@ -65,6 +65,8 @@ harness 的目标：用一套 skill 引导流程，用一个确定性的检查�
 | TERM-044 | 契约联邦 | ContractFederation | 多个独立代码仓库通过离线不可变契约快照与可选工作区清单开展跨仓接口事件兼容校验与需求追溯的协作机制 | |
 | TERM-045 | 引导批准 | GuidedApproval | 自动扫描全部待批准与失效单位，经全局试算预检消除顺序假阳性后，按拓扑序分批引导人工确认并逐批落盘锁文件的批准方式 | 自动审批、批量免确认 |
 | TERM-046 | 回环审批会话 | LoopbackApprovalSession | 由人在交互终端启动、仅监听本机回环地址并受内存随机令牌与终端 4 位一次性 PIN 保护的临时本地网页按序确认会话 | 网页后台服务、免登审批 |
+| TERM-047 | 升级清单 | UpgradeManifest | 入库追踪并受写保护的项目资产元数据文件（.harness/manifest.json），记录当前 harness 版本、最低兼容版本与托管文件规范化哈希，用于离线四态升级协调 | 版本缓存 |
+| TERM-048 | 平滑升级 | ProjectUpgrade | 在不破坏用户定制与既有批准的前提下，经预演、四态托管资产协调、结构化配置合并、串行幂等状态迁移与事务回滚将已有项目对齐到新版 harness 的离线机制 | 强制重装 |
 
 ## 3. 功能需求
 
@@ -2128,6 +2130,72 @@ harness 自身的开发受 harness 管理。
   - AC-088-1/E1: 项目配置了 `bun test` 或 `node --test`，但对应可执行文件缺失或未产出有效 LCOV/JUnit 报告时，`harness check unit` 退出码非 0 并给出安装或版本升级提示与错误输出末尾
   - AC-088-1/B1: 项目同时存在 Bun 锁文件与 Vitest 或 Jest 依赖时，仍严格按 Vitest、Jest、Bun、`node --test` 顺序选择运行器，不改变既有 Vitest 与 Jest 行为
 
+### FR-089 项目平滑升级与托管资产四态协调
+- Status: Active
+- Release: 23
+- Priority: P0
+
+> 场景：作为已接入 harness 的项目维护者，希望在更新本机 harness 二进制后通过一条离线命令预览并安全升级项目内的托管资产与状态文件，以便补齐新增 skill、同步 CI 版本固定、清理废弃模板且不丢失本地修改与既有批准。关键步骤：版本方向守卫 → 只读预演计划 → 内存校验与快照备份 → 四态托管协调与串行状态迁移 → 审批不变量核验（异常自动回滚）。
+
+为已接入 harness 的项目提供 `harness upgrade` 命令与独立受保护升级清单（.harness/manifest.json），彻底取代手动删除漂移生成文件再重跑 `harness init` 的升级流程，并在不触动 `harness.json` 配置锁（`cfg.01`）与既有批准单位的前提下完成离线升级与旧二进制版本漂移拦截。
+
+- AC-089-1: 引入入库追踪且受 `gate.protect` 写保护的独立升级清单文件（.harness/manifest.json），记录 `schemaVersion`、`harnessVersion`、`minHarnessVersion`、`mode`、`agents`、`ci`、`lockVersion`、`lastUpgradeCommit` 与全部托管文件的 LF 规范化 SHA-256 哈希；`harness init` 初始化新项目时同步生成初始升级清单；对尚未存在升级清单的存量老项目，首次执行 `harness upgrade` 自动从 `harness.json`、已存在的代理 hook 配置与 CI 配置冷启动推断清单上下文；常规升级不修改 `harness.json`（零 `cfg.01` 误触），不污染 `harness.lock` 审批信任锚。
+  - AC-089-1/N1: 新项目运行 `harness init --lang go` 后生成 .harness/manifest.json，其中包含全部已写入托管文件的规范化 SHA-256 与当前版本号，且 `harness check` 退出码 0
+  - AC-089-1/N2: 无 .harness/manifest.json 的老项目首次执行 `harness upgrade`，自动推断语言、代理与 CI 类型，升级托管文件并建立首个升级清单，且 `harness.json` 内容不变、`cfg.01` 通过
+  - AC-089-1/E1: AI 代理通过文件写入或 Bash 重定向尝试修改或删除 .harness/manifest.json 时，`gate.protect` 拦截并拒绝
+  - AC-089-1/B1: 同一托管文件在 CRLF 与 LF 换行符环境下计算的清单哈希一致，不因跨平台换行符差异触发假阳性冲突
+- AC-089-2: 提供 `harness upgrade` 的只读预演与四态托管资产协调：支持 `--dry-run`、`--diff` 与 `--json`（严格只读不落盘，无待升级项退出码 0，存在待升级项在 `--dry-run` 下返回明确计划摘要）；对四级所有权中的托管资产（已启用代理的 skill、代理说明、CI 配置与带生成标记的 git hook）依据清单基线哈希、磁盘当前内容与新版内嵌模板计算动作：自动新增缺失的新版 skill（CREATE）、自动更新未改动的托管文件（UPDATE）、收敛已一致文件（SYNC）、自动删除未改动且新版已废弃的托管文件（PRUNE）；对 `docs/PRD.md`、`docs/tasks.md`、语言配置文件与 `design/tokens.json` 等用户所有脚手架永不覆写；对被用户手动改动过的托管文件（双方均改 CONFLICT）绝不静默覆盖，默认中止覆盖并输出差异及旁路参考文件（后缀 .harness-new），不开放 `cfg.02` 豁免，需人工核对后显式传入 `--force-managed` 方可覆盖收敛；支持 `--hooks-only` 仅刷新本机未入库的 git hooks。
+  - AC-089-2/N1: 升级二进制后新增 1 个 skill、修改 1 个已有 skill、废弃 1 个旧 skill 且 CI 版本号升级，执行 `harness upgrade` 自动补写新 skill、更新未改动的已有 skill 与 CI 版本固定、删除未改动的旧 skill，并更新升级清单
+  - AC-089-2/N2: 执行 `harness upgrade --dry-run --diff --json` 完整输出分类动作计划与统一差异，仓库工作区与升级清单零字节变动
+  - AC-089-2/E1: 某已托管 skill 被用户手动改动且新版模板同时变更，不带 `--force-managed` 执行 `harness upgrade` 时不覆盖原文件，生成旁路参考文件并退出码非 0 提示冲突与处理命令；显式传入 `--force-managed` 后备份原文件并覆盖收敛
+  - AC-089-2/B1: 老项目已编辑过的 `docs/PRD.md`、`docs/tasks.md`、`harness.json` 及自定义非托管 skill 在执行 `harness upgrade --force-managed` 后均保持逐字节不变；带 `--hooks-only` 时仅刷新带生成标记的 `.git/hooks/pre-commit` 与 `.git/hooks/commit-msg`
+- AC-089-3: 提供串行幂等状态迁移管线、事务备份回滚与审批不变量守卫：升级默认要求 Git 工作区无未提交改动（除非显式传入 `--allow-dirty`）；内置幂等迁移器自动将旧版 `harness.lock`（v1/v2）升级为 v3 与 `.harness/approved-texts.json.gz` 并补齐 `.harness/.gitignore` 缺失项（追加 backups/ 等本地运行目录且保留用户行）；落盘前先在内存完成全部渲染与 JSON/YAML 语法预校验，并将全部受影响旧文件备份至本地忽略目录 .harness/backups/<timestamp>/，再经临时文件原子替换写入；支持 `harness upgrade --rollback` 从备份快照恢复；落盘后自动运行审批不变量守卫比对升级前后的待批准与失效单位集合——若产生升级前不存在的新增失效批准单位，或任一落盘/后检步骤失败，立即从快照全量自动回滚并返回非 0。
+  - AC-089-3/N1: 含 v2 格式 `harness.lock` 且已有已批准需求的项目执行 `harness upgrade`，锁文件幂等升至 v3 与 `.harness/approved-texts.json.gz`，既有全部已批准单位保持 Approved，零新增失效单位
+  - AC-089-3/N2: 升级完成后执行 `harness upgrade --rollback`，受影响托管文件与升级清单完整恢复至升级前快照状态
+  - AC-089-3/E1: Git 工作区存在未提交改动且未传 `--allow-dirty` 时，`harness upgrade` 拒绝执行并提示先提交或暂存；落盘中途遇不可写路径或后检发现新增意外失效批准单位时，自动全量回滚全部已写文件并返回非 0
+  - AC-089-3/B1: 连续两次对同一版本项目执行 `harness upgrade`，第二次识别全部资产已收敛，零文件写入且退出码 0
+- AC-089-4: 实施旧二进制版本漂移 Fail-Closed 拦截与门禁边界：`harness gate`、`harness check`、`harness lock`、`harness approve` 与 `harness upgrade` 读取 .harness/manifest.json 后，若当前运行二进制版本低于清单声明的 `minHarnessVersion`（开发自托管版本按既有规则处理）或不支持清单 `schemaVersion`，立即 Fail-Closed 拒绝执行并给出明确升级二进制命令提示；`gate.command` 将不带 `--dry-run` 的 `harness upgrade` 列为人工终端专属命令拦截 AI 代理直接执行，放行只读的 `harness upgrade --dry-run`；`cfg.02` 与 `harness doctor` 在检测到生成文件版本漂移时统一引导使用 `harness upgrade --dry-run` 与 `harness upgrade` 修复。
+  - AC-089-4/N1: `cfg.02` 与 `harness doctor` 检测到 CI 固定版本或托管 skill 与当前二进制不一致时，修复建议包含 `harness upgrade --dry-run` 与 `harness upgrade`
+  - AC-089-4/E1: 项目 .harness/manifest.json 声明 `minHarnessVersion` 高于当前 `harness` 二进制版本时，执行 `harness check`、`harness lock`、`harness approve`、`harness upgrade` 与写门禁均返回非 0 或拒绝，并提示先升级本机二进制
+  - AC-089-4/E2: AI 代理在 Bash 中执行 `harness upgrade` 或 `harness upgrade --force-managed` 时被 `gate.command` 拒绝，提示须由人在终端执行
+  - AC-089-4/B1: AI 代理在 Bash 中执行 `harness upgrade --dry-run` 或 `harness upgrade --dry-run --json` 时门禁放行，可只读查看升级影响面
+
+### FR-090 代理 Hook 配置键控合并与托管冲突三方合并
+- Status: Active
+- Release: 24
+- Priority: P1
+
+> 场景：作为同时使用自定义 Claude Code 权限/MCP 配置与 harness 门禁的团队成员，希望升级 harness hook 配置时不覆盖自身项目级配置，且在托管文件偶发冲突时可自动尝试离线三方合并。关键步骤：解析现有 Hook JSON → 按稳定标识键局部增删改 harness hook 项 → 保留全部用户配置 → 切片语义校验 `cfg.02`。
+
+将已注册编程代理的 hook 配置文件从全文件字节覆写升级为键控结构化共建合并，同时为托管资产冲突提供基于本地 Git 历史基线的离线三方合并能力。
+
+- AC-090-1: `claudecode`（`.claude/settings.json`）、`codex`（.codex/hooks.json）与 `agy`（`.agents/hooks.json`）适配器通过统一接口实现键控 JSON 合并与切片语义校验：升级时按 `harness gate <adapter> ` 稳定所有权标识及升级清单记录的 `ownedHooks`，对各事件列表仅新增、原地更新或移除 harness 拥有的 hook 条目，完整保留用户自定义的顶层字段（如 `permissions`、`env`、`model`、MCP 配置）及其他工具的 hook 条目与原有顺序；`cfg.02` 对代理 hook 配置文件改为切片语义校验——用户追加自定义顶层字段或其他 hook 条目时通过，删改、降级或缺失任一条 harness 门禁 hook 时立即拦截；全部代理 hook 配置文件继续受 `gate.protect` 写保护。
+  - AC-090-1/N1: `.claude/settings.json` 包含用户自定义 `permissions`、`env` 与额外自定义 PreToolUse hook，执行 `harness upgrade` 更新 harness hook 命令后，用户配置与自定义 hook 逐项保留且 `cfg.02` 与 `harness doctor` 全部通过
+  - AC-090-1/N2: 新版 harness 废弃某条旧事件 hook 并新增一条新事件 hook，执行 `harness upgrade` 精确清理清单登记的旧 harness hook 并插入新 hook，不影响同事件下的用户 hook
+  - AC-090-1/E1: 用户删改或弱化 `.claude/settings.json` 或 `.agents/hooks.json` 中任一条 harness 门禁 hook 命令或 matcher 时，`cfg.02` 失败并精确报告缺失或漂移的 hook 事件
+  - AC-090-1/B1: `.claude/settings.json` 原本不存在或为空对象 `{}` 时，`harness upgrade` 正常写入完整 harness hooks 且格式按键稳定缩进
+- AC-090-2: 托管资产双方修改冲突（CONFLICT）支持离线三方合并：`harness upgrade` 默认 `--conflict=merge`，当升级清单记录了有效 `lastUpgradeCommit` 且当前仓库存在对应 Git 历史对象时，从本地 Git 对象库取回基线原文（无需联网）与磁盘当前版、新版模板执行三方合并——无行级重叠冲突时自动合并并输出合并摘要，存在行级冲突时不静默破坏原文件，按策略写出旁路参考文件（.harness-new）与冲突行提示；当仓库为浅克隆/无基线对象或显式指定 `--conflict=sidecar` 时安全回退至旁路模式。
+  - AC-090-2/N1: 某托管文件相对 `lastUpgradeCommit` 在文件尾部新增用户注释、新版模板修改了文件头部，执行 `harness upgrade --conflict=merge` 离线三方合并成功保留双方非重叠修改
+  - AC-090-2/E1: 用户与新版模板修改了同一行区域产生行级冲突时，`harness upgrade --conflict=merge` 不写入破坏性标记覆写原文件，生成旁路参考文件并返回非 0 提示人工处理
+  - AC-090-2/B1: 浅克隆仓库缺少 `lastUpgradeCommit` 对象或显式传入 `--conflict=sidecar` 时，跳过 Git 对象提取并直接回退旁路参考文件模式，不报内部异常
+
+### FR-091 版本漂移温和提示、规范升级提交与历史迁移回归夹具
+- Status: Active
+- Release: 25
+- Priority: P2
+
+完善团队多成员协作下的升级体验与跨版本演进回归保障：本机新二进制运行旧版本项目时提供非侵入式提示，支持一键生成符合提交规范的独立升级提交，并以历史版本夹具验证跨版本升级回归零退化。
+
+- AC-091-1: 当本机运行二进制版本高于项目 .harness/manifest.json 记录的 `harnessVersion` 且满足兼容约束时，`SessionStart` 门禁上下文与 `harness doctor` 输出单行版本差异与 `harness upgrade --dry-run` 引导提示（不阻断日常只读与兼容操作）；`harness upgrade --commit` 在升级后检全部通过时自动暂存本次升级涉及的入库文件并生成符合 `commit-msg` 规范的独立升级提交，便于团队其他成员拉取后仅运行 `harness upgrade --hooks-only` 同步本机 git hooks。
+  - AC-091-1/N1: 本机二进制版本高于项目升级清单记录版本时，`SessionStart` 输出与 `harness doctor` 均包含当前版本、项目版本及 `harness upgrade --dry-run` 提示
+  - AC-091-1/N2: 在干净 Git 仓库执行 `harness upgrade --commit`，升级通过后自动创建包含升级清单、托管资产与状态迁移改动的独立提交，且通过 `commit-msg` 与 `pre-commit` 检查
+  - AC-091-1/E1: 工作区存在无关未提交改动或升级后检未通过时，`harness upgrade --commit` 拒绝创建提交并保持原有提交历史不变
+  - AC-091-1/B1: 本机二进制版本与项目升级清单版本一致时，`SessionStart` 与 `harness doctor` 不输出冗余升级提示；仓库无变更时 `harness upgrade --commit` 不创建空提交
+- AC-091-2: 仓库内置覆盖多个历史版本项目布局与锁文件版本（含无清单老项目、v2 锁文件、旧版 CI 版本固定与旧版 skill 集）的升级回归夹具测试集，每次构建测试自动验证从历史夹具仓库执行 `harness upgrade` 后：既有全部已批准单位零新增失效、托管资产与清单完全对齐、`harness check` 与 `harness doctor` 全部通过。
+  - AC-091-2/N1: 运行 `go test` 时历史版本升级回归夹具测试集全部通过，验证跨版本升级零审批失效且升级后 `harness check` 退出码 0
+  - AC-091-2/E1: 故意破坏某历史夹具的迁移逻辑导致升级后产生意外失效批准单位或 `cfg.02` 违规时，回归夹具测试失败并报告对应历史夹具名称
+  - AC-091-2/B1: 历史夹具同时覆盖标准模式与 `--mode product` 产品模式工作区，升级后均不误写另一模式专属资产
+
 ## 4. 非功能需求
 
 Release 4 不预留扩展：外部命令规则的输入输出格式、事件日志格式与性能测量方式固定；依赖清单解析与包仓库查询属于语言配置包，新增依赖生态按 NFR-006 新增语言的方式扩展。
@@ -2147,6 +2215,8 @@ Release 20 不预留扩展：引导批准队列算法、回环审批会话与只
 Release 21 不预留扩展：Rust 与 Swift 的测试有效性检查器及 TypeScript/JavaScript 的单元测试覆盖率采集均复用现有语言扩展点 NFR-006（EXT-01）与固定接口 IF-040、IF-041；TypeScript/JavaScript 覆盖率采集内部按测试运行器分派组织以便后续接入更多运行器，不新增代码扩展点。
 
 Release 22 不预留扩展：C# 测试有效性检查器、Python/Java/C++ 单元测试覆盖率采集以及 TypeScript 的 Bun 与 `node --test` 运行器扩展均复用现有语言扩展点 NFR-006（EXT-01）与固定接口 IF-040、IF-041，不新增代码扩展点。
+
+Release 23–25 不预留扩展：项目升级清单格式、托管资产四态协调器、串行状态迁移链与版本漂移守卫均与 `harness` 固定产物模型和锁文件格式绑定，代理 Hook 键控合并随既有编程代理扩展点 NFR-007（EXT-02）扩展，不新增代码扩展点。
 
 ### NFR-001 确定性
 - Status: Active
@@ -2565,6 +2635,13 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 - Q: TypeScript Bun 与 `node --test` 运行器（`FR-088`）优先级及 `AC-021-2/B1` 边界用例如何处理？ A: 探测优先级为 Vitest、Jest、Bun（`bun test`）、`node --test`；全部 8 门编程语言齐平后，经 `CHG-082` 将 `FR-021` 的 `AC-021-2/B1` 边界示例从 Python 改为 `protobuf`。
 - Q: Release 22 是否新增扩展点 NFR，失败与边界如何统一约束？ A: 不新增扩展点 NFR（复用 `NFR-006`/`EXT-01`）；缺工具、缺插件或缺失有效报告一律返回非 0 并附安装/配置提示与错误输出末尾，且绝不覆写 `.harness/reports/` 正式测试报告。
 
+### 2026-12-18 第 43 轮
+- Q: 项目内平滑升级（`harness upgrade`）如何分阶段规划 Release？首期包含哪些能力？ A: 拆为三个滚动版本规划：Release 23（`FR-089`）作为 Phase 1 MVP，交付独立升级清单（.harness/manifest.json）、托管资产四态协调、锁与本地忽略幂等迁移、事务备份回滚、审批不变量守卫，并提前纳入旧二进制版本漂移 Fail-Closed 拦截；Release 24（`FR-090`）交付代理 Hook 键控 JSON 合并与离线 Git 三方合并；Release 25（`FR-091`）交付新二进制温和提示、`--commit` 独立升级提交与历史版本回归夹具；保持 `Current-Release: 22` 直到实现就绪。
+- Q: 升级清单存放在哪里，为何不并入 `harness.json` 或 `harness.lock`？ A: 独立存放于入库追踪且受 `gate.protect` 写保护的 .harness/manifest.json；不放 `harness.json` 以避免常规升级触发 `cfg.01` 配置锁变更要求，不放 `harness.lock` 以保持审批信任锚职责单一、降低 PR 冲突与 diff 噪音。
+- Q: 托管资产（skill/CI/代理说明）被手动修改过时如何处理？是否允许豁免 `cfg.02`？ A: 升级时通过基线哈希识别双方修改冲突，绝不静默覆盖，默认生成旁路参考文件（.harness-new）并输出差异提示由人核对后显式 `--force-managed` 收敛；不开放 `cfg.02` 豁免开关以防止长期模板漂移削弱治理底线。
+- Q: 代理 Hook 配置文件（如 `.claude/settings.json`）如何兼顾用户自定义配置与门禁防篡改？ A: 在 Release 24（`FR-090`）将各代理适配器升级为键控 JSON 合并与切片语义校验，仅增删改并校验 harness 拥有的 hook 条目，完整保留用户自定义 `permissions`/`env`/其他 hook，且文件继续受 `gate.protect` 写保护。
+- Q: Release 23–25 未来哪些东西会变化？新增哪些术语？ A: 不新增代码扩展点，代理 Hook 合并随既有 `NFR-007`（`EXT-02`）扩展；同步登记 `TERM-047`（升级清单）与 `TERM-048`（平滑升级）。
+
 ## 8. 变更日志
 
 | ID | 日期 | 动作 | 对象 | 说明 |
@@ -2756,3 +2833,5 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-082 | 2026-12-18 | 新增 | FR-086, FR-087, FR-088 | 第 42 轮澄清（Release 22）：补齐 C# 测试有效性检查器（xUnit/MSTest/NUnit）、Python/Java/C++ 单元测试覆盖率采集（全 8 门编程语言实现 IF-040 与 IF-041 齐平）以及 TypeScript 的 Bun 与 `node --test` 运行器支持 |
 | CHG-082 | 2026-12-18 | 修改 | FR-021 | AC-021-2/B1 不支持覆盖率采集的语言边界示例从 Python 改为 protobuf |
 | CHG-083 | 2026-12-18 | 修改 | NFR-001, NFR-002, NFR-003, NFR-004, NFR-005 | Release 22 架构演进五源诊断收敛：补齐 NFR-001..NFR-005 的 ISO/IEC 25010 质量属性、三要素质量场景与适应度函数绑定，消除质量场景树全部 Uncategorized 与 unbound 缺口 |
+| CHG-084 | 2026-12-18 | 新增 | FR-089, FR-090, FR-091 | 第 43 轮澄清（Release 23–25）：新增项目平滑升级体系，覆盖独立受保护升级清单与托管资产四态协调、幂等状态迁移与事务回滚、旧二进制 Fail-Closed 拦截（FR-089）、代理 Hook 键控合并与离线三方合并（FR-090），以及新二进制温和提示、`--commit` 与历史版本升级回归夹具（FR-091） |
+| CHG-084 | 2026-12-18 | 新增 | TERM-047, TERM-048 | 新增统一语言术语：升级清单（UpgradeManifest）、平滑升级（ProjectUpgrade） |

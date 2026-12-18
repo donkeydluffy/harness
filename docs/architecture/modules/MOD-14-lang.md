@@ -134,11 +134,11 @@ func AnalyzerFor(path string) (Analyzer, bool)
 
 ### IF-040 Coverer
 - Module: MOD-14
-- Covers: FR-021, FR-059, FR-061, FR-062, FR-063, FR-085
+- Covers: FR-021, FR-059, FR-061, FR-062, FR-063, FR-085, FR-087, FR-088
 
 ```go
 // IF-040
-// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。Go、Rust（Release 7，ADR-031）、Swift 与 C#（Release 9，ADR-034、ADR-035）及 TypeScript/JavaScript（Release 21，ADR-051）实现。
+// Coverer 是语言的可选接口：运行单元测试并采集行覆盖率（ADR-013、ADR-014）。全部 8 门编程语言均已实现：Go、Rust（Release 7，ADR-031）、Swift 与 C#（Release 9，ADR-034、ADR-035）、TypeScript/JavaScript（Release 21/22，ADR-051、ADR-052）及 Python、Java/Kotlin、C/C++（Release 22，ADR-052）。
 type Coverer interface {
 	// Coverage 运行名称匹配 pattern 的单元测试，返回结果、已执行的行与全部含语句的行（文件 -> 行号）；
 	// pattern 为空时运行全部测试（含集成测试），并合并测试经 HARNESS_COVERDIR 收集的子进程覆盖率。
@@ -150,7 +150,7 @@ func CovererFor(path string) (Coverer, bool)
 
 ### IF-041 Inspector
 - Module: MOD-14
-- Covers: FR-022, FR-084
+- Covers: FR-022, FR-084, FR-086
 
 ```go
 // IF-041
@@ -255,6 +255,7 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
   | C/C++ | `TEST(`、`TEST_F(` | `EXPECT_*`、`ASSERT_*` | `GTEST_SKIP`、名称以 `DISABLED_` 开头 | gmock 的 `MOCK_METHOD` 所在类继承的类型（取其 include） |
   | Rust（Release 21） | `#[test]`、`#[*::test]` 函数（独立测试文件全文件扫描；普通 `.rs` 源文件仅扫描内联 `#[cfg(test)]` 块） | `assert!`、`assert_eq!`、`assert_ne!`、`debug_assert*!`、`assert_matches!` 及 `#[should_panic]` 属性 | `#[ignore]`、`#[ignore = "..."]` | `use` 路径末段或导入符号含 `mock`（不区分大小写）的仓库内路径 |
   | Swift（Release 21） | `func test...`（XCTest）、`@Test` 函数（Swift Testing） | `XCTAssert*`、`XCTFail`、`XCTUnwrap`、`#expect(...)`、`#require(...)`、`Issue.record(...)` | `XCTSkip`、`XCTSkipIf`、`XCTSkipUnless`、`@Test(.disabled(...))` | 导入名以 `Mock` 开头或结尾（不区分大小写）的 `import` / `@testable import` |
+  | C#（Release 22） | xUnit（`[Fact]`、`[Theory]`）、MSTest（`[TestMethod]`、`[DataTestMethod]`）、NUnit（`[Test]`、`[TestCase]`、`[TestCaseSource]`）块体与表达式体方法 | `Assert.*`、`StringAssert.*`、`CollectionAssert.*`、`Should.*`、`.Should()`、`[ExpectedException]` | `[Fact(Skip=...)]`、`[Theory(Skip=...)]`、`[Ignore]`、`[Explicit]`、`Assert.Skip`/`Ignore`/`Inconclusive` | `new Mock<T>`（Moq）、`Substitute.For<T>`（NSubstitute）、`A.Fake<T>`（FakeItEasy）及含 `Mock`/`Mocks` 段的 `using` 命名空间 |
 
   Go 的测试辅助函数为参数含 `*testing.T` 或 `testing.TB` 的非测试函数，Tests 一并返回（Helper 为 true）；测试函数与辅助函数把测试上下文 `t` 作为参数调用的同包函数记入 Calls。规则按目录汇总同包文件，沿 Calls 传递地查找：调用的辅助函数含非恒真断言时，这次调用算一个非恒真断言；辅助函数的断言全是恒真时算恒真。其他语言的 Calls 暂为空。
   Go 中 `if ... { t.Fatal }` 形式的断言按 `t.Fatal` 计数；只在条件为字面量 `true`/`false`，或断言参数全是字面量（如 `assert.True(t, true)`、`expect(1).toBe(1)`）、比较两侧是同一表达式时记为恒真。
@@ -290,3 +291,9 @@ func ReportMatcherFor(path string) (ReportMatcher, bool)
   - Rust（`internal/lang/rust/` 新增 inspector.go）：实现 `IF-041 Inspector` 与可选的 `InspectsInlineTests() bool`；独立测试文件扫描全文件，普通 `.rs` 源文件仅扫描 `#[cfg(test)]` 修饰的模块体；识别宏断言与 `#[should_panic]`、恒真断言（全字面量或两侧相同表达式）、`#[ignore]` 跳过标记以及文件级和 `#[cfg(test)]` 块内的 mock `use` 路径。
   - Swift（`internal/lang/swift/` 新增 inspector.go）：实现 `IF-041 Inspector`；基于自带扫描器剥离注释与多行/原始字符串后识别 XCTest 与 `@Test` 函数、XCTest/Swift Testing 断言、恒真断言（含 `#expect(a == a)` / `#expect(1 == 1)` 与双参相同）、`XCTSkip*` / `@Test(.disabled(...))` 跳过标记及 `Mock*` 导入目标。
   - TypeScript/JavaScript（`internal/lang/typescript/` 新增 cover.go）：实现 `IF-040 Coverer`，内部以运行器分派结构组织；在语言工作目录 `root` 自动读取 package.json 与 `node_modules/.bin` 探测运行器（优先 Vitest，其次 Jest），全部覆盖率与 JUnit XML 均输出至独立临时目录不污染 `.harness/reports/`；优先解析 Istanbul JSON 覆盖率报告（coverage-final.json）并支持回退 LCOV（lcov.info），路径换算为相对 `root` 并忽略 `root` 外与 `node_modules/` 文件；缺运行器、覆盖率插件或 JUnit 报告器时返回带安装命令与错误输出末尾的非 0 错误。
+- Release 22 补齐全语言 `IF-040`/`IF-041` 齐平与 TypeScript Bun/`node --test` 运行器扩展（FR-086、FR-087、FR-088，ADR-052）：
+  - C#（`internal/lang/csharp/` 新增 inspector.go 并扩展 csharp.go）：实现 `IF-041 Inspector`，同步覆盖 xUnit、MSTest 与 NUnit 三套测试框架（含块体与表达式体方法，跳过非 `.cs` 文件）；识别主流断言与恒真表达式、属性与函数体内跳过标记，以及 Moq/NSubstitute/FakeItEasy 与 Mock 命名空间导入映射。
+  - Python（`internal/lang/python/` 新增 cover.go）：实现 `IF-040 Coverer`，按本地虚拟环境（.venv/venv）→ 锁文件环境管理器（uv/poetry）→ 系统 PATH 顺序探测 pytest，经 `COVERAGE_FILE` 与独立临时目录隔离输出 Cobertura XML 与 JUnit XML，`-k` 过滤词配合原正则二次过滤测试名，路径换算为相对 `root` 并忽略 `root` 外与虚拟环境文件。
+  - Java/Kotlin（`internal/lang/java/` 新增 cover.go）：实现 `IF-040 Coverer`，自动探测 Maven（优先 mvnw，其次 mvn）与 Gradle（优先 gradlew，其次 gradle），运行测试并生成 JaCoCo XML 与 JUnit XML（绝不覆写 `.harness/reports/`），支持单模块与多模块源码目录（src/main/java、src/main/kotlin）路径解析与正则二次过滤。
+  - C/C++（`internal/lang/cpp/` 新增 cover.go）：实现 `IF-040 Coverer`，基于 CMakeLists.txt 在独立临时构建目录注入 `--coverage` 标志执行 cmake 配置构建与 ctest（`--output-junit` 与 `-R` 过滤），优先 gcovr 生成 Cobertura XML、回退 lcov 生成 LCOV 报告，采集后清理临时构建目录且不改动项目工作区已有构建目录与 `.harness/reports/`。
+  - TypeScript/JavaScript（`internal/lang/typescript/` 扩展 cover.go）：运行器分派探测优先级扩展为 Vitest → Jest → Bun（`bun test`）→ `node --test`，Bun 与 `node --test` 均在独立临时目录产出 LCOV 与 JUnit XML 并复用既有解析与路径过滤逻辑。

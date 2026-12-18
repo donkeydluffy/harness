@@ -216,11 +216,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/lang/lang.go
 - Depends:
 - Interfaces: IF-003, IF-004, IF-034, IF-035, IF-040, IF-041, IF-046, IF-064, IF-065, IF-066
-- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061, FR-062, FR-063, FR-068, FR-069, FR-072, FR-084, FR-085
+- Covers: FR-014, FR-020, FR-021, FR-031, FR-050, FR-008, FR-009, FR-018, FR-022, FR-023, NFR-006, FR-026, FR-059, FR-061, FR-062, FR-063, FR-068, FR-069, FR-072, FR-084, FR-085, FR-086, FR-087, FR-088
 - Core: false
 - Coverage: 85
 
-语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；8 种编程语言的源码分析（import、接口与领域事件锚点及签名提取、覆盖率与测试检查，ADR-044）；Release 21 补齐 Rust（含内联 `#[cfg(test)]` 块）与 Swift 测试有效性检查器（IF-041）以及 TypeScript/JavaScript 单元测试覆盖率采集器（IF-040，ADR-051）。
+语言注册表：文件扩展名、注释提取、测试分类（单元 / 集成）、语言配置包（格式化与静态检查命令）；8 种编程语言的源码分析（import、接口与领域事件锚点及签名提取、覆盖率与测试检查，ADR-044）；Release 21 补齐 Rust（含内联 `#[cfg(test)]` 块）与 Swift 测试有效性检查器（IF-041）以及 TypeScript/JavaScript 单元测试覆盖率采集器（IF-040，ADR-051）；Release 22 补齐 C# 测试有效性检查器（IF-041）、Python/Java/C++ 单元测试覆盖率采集器（IF-040）与 TypeScript 的 Bun、`node --test` 运行器支持，实现全 8 门编程语言工具链能力 100% 齐平（ADR-052）。
 
 ### MOD-15 approval
 - Status: Active

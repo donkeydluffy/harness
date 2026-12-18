@@ -145,6 +145,23 @@ func TestCovererFor_IF_040(t *testing.T) {
 	}
 }
 
+func TestInspectorFor_IF_041(t *testing.T) {
+	for _, p := range []string{"a.go", "a.ts", "a.js", "a.py", "a.java", "a.kt", "a.cpp", "a.rs", "a.swift", "a.cs"} {
+		if _, ok := InspectorFor(p); !ok {
+			t.Errorf("%s 应有 Inspector", p)
+		}
+	}
+	for _, p := range []string{"a.proto", "openapi.yaml", "README.md"} {
+		if _, ok := InspectorFor(p); ok {
+			t.Errorf("%s 不应有 Inspector", p)
+		}
+	}
+	// .xaml 归属 csharp 语言包，其 Tests 对非 .cs 文件返回空切片。
+	if in, ok := InspectorFor("MainWindow.xaml"); ok && len(in.Tests("MainWindow.xaml", []byte("<Window />"))) != 0 {
+		t.Errorf("MainWindow.xaml 不应返回测试函数")
+	}
+}
+
 func TestManifesterFor_IF_046(t *testing.T) {
 	files := map[string]string{
 		"go.mod": "go", "web/package.json": "typescript", "requirements-dev.txt": "python", "pyproject.toml": "python",

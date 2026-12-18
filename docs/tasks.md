@@ -120,7 +120,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复 `internal/preview/template.html` 中 `footer.approve-bar` 固定高度覆盖 `.lb-bar` 且 `.lb-queue` 换行导致多批次时 `.lb-actions`（批准当前批次、跳过此批按钮）被视口裁切的缺陷：提高 `footer.approve-bar.lb-bar` 选择器优先级并固定单行弹性布局，将 `.lb-queue` 改为横向可滚动单行胶囊条（`flex-wrap: nowrap; overflow-x: auto`）且在 `internal/preview/preview.js` 渲染当前首位批次时自动滚动聚焦，确保任意多批次场景下操作按钮与校验码始终固定可见；在 `internal/preview/server_test.go` 补充回归断言。
 
 ### T-315 实现 MOD-14 C# 测试有效性检查器（IF-041，覆盖 xUnit/MSTest/NUnit）
-- Status: Todo
+- Status: Done
 - Covers: AC-086-1
 - Design: MOD-14, IF-041, ADR-052
 - Scope: internal/lang/csharp/csharp.go, internal/lang/csharp/csharp_test.go, internal/lang/csharp/inspector.go, internal/lang/csharp/inspector_test.go, internal/lang/lang_test.go

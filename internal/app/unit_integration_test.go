@@ -99,14 +99,14 @@ func TestUnit_AC_021_2_E2(t *testing.T) {
 }
 
 func TestUnit_AC_021_2_B1(t *testing.T) {
-	dir := writeTree(t, map[string]string{"harness.json": `{"languages": ["python"], "sourcePaths": ["src/**"]}`, "src/a.py": "x = 1\n",
+	dir := writeTree(t, map[string]string{"harness.json": `{"languages": ["protobuf"], "sourcePaths": ["proto/**"]}`, "proto/a.proto": "syntax = \"proto3\";\n",
 		".harness/reports/go.jsonl": "{\"Action\":\"pass\",\"Package\":\"p\",\"Test\":\"TestX\"}\n"})
 	r := runHarness(t, dir, "check", "unit.02", "unit.03", "--json")
 	var rep struct{ Violations, Warnings []violation }
 	if err := json.Unmarshal([]byte(r.Stdout), &rep); err != nil || r.Code != 0 || len(rep.Violations) != 0 {
-		t.Fatalf("只有 Python 源码时跳过：%d %v %s", r.Code, err, r.Stdout)
+		t.Fatalf("只有不支持覆盖率采集的语言源码时跳过：%d %v %s", r.Code, err, r.Stdout)
 	}
-	if len(rep.Warnings) != 1 || !strings.Contains(rep.Warnings[0].Msg, "python 不支持覆盖率采集，跳过 AC-021-2 与 AC-021-3") {
+	if len(rep.Warnings) != 1 || !strings.Contains(rep.Warnings[0].Msg, "protobuf 不支持覆盖率采集，跳过 AC-021-2 与 AC-021-3") {
 		t.Fatalf("应在输出中说明跳过：%+v", rep.Warnings)
 	}
 }

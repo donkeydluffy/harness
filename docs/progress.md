@@ -55,3 +55,8 @@
 ### 2026-12-18 T-315
 - 结论：Done。在 `internal/lang/csharp/inspector.go` 实现 `IF-041 Inspector`（`Tests` 方法），完整覆盖 xUnit（`[Fact]`、`[Theory]`）、MSTest（`[TestMethod]`、`[DataTestMethod]`、`[ExpectedException]`）与 NUnit（`[Test]`、`[TestCase]`、`[TestCaseSource]`）三套测试框架，支持块体与表达式体测试方法并忽略非 `.cs`/XML 文件；复用双视图扫描器隔离注释与四类 C# 字符串，识别主流断言（含 FluentAssertions/Shouldly 与 NUnit `Assert.That` 约束）及恒真表达式、属性与函数体内跳过标记，以及 Moq/NSubstitute/FakeItEasy 与 Mock 命名空间映射；同步让 `csharp.go` 的 `TestNames`/`TestKind` 统一复用平衡括号扫描消除正则漏检分裂，新增 `inspector_test.go` 与 `internal/lang/lang_test.go` 的 `TestInspectorFor_IF_041` 覆盖全部 8 门编程语言；经独立只读评审修复 `global::` / 三元属性、`Is.True` 恒真、泛型初始化器与别名/父命名空间 Mock 边界后，`internal/lang/csharp` 覆盖率 85.7%，`internal/lang` 96.1%，`go test -race` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-316
+- 结论：Done。按 `CHG-082` 对 `AC-021-2/B1` 的修订，将 `internal/app/unit_integration_test.go` 的 `TestUnit_AC_021_2_B1` 夹具从 `python` 切换为无 `IF-040 Coverer` 的契约语言 `protobuf`，`go test -race -v ./internal/app -run TestUnit_AC_021_2_B1` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

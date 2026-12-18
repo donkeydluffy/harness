@@ -110,7 +110,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 ## Release 22
 
 ### T-314 修复 MOD-24 回环审批底栏多批次下操作按钮被裁切
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-083-2
 - Design: MOD-24, IF-087, ADR-050

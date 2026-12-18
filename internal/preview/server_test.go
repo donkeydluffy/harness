@@ -184,6 +184,23 @@ func TestServeApproval_IF_087(t *testing.T) {
 				t.Errorf("回环审批页缺少控件 %q", want)
 			}
 		}
+		// 回归校验：多批次队列横向滚动且按钮区不被固定高度、换行或长标题裁剪
+		for _, tc := range []struct {
+			name string
+			re   *regexp.Regexp
+		}{
+			{"lb-bar", regexp.MustCompile(`footer\.approve-bar\.lb-bar\{[^}]*min-height:var\(--spacing-14\)[^}]*height:auto[^}]*flex-wrap:nowrap[^}]*\}`)},
+			{"lb-queue", regexp.MustCompile(`\.lb-queue\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto[^}]*\}`)},
+			{"lb-pill", regexp.MustCompile(`\.lb-pill\{[^}]*flex-shrink:0[^}]*white-space:nowrap[^}]*\}`)},
+			{"lb-actions", regexp.MustCompile(`\.lb-actions\{[^}]*flex-shrink:0[^}]*white-space:nowrap[^}]*\}`)},
+			{"lb-msg", regexp.MustCompile(`\.lb-msg\{[^}]*max-width:[^;}]+[^}]*overflow:hidden[^}]*text-overflow:ellipsis[^}]*\}`)},
+			{"media-860", regexp.MustCompile(`@media\(max-width:860px\)\{.*footer\.approve-bar,footer\.approve-bar\.lb-bar\{[^}]*height:auto[^}]*\}\.lb-queue\{[^}]*overflow-x:auto[^}]*flex-wrap:nowrap[^}]*\}\.lb-actions\{[^}]*flex-wrap:wrap[^}]*\}\.lb-msg\{[^}]*overflow-wrap:anywhere[^}]*\}`)},
+			{"cur-pill-scroll", regexp.MustCompile(`qEl\.querySelector\('\.lb-pill-cur'\);\s*if\(curPill\)qEl\.scrollLeft=`)},
+		} {
+			if !tc.re.MatchString(htmlStr) {
+				t.Errorf("回环审批页缺少防裁剪回归校验项 %s", tc.name)
+			}
+		}
 		// 静态 preview.Build 输出保持只读模式，不得包含回环写操作控件
 		staticRes, serr := Build(dir, Options{})
 		if serr != nil {

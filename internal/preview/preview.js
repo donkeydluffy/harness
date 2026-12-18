@@ -488,9 +488,11 @@ if(document.body.dataset.loopback==='true'){
           return `<button type="button" class="lb-pill ${cls}" data-bidx="${i}" title="${esc(b.skipReason||b.title)}">${icon} ${esc(b.id)} ${esc(trim(b.title,16))}</button>`;
         }).join('');
         qEl.querySelectorAll('[data-bidx]').forEach(btn=>btn.addEventListener('click',()=>inspectBatch(bs[Number(btn.dataset.bidx)])));
+        const curPill=qEl.querySelector('.lb-pill-cur');
+        if(curPill)qEl.scrollLeft=Math.max(0,curPill.offsetLeft-Math.max(0,(qEl.clientWidth-curPill.offsetWidth)/2));
       }
       if(st.done){
-        if(msgEl){msgEl.textContent='✓ 全部批次已处理完成，审批服务已关闭，可返回终端继续';msgEl.classList.remove('lb-msg-err');}
+        if(msgEl){msgEl.textContent='✓ 全部批次已处理完成，审批服务已关闭，可返回终端继续';msgEl.title=msgEl.textContent;msgEl.classList.remove('lb-msg-err');}
         if(digEl)digEl.textContent='DONE';
         if(okBtn)okBtn.disabled=true;
         if(skBtn)skBtn.disabled=true;
@@ -498,7 +500,7 @@ if(document.body.dataset.loopback==='true'){
       }
       const head=cur>=0&&cur<bs.length?bs[cur]:null;
       if(digEl)digEl.textContent=head?head.digest:'--------';
-      if(msgEl){msgEl.textContent=head?`当前首位：${head.id} ${head.title}（${(head.unitIds||[]).length} 单位）`:'等待队列加载';msgEl.classList.remove('lb-msg-err');}
+      if(msgEl){msgEl.textContent=head?`当前首位：${head.id} ${head.title}（${(head.unitIds||[]).length} 单位）`:'等待队列加载';msgEl.title=msgEl.textContent;msgEl.classList.remove('lb-msg-err');}
       const canAct=!!st.unlocked&&!st.locked&&!!head&&!busy;
       if(okBtn)okBtn.disabled=!canAct;
       if(skBtn)skBtn.disabled=!canAct;
@@ -534,7 +536,7 @@ if(document.body.dataset.loopback==='true'){
       const res=await api('/api/approve','POST',{batchIndex:lbState.currentIndex,digest:head.digest});
       busy=false;
       if(!res.ok){
-        if(msgEl){msgEl.textContent=res.data.error||`批准失败 (${res.status})`;msgEl.classList.add('lb-msg-err');}
+        if(msgEl){msgEl.textContent=res.data.error||`批准失败 (${res.status})`;msgEl.title=msgEl.textContent;msgEl.classList.add('lb-msg-err');}
         okBtn.disabled=false;skBtn.disabled=false;
         return;
       }
@@ -546,7 +548,7 @@ if(document.body.dataset.loopback==='true'){
       const res=await api('/api/skip','POST',{batchIndex:lbState.currentIndex});
       busy=false;
       if(!res.ok){
-        if(msgEl){msgEl.textContent=res.data.error||`跳过失败 (${res.status})`;msgEl.classList.add('lb-msg-err');}
+        if(msgEl){msgEl.textContent=res.data.error||`跳过失败 (${res.status})`;msgEl.title=msgEl.textContent;msgEl.classList.add('lb-msg-err');}
         okBtn.disabled=false;skBtn.disabled=false;
         return;
       }

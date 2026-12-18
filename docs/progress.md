@@ -45,3 +45,8 @@
 ### 2026-12-17 T-308
 - 结论：Done。新增 `internal/app/release21_integration_test.go`（373 行）完整覆盖 Release 21 `FR-084`（`AC-084-1/N1,E1,E2,E3,B1`、`AC-084-2/N1,E1,E2,E3,B1`）与 `FR-085`（`AC-085-1/N1,N2,E1,E2,B1,B2`）全部 16 条端到端验收用例并验证零跳过告警；同步为 `internal/app/rust_integration_test.go` 中的既有 `rustInitTest` 空测试体夹具补齐有效断言使 `TestCheck_AC_059_4_N1` 通过 `test.04`；安装最新 `harness` 二进制并切换 `docs/PRD.md` 的 `Current-Release: 21`，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无（本轮发现的阶段提交门禁与 `task.08` 环状死锁已按规范登记为 `DEBT-033` 留待后续版本修复）。
+
+
+### 2026-12-18 T-314
+- 结论：Done。修复 `internal/preview/template.html` 与 `internal/preview/preview.js` 中多批次场景下回环审批底栏操作按钮被固定高度、换行或长标题裁切的缺陷：提高 `footer.approve-bar.lb-bar` 选择器优先级，将 `.lb-queue` 改为单行横向可滚动胶囊条并经容器 `qEl.scrollLeft` 自动聚焦当前批次（避免移动端纵向跳动），约束 `.lb-msg` 宽度并配 `title` 悬浮提示，同步强化 `@media(max-width:860px)` 响应式样式与 `internal/preview/server_test.go` 回归校验；经独立只读评审闭环修复后，`go test -race ./internal/preview/...`、`harness check ui`/`lint`/`unit` 均 0 违规通过。
+- 遗留：无。

@@ -70,3 +70,8 @@
 ### 2026-12-18 T-318
 - 结论：Done。在 `internal/lang/java/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：在语言工作目录自动探测 Maven（优先 mvnw 其次 mvn）与 Gradle（优先 gradlew 其次 gradle），运行前清理遗留 JUnit/JaCoCo XML 与 `.exec` 防止串扰且绝不改动 `.harness/reports/`；支持 Maven `-Dtest=*#*<tok>*` + `-Dmaven.test.failure.ignore=true` 与 Gradle `test --tests *<tok>* jacocoTestReport --rerun-tasks --continue` 及 JUnit XML 正则二次过滤；解析单模块、多模块与聚合 `<group>` JaCoCo XML 沿 `src/main/java`/`src/main/kotlin` 换算相对路径；经独立只读评审修复 Gradle `--tests` 参数位置、精准 `noJaCoCo` 识别、多模块未匹配子模块退出判定及含 `build`/`target` 包名源码保护后，新增 `cover_test.go`（`internal/lang/java` 覆盖率 92.2%）并更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040`，分两笔 ≤ 400 行提交，`go test -race` 与 `harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-319
+- 结论：Done。在 `internal/lang/cpp/cover.go` 实现 `IF-040 Coverer`（`Coverage` 方法）：校验 `CMakeLists.txt` 及 cmake/ctest/gcovr/lcov 工具链，在独立临时构建目录附加 `--coverage` 标志完成配置编译与 CTest 执行（`--output-junit` 与 `-R` 过滤），优先 gcovr Cobertura XML 回退 lcov LCOV 报告解析，路径符号链接兼容且屏蔽临时构建目录（含 `TMPDIR` 位于根内）、`CMakeFiles/` 及根外路径，采集后清理临时目录且不改动已有 `build/` 与 `.harness/reports/`；新增 `cover_test.go`（`internal/lang/cpp` 覆盖率 91.2%）并更新 `internal/lang/lang_test.go` 的 `TestCovererFor_IF_040` 完成全部 8 门编程语言全量覆盖率接口断言；经独立只读评审双轴一次全通过，分两笔 ≤ 400 行提交，`go test -race` 与 `harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

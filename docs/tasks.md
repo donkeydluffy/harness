@@ -95,7 +95,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 ## Release 23
 
 ### T-324 实现 MOD-06 升级清单读写与 LF 规范化哈希（IF-088）
-- Status: Todo
+- Status: Done
 - Covers: AC-089-1
 - Design: MOD-06, IF-088, ADR-054
 - Scope: internal/lock/manifest.go, internal/lock/manifest_test.go

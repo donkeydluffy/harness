@@ -40,3 +40,8 @@
 ### 2026-12-18 T-322
 - 结论：Done。新增 `internal/app/release22_integration_test.go`（396 行）完整覆盖 Release 22 `FR-086`（`AC-086-1/N1,E1,E2,E3,B1`）、`FR-087`（`AC-087-1/N1,E1,E2,B1`、`AC-087-2/N1,E1,E2,B1`、`AC-087-3/N1,E1,E2,B1`）与 `FR-088`（`AC-088-1/N1,N2,E1,B1`）全部 21 条端到端验收用例并验证零工具链能力跳过告警；经独立只读评审加固 `r22UnitOK` 对 `IF-002` `EntryHit`/`Passed`/`Tests` 与 `MOD-02 == 100` 强断言、`COVERAGE_FILE` 真实覆写隔离校验、C# 注释与四类字符串伪断言独立验证以及 `.harness/reports/*.xml` 隔离校验后，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke`/`ui` 均 0 违规通过（`docs/PRD.md` `Current-Release: 22` 随 Stage 1 审批切换）。
 - 遗留：无。
+
+
+### 2026-12-18 T-324
+- 结论：Done。在 `internal/lock/manifest.go` 实现 `IF-088 Manifest`（`ManifestFile`、`ManifestSchemaVersion`、`ManagedFile`、`Manifest`、`HashContent`、`ReadManifest`、`WriteManifest` 及 `// harness:IF-088` 锚点），按仅转换 CRLF/CR 为 LF 规范化内容计算 SHA-256 并以确定性按键排序写出；新增 `internal/lock/manifest_test.go`（`TestManifest_IF_088`，`internal/lock` 语句覆盖率 91.6%），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`unit`/`smoke` 与全量 `harness check` 均 0 违规通过。
+- 遗留：无。

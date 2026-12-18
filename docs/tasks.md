@@ -90,3 +90,78 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-314, T-315, T-316, T-317, T-318, T-319, T-320, T-321
 
 在 `internal/app/` 新增 release22_integration_test.go 端到端集成测试，完整覆盖 `FR-086`（`AC-086-1/N1,E1,E2,E3,B1`，验证 C# xUnit/MSTest/NUnit 测试下 `test.04`、`test.05`、`test.06` 生效且无跳过告警）、`FR-087`（`AC-087-1/N1,E1,E2,B1`、`AC-087-2/N1,E1,E2,B1`、`AC-087-3/N1,E1,E2,B1`，验证 Python/Java/C++ 的 `harness check unit`、`unit.02`、`unit.03`、子目录 cwd、报告隔离与缺失工具报错且无跳过告警）以及 `FR-088`（`AC-088-1/N1,N2,E1,B1`，验证 Bun 与 `node --test` 覆盖率采集及探测优先级）；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `22` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`、`ui`）。
+
+
+## Release 23
+
+### T-324 实现 MOD-06 升级清单读写与 LF 规范化哈希（IF-088）
+- Status: Todo
+- Covers: AC-089-1
+- Design: MOD-06, IF-088, ADR-054
+- Scope: internal/lock/manifest.go, internal/lock/manifest_test.go
+- Depends:
+
+在 `internal/lock/` 新增 manifest.go 与 manifest_test.go 实现 `IF-088 Manifest`（含 `// harness:IF-088` 锚点）：定义 `ManifestFile`（.harness/manifest.json）、`ManifestSchemaVersion`（1）、`ManagedFile` 与 `Manifest` 结构体；实现 `HashContent` 将 CRLF/CR 统一转换为 LF（保留原有行尾空白与空行结构）后输出 `sha256:<hex>`；实现 `ReadManifest`（文件不存在返回 nil 与 nil error，JSON 非法返回 error）与 `WriteManifest`（`Agents` 与 `Managed` 键确定性排序、2 空格缩进与末尾换行，两次写出逐字节一致）；补充 `TestManifest_IF_088` 覆盖 CRLF/LF 一致性、确定性序列化、缺失与损坏文件边界。
+
+### T-325 实现 MOD-18 发布版本号语义比较（IF-089）
+- Status: Todo
+- Covers: AC-089-4
+- Design: MOD-18, IF-089, ADR-054
+- Scope: internal/version/compare.go, internal/version/compare_test.go
+- Depends:
+
+在 `internal/version/` 新增 compare.go 与 compare_test.go 实现 `IF-089 Compare`（含 `// harness:IF-089` 锚点）：按主/次/修订号数值比较两个 `X.Y.Z` 发布版本号（兼容可选前缀 `v`），返回 `-1`/`0`/`+1` 与 `ok=true`，任一入参为 `dev`、提交哈希、`-dirty` 或非法格式时返回 `0, false`；补充 `TestCompare_IF_089` 覆盖多位数比较（如 `0.10.0 > 0.9.0`）、等值、前缀与非法版本边界。
+
+### T-326 实现 MOD-09 升级清单加载与旧二进制版本漂移守卫（IF-090）
+- Status: Todo
+- Covers: AC-089-1, AC-089-4
+- Design: MOD-09, IF-090, ADR-054
+- Scope: internal/workspace/manifest.go, internal/workspace/manifest_test.go, internal/workspace/workspace.go
+- Depends: T-324, T-325
+
+在 `internal/workspace/` 新增 manifest.go 与 manifest_test.go 实现 `IF-090 VersionCompat`（含 `// harness:IF-090` 锚点）并扩展 `internal/workspace/workspace.go`：导出受保护清单常量 `ManifestFile`，在 `Snapshot` 新增 `Manifest *lock.Manifest` 字段并在 `Load` 中惰性加载（缺失时为 nil，不阻断只读快照）；实现 `VersionSkewError`、`CheckManifestCompat`、`CheckVersionCompat` 与 `CheckVersionCompatFor`，当清单 `schemaVersion` 高于 `ManifestSchemaVersion` 或发布版运行版本经 `IF-089` 判定低于 `minHarnessVersion` 时返回带升级命令提示的 `*VersionSkewError`；补充 `TestVersionCompat_IF_090` 覆盖无清单兼容、schema 超前、旧二进制拦截与同/高版本放行场景。
+
+### T-327 扩展 MOD-11 门禁保护升级清单、旧二进制 Fail-Closed 与升级命令边界
+- Status: Todo
+- Covers: AC-089-1, AC-089-4
+- Design: MOD-11, IF-017, IF-090, ADR-054
+- Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go, internal/gate/command_test.go
+- Depends: T-326
+
+扩展 `internal/gate/gate.go` 与 `internal/gate/command.go`：将 `workspace.ManifestFile` 纳入 `protectedFiles()` 禁止 AI 代理写入或删除 .harness/manifest.json；在 `Decide` 对 `write` 与 `command` 请求前置调用 `workspace.CheckManifestCompat`，旧二进制或不支持的清单 schema 立即返回 `gate.version` 拒绝并提示升级本机二进制；在 `humanOnlyCommand` 中拦截不带 `--dry-run` 的 harness upgrade 命令（如 `--force-managed`、`--rollback`、`--hooks-only`），同时放行严格只读的 harness upgrade --dry-run（可组合 `--diff`、`--json`）；在 `internal/gate/gate_test.go` 与 `internal/gate/command_test.go` 补充全量单测。
+
+### T-328 实现 MOD-13 托管资产四态规划、init 同步写清单与 cfg.02 指引更新（IF-091）
+- Status: Todo
+- Covers: AC-089-1, AC-089-2, AC-089-4
+- Design: MOD-13, IF-020, IF-021, IF-091, ADR-054
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/rule.go, internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/scaffold_test.go
+- Depends: T-326
+
+在 `internal/scaffold/` 新增 upgrade.go 与 upgrade_test.go 实现 `IF-091 PlanManaged`（含 `// harness:IF-091` 锚点）：读取现有清单或对无清单老项目执行 Bootstrap 推断（从 `harness.json`、已有代理 hook 配置与 CI 文件推导 `mode`/`agents`/`ci`），仅纳入托管层文件（已启用代理的 hook 配置、该模式下全部 skill 含新版新增 skill、代理说明、CI 配置与带生成标记的 git hooks），永不覆写用户脚手架文件；经 `IF-088 HashContent` 按 `(base, disk, target)` 划分 `create`/`update`/`sync`/`conflict`/`prune`/`orphan` 六类动作并生成 unified diff，冲突文件未设 `ForceManaged` 时填充旁路路径（后缀 .harness-new），支持 `HooksOnly` 仅规划 git hooks；同步更新 `internal/scaffold/scaffold.go` 使 `Generate` 初始化新项目时写出初始 .harness/manifest.json，更新 `internal/scaffold/rule.go` 将 `cfg.02` 修复建议升级为引导 harness upgrade --dry-run 与 harness upgrade；补充 `TestPlanManaged_IF_091` 与初始化清单单测。
+
+### T-329 实现 MOD-02 项目平滑升级事务编排、锁迁移、备份回滚与审批不变量守卫（IF-092）
+- Status: Todo
+- Covers: AC-089-2, AC-089-3, AC-089-4
+- Design: MOD-02, IF-079, IF-092, ADR-054
+- Scope: internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/app.go, internal/app/lock.go, internal/app/approve.go, internal/app/preflight.go, internal/app/approve_guided.go, internal/app/doctor.go
+- Depends: T-327, T-328
+
+在 `internal/app/` 新增 upgrade.go 与 upgrade_test.go 实现 `IF-092 Upgrade`（`PlanUpgrade`、`Upgrade`、`RollbackUpgrade`，含 `// harness:IF-092` 锚点）：依次执行版本漂移守卫（`IF-090`）、Git 工作区干净校验（`AllowDirty`/`HooksOnly`/`DryRun` 可豁免）、托管计划规划（`IF-091`）、JSON/YAML 内存语法预校验与升级前审批基线采样（`IF-028`）；遇托管冲突且未传 `ForceManaged` 时不覆写冲突原文件、写出旁路参考文件并返回冲突错误；否则将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并写出回滚回执，经临时文件原子替换写入托管文件、幂等迁移 `harness.lock`（v1/v2 → v3 与 `.harness/approved-texts.json.gz`）及补齐 `.harness/.gitignore`（追加 backups/ 保留用户行）、写出最新 .harness/manifest.json；落盘后重载快照核验零新增 `Stale` 审批单位，任一步骤或后检失败自动全量回滚；同步在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口前置调用 `IF-090` 拦截旧二进制，并更新 `app.Doctor` 漂移修复提示；补充 `TestUpgrade_IF_092` 覆盖全路径与异常回滚。
+
+### T-330 接入 MOD-01 harness upgrade 命令行入口与参数解析
+- Status: Todo
+- Covers: AC-089-2, AC-089-3, AC-089-4
+- Design: MOD-01, IF-092, ADR-054
+- Scope: internal/cli/cli.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go
+- Depends: T-329
+
+在 `internal/cli/cli.go` 注册 `upgrade` 子命令并在 `internal/cli/` 新增 upgrade.go 实现命令行分派与输出渲染：支持 `--dry-run`、`--diff`、`--json`、`--force-managed`、`--allow-dirty`、`--hooks-only`、`--rollback [时间戳]`、`--ci-version <版本>` 与 `--yes`，调用 `IF-037 Current` 与 `IF-092` 执行预演、升级或回滚；严格区分退出码（0 通过、1 冲突/版本漂移/脏工作区、2 参数非法或内部错误），文本输出清晰分类展示 `CREATE`/`UPDATE`/`SYNC`/`CONFLICT`/`PRUNE`/`ORPHAN` 与迁移摘要，JSON 输出结构可机读；新增 upgrade_test.go 覆盖参数校验、文本/JSON 输出与退出码映射。
+
+### T-331 完成 Release 23 端到端集成测试并切换 Current-Release 至 23
+- Status: Todo
+- Covers: FR-089
+- Design: MOD-02, IF-088, IF-089, IF-090, IF-091, IF-092, FLOW-32, ADR-054
+- Scope: internal/app/release23_integration_test.go
+- Depends: T-330
+
+在 `internal/app/` 新增 release23_integration_test.go 端到端集成测试，完整覆盖 `FR-089` 全部 16 个验收用例（`AC-089-1/N1,N2,E1,B1`、`AC-089-2/N1,N2,E1,B1`、`AC-089-3/N1,N2,E1,B1`、`AC-089-4/N1,E1,E2,B1`），验证新项目初始化写清单、无清单老项目冷启动、CRLF/LF 跨平台一致、四态托管资产升级与旁路冲突保护、用户脚手架零覆写、`--hooks-only`、v2→v3 锁迁移零审批失效、备份回滚与异常自动回滚、重复升级幂等、旧二进制 Fail-Closed 拦截以及门禁拦截写升级/放行只读预演；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `23` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。

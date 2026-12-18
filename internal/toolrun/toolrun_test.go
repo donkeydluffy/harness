@@ -102,13 +102,13 @@ func TestUnit_IF_031(t *testing.T) {
 		t.Skip("没有 go")
 	}
 	s := snapshot(t, map[string]string{
-		"harness.json": `{"languages": ["go", "python"], "sourcePaths": ["internal/**"]}`, "go.mod": "module demo\n\ngo 1.21\n",
+		"harness.json": `{"languages": ["go", "protobuf"], "sourcePaths": ["internal/**"]}`, "go.mod": "module demo\n\ngo 1.21\n",
 		"docs/architecture/overview.md": unitOverview, "docs/architecture/modules/a.md": unitModules,
-		"internal/a/a.go": unitGo, "internal/a/a_test.go": unitTest, "internal/b/b.py": "x = 1\n",
+		"internal/a/a.go": unitGo, "internal/a/a_test.go": unitTest, "internal/b/b.proto": "syntax = \"proto3\";\n",
 	})
 	rep, err := Unit(s, "")
-	if err != nil || rep.SourceHash != s.SourceHash() || strings.Join(rep.Skipped, ",") != "python" {
-		t.Fatalf("没有 Analyzer 的语言记为 Skipped：%v %+v", err, rep)
+	if err != nil || rep.SourceHash != s.SourceHash() || strings.Join(rep.Skipped, ",") != "protobuf" {
+		t.Fatalf("没有 Coverer 的语言记为 Skipped：%v %+v", err, rep)
 	}
 	want := map[string]testreport.IFCoverage{
 		"IF-001": {Tests: []string{"TestA_IF_001"}, Passed: true, EntryHit: true},

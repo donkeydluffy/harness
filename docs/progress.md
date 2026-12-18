@@ -85,3 +85,8 @@
 ### 2026-12-18 T-321
 - 结论：Done。同步更新 `internal/scaffold/templates/langs/` 下 `csharp.md`、`python.md`、`java.md`、`cpp.md` 与 `typescript.md` 五份语言约定模板文档（均未对不存在示意路径加反引号以符合 `doc.02`），补齐 C# 三框架测试与 `IF-041` 检查说明、Python/Java/C++ `IF-040` 覆盖率采集与前置配置说明以及 TypeScript 的 Bun/`node --test` 四运行器探测优先级；`go test ./internal/scaffold/...`、`go test ./internal/app -run TestInit`、`harness check lint`/`doc`/`unit.02` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-323
+- 结论：Done。将 `internal/toolrun/toolrun_test.go` 中 `TestUnit_IF_031` 的无 `IF-040 Coverer` 语言 `Skipped` 夹具由 `python` 切换为契约语言 `protobuf`，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint` 与 `harness check unit` 均 0 违规通过。
+- 遗留：无。

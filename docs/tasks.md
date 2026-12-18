@@ -238,7 +238,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 清理 `DEBT-033`（上）：在 `internal/app/check.go` 为纯 Stage 3 任务文档提交（仅暂存 `docs/tasks.md`、`docs/debt.md`、`harness.lock` 及上游文档，且相对 `HEAD` 不存在新标为 `Done` 的任务）新增排除 `task.08` 的 `preCommitStage3Rules`（保留 `task.01`–`task.07`、`task.09`、`task.10` 与全部上游文档规则），消除工作区存在回归失败测试或过期 `unit.json` 时无法先提交 `Kind: fix` 修复任务的死锁；若存在相对 `HEAD` 新标 `Done` 的任务或暂存了源码，仍回退 `preCommitAllRules` 严格校验 `task.08`；在 `internal/app/stage_gate_integration_test.go` 补充纯 Stage 3 修复任务提交豁免 `task.08` 与新标 `Done` 仍拦 `task.08` 回归集成测试。
 
 ### T-312 完善 MOD-11 gate.stop 阶段感知与待批上游豁免（DEBT-033）
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-067-1
 - Design: MOD-11, IF-017, ADR-039

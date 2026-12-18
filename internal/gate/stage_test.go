@@ -229,6 +229,7 @@ func ensureStopStubRules() {
 		for _, id := range []string{
 			"prd.01", "qual.01", "term.01",
 			"arch.01", "arch.05", "evt.01", "evt.04", "evt.05", "trace.01", "adr.01",
+			"debt.01", "task.02",
 			"approve.01",
 			"deps.03", "task.08", "lint.01",
 		} {
@@ -350,8 +351,31 @@ func TestStopStageAware_AC_067_1(t *testing.T) {
 		t.Fatalf("锁文件阶段触发 approve.01 应阻塞：%+v", d)
 	}
 
-	// 4. 回退全量检查场景：干净工作区、嵌套过深 PRD、interfaces.txt、tasks.md、源码改动、存在 InProgress 任务、非 git 仓库、无 HEAD 仓库。
+	// 3b. Stage 3（仅改 docs/tasks.md、docs/debt.md 与 harness.lock，且相对 HEAD 无新标 Done 任务）：
+	// 裁剪为任务规划阶段检查，跳过 task.08 / deps.03 / lint.01，但仍执行 task.02 与 debt.01。
 	gitRun(t, dir, "checkout", "--", "harness.lock")
+	setDownstreamFail()
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(baseFiles["docs/tasks.md"]+"\n<!-- s3 -->\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "docs/debt.md"), []byte("# 技术债\n"), 0o644)
+	s = load(t, dir)
+	if _, label := stopSelector(s); label != "任务规划阶段检查" {
+		t.Fatalf("Stage 3 标签应为任务规划阶段检查，实际 %q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage3"}); !d.Allow {
+		t.Fatalf("Stage 3 纯任务规划改动不应因 task.08/deps.03 阻塞：%+v", d)
+	}
+	checkNoUnfinished()
+	for _, rid := range []string{"task.02", "debt.01"} {
+		setDownstreamFail()
+		setStubStopRule(rid, true)
+		if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-stage3-" + rid}); d.Allow || !strings.Contains(d.Reason, "任务规划阶段检查") || !strings.Contains(d.Reason, "["+rid+"]") {
+			t.Fatalf("Stage 3 触发 %s 应阻塞：%+v", rid, d)
+		}
+	}
+	os.Remove(filepath.Join(dir, "docs/debt.md"))
+
+	// 4. 回退全量检查场景：干净工作区、嵌套过深 PRD、interfaces.txt、新标 Done 任务（工作区与仅暂存区）、源码改动、已批 PRD+InProgress、非 git 仓库、无 HEAD 仓库。
+	gitRun(t, dir, "checkout", "--", "docs/tasks.md")
 	setDownstreamFail()
 	assertFullCheck := func(name string, snap *workspace.Snapshot) {
 		t.Helper()
@@ -373,21 +397,81 @@ func TestStopStageAware_AC_067_1(t *testing.T) {
 	assertFullCheck("interfaces-txt", load(t, dir))
 	os.Remove(filepath.Join(dir, "docs/architecture/interfaces.txt"))
 
-	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(baseFiles["docs/tasks.md"]+"\n<!-- t -->\n"), 0o644)
-	assertFullCheck("tasks-dirty", load(t, dir))
+	// 相对 HEAD 新标 Done（工作区以及仅暂存区）均必须回退全量检查。
+	doneT1 := strings.Replace(baseFiles["docs/tasks.md"], "### T-001 任务一\n- Status: Todo", "### T-001 任务一\n- Status: Done", 1)
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(doneT1), 0o644)
+	assertFullCheck("tasks-newly-done", load(t, dir))
+	gitRun(t, dir, "add", "docs/tasks.md")
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(baseFiles["docs/tasks.md"]+"\n<!-- reverted -->\n"), 0o644)
+	assertFullCheck("tasks-staged-newly-done", load(t, dir))
+	gitRun(t, dir, "reset", "HEAD", "docs/tasks.md")
 	gitRun(t, dir, "checkout", "--", "docs/tasks.md")
 
 	os.WriteFile(filepath.Join(dir, "a/a.go"), []byte("package a\n// x\n"), 0o644)
 	assertFullCheck("source-dirty", load(t, dir))
 	gitRun(t, dir, "checkout", "--", "a/a.go")
 
-	// 存在 InProgress 任务时即使工作区仅改 PRD 也必须走全量检查。
+	// 5. 存在 InProgress 任务时：
+	// (a) 无上游改动，或仅改空白/变更日志（不产生待批/失效单位）时，回退全量检查；
+	// (b) 若工作区有未提交且尚有待批/失效单位的 Stage 1 PRD 改动，优先按需求阶段检查放行（不写 progress.md 未完成段）；
+	// (c) 若同时存在相对 HEAD 新标 Done 任务，必须回退全量检查；
+	// (d) 若同时有待批/失效的 Stage 2 架构改动，优先按架构设计阶段检查；
+	// (e) v1 锁文件或空 units 锁文件下不得绕过全量检查；
+	// (f) 上游文档批准完成后，即使尚未提交，也回退全量检查。
 	inProgTasks := strings.Replace(baseFiles["docs/tasks.md"], "- Status: Todo", "- Status: InProgress", 1)
 	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(inProgTasks), 0o644)
 	gitRun(t, dir, "add", "docs/tasks.md")
 	gitRun(t, dir, "commit", "-m", "start task")
-	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(baseFiles["docs/PRD.md"]+"\n<!-- with-inprog -->\n"), 0o644)
-	assertFullCheck("with-inprogress", load(t, dir))
+	assertFullCheck("with-inprogress-no-upstream", load(t, dir))
+
+	// 仅改 PRD 变更日志（不改变任何单位哈希，无待批/失效单位）应回退全量检查。
+	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(baseFiles["docs/PRD.md"]+"\n## 变更日志\n\n| 编号 | 说明 |\n|---|---|\n| CHG-001 | 备注 |\n"), 0o644)
+	assertFullCheck("with-inprogress-changelog-only", load(t, dir))
+
+	pendingPRD := baseFiles["docs/PRD.md"] + "\n### FR-002 临时变更\n- Status: Active\n- Release: 1\n- Priority: P1\n"
+	os.WriteFile(filepath.Join(dir, "docs/PRD.md"), []byte(pendingPRD), 0o644)
+	s = load(t, dir)
+	if _, label := stopSelector(s); label != "需求阶段检查" {
+		t.Fatalf("InProgress 期间存在待批 PRD 时应为需求阶段检查，实际 %q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-inprog-prd"}); !d.Allow {
+		t.Fatalf("InProgress 期间等待人工审批 PRD 不应被下游阻断：%+v", d)
+	}
+	checkNoUnfinished()
+
+	// 若同时存在相对 HEAD 新标 Done 的任务，即使有待批 PRD 也必须回退全量检查。
+	os.WriteFile(filepath.Join(dir, "docs/tasks.md"), []byte(inProgTasks+"\n### T-002 新完成\n- Status: Done\n- Covers: FR-001\n- Design: MOD-01\n- Scope: a/**\n"), 0o644)
+	assertFullCheck("with-inprogress-and-newly-done", load(t, dir))
+	gitRun(t, dir, "checkout", "--", "docs/tasks.md")
+
+	// v1 锁文件或空 units 的 v2 锁文件不得借 pendingUpstreamStopSelector 绕过全量检查。
+	origLock, err := os.ReadFile(filepath.Join(dir, lock.File))
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(dir, lock.File), []byte(`{"version":1}`+"\n"), 0o644)
+	assertFullCheck("with-inprogress-v1-lock", load(t, dir))
+	os.WriteFile(filepath.Join(dir, lock.File), []byte(`{"version":2,"units":{}}`+"\n"), 0o644)
+	assertFullCheck("with-inprogress-empty-units-lock", load(t, dir))
+	os.WriteFile(filepath.Join(dir, lock.File), origLock, 0o644)
+
+	pendingArch := baseFiles["docs/architecture/overview.md"] + "\n### MOD-02 b\n- Status: Active\n- Paths: b/**\n- Covers: FR-002\n"
+	os.WriteFile(filepath.Join(dir, "docs/architecture/overview.md"), []byte(pendingArch), 0o644)
+	s = load(t, dir)
+	if _, label := stopSelector(s); label != "架构设计阶段检查" {
+		t.Fatalf("InProgress 期间存在待批架构改动时应为架构设计阶段检查，实际 %q", label)
+	}
+	if d := Decide(s, Request{Kind: Stop, Root: dir, SessionID: "s-inprog-arch"}); !d.Allow {
+		t.Fatalf("InProgress 期间等待人工审批架构改动不应被下游阻断：%+v", d)
+	}
+	checkNoUnfinished()
+
+	// 批准待批的 PRD 与架构后（无待批上游单位），InProgress 立即回退全量检查。
+	lk := &lock.Lock{Version: lock.UnitVersion, Units: approval.Record(s, approval.Units(s), "dev", time.Now().UTC())}
+	if err := lk.Write(filepath.Join(dir, lock.File)); err != nil {
+		t.Fatal(err)
+	}
+	assertFullCheck("with-inprogress-approved-upstream", load(t, dir))
 
 	// 非 git 仓库回退全量检查。
 	noGitDir := project(t, baseFiles)

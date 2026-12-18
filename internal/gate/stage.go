@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/model"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -187,21 +188,114 @@ func headDoneTasks(s *workspace.Snapshot) map[string]bool {
 	return out
 }
 
-// stopSelector 为 gate.stop 选择治理阶段感知的规则集（ADR-039、AC-067-1）：
-// 当不存在 InProgress 任务且 git 工作区相对 HEAD 的非 .harness/ 改动全部属于 Stage 1（PRD）、
-// Stage 2（架构/ADR .md）或 harness.lock 时，与 pre-commit 对齐裁剪为对应阶段文档规则；
-// 存在 InProgress 任务、工作区干净、非 git 仓库或涉及任务/源码/其他文件时回退全量检查。
-func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
+func hasNewlyDoneTask(s *workspace.Snapshot) bool {
+	headDone := headDoneTasks(s)
 	for _, t := range tasks(s) {
-		if t.Fields["Status"] == "InProgress" {
-			return engine.FullCheck(), "全量检查"
+		if t.Fields["Status"] == "Done" && !headDone[t.ID] {
+			return true
 		}
 	}
+	if s.Repo != nil {
+		if b, err := s.Repo.FileAt("", "docs/tasks.md"); err == nil {
+			if d, _ := model.ParseMarkdown("docs/tasks.md", b); d != nil {
+				for _, e := range d.Entities {
+					if e.Kind == "T" && e.Fields["Status"] == "Done" && !headDone[e.ID] {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
+}
+
+func stage1StopSelector() engine.Selector {
+	return engine.Selector{Prefixes: []string{"prd", "qual", "term", "approve"}}
+}
+
+func stage2StopSelector() engine.Selector {
+	return engine.Selector{
+		IDs:      []string{"arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03"},
+		Prefixes: []string{"prd", "qual", "term", "trace", "adr", "approve"},
+	}
+}
+
+func stage3StopSelector() engine.Selector {
+	return engine.Selector{
+		IDs: []string{
+			"arch.01", "arch.02", "arch.03", "arch.04",
+			"evt.01", "evt.02", "evt.03",
+			"task.01", "task.02", "task.03", "task.04", "task.05", "task.06", "task.07", "task.09", "task.10",
+		},
+		Prefixes: []string{"prd", "qual", "term", "trace", "adr", "debt", "approve"},
+	}
+}
+
+// pendingUpstreamStopSelector 检查工作区存在未提交的 Stage 1/2 改动且其中尚有未批准或失效单位时，
+// 优先返回对应的上游阶段文档检查规则集，避免 InProgress 任务期间等待人工审批上游文档时被下游报告阻断。
+func pendingUpstreamStopSelector(s *workspace.Snapshot, stage1Dirty, stage2Dirty map[string]bool) (engine.Selector, string, bool) {
+	if (len(stage1Dirty) == 0 && len(stage2Dirty) == 0) || s.Project == nil || s.Lock == nil || !s.Lock.ByUnit() || len(s.Lock.Units) == 0 {
+		return engine.Selector{}, "", false
+	}
+	pending1, pending2 := false, false
+	for _, st := range approval.Evaluate(s) {
+		if st.State == approval.Approved {
+			continue
+		}
+		if stage1Dirty[st.Unit.File] {
+			pending1 = true
+		}
+		if stage2Dirty[st.Unit.File] {
+			pending2 = true
+		}
+	}
+	if pending2 {
+		return stage2StopSelector(), "架构设计阶段检查", true
+	}
+	if pending1 {
+		return stage1StopSelector(), "需求阶段检查", true
+	}
+	return engine.Selector{}, "", false
+}
+
+// stopSelector 为 gate.stop 选择治理阶段感知的规则集（ADR-039、AC-067-1）：
+//  1. 若存在 InProgress 任务但工作区含未提交且尚有待批/失效单位的 Stage 1（PRD）或 Stage 2（架构/ADR .md）改动，
+//     优先按对应上游阶段文档规则检查；否则回退全量检查。
+//  2. 当不存在 InProgress 任务且 git 工作区相对 HEAD 的非 .harness/ 改动全部属于 Stage 1（PRD）、
+//     Stage 2（架构/ADR .md）、Stage 3（docs/tasks.md、docs/debt.md，且无相对 HEAD 新标 Done 的任务）或 harness.lock 时，
+//     与 pre-commit 对齐裁剪为对应阶段文档规则；其余情况（工作区干净、非 git 仓库、新标 Done、含源码/其他文件）回退全量检查。
+func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 	if s.Repo == nil {
 		return engine.FullCheck(), "全量检查"
 	}
 	diffs, err := s.Repo.DiffFiles("HEAD")
 	if err != nil {
+		return engine.FullCheck(), "全量检查"
+	}
+	hasInProg := false
+	for _, t := range tasks(s) {
+		if t.Fields["Status"] == "InProgress" {
+			hasInProg = true
+			break
+		}
+	}
+	stage1Dirty := map[string]bool{}
+	stage2Dirty := map[string]bool{}
+	for _, fc := range diffs {
+		p := fc.Path
+		switch {
+		case workspace.IsPRDPath(p):
+			stage1Dirty[p] = true
+		case (strings.HasPrefix(p, "docs/architecture/") || strings.HasPrefix(p, "docs/adr/")) && strings.HasSuffix(p, ".md"):
+			stage2Dirty[p] = true
+		}
+	}
+	if hasInProg {
+		if !hasNewlyDoneTask(s) {
+			if sel, label, ok := pendingUpstreamStopSelector(s, stage1Dirty, stage2Dirty); ok {
+				return sel, label
+			}
+		}
 		return engine.FullCheck(), "全量检查"
 	}
 	seen := 0
@@ -224,6 +318,11 @@ func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 			if maxStage < 2 {
 				maxStage = 2
 			}
+		case p == "docs/tasks.md" || p == "docs/debt.md":
+			seen++
+			if maxStage < 3 {
+				maxStage = 3
+			}
 		default:
 			return engine.FullCheck(), "全量检查"
 		}
@@ -235,12 +334,14 @@ func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 	case 0:
 		return engine.Selector{Prefixes: []string{"approve"}}, "锁文件阶段检查"
 	case 1:
-		return engine.Selector{Prefixes: []string{"prd", "qual", "term", "approve"}}, "需求阶段检查"
+		return stage1StopSelector(), "需求阶段检查"
 	case 2:
-		return engine.Selector{
-			IDs:      []string{"arch.01", "arch.02", "arch.03", "arch.04", "evt.01", "evt.02", "evt.03"},
-			Prefixes: []string{"prd", "qual", "term", "trace", "adr", "approve"},
-		}, "架构设计阶段检查"
+		return stage2StopSelector(), "架构设计阶段检查"
+	case 3:
+		if hasNewlyDoneTask(s) {
+			return engine.FullCheck(), "全量检查"
+		}
+		return stage3StopSelector(), "任务规划阶段检查"
 	default:
 		return engine.FullCheck(), "全量检查"
 	}

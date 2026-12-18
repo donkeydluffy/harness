@@ -115,3 +115,8 @@
 ### 2026-12-17 T-311
 - 结论：Done。清理 `DEBT-033`（上）：在 `internal/app/check.go` 为纯 Stage 3 任务文档提交（仅暂存 `docs/tasks.md`、`docs/debt.md`、`harness.lock`、`.harness/approved-texts.json.gz` 及上游 PRD/架构/ADR 文档，且相对 `HEAD` 无论暂存区或工作区均无新标 `Done` 的任务）新增排除 `task.08` 的 `preCommitStage3Rules`（完整保留 `task.01`–`task.07`、`task.09`、`task.10` 与全部上游文档规则）；按独立只读评审意见加固 `hasNewlyDoneTask`（双查暂存区 `:docs/tasks.md` 与工作区，封堵暂存区新标 `Done` 后工作区改回 `Todo` 的绕过）与 `parseDoneTaskIDs`（严格对齐 `model.ParseMarkdown` 的 2–4 级标题、字段区 `inFields` 边界与缩进围栏代码块处理）；在 `internal/app/stage_gate_integration_test.go` 新增 `TestPreCommitStage3FixTask_AC_067_1` 回归集成测试，`go test -race` 与 `harness check lint`/`unit`/`test` 均 0 违规通过。
 - 遗留：无（`DEBT-033` 下半部分 `gate.stop` 阶段感知与清偿由 `T-312` 接续完成）。
+
+
+### 2026-12-17 T-312
+- 结论：Done。清理 `DEBT-033`（下）：完善 `internal/gate/stage.go` 的 `stopSelector`：（1）无 `InProgress` 任务且非 `.harness/` 改动仅涉及 Stage 1/2/3 文档（含 `docs/tasks.md`、`docs/debt.md`、`harness.lock`）且相对 `HEAD`（工作区与暂存区）均无新标 `Done` 任务时，裁剪为与 `preCommitStage3Rules` 1:1 对齐的 `任务规划阶段检查`（排除 `task.08`）；（2）在单位锁（`s.Lock.ByUnit() && len(s.Lock.Units) > 0`）且无新标 `Done` 任务的前提下，即便存在 `InProgress` 任务，若工作区含未提交且尚有未批准或失效单位的 Stage 1（PRD）或 Stage 2（架构/ADR）改动，停止检查优先按对应上游阶段文档规则执行，消除等待人工审批上游文档期间连续阻止并向 `docs/progress.md` 写入未完成段的问题（按独立评审加固 v1/空 `units` 锁文件防绕过与新标 `Done` 优先拦截）；在 `internal/gate/stage_test.go` 补齐全部边界单测，并在 `docs/debt.md` 将 `DEBT-033` 标为 `Resolved`（全库 `Open` 技术债归零）；`go test -race ./internal/gate/...` 与 `harness check lint`/`debt`/`unit` 均 0 违规通过。
+- 遗留：无。

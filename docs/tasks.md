@@ -133,11 +133,12 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 ### T-328 实现 MOD-13 托管资产四态规划、init 同步写清单与 cfg.02 指引更新（IF-091）
 - Status: Todo
 - Covers: AC-089-1, AC-089-2, AC-089-4
-- Design: MOD-13, IF-020, IF-021, IF-091, ADR-054
-- Scope: internal/scaffold/scaffold.go, internal/scaffold/rule.go, internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/scaffold_test.go
+- Design: MOD-13, MOD-02, IF-020, IF-021, IF-091, FLOW-32, ADR-054
+- Flow: FLOW-32
+- Scope: internal/scaffold/scaffold.go, internal/scaffold/rule.go, internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/scaffold_test.go, internal/app/init_integration_test.go
 - Depends: T-326
 
-在 `internal/scaffold/` 新增 upgrade.go 与 upgrade_test.go 实现 `IF-091 PlanManaged`（含 `// harness:IF-091` 锚点）：读取现有清单或对无清单老项目执行 Bootstrap 推断（从 `harness.json`、已有代理 hook 配置与 CI 文件推导 `mode`/`agents`/`ci`），仅纳入托管层文件（已启用代理的 hook 配置、该模式下全部 skill 含新版新增 skill、代理说明、CI 配置与带生成标记的 git hooks），永不覆写用户脚手架文件；经 `IF-088 HashContent` 按 `(base, disk, target)` 划分 `create`/`update`/`sync`/`conflict`/`prune`/`orphan` 六类动作并生成 unified diff，冲突文件未设 `ForceManaged` 时填充旁路路径（后缀 .harness-new），支持 `HooksOnly` 仅规划 git hooks；同步更新 `internal/scaffold/scaffold.go` 使 `Generate` 初始化新项目时写出初始 .harness/manifest.json，更新 `internal/scaffold/rule.go` 将 `cfg.02` 修复建议升级为引导 harness upgrade --dry-run 与 harness upgrade；补充 `TestPlanManaged_IF_091` 与初始化清单单测。
+在 `internal/scaffold/` 新增 upgrade.go 与 upgrade_test.go 实现 `IF-091 PlanManaged`（含 `// harness:IF-091` 锚点）：读取现有清单或对无清单老项目执行 Bootstrap 推断（从 `harness.json`、已有代理 hook 配置与 CI 文件推导 `mode`/`agents`/`ci`），仅纳入托管层文件（已启用代理的 hook 配置、该模式下全部 skill 含新版新增 skill、代理说明、CI 配置与带生成标记的 git hooks），永不覆写用户脚手架文件；经 `IF-088 HashContent` 按 `(base, disk, target)` 划分 `create`/`update`/`sync`/`conflict`/`prune`/`orphan` 六类动作并生成 unified diff，冲突文件未设 `ForceManaged` 时填充旁路路径（后缀 .harness-new），支持 `HooksOnly` 仅规划 git hooks；同步更新 `internal/scaffold/scaffold.go` 使 `Generate` 初始化新项目时写出初始 .harness/manifest.json，更新 `internal/scaffold/rule.go` 将 `cfg.02` 修复建议升级为引导 harness upgrade --dry-run 与 harness upgrade，并同步更新 `internal/app/init_integration_test.go` 的 `goInitFiles` 与 `.harness/` 跟踪断言以匹配初始升级清单；补充 `TestPlanManaged_IF_091` 与初始化清单单测。
 
 ### T-329 实现 MOD-02 项目平滑升级事务编排、锁迁移、备份回滚与审批不变量守卫（IF-092）
 - Status: Todo

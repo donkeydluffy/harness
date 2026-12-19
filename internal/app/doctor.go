@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/scaffold"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -124,9 +125,12 @@ func Doctor(root string) (DoctorReport, error) {
 		add(checkToolchain(root, cfg, langName))
 	}
 
-	// 5. 已启用代理的 hook 配置与托管资产一致性
+	// 5. 已启用代理的 hook 配置、托管资产一致性与本机/项目版本温和提示（AC-091-1）
 	add(checkAgentHooks(root, langs))
 	if it, ok := checkManagedAssets(root, langs); ok {
+		add(it)
+	}
+	if it, ok := checkHarnessVersion(root); ok {
 		add(it)
 	}
 
@@ -353,6 +357,26 @@ func checkManagedAssets(root string, langs []string) (DoctorItem, bool) {
 		Status: "fail",
 		Detail: "托管资产（skill / CI）与当前版本不一致：" + strings.Join(diffs, ", "),
 		Fix:    "运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除漂移文件后运行 harness init --lang " + langArg + "）",
+	}, true
+}
+
+// doctorVersion 便于单测注入当前二进制版本；空串时由 IF-090 取 version.Current()。
+var doctorVersion = func() string { return "" }
+
+func checkHarnessVersion(root string) (DoctorItem, bool) {
+	mf, err := lock.ReadManifest(filepath.Join(root, filepath.FromSlash(lock.ManifestFile)))
+	if err != nil || mf == nil {
+		return DoctorItem{}, false
+	}
+	hint := workspace.UpgradeHint(mf, doctorVersion())
+	if hint == "" {
+		return DoctorItem{}, false
+	}
+	return DoctorItem{
+		Name:   "harness.version",
+		Status: "warn",
+		Detail: hint,
+		Fix:    "运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级",
 	}, true
 }
 

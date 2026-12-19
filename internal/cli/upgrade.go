@@ -12,7 +12,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/version"
 )
 
-const upgradeUsage = "用法：harness upgrade [--dry-run] [--diff] [--json] [--conflict merge|sidecar] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]"
+const upgradeUsage = "用法：harness upgrade [--dry-run] [--diff] [--json] [--conflict merge|sidecar] [--commit] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]"
 
 // upgradeCmd 执行项目离线平滑升级、只读预演或备份回滚（FR-089，IF-092，ADR-054）。
 func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
@@ -39,6 +39,8 @@ func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
 			opt.AllowDirty = true
 		case a == "--hooks-only":
 			opt.HooksOnly = true
+		case a == "--commit":
+			opt.Commit = true
 		case a == "--yes" || a == "-y":
 			// 预留非交互确认参数，默认命令行显式执行即确认
 		case a == "--rollback":
@@ -109,14 +111,15 @@ func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
 
 func upgradeErrorCode(err error) int {
 	var (
-		confErr  *app.UpgradeConflictError
-		dirtyErr *app.DirtyWorktreeError
-		regErr   *app.ApprovalRegressionError
-		verErr   *scaffold.VersionError
-		unsupErr *scaffold.UnsupportedError
+		confErr   *app.UpgradeConflictError
+		dirtyErr  *app.DirtyWorktreeError
+		regErr    *app.ApprovalRegressionError
+		commitErr *app.UpgradeCommitError
+		verErr    *scaffold.VersionError
+		unsupErr  *scaffold.UnsupportedError
 	)
 	if errors.As(err, &confErr) || errors.As(err, &dirtyErr) || errors.As(err, &regErr) ||
-		errors.As(err, &verErr) || errors.As(err, &unsupErr) ||
+		errors.As(err, &commitErr) || errors.As(err, &verErr) || errors.As(err, &unsupErr) ||
 		strings.Contains(err.Error(), "brew upgrade harness") {
 		return ExitViolated
 	}
@@ -177,6 +180,9 @@ func writeUpgradeText(w io.Writer, res app.UpgradeResult, showDiff bool) {
 	}
 	if res.Applied && res.BackupDir != "" {
 		fmt.Fprintf(w, "升级完成，备份快照：%s（如需回退可运行 harness upgrade --rollback）\n", res.BackupDir)
+		if res.CommitHash != "" {
+			fmt.Fprintf(w, "已创建规范升级提交：%s\n", res.CommitHash)
+		}
 	} else if !res.DryRun && !res.Applied && len(res.Conflicts) == 0 && !res.RolledBack {
 		fmt.Fprintln(w, "全部托管资产与状态已收敛，无需写入。")
 	}

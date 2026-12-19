@@ -107,4 +107,11 @@ func TestUpgradeCmd_ArgsAndFlow(t *testing.T) {
 		t.Fatalf("sidecar conflict expected ExitViolated with merge=0 summary, got %d out=%s err=%s", code, out.String(), errBuf.String())
 	}
 	os.Remove(skillAbs + ".harness-new")
+
+	// 6. --commit 参数在脏工作区被拒并返回 ExitViolated
+	out.Reset()
+	errBuf.Reset()
+	if code := upgradeCmd(dir, []string{"--ci-version", "0.25.0", "--commit"}, &out, &errBuf); code != ExitViolated {
+		t.Fatalf("dirty --commit expected ExitViolated, got %d err=%s", code, errBuf.String())
+	}
 }

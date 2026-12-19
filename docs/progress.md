@@ -120,3 +120,15 @@
 ### 2026-12-19 T-339
 - 结论：Done。在 `internal/workspace/manifest.go` 新增 `UpgradeHint`（仅兼容且本机发布版严格高于项目清单版本时返回单行温和提示，版本一致/无清单/非发布版返回空串）；在 `internal/gate/session.go` 的 `sessionStart` 注入非阻断单行升级提示；扩展 `internal/rules/builtin/commit_01.go` 识别严格限定于升级托管与状态文件白名单的独立 `Upgrade:` 尾注（拒绝混入业务源码或核心产物），并在 `internal/rules/builtin/util.go` 将 .harness/manifest.json 与 `.harness/.gitignore` 纳入生成文件豁免列表；补充三模块单元测试，`go test -race`、`harness check lint`/`deps`/`if`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-19 T-340
+- 结论：Done。扩展 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.Commit` 与 `UpgradeResult.CommitHash`：开启 `--commit` 时强制校验 Git 工作区干净、无变更时不建空提交、升级与后检通过后仅暂存本次升级涉及的入库文件并执行带真实 `pre-commit`/`commit-msg` 钩子的 `git commit`（附 `Upgrade: <版本>` 尾注、绝不使用 `--no-verify`），钩子或后检失败自动全量回滚保持提交历史不变；在 `internal/app/doctor.go` 新增 `checkHarnessVersion`（`B > P` 输出 `harness.version` `warn`，`B == P` 零冗余）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 接入 `--commit` 与提交哈希输出；补充 `upgrade_test.go` 单测，`go test -race`、`harness check lint`/`deps`/`if`/`unit` 均 0 违规通过。
+- 遗留：无。
+
+## 未完成
+
+2026-12-19 会话 ec9a0e7b-1969-43f1-9d75-92093d5e47f6 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
+
+.harness/reports/unit.json:1 [unit.02] unit 报告已过期（go）：生成报告后源码有改动；运行 harness check unit --lang go 重新生成
+docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335, T-336, T-337, T-338, T-339

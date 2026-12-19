@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -19,10 +20,10 @@ import (
 
 var upgradePostCheckHook func(root string) error // 仅用于单测注入后检异常验证自动回滚
 
-// UpgradeOptions 控制项目平滑升级与只读预演参数（IF-092，ADR-054、ADR-055）。
+// UpgradeOptions 控制项目平滑升级与只读预演参数（IF-092，ADR-054、ADR-055、ADR-056）。
 type UpgradeOptions struct {
-	DryRun, Diff, ForceManaged, AllowDirty, HooksOnly bool
-	Binary, Version, CIVersion, ConflictStrategy      string
+	DryRun, Diff, ForceManaged, AllowDirty, HooksOnly, Commit bool
+	Binary, Version, CIVersion, ConflictStrategy              string
 }
 
 // MigrationItem 描述单条幂等状态迁移的探测或执行状态（IF-092）。
@@ -40,6 +41,7 @@ type UpgradeResult struct {
 	Applied     bool                     `json:"applied"`
 	RolledBack  bool                     `json:"rolledBack,omitempty"`
 	BackupDir   string                   `json:"backupDir,omitempty"`
+	CommitHash  string                   `json:"commitHash,omitempty"`
 	FromVersion string                   `json:"fromVersion,omitempty"`
 	ToVersion   string                   `json:"toVersion"`
 	Actions     []scaffold.ManagedAction `json:"actions"`
@@ -123,7 +125,13 @@ func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error) {
 	if err != nil {
 		return res, err
 	}
-	if !opt.AllowDirty && !opt.HooksOnly {
+	if opt.Commit && opt.HooksOnly {
+		return res, errors.New("--hooks-only 仅同步本机未入库的 .git/hooks，不能与 --commit 同时使用")
+	}
+	if opt.Commit && beforeSnap.Repo == nil {
+		return res, errors.New("--commit 需要有效的 Git 仓库")
+	}
+	if (!opt.AllowDirty && !opt.HooksOnly) || opt.Commit {
 		if dirty := dirtyWorktreeFiles(beforeSnap); len(dirty) > 0 {
 			return res, &DirtyWorktreeError{Files: dirty}
 		}
@@ -253,7 +261,91 @@ func applyUpgradeTx(root string, beforeSnap *workspace.Snapshot, plan *scaffold.
 		res.StaleDelta = delta
 		return &ApprovalRegressionError{Units: delta}
 	}
+	if opt.Commit {
+		hash, err := commitUpgradeChanges(root, plan, res)
+		if err != nil {
+			return err
+		}
+		res.CommitHash = hash
+	}
 	return nil
+}
+
+// UpgradeCommitError 表示 --commit 在执行真实 git 提交钩子时被拒绝（AC-091-1/E1）。
+type UpgradeCommitError struct{ Cause error }
+
+func (e *UpgradeCommitError) Error() string {
+	return fmt.Sprintf("创建升级提交失败（已自动回滚并保持提交历史不变）：%v", e.Cause)
+}
+
+func (e *UpgradeCommitError) Unwrap() error { return e.Cause }
+
+func commitUpgradeChanges(root string, plan *scaffold.ManagedPlan, res *UpgradeResult) (string, error) {
+	paths := collectCommitPaths(root, plan, res)
+	if len(paths) == 0 {
+		return "", nil
+	}
+	addArgs := append([]string{"add", "-A", "--"}, paths...)
+	if out, err := gitCmd(root, addArgs...); err != nil {
+		return "", &UpgradeCommitError{Cause: fmt.Errorf("git add 失败：%v（%s）", err, strings.TrimSpace(string(out)))}
+	}
+	if _, err := gitCmd(root, "diff", "--cached", "--quiet"); err == nil {
+		return "", nil // 无实质入库改动，不创建空提交（AC-091-1/B1）
+	}
+	subject := fmt.Sprintf("chore(harness): upgrade managed assets (to %s)", res.ToVersion)
+	if strings.TrimSpace(res.FromVersion) != "" {
+		subject = fmt.Sprintf("chore(harness): upgrade managed assets (%s -> %s)", res.FromVersion, res.ToVersion)
+	}
+	trailer := "Upgrade: " + res.ToVersion
+	if out, err := gitCmd(root, "commit", "-m", subject, "-m", trailer); err != nil {
+		_, _ = gitCmd(root, "reset", "-q", "HEAD")
+		return "", &UpgradeCommitError{Cause: fmt.Errorf("%v\n%s", err, strings.TrimSpace(string(out)))}
+	}
+	rev, err := gitCmd(root, "rev-parse", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(rev)), nil
+}
+
+func collectCommitPaths(root string, plan *scaffold.ManagedPlan, res *UpgradeResult) []string {
+	seen := map[string]bool{}
+	for _, a := range plan.Actions {
+		if (a.Action == scaffold.ActionCreate || a.Action == scaffold.ActionUpdate || a.Action == scaffold.ActionMerge || a.Action == scaffold.ActionPrune) &&
+			!strings.HasPrefix(a.Path, ".git/hooks/") {
+			seen[filepath.ToSlash(a.Path)] = true
+		}
+	}
+	seen[lock.ManifestFile] = true
+	for _, m := range res.Migrations {
+		if m.Action != "applied" {
+			continue
+		}
+		if m.ID == "lock-v1-v2-to-v3" {
+			seen[lock.File] = true
+			if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(lock.TextStoreFile))); err == nil {
+				seen[lock.TextStoreFile] = true
+			}
+		} else {
+			seen[filepath.ToSlash(m.Target)] = true
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for p := range seen {
+		// 跳过被 .gitignore 显式忽略的文件（如 .harness/.gitignore 自身）
+		if _, err := gitCmd(root, "check-ignore", "-q", "--", p); err == nil {
+			continue
+		}
+		out = append(out, p)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func gitCmd(root string, args ...string) ([]byte, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = root
+	return cmd.CombinedOutput()
 }
 
 func detectMigrations(root string) ([]MigrationItem, error) {

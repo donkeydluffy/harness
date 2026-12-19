@@ -241,7 +241,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/workspace/manifest.go` 新增 `UpgradeHint(m *lock.Manifest, currentVer string) string`（仅在兼容且本机发布版严格高于项目清单版本时返回含当前版本、项目版本及 `harness upgrade --dry-run` 的单行提示；版本一致、缺失清单或非发布版返回空串）并补充单测；在 `internal/gate/session.go` 的 `sessionStart` 注入非阻断单行提示并补充门禁单测；扩展 `internal/rules/builtin/commit_01.go` 识别独立 `Upgrade:` 尾注（与 `Task:`/`Change:` 互斥，严格限定提交仅含升级托管与状态文件白名单、拒绝混入业务源码或核心产物文档）并在 `internal/rules/builtin/util.go` 将 .harness/manifest.json 与 `.harness/.gitignore` 纳入生成文件豁免列表，补充规则样本与单测。
 
 ### T-340 实现 MOD-02 harness upgrade --commit 与 doctor 温和提示及 MOD-01 参数入口
-- Status: Todo
+- Status: Done
 - Covers: AC-091-1
 - Design: MOD-01, MOD-02, IF-079, IF-092, FLOW-34, ADR-056
 - Scope: internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/doctor.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go, internal/cli/cli.go

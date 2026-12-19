@@ -226,4 +226,60 @@ func TestUpgrade_IF_092(t *testing.T) {
 			t.Fatalf("doctor agent.hooks should pass user-extended hook config: %+v", it)
 		}
 	}
+
+	// 10. Release 25: Doctor B>P 温和提示与 B==P 零冗余；--commit 脏工作区拦截、成功提交与 noop 不建空提交（AC-091-1）
+	prevDocVer := doctorVersion
+	t.Cleanup(func() { doctorVersion = prevDocVer })
+	doctorVersion = func() string { return "0.25.0" }
+	docWarn, err := Doctor(dirR24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundVerWarn := false
+	for _, it := range docWarn.Items {
+		if it.Name == "harness.version" && it.Status == "warn" && strings.Contains(it.Detail, "0.25.0") && strings.Contains(it.Detail, "0.24.0") && strings.Contains(it.Detail, "harness upgrade --dry-run") {
+			foundVerWarn = true
+		}
+	}
+	if !foundVerWarn {
+		t.Fatalf("doctor should emit harness.version warn when B > P: %+v", docWarn.Items)
+	}
+	doctorVersion = func() string { return "0.24.0" }
+	docSame, _ := Doctor(dirR24)
+	for _, it := range docSame.Items {
+		if it.Name == "harness.version" {
+			t.Fatalf("doctor must not emit redundant harness.version when B == P: %+v", it)
+		}
+	}
+
+	dirC := t.TempDir()
+	upgradeGit(t, dirC, "init", "-q", "-b", "main")
+	upgradeGit(t, dirC, "config", "user.name", "tester")
+	upgradeGit(t, dirC, "config", "user.email", "tester@example.com")
+	if _, err := Init(dirC, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CI: "github", CIVersion: "0.24.0"}); err != nil {
+		t.Fatal(err)
+	}
+	// 用空钩子隔离单测环境 PATH，真实 pre-commit/commit-msg 钩子在端到端测试验证
+	upgradeGit(t, dirC, "config", "core.hooksPath", "/dev/null")
+	upgradeGit(t, dirC, "add", "-A")
+	upgradeGit(t, dirC, "commit", "-q", "-m", "init-r25")
+	// 脏工作区即使带 AllowDirty 也拒绝 --commit
+	os.WriteFile(filepath.Join(dirC, "extra.txt"), []byte("dirty\n"), 0o644)
+	if _, err := Upgrade(dirC, UpgradeOptions{Version: "0.25.0", Commit: true, AllowDirty: true}); err == nil {
+		t.Fatal("--commit must reject dirty worktree even with AllowDirty")
+	}
+	os.Remove(filepath.Join(dirC, "extra.txt"))
+	resC, err := Upgrade(dirC, UpgradeOptions{Version: "0.25.0", Commit: true})
+	if err != nil || !resC.Applied || resC.CommitHash == "" {
+		t.Fatalf("--commit upgrade failed: res=%+v err=%v", resC, err)
+	}
+	msgOut, _ := exec.Command("git", "-C", dirC, "log", "-1", "--format=%B").Output()
+	if !strings.Contains(string(msgOut), "Upgrade: 0.25.0") {
+		t.Fatalf("expected Upgrade trailer in commit msg:\n%s", msgOut)
+	}
+	// 无变更时不建空提交
+	resNoop, err := Upgrade(dirC, UpgradeOptions{Version: "0.25.0", Commit: true})
+	if err != nil || resNoop.Applied || resNoop.CommitHash != "" {
+		t.Fatalf("noop --commit must not create empty commit: res=%+v err=%v", resNoop, err)
+	}
 }

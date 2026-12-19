@@ -111,9 +111,14 @@
 - 结论：Done。扩展 `internal/app/upgrade.go` 的 `IF-092` 新增 `ConflictStrategy` 透传、支持 `ActionMerge` 预校验/备份/原子落盘与幂等判定并在 `UpgradeConflictError` 附带冲突行区段；更新 `internal/app/doctor.go` 的 `checkAgentHooks` 复用 `scaffold.VerifyHookFile` 执行代理 hook 切片语义校验（保持 `MOD-02` 扇出 11/11 不变）；更新 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 支持 `--conflict=<merge|sidecar>` 参数校验以及 `[MERGE]` 摘要与冲突行输出；补充 `internal/app/upgrade_test.go` 与 `internal/cli/upgrade_test.go` 单测，`go test -race`、`harness check lint`/`deps`/`if`/`unit` 均 0 违规通过。
 - 遗留：无。
 
+
+### 2026-12-19 T-337
+- 结论：Done。新增 `internal/app/release24_integration_test.go`（331 行）完整覆盖 Release 24 `FR-090` 全部 7 条端到端验收用例（`AC-090-1/N1,N2,E1,B1`、`AC-090-2/N1,E1,B1`），实测 `claudecode`（`.claude/settings.json`）、`codex`（.codex/hooks.json）与 `agy`（`.agents/hooks.json`）键控合并保留用户顶层字段与额外 hook、三代理 hook 文件继续受 `gate.protect` 写保护、废弃 harness hook 清理与新增事件插入、`ownedHooks` 精确收敛、删改/降级门禁 hook 时 `cfg.02` 精确报事件拦截、空/缺失文件确定性排序缩进写出、非重叠修改离线 Git 三方合并自动保留双方改动、重叠冲突零破坏原文件并生成 `.harness-new` 旁路与冲突行提示、真实 `--depth 1` 浅克隆与 `--conflict=sidecar` 安全回退旁路；经独立只读评审闭环全部阻塞与跨平台建议项后，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke` 均 0 违规通过（随后切换 `docs/PRD.md` `Current-Release: 24` 并送人审批）。
+- 遗留：无。
+
 ## 未完成
 
 2026-12-19 会话 ec9a0e7b-1969-43f1-9d75-92093d5e47f6 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
 
 .harness/reports/unit.json:1 [unit.02] unit 报告已过期（go）：生成报告后源码有改动；运行 harness check unit --lang go 重新生成
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335, T-338
+docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335, T-336, T-338

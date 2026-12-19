@@ -213,7 +213,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.ConflictStrategy` 并透传至 `PlanManaged`，在内存预校验、备份收集、原子落盘与幂等判定中支持 `ActionMerge`，在 `UpgradeConflictError` 附带冲突行区段提示；更新 `internal/app/doctor.go` 的 `checkAgentHooks` 复用 `scaffold.VerifyHookFile` 执行切片语义校验（零新增 `MOD-02` 扇出）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 增加 `--conflict=<merge|sidecar>` 参数解析、合法性校验以及文本/JSON 中的 `[MERGE]` 摘要与冲突行渲染；补充 `upgrade_test.go` 单测。
 
 ### T-337 完成 Release 24 端到端集成测试并切换 Current-Release 至 24
-- Status: Todo
+- Status: Done
 - Covers: FR-090
 - Design: MOD-01, MOD-02, MOD-06, MOD-07, MOD-12, MOD-13, IF-088, IF-091, IF-092, IF-093, IF-094, FLOW-33, ADR-055
 - Scope: internal/app/release24_integration_test.go

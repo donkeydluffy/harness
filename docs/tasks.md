@@ -168,7 +168,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/app/` 新增 release23_integration_test.go 端到端集成测试，完整覆盖 `FR-089` 全部 16 个验收用例（`AC-089-1/N1,N2,E1,B1`、`AC-089-2/N1,N2,E1,B1`、`AC-089-3/N1,N2,E1,B1`、`AC-089-4/N1,E1,E2,B1`），验证新项目初始化写清单、无清单老项目冷启动、CRLF/LF 跨平台一致、四态托管资产升级与旁路冲突保护、用户脚手架零覆写、`--hooks-only`、v2→v3 锁迁移零审批失效、备份回滚与异常自动回滚、重复升级幂等、旧二进制 Fail-Closed 拦截以及门禁拦截写升级/放行只读预演；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `23` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。
 
 ### T-332 扩展 MOD-06 升级清单支持 ownedHooks 与 merged 层级
-- Status: Todo
+- Status: Done
 - Covers: AC-090-1
 - Design: MOD-06, IF-088, ADR-055
 - Scope: internal/lock/manifest.go, internal/lock/manifest_test.go

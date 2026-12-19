@@ -21,10 +21,11 @@ const (
 	ManifestSchemaVersion = 1
 )
 
-// ManagedFile 记录单个托管资产的所有权层级与 LF 规范化内容哈希（IF-088）。
+// ManagedFile 记录单个托管资产的所有权层级、LF 规范化内容哈希与可选的已拥有 hook 键（IF-088，ADR-054、ADR-055）。
 type ManagedFile struct {
-	Tier   string `json:"tier"`
-	SHA256 string `json:"sha256"`
+	Tier       string   `json:"tier"`
+	SHA256     string   `json:"sha256"`
+	OwnedHooks []string `json:"ownedHooks,omitempty"`
 }
 
 // Manifest 是入库追踪并受写保护的项目升级清单（IF-088，FR-089）。
@@ -98,9 +99,14 @@ func (m *Manifest) WriteManifest(path string) error {
 		if tier == "" {
 			tier = "managed"
 		}
+		owned := dedupSortedStrings(entry.OwnedHooks)
+		if len(owned) == 0 {
+			owned = nil
+		}
 		managed[normPath] = ManagedFile{
-			Tier:   tier,
-			SHA256: strings.TrimSpace(entry.SHA256),
+			Tier:       tier,
+			SHA256:     strings.TrimSpace(entry.SHA256),
+			OwnedHooks: owned,
 		}
 	}
 	payload := Manifest{

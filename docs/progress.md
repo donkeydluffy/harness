@@ -80,3 +80,8 @@
 ### 2026-12-19 T-331
 - 结论：Done。新增 `internal/app/release23_integration_test.go`（397 行）完整覆盖 Release 23 `FR-089` 全部 16 条端到端验收用例（`AC-089-1/N1,N2,E1,B1`、`AC-089-2/N1,N2,E1,B1`、`AC-089-3/N1,N2,E1,B1`、`AC-089-4/N1,E1,E2,B1`），验证新项目初始化写升级清单及哈希对齐、无清单老项目冷启动、门禁保护 `.harness/manifest.json`、CRLF/LF 跨平台一致、四态托管资产升级与 `.harness-new` 冲突保护、`--force-managed` 备份收敛、用户脚手架与自定义 hook 零覆写、`harness.lock` v2→v3 幂等迁移零审批失效、显式回滚与落盘中途不可写异常自动全量回滚、重复升级零写入幂等、`cfg.02`/`doctor` 升级指引、旧二进制 Fail-Closed 拦截与门禁拦截写升级/放行 `--dry-run`；经两轮独立只读评审闭环全部 5 项断言深度与跨平台问题后，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke` 与 99 条全量 `harness check` 均 0 违规通过（随后切换 `docs/PRD.md` `Current-Release: 23` 并送人审批）。
 - 遗留：无。
+
+
+### 2026-12-19 T-332
+- 结论：Done。扩展 `internal/lock/manifest.go` 的 `ManagedFile` 新增可选字段 `OwnedHooks []string`（`ownedHooks,omitempty`），支持 `"managed"` 与 `"merged"` 层级并在 `WriteManifest` 中对 `OwnedHooks` 执行去重与确定性排序（空切片省略以保持与 Release 23 清单向后兼容）；在 `internal/lock/manifest_test.go` 补充 `ownedHooks` 与 `"merged"` 层级读写单测，`go test -race -cover ./internal/lock/...` 覆盖率 91.7%，`harness check lint` 0 违规通过。
+- 遗留：无。

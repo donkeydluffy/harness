@@ -150,4 +150,39 @@ func TestManifest_IF_088(t *testing.T) {
 	if err := nilM.WriteManifest(path); err == nil {
 		t.Fatalf("expected error on nil receiver WriteManifest")
 	}
+
+	// Release 24: ownedHooks 去重排序、merged 层级读写与空 ownedHooks 省略（AC-090-1）
+	hookPath := filepath.Join(dir, "manifest-hooks.json")
+	mHook := &Manifest{
+		HarnessVersion:    "0.24.0",
+		MinHarnessVersion: "0.24.0",
+		Agents:            []string{"claudecode"},
+		Managed: map[string]ManagedFile{
+			".claude/settings.json": {
+				Tier:       "merged",
+				SHA256:     hLF,
+				OwnedHooks: []string{"claudecode:Stop", "claudecode:PreToolUse", "claudecode:Stop", "  "},
+			},
+			".github/workflows/harness.yml": {
+				Tier:       "managed",
+				SHA256:     hLF,
+				OwnedHooks: []string{},
+			},
+		},
+	}
+	if err := mHook.WriteManifest(hookPath); err != nil {
+		t.Fatalf("WriteManifest ownedHooks failed: %v", err)
+	}
+	rawHook, _ := os.ReadFile(hookPath)
+	if strings.Count(string(rawHook), `"ownedHooks"`) != 1 {
+		t.Fatalf("expected ownedHooks omitted for empty slice and present for merged hook:\n%s", rawHook)
+	}
+	loadedHook, err := ReadManifest(hookPath)
+	if err != nil {
+		t.Fatalf("ReadManifest ownedHooks failed: %v", err)
+	}
+	entry := loadedHook.Managed[".claude/settings.json"]
+	if entry.Tier != "merged" || len(entry.OwnedHooks) != 2 || entry.OwnedHooks[0] != "claudecode:PreToolUse" || entry.OwnedHooks[1] != "claudecode:Stop" {
+		t.Fatalf("unexpected merged manifest entry: %+v", entry)
+	}
 }

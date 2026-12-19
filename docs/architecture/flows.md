@@ -208,3 +208,11 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 1. 对已启用编程代理的 hook 配置文件（`.claude/settings.json`、.codex/hooks.json、`.agents/hooks.json`），经 adapter.MergeHookConfig（IF-093）结合清单登记的 `ownedHooks` 执行键控 JSON 合并，仅原地更新、新增或清理 harness 拥有的 hook 条目，完整保留用户自定义顶层字段与其他工具 hook 及顺序，并在清单（IF-088）记为 `tier: "merged"` 与最新 `ownedHooks`。
 2. 对发生双方修改冲突的常规托管资产，在 `--conflict=merge` 且未设 `--force-managed` 时，经 vcs.Repo（IF-007 `FileAt`）从本地 Git 对象库按 `lastUpgradeCommit`（必要时在 `lastUpgradeCommit..HEAD` 按基线哈希精确匹配）离线取回基线原文，再调用 scaffold.Merge3（IF-094）执行纯 Go 逐行三方合并：无行级重叠冲突时标为 `merge` 自动保留双方改动；存在行级重叠冲突、浅克隆缺失基线对象或显式 `--conflict=sidecar` 时不破坏原文件，回退写出 `.harness-new` 旁路参考文件与冲突行区段提示。
 3. 日常 `harness check`（IF-022 → IF-012）触发 `cfg.02` 与 `harness doctor` 时，对代理 hook 配置文件经 IF-093（`VerifyHookConfig`）执行切片语义校验，放行用户自定义顶层字段与额外 hook，但任一 harness 门禁 hook 缺失或被降级篡改时立即拦截并报告具体事件（ADR-055）。
+
+### FLOW-34 新二进制温和提示、规范升级提交与历史夹具回归
+- Covers: FR-091
+- Steps: MOD-11 -> IF-090, MOD-01 -> IF-079, MOD-02 -> IF-090, MOD-01 -> IF-092, MOD-02 -> IF-091, MOD-02 -> IF-014, MOD-02 -> IF-012
+
+1. **新二进制温和提示（`B > P`）**：代理触发 `SessionStart`（MOD-11）或开发者运行 `harness doctor`（MOD-01 → IF-079）时，均调用 workspace.UpgradeHint（IF-090）比较当前二进制版本与项目 .harness/manifest.json 记录的 `harnessVersion`：当本机严格高于项目且兼容时输出单行版本差异与 `harness upgrade --dry-run` 引导（非阻断、`doctor` 标为 `warn`）；版本一致时零冗余提示。
+2. **规范独立升级提交（`harness upgrade --commit`）**：开发者在干净 Git 工作区运行 `harness upgrade --commit` 时，cli 调用 app.Upgrade（IF-092 → IF-091）：若工作区存在无关未提交改动直接拒绝；若升级无实质变更则不创建空提交；升级落盘与审批不变量后检均通过后，仅暂存本次升级涉及的入库文件，生成带 `Upgrade: <目标版本>` 尾注的独立提交并经真实 `pre-commit` 与 `commit-msg` 钩子校验（内置规则 `commit.01` 经 IF-014/IF-012 严格核验该提交仅含升级托管与状态文件）；任一后检或提交钩子失败立即自动回滚并保持原提交历史不变。
+3. **历史版本回归夹具**：测试套件加载仓库内置的多个历史版本项目夹具（含无清单 v2 锁文件、v0.22 标准模式与 `--mode product` 产品模式工作区等），自动执行 `harness upgrade` 并验证零新增失效批准单位、托管资产与清单对齐、`harness check`（退出码 0）与 `harness doctor` 全部通过且无跨模式资产误写（ADR-056）。

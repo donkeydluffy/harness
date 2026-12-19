@@ -556,9 +556,9 @@ func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitA
 
 ### IF-092 Upgrade
 - Module: MOD-02
-- Covers: FR-089, FR-090
+- Covers: FR-089, FR-090, FR-091
 
-用于项目内离线平滑升级的只读预演、事务化托管资产与三方合并落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫与备份快照回滚（ADR-054、ADR-055）。
+用于项目内离线平滑升级的只读预演、事务化托管资产与三方合并落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫、备份快照回滚，以及升级通过后自动生成符合 `commit-msg` 规范的独立升级提交（ADR-054、ADR-055、ADR-056）。
 
 ```go
 // IF-092
@@ -568,6 +568,7 @@ type UpgradeOptions struct {
 	ForceManaged     bool
 	AllowDirty       bool
 	HooksOnly        bool
+	Commit           bool   // 升级后检全部通过时自动暂存入库升级文件并生成带 Upgrade 尾注的独立提交（AC-091-1）
 	Binary           string // harness 命令名，空时默认 "harness"
 	Version          string // 当前二进制版本（IF-037）
 	CIVersion        string // 可选覆盖 CI 固定版本
@@ -587,6 +588,7 @@ type UpgradeResult struct {
 	Applied     bool                     `json:"applied"`
 	RolledBack  bool                     `json:"rolledBack,omitempty"`
 	BackupDir   string                   `json:"backupDir,omitempty"`
+	CommitHash  string                   `json:"commitHash,omitempty"` // Commit 为真且创建提交成功时返回新提交哈希（AC-091-1/N2）
 	FromVersion string                   `json:"fromVersion,omitempty"`
 	ToVersion   string                   `json:"toVersion"`
 	Actions     []scaffold.ManagedAction `json:"actions"`
@@ -601,12 +603,14 @@ func PlanUpgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 
 // Upgrade 执行项目平滑升级事务：
 // 1) 经 IF-090 校验版本兼容（B < P 立即 Fail-Closed）；
-// 2) 非 DryRun 且非 HooksOnly 时要求 Git 工作区干净（除非 AllowDirty 为真）；
+// 2) 非 DryRun 且非 HooksOnly 时要求 Git 工作区干净（Commit 为真时始终要求工作区干净，绝不夹带无关未提交改动，AC-091-1/E1）；
 // 3) 若 DryRun 为真则仅返回 PlanUpgrade 结果；
 // 4) 落盘前在内存完成 JSON/YAML 语法预检并经 IF-028 记录升级前已批/失效单位基线；
 // 5) 存在未自动消解的托管文件冲突（含三方合并行级重叠冲突或 sidecar 回退）且未传 ForceManaged 时，绝不覆盖冲突原文件，写出旁路参考文件（.harness-new）并附冲突行提示返回冲突错误；
-// 6) 将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并附带回滚回执，随后原子写入新内容（含 ActionCreate/ActionUpdate/ActionMerge）、执行状态迁移并写出新 .harness/manifest.json；
-// 7) 落盘后重载快照校验审批不变量（零新增 Stale 单位），任一写步骤或后检失败立即从快照全量自动回滚并返回错误。
+// 6) 若仓库无任何实质升级变更（noop）直接返回，Commit 为真时绝不创建空提交（AC-091-1/B1）；
+// 7) 将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并附带回滚回执，随后原子写入新内容（含 ActionCreate/ActionUpdate/ActionMerge）、执行状态迁移并写出新 .harness/manifest.json；
+// 8) 落盘后重载快照校验审批不变量（零新增 Stale 单位），任一写步骤或后检失败立即从快照全量自动回滚且不创建提交；
+// 9) 当 Commit 为真且升级后检通过时，仅暂存本次升级涉及的入库文件（不含 .git/hooks/ 与 .harness/backups/），按真实 git 钩子创建带 "Upgrade: <to>" 尾注的独立提交（AC-091-1/N2）；若提交钩子拒绝则自动全量回滚保持原有提交历史不变（AC-091-1/E1）。
 func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 
 // RollbackUpgrade 从 .harness/backups/ 中指定时间戳（空时取最新快照）的回滚回执全量恢复升级前状态，
@@ -614,4 +618,4 @@ func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 func RollbackUpgrade(root, timestamp string) (string, error)
 ```
 
-调用下游接口：经 `IF-009`/`IF-090`（`MOD-09`）加载快照与执行版本漂移守卫，经 `IF-091`（`MOD-13`）规划托管资产动作、代理 hook 键控合并与离线三方合并差异，经 `IF-028`（`MOD-15`）执行升级前后审批不变量校验，经 `IF-006`/`IF-074`/`IF-088`（`MOD-06`）执行锁文件 v3 幂等迁移与升级清单确定性落盘；同时在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口统一调用 `IF-090` 守卫旧二进制版本漂移，并在 `IF-079 Doctor` 中复用 `MOD-13` 代理 hook 切片语义校验（`VerifyHookFile`）与 `harness upgrade` 漂移修复提示。
+调用下游接口：经 `IF-009`/`IF-090`（`MOD-09`）加载快照、执行版本漂移守卫与生成 `B > P` 温和提示，经 `IF-091`（`MOD-13`）规划托管资产动作、代理 hook 键控合并与离线三方合并差异，经 `IF-028`（`MOD-15`）执行升级前后审批不变量校验，经 `IF-006`/`IF-074`/`IF-088`（`MOD-06`）执行锁文件 v3 幂等迁移与升级清单确定性落盘；同时在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口统一调用 `IF-090` 守卫旧二进制版本漂移，并在 `IF-079 Doctor` 中复用 `MOD-13` 代理 hook 切片语义校验（`VerifyHookFile`）与 `IF-090 UpgradeHint` 输出 `harness.version` 温和提示（`B == P` 时零冗余输出）。

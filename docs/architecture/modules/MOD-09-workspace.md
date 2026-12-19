@@ -124,9 +124,9 @@ func (m *IgnoreMatcher) Ignored(rel string, isDir bool) bool
 
 ### IF-090 VersionCompat
 - Module: MOD-09
-- Covers: FR-089
+- Covers: FR-089, FR-091
 
-用于加载与暴露受保护升级清单路径常量并执行旧二进制版本漂移 Fail-Closed 校验，阻止旧版 `harness` 误写新版项目状态（AC-089-4，ADR-054）。
+用于加载与暴露受保护升级清单路径常量、执行旧二进制版本漂移 Fail-Closed 校验（阻止旧版 `harness` 误写新版项目状态，AC-089-4，ADR-054），以及在本机二进制高于项目清单版本且兼容时生成单行非侵入式温和升级提示（AC-091-1，ADR-056）。
 
 ```go
 // IF-090
@@ -152,6 +152,11 @@ func CheckManifestCompat(m *lock.Manifest, currentVer string) error
 // CheckVersionCompatFor 允许调用方与测试显式传入运行版本号。
 func CheckVersionCompat(root string) error
 func CheckVersionCompatFor(root, currentVer string) error
+
+// UpgradeHint 在本机运行发布版 currentVer 严格高于项目清单 m.HarnessVersion 且满足 CheckManifestCompat 兼容约束时，
+// 返回包含当前版本、项目版本与 "harness upgrade --dry-run" 的单行温和提示；
+// 版本一致、清单缺失、存在兼容阻断或非发布开发版时返回空串（AC-091-1/N1、AC-091-1/B1）。
+func UpgradeHint(m *lock.Manifest, currentVer string) string
 ```
 
 调用下游接口：经 `IF-088`（`MOD-06`）读取 .harness/manifest.json，经 `IF-037` 与 `IF-089`（`MOD-18`）取得当前版本并比较发布版本号。

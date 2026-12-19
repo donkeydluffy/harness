@@ -216,6 +216,9 @@ func sessionStart(s *workspace.Snapshot, req Request) Decision {
 			parts = append(parts, "上次会话遗留：\n"+sec)
 		}
 	}
+	if hint := workspace.UpgradeHint(s.Manifest, currentVersion()); hint != "" {
+		parts = append(parts, hint)
+	}
 	parts = append(parts, summaryLines(approval.Summarize(s))...)
 	rep := engine.Run(s, engine.FullCheck())
 	if n := len(rep.Violations) + len(rep.Errors); n > 0 {

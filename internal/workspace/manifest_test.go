@@ -87,4 +87,24 @@ func TestVersionCompat_IF_090(t *testing.T) {
 	if _, err := Load(dir, LoadOptions{}); err == nil {
 		t.Fatal("Load should fail on corrupt manifest JSON")
 	}
+
+	// Release 25: UpgradeHint 仅在兼容且 B > P 时返回单行温和提示（AC-091-1）
+	if hint := UpgradeHint(m, "0.25.0"); !strings.Contains(hint, "0.25.0") || !strings.Contains(hint, "0.23.0") || !strings.Contains(hint, "harness upgrade --dry-run") {
+		t.Fatalf("expected gentle upgrade hint for B > P, got %q", hint)
+	}
+	for _, tc := range []struct {
+		m   *lock.Manifest
+		ver string
+	}{
+		{nil, "0.25.0"},
+		{m, "0.23.0"},
+		{m, "0.22.0"},
+		{m, "dev"},
+		{futureSchema, "2.0.0"},
+		{&lock.Manifest{SchemaVersion: 1}, "0.25.0"},
+	} {
+		if got := UpgradeHint(tc.m, tc.ver); got != "" {
+			t.Errorf("UpgradeHint(%+v, %q) expected empty, got %q", tc.m, tc.ver, got)
+		}
+	}
 }

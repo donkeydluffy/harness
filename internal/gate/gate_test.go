@@ -312,4 +312,15 @@ func TestGateProtectManifestAndVersionSkew(t *testing.T) {
 	if d := Decide(sm, Request{Kind: Write, Paths: []string{"docs/notes.md"}}); !d.Allow {
 		t.Fatalf("同版本二进制应放行 docs 写入，实际：%+v", d)
 	}
+	// Release 25: B > P 时 SessionStart 输出单行温和升级提示；B == P 时不输出冗余提示（AC-091-1）
+	currentVersion = func() string { return "0.25.0" }
+	dHint := Decide(sm, Request{Kind: SessionStart, SessionID: "s-hint"})
+	if !dHint.Allow || !strings.Contains(dHint.Feedback, "0.25.0") || !strings.Contains(dHint.Feedback, "0.23.0") || !strings.Contains(dHint.Feedback, "harness upgrade --dry-run") {
+		t.Fatalf("B > P SessionStart 应输出温和升级提示，实际：%+v", dHint)
+	}
+	currentVersion = func() string { return "0.23.0" }
+	dSame := Decide(sm, Request{Kind: SessionStart, SessionID: "s-same"})
+	if !dSame.Allow || strings.Contains(dSame.Feedback, "harness upgrade --dry-run") {
+		t.Fatalf("B == P SessionStart 不应输出冗余升级提示，实际：%+v", dSame)
+	}
 }

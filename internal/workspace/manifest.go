@@ -79,3 +79,27 @@ func CheckVersionCompatFor(root, currentVer string) error {
 	}
 	return CheckManifestCompat(m, currentVer)
 }
+
+// UpgradeHint 在本机发布版 currentVer 严格高于项目清单 m.HarnessVersion 且满足兼容约束时，
+// 返回单行版本差异与 harness upgrade --dry-run 温和引导提示；
+// 版本一致、无清单、存在兼容阻断或非发布开发版时返回空串（IF-090，AC-091-1，ADR-056）。
+func UpgradeHint(m *lock.Manifest, currentVer string) string {
+	if m == nil {
+		return ""
+	}
+	cur := strings.TrimSpace(currentVer)
+	if cur == "" {
+		cur = version.Current()
+	}
+	if CheckManifestCompat(m, cur) != nil {
+		return ""
+	}
+	proj := strings.TrimSpace(m.HarnessVersion)
+	if proj == "" {
+		return ""
+	}
+	if cmp, ok := version.Compare(cur, proj); ok && cmp > 0 {
+		return fmt.Sprintf("提示：本机 harness %s 高于项目版本 %s，可运行 harness upgrade --dry-run 预览平滑升级", cur, proj)
+	}
+	return ""
+}

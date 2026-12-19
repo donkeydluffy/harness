@@ -232,7 +232,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复 `internal/scaffold/rule.go` 的 `planConflictAction`：当本地 Git 基线与上游新版模板哈希相同（`base == target`，即上游模板未变、仅用户单方面偏离托管文件）时，跳过三方合并并保持 `ActionConflict` 及 `.harness-new` 旁路保护，避免单方漂移被误判为 `ActionSync` 绕过 `cfg.02`；在 `internal/scaffold/upgrade_test.go` 补充回归单测。
 
 ### T-339 实现 MOD-09/MOD-11 新二进制温和提示与 MOD-05 Upgrade 独立提交尾注规则
-- Status: Todo
+- Status: Done
 - Covers: AC-091-1
 - Design: MOD-09, MOD-11, MOD-05, IF-090, IF-017, IF-014, FLOW-34, ADR-056
 - Scope: internal/workspace/manifest.go, internal/workspace/manifest_test.go, internal/gate/session.go, internal/gate/gate_test.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/util.go, internal/rules/builtin/exempt_test.go, internal/rules/builtin/testdata/commit.01/**

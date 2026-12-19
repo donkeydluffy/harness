@@ -640,7 +640,7 @@ func scopeOwners(s *workspace.Snapshot, p string) []string {
 
 // generatedFiles 是 harness 命令写入项目的生成文件（TERM-026），提交范围与行数检查豁免；
 // 各代理的 hook 配置与 skill 目录取自代理登记表（IF-052）。
-var generatedFiles = []string{"harness.json", "harness.lock", workspace.LockTextsFile, "CODEOWNERS", ".github/CODEOWNERS",
+var generatedFiles = []string{"harness.json", "harness.lock", workspace.LockTextsFile, workspace.ManifestFile, ".harness/.gitignore", "CODEOWNERS", ".github/CODEOWNERS",
 	".github/workflows/harness.yml", ".gitlab-ci.yml"}
 
 // isArchiveDoc 判断路径是否位于只读历史归档目录下（ADR-047）。

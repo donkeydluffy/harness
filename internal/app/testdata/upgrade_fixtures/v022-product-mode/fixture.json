@@ -1,0 +1,7 @@
+{
+  "name": "v022-product-mode",
+  "mode": "product",
+  "agents": ["claudecode"],
+  "ciVersion": "0.22.0",
+  "lockVersion": 2
+}

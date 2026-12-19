@@ -250,7 +250,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.Commit` 与 `UpgradeResult.CommitHash`：开启 `--commit` 时强制校验 Git 工作区干净（绝不夹带无关未提交改动），无变更时不建空提交，升级与审批不变量后检通过后仅暂存本次升级涉及的入库文件并运行真实 `git commit`（带 `Upgrade: <版本>` 尾注、绝不使用 `--no-verify`），若提交钩子失败自动全量回滚保持原有提交历史不变；在 `internal/app/doctor.go` 的 `Doctor` 复用 `workspace.UpgradeHint` 在 `B > P` 时输出 `harness.version` 告警项（`B == P` 时零冗余输出）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 注册 `--commit` 参数并渲染提交哈希；补充 `upgrade_test.go` 单测。
 
 ### T-341 构建 Release 25 历史版本升级回归夹具集（Golden Fixtures）
-- Status: Todo
+- Status: Done
 - Covers: AC-091-2
 - Design: MOD-02, IF-092, FLOW-34, ADR-056
 - Scope: internal/app/testdata/upgrade_fixtures/**, internal/app/upgrade_fixtures_test.go

@@ -1,0 +1,8 @@
+{
+  "name": "v022-standard-go",
+  "mode": "",
+  "agents": ["claudecode"],
+  "ciVersion": "0.22.0",
+  "lockVersion": 3,
+  "deprecatedSkill": ".claude/skills/deprecated_v22/SKILL.md"
+}

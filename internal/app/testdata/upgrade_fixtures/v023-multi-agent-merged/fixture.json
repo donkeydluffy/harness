@@ -1,0 +1,11 @@
+{
+  "name": "v023-multi-agent-merged",
+  "mode": "",
+  "agents": ["claudecode", "codex", "agy"],
+  "ciVersion": "0.23.0",
+  "lockVersion": 3,
+  "customSettings": {
+    "permissions": {"allow": ["Bash(go test:*)"]},
+    "model": "claude-sonnet"
+  }
+}

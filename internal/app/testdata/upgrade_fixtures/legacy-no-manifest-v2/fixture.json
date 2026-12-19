@@ -1,0 +1,13 @@
+{
+  "name": "legacy-no-manifest-v2",
+  "mode": "",
+  "agents": ["claudecode"],
+  "ciVersion": "0.21.0",
+  "lockVersion": 2,
+  "omitManifest": true,
+  "dropSkills": ["evolve", "init", "prune", "migrate"],
+  "customSettings": {
+    "permissions": {"allow": ["Bash(go test:*)"]},
+    "env": {"LEGACY_FIXTURE": "1"}
+  }
+}

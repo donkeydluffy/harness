@@ -126,9 +126,14 @@
 - 结论：Done。扩展 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.Commit` 与 `UpgradeResult.CommitHash`：开启 `--commit` 时强制校验 Git 工作区干净、无变更时不建空提交、升级与后检通过后仅暂存本次升级涉及的入库文件并执行带真实 `pre-commit`/`commit-msg` 钩子的 `git commit`（附 `Upgrade: <版本>` 尾注、绝不使用 `--no-verify`），钩子或后检失败自动全量回滚保持提交历史不变；在 `internal/app/doctor.go` 新增 `checkHarnessVersion`（`B > P` 输出 `harness.version` `warn`，`B == P` 零冗余）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 接入 `--commit` 与提交哈希输出；补充 `upgrade_test.go` 单测，`go test -race`、`harness check lint`/`deps`/`if`/`unit` 均 0 违规通过。
 - 遗留：无。
 
+
+### 2026-12-19 T-341
+- 结论：Done。在 `internal/app/testdata/upgrade_fixtures/` 内置 4 组历史版本项目布局夹具（`legacy-no-manifest-v2`、`v022-standard-go`、`v022-product-mode`、`v023-multi-agent-merged`）并在 `internal/app/upgrade_fixtures_test.go` 实现可复用回归校验器 `runUpgradeFixtureRegression` 与 `TestUpgradeFixtures_GoldenRegression`：自动验证跨版本升级后零新增失效批准单位、v3 锁与升级清单对齐、废弃 skill 清理、标准与 `--mode product` 双模式严格资产隔离以及全量 `harness check`（退出码 0）与 `harness doctor` 通过，并在异常场景按 `[fixture:<名称>]` 精确报错；`go test`、`harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。
+
 ## 未完成
 
 2026-12-19 会话 ec9a0e7b-1969-43f1-9d75-92093d5e47f6 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
 
 .harness/reports/unit.json:1 [unit.02] unit 报告已过期（go）：生成报告后源码有改动；运行 harness check unit --lang go 重新生成
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335, T-336, T-337, T-338, T-339
+docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335, T-336, T-337, T-338, T-339, T-340

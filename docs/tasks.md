@@ -195,7 +195,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/scaffold/` 新增 merge3.go 实现 `IF-094 Merge3`（`MergeResult` 与 `Merge3(base, ours, theirs []byte) MergeResult`，含 `// harness:IF-094` 锚点）：基于行级 LCS 对齐计算 `base -> ours` 与 `base -> theirs` 变更区段，支持非重叠双方修改自动合并、相同修改无冲突收敛、CRLF/LF 归一化与尾换行保留；存在行级重叠冲突时返回 `Conflicted=true`、`Content=nil` 与冲突行区段 `ConflictLines`（绝不向原文件写入破坏性冲突标记）；新增 merge3_test.go（`TestMerge3_IF_094`）覆盖无重叠合并、同区段冲突、双侧同改、边界空文件与换行符场景，并更新 `docs/architecture/interfaces.txt`。
 
 ### T-335 接入 MOD-13 托管规划键控合并、Git 离线三方合并与 cfg.02 切片校验
-- Status: Todo
+- Status: Done
 - Covers: AC-090-1, AC-090-2
 - Design: MOD-13, MOD-07, IF-007, IF-020, IF-021, IF-091, IF-093, IF-094, FLOW-33, ADR-055
 - Scope: internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/scaffold.go, internal/scaffold/rule.go, internal/scaffold/scaffold_test.go

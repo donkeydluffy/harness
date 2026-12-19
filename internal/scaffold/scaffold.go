@@ -237,7 +237,7 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		for p, content := range managed {
 			out[p] = content
 		}
-		mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed))
+		mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed, collectHookOwned(agents, binary), nil))
 		if err != nil {
 			return nil, err
 		}
@@ -314,7 +314,7 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 	for p, content := range managed {
 		out[p] = content
 	}
-	mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed))
+	mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed, collectHookOwned(agents, binary), nil))
 	if err != nil {
 		return nil, err
 	}

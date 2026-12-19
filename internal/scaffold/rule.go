@@ -2,6 +2,8 @@ package scaffold
 
 import (
 	"bytes"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,7 +11,9 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/adapter"
+	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/vcs"
 	"github.com/donkeydluffy/harness/internal/version"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -106,9 +110,16 @@ func (cfg02) Check(s *workspace.Snapshot) []engine.Violation {
 		switch {
 		case err != nil:
 			out = append(out, engine.Violation{File: p, Line: 1, Msg: "缺少生成文件 " + p + "；运行 harness upgrade 或 " + init + " 生成"})
-		case !bytes.Equal(got, want[p]):
-			out = append(out, engine.Violation{File: p, Line: firstDiff(got, want[p]),
-				Msg: p + " 与重新生成的内容不一致；请运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除后运行 " + init + " 重新生成）"})
+		default:
+			if isHook, issues := VerifyHookFile(p, got); isHook {
+				if len(issues) > 0 {
+					out = append(out, engine.Violation{File: p, Line: 1,
+						Msg: p + " 与重新生成的内容不一致（" + strings.Join(issues, "；") + "）；请运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除后运行 " + init + " 重新生成）"})
+				}
+			} else if !bytes.Equal(got, want[p]) {
+				out = append(out, engine.Violation{File: p, Line: firstDiff(got, want[p]),
+					Msg: p + " 与重新生成的内容不一致；请运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除后运行 " + init + " 重新生成）"})
+			}
 		}
 	}
 	return out
@@ -136,4 +147,144 @@ func pinned(ci []byte) (string, bool) {
 		return string(m[1]), true
 	}
 	return "", false
+}
+
+// VerifyHookFile 判断 path 是否为已注册编程代理的 hook 配置文件，并执行切片语义校验（IF-093，AC-090-1）。
+// 供 cfg.02 与 MOD-02 doctor 共用，避免增加 MOD-02 扇出（ADR-055）。
+func VerifyHookFile(path string, got []byte) (bool, []string) {
+	a, ok := hookAdapterForPath(path)
+	if !ok {
+		return false, nil
+	}
+	issues := adapter.VerifyHookConfig(a, got, "harness")
+	if len(issues) == 0 {
+		return true, nil
+	}
+	out := make([]string, 0, len(issues))
+	for _, iss := range issues {
+		if iss.Event != "" && !strings.Contains(iss.Detail, iss.Event) {
+			out = append(out, fmt.Sprintf("%s: %s", iss.Event, iss.Detail))
+		} else {
+			out = append(out, iss.Detail)
+		}
+	}
+	return true, out
+}
+
+func hookAdapterForPath(path string) (adapter.Adapter, bool) {
+	norm := filepath.ToSlash(strings.TrimSpace(path))
+	for _, name := range adapter.Names() {
+		a, ok := adapter.Get(name)
+		if !ok {
+			continue
+		}
+		if hp, _ := a.HookConfig("harness"); hp == norm {
+			return a, true
+		}
+	}
+	return nil, false
+}
+
+func hookAdaptersFor(agents []string, binary string) map[string]adapter.Adapter {
+	out := map[string]adapter.Adapter{}
+	for _, name := range agents {
+		if a, ok := adapter.Get(name); ok {
+			hp, _ := a.HookConfig(binary)
+			if hp != "" {
+				out[hp] = a
+			}
+		}
+	}
+	return out
+}
+
+func collectHookOwned(agents []string, binary string) map[string][]string {
+	out := map[string][]string{}
+	for _, name := range agents {
+		if a, ok := adapter.Get(name); ok {
+			hp, _ := a.HookConfig(binary)
+			if _, owned, err := adapter.MergeHookConfig(a, nil, binary, nil); err == nil && len(owned) > 0 {
+				out[hp] = owned
+			}
+		}
+	}
+	return out
+}
+
+// readGitBaseline 离线从本地 Git 对象库按 lastUpgradeCommit 取回 relPath 的基线原文（IF-007，AC-090-2）。
+// 浅克隆缺失对象或非 Git 仓库时静默返回 nil, false，由调用方安全回退旁路模式。
+func readGitBaseline(root, commit, relPath, baseHash string) ([]byte, bool) {
+	commit = strings.TrimSpace(commit)
+	if commit == "" {
+		return nil, false
+	}
+	repo, err := vcs.Open(root)
+	if err != nil {
+		return nil, false
+	}
+	raw, err := repo.FileAt(commit, relPath)
+	if err != nil {
+		return nil, false
+	}
+	if baseHash == "" || lock.HashContent(raw) == baseHash {
+		return raw, true
+	}
+	if commits, cerr := repo.Commits(commit + "..HEAD"); cerr == nil {
+		for i := len(commits) - 1; i >= 0; i-- {
+			if cand, ferr := repo.FileAt(commits[i].Hash, relPath); ferr == nil && lock.HashContent(cand) == baseHash {
+				return cand, true
+			}
+		}
+	}
+	return raw, true
+}
+
+func planHookAction(p string, ag adapter.Adapter, binary string, diskBytes []byte, diskExists bool, targetBytes []byte, mode fs.FileMode, baseHash string, prevOwned []string, force bool, hookOwned map[string][]string, mergedTargets map[string][]byte) ManagedAction {
+	var existing []byte
+	if diskExists {
+		existing = diskBytes
+	}
+	merged, owned, err := adapter.MergeHookConfig(ag, existing, binary, prevOwned)
+	if err != nil {
+		_, freshOwned, _ := adapter.MergeHookConfig(ag, nil, binary, nil)
+		hookOwned[p] = freshOwned
+		mergedTargets[p] = targetBytes
+		curHash := lock.HashContent(diskBytes)
+		targetHash := lock.HashContent(targetBytes)
+		if force {
+			return ManagedAction{Path: p, Action: ActionUpdate, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), OwnedHooks: freshOwned}
+		}
+		return ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new", MergeSummary: err.Error(), OwnedHooks: freshOwned}
+	}
+	hookOwned[p] = owned
+	mergedTargets[p] = merged
+	mergedHash := lock.HashContent(merged)
+	if !diskExists {
+		return ManagedAction{Path: p, Action: ActionCreate, TargetHash: mergedHash, Content: merged, Mode: mode, Diff: unifiedDiff("", string(merged), p), OwnedHooks: owned}
+	}
+	curHash := lock.HashContent(diskBytes)
+	if curHash == mergedHash {
+		return ManagedAction{Path: p, Action: ActionSync, BaseHash: baseHash, CurrentHash: curHash, TargetHash: mergedHash, OwnedHooks: owned}
+	}
+	return ManagedAction{Path: p, Action: ActionUpdate, BaseHash: baseHash, CurrentHash: curHash, TargetHash: mergedHash, Content: merged, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(merged), p), OwnedHooks: owned}
+}
+
+func planConflictAction(root, p, strategy string, curManifest *lock.Manifest, diskBytes, targetBytes []byte, mode fs.FileMode, baseHash, curHash, targetHash string) ManagedAction {
+	if strategy == "sidecar" {
+		return ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new", MergeSummary: "按 --conflict=sidecar 策略生成旁路参考文件"}
+	}
+	if curManifest != nil {
+		if baseBytes, ok := readGitBaseline(root, curManifest.LastUpgradeCommit, p, baseHash); ok {
+			mres := Merge3(baseBytes, diskBytes, targetBytes)
+			if !mres.Conflicted {
+				mergedHash := lock.HashContent(mres.Content)
+				if mergedHash == curHash {
+					return ManagedAction{Path: p, Action: ActionSync, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, MergeSummary: mres.Summary}
+				}
+				return ManagedAction{Path: p, Action: ActionMerge, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: mres.Content, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(mres.Content), p), MergeSummary: mres.Summary}
+			}
+			return ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new", ConflictLines: mres.ConflictLines, MergeSummary: mres.Summary}
+		}
+	}
+	return ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new", MergeSummary: "未找到本地 Git 基线对象，已回退旁路参考文件模式"}
 }

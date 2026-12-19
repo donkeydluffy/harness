@@ -23,32 +23,37 @@ type ActionKind string
 const (
 	ActionCreate   ActionKind = "create"
 	ActionUpdate   ActionKind = "update"
+	ActionMerge    ActionKind = "merge"
 	ActionSync     ActionKind = "sync"
 	ActionConflict ActionKind = "conflict"
 	ActionPrune    ActionKind = "prune"
 	ActionOrphan   ActionKind = "orphan"
 )
 
-// ManagedAction 是单个托管文件的升级计划项（IF-091）。
+// ManagedAction 是单个托管文件的升级计划项（IF-091，ADR-054、ADR-055）。
 type ManagedAction struct {
-	Path        string      `json:"path"`
-	Action      ActionKind  `json:"action"`
-	BaseHash    string      `json:"baseHash,omitempty"`
-	CurrentHash string      `json:"currentHash,omitempty"`
-	TargetHash  string      `json:"targetHash,omitempty"`
-	Content     []byte      `json:"-"`
-	Mode        fs.FileMode `json:"-"`
-	Diff        string      `json:"diff,omitempty"`
-	SidecarPath string      `json:"sidecarPath,omitempty"`
+	Path          string      `json:"path"`
+	Action        ActionKind  `json:"action"`
+	BaseHash      string      `json:"baseHash,omitempty"`
+	CurrentHash   string      `json:"currentHash,omitempty"`
+	TargetHash    string      `json:"targetHash,omitempty"`
+	Content       []byte      `json:"-"`
+	Mode          fs.FileMode `json:"-"`
+	Diff          string      `json:"diff,omitempty"`
+	SidecarPath   string      `json:"sidecarPath,omitempty"`
+	ConflictLines []string    `json:"conflictLines,omitempty"`
+	MergeSummary  string      `json:"mergeSummary,omitempty"`
+	OwnedHooks    []string    `json:"ownedHooks,omitempty"`
 }
 
 // PlanOptions 控制托管资产升级规划的参数（IF-091）。
 type PlanOptions struct {
-	Binary       string // harness 命令名，空时默认 "harness"
-	Version      string // 当前 harness 版本（IF-037）
-	CIVersion    string // 可选覆盖 CI 固定版本
-	HooksOnly    bool   // 仅规划带生成标记的 .git/hooks/{pre-commit,commit-msg}
-	ForceManaged bool   // 显式强制将冲突托管文件覆盖收敛为新版模板
+	Binary           string // harness 命令名，空时默认 "harness"
+	Version          string // 当前 harness 版本（IF-037）
+	CIVersion        string // 可选覆盖 CI 固定版本
+	HooksOnly        bool   // 仅规划带生成标记的 .git/hooks/{pre-commit,commit-msg}
+	ForceManaged     bool   // 显式强制将冲突托管文件覆盖收敛为新版模板
+	ConflictStrategy string // "" / "merge"（默认离线三方合并）或 "sidecar"（回退旁路模式）
 }
 
 // ManagedPlan 是托管资产升级的只读规划结果（IF-091）。
@@ -67,6 +72,13 @@ type ManagedPlan struct {
 //
 // harness:IF-091
 func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error) {
+	strategy := strings.TrimSpace(opt.ConflictStrategy)
+	if strategy == "" {
+		strategy = "merge"
+	}
+	if strategy != "merge" && strategy != "sidecar" {
+		return nil, &UnsupportedError{"冲突策略", strategy, []string{"merge", "sidecar"}}
+	}
 	cfgPath := filepath.Join(root, workspace.ConfigFile)
 	if _, err := os.Stat(cfgPath); errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("项目尚未初始化：缺少 %s，请先运行 harness init", workspace.ConfigFile)
@@ -152,12 +164,20 @@ func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error) {
 	}
 	sort.Strings(paths)
 
+	hookMap := map[string]adapter.Adapter{}
+	if !opt.HooksOnly {
+		hookMap = hookAdaptersFor(agents, binary)
+	}
+	hookOwned := map[string][]string{}
+	mergedTargets := map[string][]byte{}
 	actions := make([]ManagedAction, 0, len(paths))
 	for _, p := range paths {
 		targetBytes, hasTarget := targets[p]
 		baseHash := ""
+		var prevOwned []string
 		if !bootstrap {
 			baseHash = curManifest.Managed[p].SHA256
+			prevOwned = curManifest.Managed[p].OwnedHooks
 		}
 		diskBytes, diskErr := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
 		if diskErr != nil && !errors.Is(diskErr, fs.ErrNotExist) {
@@ -176,6 +196,10 @@ func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error) {
 			actions = append(actions, ManagedAction{Path: p, Action: act, BaseHash: baseHash, CurrentHash: curHash})
 			continue
 		}
+		if ag, isHook := hookMap[p]; isHook {
+			actions = append(actions, planHookAction(p, ag, binary, diskBytes, diskExists, targetBytes, modes[p], baseHash, prevOwned, opt.ForceManaged, hookOwned, mergedTargets))
+			continue
+		}
 		targetHash := lock.HashContent(targetBytes)
 		if !diskExists {
 			actions = append(actions, ManagedAction{Path: p, Action: ActionCreate, TargetHash: targetHash, Content: targetBytes, Mode: modes[p], Diff: unifiedDiff("", string(targetBytes), p)})
@@ -190,10 +214,10 @@ func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error) {
 			actions = append(actions, ManagedAction{Path: p, Action: ActionUpdate, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: modes[p], Diff: unifiedDiff(string(diskBytes), string(targetBytes), p)})
 			continue
 		}
-		actions = append(actions, ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: modes[p], Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new"})
+		actions = append(actions, planConflictAction(root, p, strategy, curManifest, diskBytes, targetBytes, modes[p], baseHash, curHash, targetHash))
 	}
 
-	nextManifest := buildManifest(curManifest, initOpt, mode, agents, ci, targets)
+	nextManifest := buildManifest(curManifest, initOpt, mode, agents, ci, targets, hookOwned, mergedTargets)
 	return &ManagedPlan{
 		Bootstrap:    bootstrap,
 		FromVersion:  fromVer,
@@ -276,7 +300,7 @@ func collectManagedFiles(out map[string][]byte, cfg *workspace.Config, opt InitO
 	return nil
 }
 
-func buildManifest(prev *lock.Manifest, opt InitOptions, mode string, agents []string, ci string, targets map[string][]byte) *lock.Manifest {
+func buildManifest(prev *lock.Manifest, opt InitOptions, mode string, agents []string, ci string, targets map[string][]byte, hookOwned map[string][]string, mergedTargets map[string][]byte) *lock.Manifest {
 	ver := opt.pin()
 	if ver == "" {
 		ver = version.Current()
@@ -295,6 +319,14 @@ func buildManifest(prev *lock.Manifest, opt InitOptions, mode string, agents []s
 	managed := map[string]lock.ManagedFile{}
 	for p, b := range targets {
 		if strings.HasPrefix(p, ".git/hooks/") {
+			continue
+		}
+		if owned, ok := hookOwned[p]; ok && len(owned) > 0 {
+			raw := b
+			if mb, mok := mergedTargets[p]; mok {
+				raw = mb
+			}
+			managed[p] = lock.ManagedFile{Tier: "merged", SHA256: lock.HashContent(raw), OwnedHooks: owned}
 			continue
 		}
 		managed[p] = lock.ManagedFile{Tier: "managed", SHA256: lock.HashContent(b)}

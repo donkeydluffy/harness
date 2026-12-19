@@ -60,3 +60,8 @@
 ### 2026-12-18 T-327
 - 结论：Done。扩展 `internal/gate/gate.go` 与 `internal/gate/command.go`：将 `workspace.ManifestFile`（`.harness/manifest.json`）纳入 `protectedFiles()` 禁止 AI 代理写入或删除；在 `Decide` 对 `Write` 与 `Command` 前置调用 `workspace.CheckManifestCompat`，旧二进制或高 `schemaVersion` 立即返回 `gate.version` 拒绝；提取共享 `hasDryRun` 在 `humanOnlyReason` 中拦截非 `--dry-run` 的 `harness upgrade`（含 `--force-managed`/`--rollback`/`--hooks-only`）并放行严格只读的 `harness upgrade --dry-run`；在 `internal/gate/gate_test.go` 与 `internal/gate/command_test.go` 补充单测，`go test -race`、`harness check lint`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-328
+- 结论：Done。在 `internal/scaffold/upgrade.go` 实现 `IF-091 PlanManaged`（含 `// harness:IF-091` 锚点）：支持托管资产四态协调规划（`create`/`update`/`sync`/`conflict`/`prune`/`orphan`）、无清单老项目 Bootstrap 推断、unified diff 与 `.harness-new` 旁路路径、`--force-managed`、`--hooks-only` 与用户脚手架零纳入；更新 `internal/scaffold/scaffold.go` 在 `Generate` 初始化新项目时同步生成初始 `.harness/manifest.json`，更新 `internal/scaffold/rule.go` 将 `cfg.02` 修复建议升级为引导 `harness upgrade --dry-run` 与 `harness upgrade`，同步更新 `internal/app/init_integration_test.go` 并新增 `internal/scaffold/upgrade_test.go`（`TestPlanManaged_IF_091`，`internal/scaffold` 覆盖率 81.3%）；分两笔 ≤ 400 行提交，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

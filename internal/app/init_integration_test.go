@@ -41,7 +41,7 @@ func initDir(t *testing.T, langs string) string {
 var goInitFiles = []string{
 	".claude/settings.json", ".claude/skills/architect/SKILL.md", ".claude/skills/change/SKILL.md",
 	".claude/skills/clarify/SKILL.md", ".claude/skills/evolve/SKILL.md", ".claude/skills/implement/SKILL.md", ".claude/skills/init/SKILL.md", ".claude/skills/migrate/SKILL.md", ".claude/skills/plan/SKILL.md", ".claude/skills/prune/SKILL.md", ".claude/skills/review/SKILL.md",
-	".claude/skills/test/SKILL.md", ".claude/skills/ui/SKILL.md", ".github/workflows/harness.yml", ".harness/.gitignore", "docs/PRD.md", "docs/agents/claudecode.md", "docs/architecture/overview.md", "docs/debt.md",
+	".claude/skills/test/SKILL.md", ".claude/skills/ui/SKILL.md", ".github/workflows/harness.yml", ".harness/.gitignore", ".harness/manifest.json", "docs/PRD.md", "docs/agents/claudecode.md", "docs/architecture/overview.md", "docs/debt.md",
 	"docs/lang/go.md", "docs/progress.md", "docs/tasks.md", "harness.json",
 }
 
@@ -197,8 +197,8 @@ func TestInit_IgnoresGateRuntimeDirs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.TrimSpace(string(out)); got != "?? .harness/reports/go.jsonl" {
-		t.Fatalf("只有测试报告应出现在 git status 中：%q", got)
+	if got := strings.TrimSpace(string(out)); got != "?? .harness/manifest.json\n?? .harness/reports/go.jsonl" {
+		t.Fatalf("只有升级清单与测试报告应出现在 git status 中：%q", got)
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".gitignore")); !os.IsNotExist(err) {
 		t.Fatal("不应创建项目根目录的 .gitignore")

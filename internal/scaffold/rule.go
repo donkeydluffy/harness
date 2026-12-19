@@ -71,7 +71,7 @@ type cfg02 struct{}
 func (cfg02) ID() string       { return "cfg.02" }
 func (cfg02) Covers() []string { return []string{"AC-041-2"} }
 func (cfg02) Fix() string {
-	return "删除被改动的生成文件后运行 harness init --lang <语言> 重新生成；要定制内容时改 harness 的模板而不是生成文件"
+	return "运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除被改动的生成文件后运行 harness init --lang <语言> 重新生成）；要定制内容时改 harness 的模板而不是生成文件"
 }
 
 func (cfg02) Check(s *workspace.Snapshot) []engine.Violation {
@@ -99,16 +99,16 @@ func (cfg02) Check(s *workspace.Snapshot) []engine.Violation {
 		if got, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil && version.Release(local) {
 			if pin, ok := pinned(got); ok && pin != local {
 				out = append(out, engine.Violation{File: p, Line: 1,
-					Msg: "CI 固定 " + pin + "，本地 " + local + "；删除 " + p + " 后运行 " + init + " 重新生成 CI 配置"})
+					Msg: "CI 固定 " + pin + "，本地 " + local + "；请运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除 " + p + " 后运行 " + init + " 重新生成 CI 配置）"})
 			}
 		}
 		got, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(p)))
 		switch {
 		case err != nil:
-			out = append(out, engine.Violation{File: p, Line: 1, Msg: "缺少生成文件 " + p + "；运行 " + init + " 生成"})
+			out = append(out, engine.Violation{File: p, Line: 1, Msg: "缺少生成文件 " + p + "；运行 harness upgrade 或 " + init + " 生成"})
 		case !bytes.Equal(got, want[p]):
 			out = append(out, engine.Violation{File: p, Line: firstDiff(got, want[p]),
-				Msg: p + " 与重新生成的内容不一致；删除后运行 " + init + " 重新生成"})
+				Msg: p + " 与重新生成的内容不一致；请运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除后运行 " + init + " 重新生成）"})
 		}
 	}
 	return out

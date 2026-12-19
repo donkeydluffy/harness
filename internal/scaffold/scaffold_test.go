@@ -20,7 +20,7 @@ func TestGenerate_IF_020(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"harness.json", ".claude/settings.json", ".github/workflows/harness.yml", "docs/PRD.md"} {
+	for _, want := range []string{"harness.json", ".claude/settings.json", ".github/workflows/harness.yml", ".harness/manifest.json", "docs/PRD.md"} {
 		if !slices.Contains(r.Written, want) {
 			t.Errorf("应写入 %s，实际：%v", want, r.Written)
 		}

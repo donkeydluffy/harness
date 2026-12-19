@@ -17,6 +17,7 @@ import (
 
 	"github.com/donkeydluffy/harness/internal/adapter"
 	"github.com/donkeydluffy/harness/internal/lang"
+	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/vcs"
 	"github.com/donkeydluffy/harness/internal/version"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -223,15 +224,24 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 			return nil, err
 		}
 		out[ciPath] = b
+		managed := map[string][]byte{ciPath: b}
 		for _, name := range agents {
 			a, ok := adapter.Get(name)
 			if !ok {
 				return nil, &UnsupportedError{"代理", name, adapter.Names()}
 			}
-			if err := agentFilesForMode(out, a, binary, true); err != nil {
+			if err := agentFilesForMode(managed, a, binary, true); err != nil {
 				return nil, err
 			}
 		}
+		for p, content := range managed {
+			out[p] = content
+		}
+		mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed))
+		if err != nil {
+			return nil, err
+		}
+		out[lock.ManifestFile] = mfBytes
 		return out, nil
 	}
 
@@ -291,15 +301,24 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		return nil, err
 	}
 	out[ciPath] = b
+	managed := map[string][]byte{ciPath: b}
 	for _, name := range agents {
 		a, ok := adapter.Get(name)
 		if !ok {
 			return nil, &UnsupportedError{"代理", name, adapter.Names()}
 		}
-		if err := agentFilesForMode(out, a, binary, false); err != nil {
+		if err := agentFilesForMode(managed, a, binary, false); err != nil {
 			return nil, err
 		}
 	}
+	for p, content := range managed {
+		out[p] = content
+	}
+	mfBytes, err := marshalManifestDeterministic(buildManifest(nil, opt, mode, agents, ci, managed))
+	if err != nil {
+		return nil, err
+	}
+	out[lock.ManifestFile] = mfBytes
 	return out, nil
 }
 

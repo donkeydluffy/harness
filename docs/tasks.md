@@ -131,7 +131,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 扩展 `internal/gate/gate.go` 与 `internal/gate/command.go`：将 `workspace.ManifestFile` 纳入 `protectedFiles()` 禁止 AI 代理写入或删除 .harness/manifest.json；在 `Decide` 对 `write` 与 `command` 请求前置调用 `workspace.CheckManifestCompat`，旧二进制或不支持的清单 schema 立即返回 `gate.version` 拒绝并提示升级本机二进制；在 `humanOnlyCommand` 中拦截不带 `--dry-run` 的 harness upgrade 命令（如 `--force-managed`、`--rollback`、`--hooks-only`），同时放行严格只读的 harness upgrade --dry-run（可组合 `--diff`、`--json`）；在 `internal/gate/gate_test.go` 与 `internal/gate/command_test.go` 补充全量单测。
 
 ### T-328 实现 MOD-13 托管资产四态规划、init 同步写清单与 cfg.02 指引更新（IF-091）
-- Status: Todo
+- Status: Done
 - Covers: AC-089-1, AC-089-2, AC-089-4
 - Design: MOD-13, MOD-02, IF-020, IF-021, IF-091, FLOW-32, ADR-054
 - Flow: FLOW-32

@@ -1587,7 +1587,9 @@
     "snapshot:IF-087": "sha256:1f586a7bad41d624776a88743c1610d3f78633b2303921e9a322b16f2082df60",
     "snapshot:IF-088": "sha256:c867b9f06774eed93f0eba55a75724f7823a35fa7bac304332c97d9bc3dd7ed3",
     "snapshot:IF-089": "sha256:93e364a5ac340ffdc0d465cde1fcb27ecfb39ce6e035a5249b5092db1477b009",
-    "snapshot:IF-090": "sha256:310fc285bd3fe7ccb73977c696e90b7e07d5329fd1f15282e44614bf9495eba0"
+    "snapshot:IF-090": "sha256:310fc285bd3fe7ccb73977c696e90b7e07d5329fd1f15282e44614bf9495eba0",
+    "snapshot:IF-091": "sha256:83ce736fb2fb20790d324200badbf4bba47fe6ad8a5186dc66cfe8c5db852d73",
+    "snapshot:IF-092": "sha256:31fe22f8e6330f300a64a4f9ecc78a5a7c246c3a10be761d8eb7446bad83c35f"
   },
   "units": {
     "ADR-001": {
@@ -5250,9 +5252,9 @@
       "upstream": {}
     },
     "docs/PRD.md#正文": {
-      "at": "2026-12-18T13:08:42Z",
+      "at": "2026-12-19T04:56:45Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:027cb4c440707c12590e437ddc43ee7da92ff8502275b60663cce417a3afad66",
+      "hash": "sha256:2f79094fb148ca256a51148fdb8748014d9478fb3aa2ffa5ee30b29218e3115b",
       "upstream": {}
     },
     "docs/architecture/flows.md#正文": {

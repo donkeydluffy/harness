@@ -282,6 +282,10 @@ func checkAgentHooks(root string, langs []string) DoctorItem {
 		got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
 		if err != nil {
 			diffs = append(diffs, p+"(缺失)")
+		} else if isHook, issues := scaffold.VerifyHookFile(p, got); isHook {
+			if len(issues) > 0 {
+				diffs = append(diffs, p+"("+strings.Join(issues, "；")+")")
+			}
 		} else if !bytes.Equal(got, want[p]) {
 			diffs = append(diffs, p+"(与模板不一致)")
 		}

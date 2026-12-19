@@ -204,7 +204,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 更新 `internal/scaffold/upgrade.go` 的 `IF-091 PlanManaged`：1) 对已启用代理的 hook 配置文件改调 `IF-093 MergeHookConfig` 执行键控 JSON 合并并在 `NextManifest` 记为 `tier: "merged"` 与 `ownedHooks`（损坏 JSON 回退 `conflict` + 旁路）；2) 新增 `ConflictStrategy`（默认 `"merge"`，可选 `"sidecar"`）与 `ActionMerge` / `ConflictLines` / `MergeSummary` 字段，双方修改冲突时经 `IF-007 Repo.FileAt` 按 `lastUpgradeCommit`（必要时在 `lastUpgradeCommit..HEAD` 按基线哈希匹配）取回基线原文调用 `IF-094 Merge3`，无重叠输出 `merge`（与磁盘一致收敛为 `sync`），行级冲突或浅克隆缺失基线时安全回退 `.harness-new` 旁路并附冲突行提示；更新 `internal/scaffold/scaffold.go` 的 `Generate` 为初始清单 hook 配置登记 `tier: "merged"` 与 `ownedHooks`；更新 `internal/scaffold/rule.go` 将 `cfg.02` 对代理 hook 配置文件改为调用 `IF-093 VerifyHookConfig` 切片语义校验并导出 `VerifyHookFile` 供 `MOD-02 doctor` 复用；在 `upgrade_test.go` 与 `scaffold_test.go` 补充单元测试。
 
 ### T-336 升级 MOD-02 升级编排与 doctor 切片校验及 MOD-01 --conflict 入口
-- Status: Todo
+- Status: Done
 - Covers: AC-090-1, AC-090-2
 - Design: MOD-01, MOD-02, IF-079, IF-092, FLOW-33, ADR-055
 - Scope: internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/doctor.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go, internal/cli/cli.go

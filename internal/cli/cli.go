@@ -59,8 +59,8 @@ const usage = `用法：harness <命令> [参数]
                                    输出需求 × 设计元素覆盖矩阵；--quality 输出按质量属性分组的质量场景树与适应度状态
   init [--mode product] [--lang <语言列表>] [--agent <代理列表>] [--ci github|gitlab] [--ci-version <版本>] [--ui]
                                    生成项目骨架；--mode product 生成独立产品模式工作区；已存在且内容不同的文件跳过不覆盖；--ui 另写设计 token 骨架并生成主题文件
-  upgrade [--dry-run] [--diff] [--json] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]
-                                   离线平滑升级项目托管资产（skill/代理说明/CI/git hook）与状态文件，支持只读预演、冲突旁路保护、备份回滚与审批不变量守卫
+  upgrade [--dry-run] [--diff] [--json] [--conflict merge|sidecar] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]
+                                   离线平滑升级项目托管资产（含代理 hook 键控合并与离线三方合并）与状态文件，支持只读预演、冲突旁路保护、备份回滚与审批不变量守卫
   migrate scan [--format md|json]  老工程只读存量盘点：输出语言分布、源文件数及按规则区分可冻结噪音与不可冻结红线的违规统计
   baseline freeze|shrink           冻结白名单存量噪音违规至 .harness/baseline.json（需人执行），或单向移除已消除条目（只减不增）
   export spec --out <目录>         从产品模式工作区导出离线规格包与确定性清单 spec-manifest.json

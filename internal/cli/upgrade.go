@@ -12,7 +12,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/version"
 )
 
-const upgradeUsage = "用法：harness upgrade [--dry-run] [--diff] [--json] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]"
+const upgradeUsage = "用法：harness upgrade [--dry-run] [--diff] [--json] [--conflict merge|sidecar] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes]"
 
 // upgradeCmd 执行项目离线平滑升级、只读预演或备份回滚（FR-089，IF-092，ADR-054）。
 func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
@@ -50,6 +50,15 @@ func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
 		case strings.HasPrefix(a, "--rollback="):
 			doRollback = true
 			rollbackTS = strings.TrimPrefix(a, "--rollback=")
+		case a == "--conflict":
+			if i+1 >= len(args) {
+				fmt.Fprintf(stderr, "harness upgrade: --conflict 需要参数（%s）\n", upgradeUsage)
+				return ExitInternal
+			}
+			i++
+			opt.ConflictStrategy = args[i]
+		case strings.HasPrefix(a, "--conflict="):
+			opt.ConflictStrategy = strings.TrimPrefix(a, "--conflict=")
 		case a == "--ci-version":
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, "harness upgrade: --ci-version 需要参数（%s）\n", upgradeUsage)
@@ -65,6 +74,10 @@ func upgradeCmd(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
+	if opt.ConflictStrategy != "" && opt.ConflictStrategy != "merge" && opt.ConflictStrategy != "sidecar" {
+		fmt.Fprintf(stderr, "harness upgrade: 不支持的 --conflict 策略 %q（支持 merge、sidecar；%s）\n", opt.ConflictStrategy, upgradeUsage)
+		return ExitInternal
+	}
 	if doRollback {
 		ts, err := app.RollbackUpgrade(root, rollbackTS)
 		if err != nil {
@@ -138,8 +151,14 @@ func writeUpgradeText(w io.Writer, res app.UpgradeResult, showDiff bool) {
 			continue
 		}
 		line := fmt.Sprintf("- [%s] %s", strings.ToUpper(string(a.Action)), a.Path)
+		if len(a.ConflictLines) > 0 {
+			line += fmt.Sprintf("（冲突行：%s）", strings.Join(a.ConflictLines, ", "))
+		}
 		if a.SidecarPath != "" {
 			line += fmt.Sprintf("（旁路参考：%s）", a.SidecarPath)
+		}
+		if a.MergeSummary != "" {
+			line += " — " + a.MergeSummary
 		}
 		fmt.Fprintln(w, line)
 		if showDiff && a.Diff != "" {
@@ -148,8 +167,8 @@ func writeUpgradeText(w io.Writer, res app.UpgradeResult, showDiff bool) {
 			}
 		}
 	}
-	fmt.Fprintf(w, "汇总：create=%d update=%d sync=%d conflict=%d prune=%d orphan=%d\n",
-		counts[scaffold.ActionCreate], counts[scaffold.ActionUpdate], counts[scaffold.ActionSync],
+	fmt.Fprintf(w, "汇总：create=%d update=%d merge=%d sync=%d conflict=%d prune=%d orphan=%d\n",
+		counts[scaffold.ActionCreate], counts[scaffold.ActionUpdate], counts[scaffold.ActionMerge], counts[scaffold.ActionSync],
 		counts[scaffold.ActionConflict], counts[scaffold.ActionPrune], counts[scaffold.ActionOrphan])
 	for _, m := range res.Migrations {
 		if m.Action != "noop" {

@@ -29,6 +29,8 @@ func TestUpgradeCmd_ArgsAndFlow(t *testing.T) {
 	for _, badArgs := range [][]string{
 		{"--unknown"},
 		{"--ci-version"},
+		{"--conflict"},
+		{"--conflict=invalid"},
 		{"extra-arg"},
 	} {
 		var out, errBuf bytes.Buffer
@@ -97,4 +99,12 @@ func TestUpgradeCmd_ArgsAndFlow(t *testing.T) {
 	if b, _ := os.ReadFile(skillAbs); string(b) != "local edit\n" {
 		t.Fatalf("rollback should restore skill content, got %q", b)
 	}
+
+	// 5. --conflict=sidecar 合法参数与冲突渲染
+	out.Reset()
+	errBuf.Reset()
+	if code := upgradeCmd(dir, []string{"--ci-version", "0.24.0", "--allow-dirty", "--conflict=sidecar"}, &out, &errBuf); code != ExitViolated || !strings.Contains(out.String(), "merge=0") {
+		t.Fatalf("sidecar conflict expected ExitViolated with merge=0 summary, got %d out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	os.Remove(skillAbs + ".harness-new")
 }

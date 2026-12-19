@@ -19,10 +19,10 @@ import (
 
 var upgradePostCheckHook func(root string) error // 仅用于单测注入后检异常验证自动回滚
 
-// UpgradeOptions 控制项目平滑升级与只读预演参数（IF-092，ADR-054）。
+// UpgradeOptions 控制项目平滑升级与只读预演参数（IF-092，ADR-054、ADR-055）。
 type UpgradeOptions struct {
 	DryRun, Diff, ForceManaged, AllowDirty, HooksOnly bool
-	Binary, Version, CIVersion                        string
+	Binary, Version, CIVersion, ConflictStrategy      string
 }
 
 // MigrationItem 描述单条幂等状态迁移的探测或执行状态（IF-092）。
@@ -84,7 +84,7 @@ func planUpgradeInternal(root string, opt UpgradeOptions) (*scaffold.ManagedPlan
 		return nil, UpgradeResult{}, err
 	}
 	plan, err := scaffold.PlanManaged(root, scaffold.PlanOptions{
-		Binary: opt.Binary, Version: opt.Version, CIVersion: opt.CIVersion, HooksOnly: opt.HooksOnly, ForceManaged: opt.ForceManaged,
+		Binary: opt.Binary, Version: opt.Version, CIVersion: opt.CIVersion, HooksOnly: opt.HooksOnly, ForceManaged: opt.ForceManaged, ConflictStrategy: opt.ConflictStrategy,
 	})
 	if err != nil {
 		return nil, UpgradeResult{}, err
@@ -92,7 +92,11 @@ func planUpgradeInternal(root string, opt UpgradeOptions) (*scaffold.ManagedPlan
 	var conflicts []string
 	for _, a := range plan.Actions {
 		if a.Action == scaffold.ActionConflict {
-			conflicts = append(conflicts, a.Path)
+			label := a.Path
+			if len(a.ConflictLines) > 0 {
+				label += " (" + strings.Join(a.ConflictLines, ",") + ")"
+			}
+			conflicts = append(conflicts, label)
 		}
 	}
 	var migs []MigrationItem
@@ -188,7 +192,7 @@ func applyUpgradeTx(root string, beforeSnap *workspace.Snapshot, plan *scaffold.
 	for _, a := range plan.Actions {
 		abs := filepath.Join(root, filepath.FromSlash(a.Path))
 		switch a.Action {
-		case scaffold.ActionCreate, scaffold.ActionUpdate:
+		case scaffold.ActionCreate, scaffold.ActionUpdate, scaffold.ActionMerge:
 			mode := a.Mode
 			if mode == 0 {
 				mode = 0o644
@@ -307,7 +311,7 @@ func dirtyWorktreeFiles(s *workspace.Snapshot) []string {
 
 func prevalidatePlannedContents(actions []scaffold.ManagedAction) error {
 	for _, a := range actions {
-		if a.Action != scaffold.ActionCreate && a.Action != scaffold.ActionUpdate {
+		if a.Action != scaffold.ActionCreate && a.Action != scaffold.ActionUpdate && a.Action != scaffold.ActionMerge {
 			continue
 		}
 		switch strings.ToLower(filepath.Ext(a.Path)) {
@@ -326,7 +330,7 @@ func prevalidatePlannedContents(actions []scaffold.ManagedAction) error {
 
 func isUpgradeNoop(root string, plan *scaffold.ManagedPlan, res UpgradeResult, opt UpgradeOptions) bool {
 	for _, a := range plan.Actions {
-		if a.Action == scaffold.ActionCreate || a.Action == scaffold.ActionUpdate || a.Action == scaffold.ActionPrune {
+		if a.Action == scaffold.ActionCreate || a.Action == scaffold.ActionUpdate || a.Action == scaffold.ActionMerge || a.Action == scaffold.ActionPrune {
 			return false
 		}
 	}
@@ -361,7 +365,7 @@ func sampleApprovalStates(s *workspace.Snapshot) (approved, stale map[string]boo
 func collectTouchedPaths(plan *scaffold.ManagedPlan, res UpgradeResult, opt UpgradeOptions) []string {
 	seen := map[string]bool{}
 	for _, a := range plan.Actions {
-		if a.Action == scaffold.ActionCreate || a.Action == scaffold.ActionUpdate || a.Action == scaffold.ActionPrune {
+		if a.Action == scaffold.ActionCreate || a.Action == scaffold.ActionUpdate || a.Action == scaffold.ActionMerge || a.Action == scaffold.ActionPrune {
 			seen[filepath.ToSlash(a.Path)] = true
 		}
 	}

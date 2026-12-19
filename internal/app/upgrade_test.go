@@ -176,4 +176,54 @@ func TestUpgrade_IF_092(t *testing.T) {
 	if !foundUpgradeHint {
 		t.Fatalf("expected doctor managed.assets fail with harness upgrade hint, got %+v", docRep.Items)
 	}
+
+	// 9. Release 24: 代理 hook 键控合并后保留用户字段且 Doctor agent.hooks 通过；非重叠托管修改经三方合并自动收敛
+	dirR24 := t.TempDir()
+	upgradeGit(t, dirR24, "init", "-q", "-b", "main")
+	if _, err := Init(dirR24, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CI: "github", CIVersion: "0.23.0"}); err != nil {
+		t.Fatal(err)
+	}
+	upgradeGit(t, dirR24, "add", "-A")
+	upgradeGit(t, dirR24, "commit", "-q", "-m", "init-r24")
+	outRev, _ := exec.Command("git", "-C", dirR24, "rev-parse", "HEAD").Output()
+	settingsAbs := filepath.Join(dirR24, ".claude/settings.json")
+	customSettings := `{
+  "permissions": {"allow": ["Bash(go test:*)"]},
+  "env": {"TEAM": "core"},
+  "hooks": {
+    "PreToolUse": [{"matcher": "Write", "hooks": [{"type": "command", "command": "echo my-hook"}]}]
+  }
+}`
+	os.WriteFile(settingsAbs, []byte(customSettings), 0o644)
+	ciAbs := filepath.Join(dirR24, ".github/workflows/harness.yml")
+	ciOrig, _ := os.ReadFile(ciAbs)
+	mfAbs := filepath.Join(dirR24, filepath.FromSlash(lock.ManifestFile))
+	mf24, _ := lock.ReadManifest(mfAbs)
+	mf24.LastUpgradeCommit = strings.TrimSpace(string(outRev))
+	mf24.WriteManifest(mfAbs)
+	os.WriteFile(ciAbs, append(ciOrig, []byte("\n# user ci comment\n")...), 0o644)
+	upgradeGit(t, dirR24, "add", "-A")
+	upgradeGit(t, dirR24, "commit", "-q", "-m", "user-tail-edit")
+
+	resR24, err := Upgrade(dirR24, UpgradeOptions{Version: "0.24.0", ConflictStrategy: "merge"})
+	if err != nil || !resR24.Applied {
+		t.Fatalf("R24 upgrade with hook merge + 3-way merge failed: res=%+v err=%v", resR24, err)
+	}
+	gotSettings, _ := os.ReadFile(settingsAbs)
+	if !strings.Contains(string(gotSettings), `"permissions"`) || !strings.Contains(string(gotSettings), "echo my-hook") {
+		t.Fatalf("merged settings lost user customization:\n%s", gotSettings)
+	}
+	gotCI, _ := os.ReadFile(ciAbs)
+	if !strings.Contains(string(gotCI), "v0.24.0") || !strings.Contains(string(gotCI), "# user ci comment") {
+		t.Fatalf("3-way merged CI lost edits:\n%s", gotCI)
+	}
+	docR24, err := Doctor(dirR24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range docR24.Items {
+		if it.Name == "agent.hooks" && it.Status != "pass" {
+			t.Fatalf("doctor agent.hooks should pass user-extended hook config: %+v", it)
+		}
+	}
 }

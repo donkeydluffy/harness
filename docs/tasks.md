@@ -266,3 +266,13 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-341
 
 在 `internal/app/` 新增 release25_integration_test.go 端到端集成测试，完整覆盖 `FR-091` 全部 7 条验收用例（`AC-091-1/N1,N2,E1,B1`、`AC-091-2/N1,E1,B1`），验证新二进制高于项目版本时 `SessionStart` 与 `harness doctor` 输出单行温和提示、版本一致时无冗余提示、`harness upgrade --commit` 生成通过真实 `commit-msg` 与 `pre-commit` 钩子的独立升级提交、脏工作区/后检失败时拒绝提交保持历史不变、无变更时不建空提交，以及历史版本回归夹具全量通过、破坏注入精准报告夹具名与标准/产品双模式严格隔离；经独立只读评审与全量测试通过后，将 `docs/PRD.md` 的 `Current-Release` 切换为 `25` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。
+
+### T-343 修复 MOD-05 commit.01 同时含 Task 与 Change 尾注时的提示文案兼容性
+- Status: Done
+- Kind: fix
+- Covers: AC-013-5, AC-091-1
+- Design: MOD-05, IF-014, ADR-056
+- Scope: internal/rules/builtin/commit_01.go
+- Depends: T-339
+
+修复 `internal/rules/builtin/commit_01.go` 在提交信息同时包含 `Task` 与 `Change` 尾注时保留原有提示文案“提交信息同时有 Task 与 Change 尾注，只能用其中一种”（同时继续对与 `Upgrade` 尾注混用的场景报错），恢复 `TestCheck_AC_013_5_E3` 回归通过。

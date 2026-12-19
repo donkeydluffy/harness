@@ -5229,6 +5229,18 @@
         "MOD-11": "sha256:c0263f367ce12a25ab3eae8e8908090ebb444a8e91716e38c1c5fa61a2612152"
       }
     },
+    "T-343": {
+      "at": "2026-12-19T12:25:12Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:f9e6926f805142e51352728e13d3737e0bd34f58fec29c689ef65c0d5387b547",
+      "upstream": {
+        "ADR-056": "sha256:b51ff7fc6a2add45b464a2e3b1825b69555e6f6d2e5102ad21b25eafb14bd1ed",
+        "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
+        "FR-091": "sha256:2c76e2711157bfb1dbe438ea93896a64245b0dc9981669665ed93a105c4b2c1f",
+        "IF-014": "sha256:59c84702f13e2b4d648d6df271f01bfa1fef64a36126ad82ac7dc248cf024525",
+        "MOD-05": "sha256:1f976b2964331aeaa3c90840663110e9c86997cf68ab5f2faf81e61f2dfda5f7"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

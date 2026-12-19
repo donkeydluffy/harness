@@ -41,6 +41,8 @@ func (commit01) Check(s *workspace.Snapshot) []engine.Violation {
 			kinds++
 		}
 		switch {
+		case len(ts) > 0 && len(chg) > 0:
+			out = append(out, commitViolation(cs, "", "提交信息同时有 Task 与 Change 尾注，只能用其中一种"))
 		case kinds > 1:
 			out = append(out, commitViolation(cs, "", "提交信息同时有多种尾注（Task/Change/Upgrade），只能用其中一种"))
 		case len(chg) > 1:

@@ -264,3 +264,6 @@ func CheckManifestCompat(m *lock.Manifest, currentVer string) error
 
 IF-091
 func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error)
+
+IF-092
+func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)

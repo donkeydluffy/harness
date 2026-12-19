@@ -75,3 +75,8 @@
 ### 2026-12-18 T-330
 - 结论：Done。在 `internal/cli/cli.go` 注册 `upgrade` 子命令并在 `internal/cli/upgrade.go` 实现命令行参数解析与文本/JSON 输出渲染（支持 `--dry-run`、`--diff`、`--json`、`--force-managed`、`--allow-dirty`、`--hooks-only`、`--rollback [时间戳]`、`--ci-version <版本>` 与 `--yes`），严格区分退出码（0 通过、1 冲突/版本漂移/脏工作区/审批回退、2 非法参数或内部错误）；新增 `internal/cli/upgrade_test.go` 覆盖全路径参数校验与退出码映射，`go test -race`、`harness check lint`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-19 T-331
+- 结论：Done。新增 `internal/app/release23_integration_test.go`（397 行）完整覆盖 Release 23 `FR-089` 全部 16 条端到端验收用例（`AC-089-1/N1,N2,E1,B1`、`AC-089-2/N1,N2,E1,B1`、`AC-089-3/N1,N2,E1,B1`、`AC-089-4/N1,E1,E2,B1`），验证新项目初始化写升级清单及哈希对齐、无清单老项目冷启动、门禁保护 `.harness/manifest.json`、CRLF/LF 跨平台一致、四态托管资产升级与 `.harness-new` 冲突保护、`--force-managed` 备份收敛、用户脚手架与自定义 hook 零覆写、`harness.lock` v2→v3 幂等迁移零审批失效、显式回滚与落盘中途不可写异常自动全量回滚、重复升级零写入幂等、`cfg.02`/`doctor` 升级指引、旧二进制 Fail-Closed 拦截与门禁拦截写升级/放行 `--dry-run`；经两轮独立只读评审闭环全部 5 项断言深度与跨平台问题后，全量 `go test -count=1 -json ./... > .harness/reports/go.jsonl`、`harness check lint`/`unit`/`smoke` 与 99 条全量 `harness check` 均 0 违规通过（随后切换 `docs/PRD.md` `Current-Release: 23` 并送人审批）。
+- 遗留：无。

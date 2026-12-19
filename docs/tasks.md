@@ -159,7 +159,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/cli/cli.go` 注册 `upgrade` 子命令并在 `internal/cli/` 新增 upgrade.go 实现命令行分派与输出渲染：支持 `--dry-run`、`--diff`、`--json`、`--force-managed`、`--allow-dirty`、`--hooks-only`、`--rollback [时间戳]`、`--ci-version <版本>` 与 `--yes`，调用 `IF-037 Current` 与 `IF-092` 执行预演、升级或回滚；严格区分退出码（0 通过、1 冲突/版本漂移/脏工作区、2 参数非法或内部错误），文本输出清晰分类展示 `CREATE`/`UPDATE`/`SYNC`/`CONFLICT`/`PRUNE`/`ORPHAN` 与迁移摘要，JSON 输出结构可机读；新增 upgrade_test.go 覆盖参数校验、文本/JSON 输出与退出码映射。
 
 ### T-331 完成 Release 23 端到端集成测试并切换 Current-Release 至 23
-- Status: Todo
+- Status: Done
 - Covers: FR-089
 - Design: MOD-02, IF-088, IF-089, IF-090, IF-091, IF-092, FLOW-32, ADR-054
 - Scope: internal/app/release23_integration_test.go

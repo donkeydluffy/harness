@@ -230,3 +230,39 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-335
 
 修复 `internal/scaffold/rule.go` 的 `planConflictAction`：当本地 Git 基线与上游新版模板哈希相同（`base == target`，即上游模板未变、仅用户单方面偏离托管文件）时，跳过三方合并并保持 `ActionConflict` 及 `.harness-new` 旁路保护，避免单方漂移被误判为 `ActionSync` 绕过 `cfg.02`；在 `internal/scaffold/upgrade_test.go` 补充回归单测。
+
+### T-339 实现 MOD-09/MOD-11 新二进制温和提示与 MOD-05 Upgrade 独立提交尾注规则
+- Status: Todo
+- Covers: AC-091-1
+- Design: MOD-09, MOD-11, MOD-05, IF-090, IF-017, IF-014, FLOW-34, ADR-056
+- Scope: internal/workspace/manifest.go, internal/workspace/manifest_test.go, internal/gate/session.go, internal/gate/gate_test.go, internal/rules/builtin/commit_01.go, internal/rules/builtin/util.go, internal/rules/builtin/exempt_test.go, internal/rules/builtin/testdata/commit.01/**
+- Depends:
+
+在 `internal/workspace/manifest.go` 新增 `UpgradeHint(m *lock.Manifest, currentVer string) string`（仅在兼容且本机发布版严格高于项目清单版本时返回含当前版本、项目版本及 `harness upgrade --dry-run` 的单行提示；版本一致、缺失清单或非发布版返回空串）并补充单测；在 `internal/gate/session.go` 的 `sessionStart` 注入非阻断单行提示并补充门禁单测；扩展 `internal/rules/builtin/commit_01.go` 识别独立 `Upgrade:` 尾注（与 `Task:`/`Change:` 互斥，严格限定提交仅含升级托管与状态文件白名单、拒绝混入业务源码或核心产物文档）并在 `internal/rules/builtin/util.go` 将 .harness/manifest.json 与 `.harness/.gitignore` 纳入生成文件豁免列表，补充规则样本与单测。
+
+### T-340 实现 MOD-02 harness upgrade --commit 与 doctor 温和提示及 MOD-01 参数入口
+- Status: Todo
+- Covers: AC-091-1
+- Design: MOD-01, MOD-02, IF-079, IF-092, FLOW-34, ADR-056
+- Scope: internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/doctor.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go, internal/cli/cli.go
+- Depends: T-339
+
+在 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.Commit` 与 `UpgradeResult.CommitHash`：开启 `--commit` 时强制校验 Git 工作区干净（绝不夹带无关未提交改动），无变更时不建空提交，升级与审批不变量后检通过后仅暂存本次升级涉及的入库文件并运行真实 `git commit`（带 `Upgrade: <版本>` 尾注、绝不使用 `--no-verify`），若提交钩子失败自动全量回滚保持原有提交历史不变；在 `internal/app/doctor.go` 的 `Doctor` 复用 `workspace.UpgradeHint` 在 `B > P` 时输出 `harness.version` 告警项（`B == P` 时零冗余输出）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 注册 `--commit` 参数并渲染提交哈希；补充 `upgrade_test.go` 单测。
+
+### T-341 构建 Release 25 历史版本升级回归夹具集（Golden Fixtures）
+- Status: Todo
+- Covers: AC-091-2
+- Design: MOD-02, IF-092, FLOW-34, ADR-056
+- Scope: internal/app/testdata/upgrade_fixtures/**, internal/app/upgrade_fixtures_test.go
+- Depends: T-340
+
+在 internal/app/testdata/upgrade_fixtures/ 内置多组历史版本项目布局夹具（无清单 + v2 锁文件老项目、v0.22 标准 Go 项目、v0.22 `--mode product` 产品模式工作区及 v0.23 多代理自定义 hook 工作区），并在 `internal/app/` 新增 upgrade_fixtures_test.go 提供可复用历史夹具回归校验器：复制到临时目录初始化本地 Git 仓库后执行 `harness upgrade`，自动核验既有全部已批准单位零新增失效、托管资产与清单对齐、`harness check`（退出码 0）与 `harness doctor` 通过以及标准/产品双模式资产零误写，并在破坏迁移或托管资产场景下精准报告对应夹具名称。
+
+### T-342 完成 Release 25 端到端集成测试并切换 Current-Release 至 25
+- Status: Todo
+- Covers: FR-091
+- Design: MOD-01, MOD-02, MOD-05, MOD-09, MOD-11, IF-014, IF-017, IF-079, IF-090, IF-092, FLOW-34, ADR-056
+- Scope: internal/app/release25_integration_test.go
+- Depends: T-341
+
+在 `internal/app/` 新增 release25_integration_test.go 端到端集成测试，完整覆盖 `FR-091` 全部 7 条验收用例（`AC-091-1/N1,N2,E1,B1`、`AC-091-2/N1,E1,B1`），验证新二进制高于项目版本时 `SessionStart` 与 `harness doctor` 输出单行温和提示、版本一致时无冗余提示、`harness upgrade --commit` 生成通过真实 `commit-msg` 与 `pre-commit` 钩子的独立升级提交、脏工作区/后检失败时拒绝提交保持历史不变、无变更时不建空提交，以及历史版本回归夹具全量通过、破坏注入精准报告夹具名与标准/产品双模式严格隔离；经独立只读评审与全量测试通过后，将 `docs/PRD.md` 的 `Current-Release` 切换为 `25` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。

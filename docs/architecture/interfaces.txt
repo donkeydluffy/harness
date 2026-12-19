@@ -267,3 +267,6 @@ func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error)
 
 IF-092
 func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
+
+IF-093
+type HookMerger interface { MergeHookConfig(existing []byte, binary string, prevOwned []string) (merged []byte, owned []string, err error); VerifyHookConfig(existing []byte, binary string) []HookIssue }

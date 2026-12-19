@@ -259,7 +259,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 internal/app/testdata/upgrade_fixtures/ 内置多组历史版本项目布局夹具（无清单 + v2 锁文件老项目、v0.22 标准 Go 项目、v0.22 `--mode product` 产品模式工作区及 v0.23 多代理自定义 hook 工作区），并在 `internal/app/` 新增 upgrade_fixtures_test.go 提供可复用历史夹具回归校验器：复制到临时目录初始化本地 Git 仓库后执行 `harness upgrade`，自动核验既有全部已批准单位零新增失效、托管资产与清单对齐、`harness check`（退出码 0）与 `harness doctor` 通过以及标准/产品双模式资产零误写，并在破坏迁移或托管资产场景下精准报告对应夹具名称。
 
 ### T-342 完成 Release 25 端到端集成测试并切换 Current-Release 至 25
-- Status: Todo
+- Status: Done
 - Covers: FR-091
 - Design: MOD-01, MOD-02, MOD-05, MOD-09, MOD-11, IF-014, IF-017, IF-079, IF-090, IF-092, FLOW-34, ADR-056
 - Scope: internal/app/release25_integration_test.go

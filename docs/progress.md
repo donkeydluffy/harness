@@ -135,3 +135,8 @@
 ### 2026-12-19 T-343
 - 结论：Done。在 `internal/rules/builtin/commit_01.go` 对同时含 `Task` 与 `Change` 尾注的分支保留原有提示文案“提交信息同时有 Task 与 Change 尾注，只能用其中一种”，同时保留与 `Upgrade` 尾注混用的报错分支；全量 `go test` 与 `harness check lint`/`unit` 均 0 违规通过，`TestCheck_AC_013_5_E3` 回归通过。
 - 遗留：无。
+
+
+### 2026-12-19 T-342
+- 结论：Done。新增 `internal/app/release25_integration_test.go`（309 行），完整覆盖 `FR-091` 全部 7 条验收用例（`AC-091-1/N1,N2,E1,B1`、`AC-091-2/N1,E1,B1`），经独立只读评审加固后验证新二进制单行温和提示、真实 `pre-commit`/`commit-msg` 钩子与 `--commits` 校验下的 `--commit` 独立升级提交、脏工作区与钩子失败自动回滚、无变更不建空提交、历史黄金夹具全量回归、破坏注入精准报错及标准/产品双模式严格隔离；全量 `go test`、`harness check lint`/`unit`/`smoke` 均 0 违规通过，随后切换 `docs/PRD.md` `Current-Release` 至 `25`。
+- 遗留：无。

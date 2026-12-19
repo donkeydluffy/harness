@@ -115,9 +115,9 @@ func (b *Baseline) WriteBaseline(path string) error
 
 ### IF-088 Manifest
 - Module: MOD-06
-- Covers: FR-089
+- Covers: FR-089, FR-090
 
-用于读写项目升级清单 .harness/manifest.json（入库追踪且受 `gate.protect` 写保护）及计算托管文件的 LF 规范化 SHA-256 哈希，支撑离线四态托管资产协调与版本漂移守卫（ADR-054）。
+用于读写项目升级清单 .harness/manifest.json（入库追踪且受 `gate.protect` 写保护）及计算托管文件的 LF 规范化 SHA-256 哈希，支撑离线四态托管资产协调、代理 hook 所有权键登记（`ownedHooks`）与版本漂移守卫（ADR-054、ADR-055）。
 
 ```go
 // IF-088
@@ -127,8 +127,9 @@ const (
 )
 
 type ManagedFile struct {
-	Tier   string `json:"tier"`   // "managed"
-	SHA256 string `json:"sha256"` // "sha256:<hex>"（经 LF 规范化）
+	Tier       string   `json:"tier"`                 // "managed" 或 "merged"
+	SHA256     string   `json:"sha256"`               // "sha256:<hex>"（经 LF 规范化）
+	OwnedHooks []string `json:"ownedHooks,omitempty"` // tier == "merged" 时登记 harness 拥有的 hook 键（"<adapter>:<event>"，排序去重）
 }
 
 type Manifest struct {

@@ -556,21 +556,22 @@ func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitA
 
 ### IF-092 Upgrade
 - Module: MOD-02
-- Covers: FR-089
+- Covers: FR-089, FR-090
 
-用于项目内离线平滑升级的只读预演、事务化托管资产落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫与备份快照回滚（ADR-054）。
+用于项目内离线平滑升级的只读预演、事务化托管资产与三方合并落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫与备份快照回滚（ADR-054、ADR-055）。
 
 ```go
 // IF-092
 type UpgradeOptions struct {
-	DryRun       bool
-	Diff         bool
-	ForceManaged bool
-	AllowDirty   bool
-	HooksOnly    bool
-	Binary       string // harness 命令名，空时默认 "harness"
-	Version      string // 当前二进制版本（IF-037）
-	CIVersion    string // 可选覆盖 CI 固定版本
+	DryRun           bool
+	Diff             bool
+	ForceManaged     bool
+	AllowDirty       bool
+	HooksOnly        bool
+	Binary           string // harness 命令名，空时默认 "harness"
+	Version          string // 当前二进制版本（IF-037）
+	CIVersion        string // 可选覆盖 CI 固定版本
+	ConflictStrategy string // "" / "merge"（默认离线三方合并）或 "sidecar"（回退旁路模式，AC-090-2）
 }
 
 type MigrationItem struct {
@@ -594,7 +595,7 @@ type UpgradeResult struct {
 	StaleDelta  []string                 `json:"staleDelta,omitempty"`
 }
 
-// PlanUpgrade 严格只读规划升级内容：先经 IF-090 拦截旧二进制版本漂移，再经 IF-091 规划托管资产四态动作，
+// PlanUpgrade 严格只读规划升级内容：先经 IF-090 拦截旧二进制版本漂移，再经 IF-091 规划托管资产动作（含代理 hook 键控合并与离线三方合并），
 // 并探测待执行的幂等状态迁移（lock v1/v2→v3 与 .harness/.gitignore 补齐），永不写入磁盘。
 func PlanUpgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 
@@ -603,8 +604,8 @@ func PlanUpgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 // 2) 非 DryRun 且非 HooksOnly 时要求 Git 工作区干净（除非 AllowDirty 为真）；
 // 3) 若 DryRun 为真则仅返回 PlanUpgrade 结果；
 // 4) 落盘前在内存完成 JSON/YAML 语法预检并经 IF-028 记录升级前已批/失效单位基线；
-// 5) 存在托管文件冲突且未传 ForceManaged 时绝不覆盖冲突原文件，写出旁路参考文件（.harness-new）并返回冲突错误；
-// 6) 将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并附带回滚回执，随后原子写入新内容、执行状态迁移并写出新 .harness/manifest.json；
+// 5) 存在未自动消解的托管文件冲突（含三方合并行级重叠冲突或 sidecar 回退）且未传 ForceManaged 时，绝不覆盖冲突原文件，写出旁路参考文件（.harness-new）并附冲突行提示返回冲突错误；
+// 6) 将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并附带回滚回执，随后原子写入新内容（含 ActionCreate/ActionUpdate/ActionMerge）、执行状态迁移并写出新 .harness/manifest.json；
 // 7) 落盘后重载快照校验审批不变量（零新增 Stale 单位），任一写步骤或后检失败立即从快照全量自动回滚并返回错误。
 func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 
@@ -613,4 +614,4 @@ func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 func RollbackUpgrade(root, timestamp string) (string, error)
 ```
 
-调用下游接口：经 `IF-009`/`IF-090`（`MOD-09`）加载快照与执行版本漂移守卫，经 `IF-091`（`MOD-13`）规划四态托管资产与差异，经 `IF-028`（`MOD-15`）执行升级前后审批不变量校验，经 `IF-006`/`IF-074`/`IF-088`（`MOD-06`）执行锁文件 v3 幂等迁移与升级清单确定性落盘；同时在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口统一调用 `IF-090` 守卫旧二进制版本漂移，并在 `IF-079 Doctor` 中更新漂移修复建议为 harness upgrade。
+调用下游接口：经 `IF-009`/`IF-090`（`MOD-09`）加载快照与执行版本漂移守卫，经 `IF-091`（`MOD-13`）规划托管资产动作、代理 hook 键控合并与离线三方合并差异，经 `IF-028`（`MOD-15`）执行升级前后审批不变量校验，经 `IF-006`/`IF-074`/`IF-088`（`MOD-06`）执行锁文件 v3 幂等迁移与升级清单确定性落盘；同时在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口统一调用 `IF-090` 守卫旧二进制版本漂移，并在 `IF-079 Doctor` 中复用 `MOD-13` 代理 hook 切片语义校验（`VerifyHookFile`）与 `harness upgrade` 漂移修复提示。

@@ -199,3 +199,12 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 - Steps: MOD-01 -> IF-092, MOD-02 -> IF-090, MOD-09 -> IF-089, MOD-02 -> IF-091, MOD-13 -> IF-088, MOD-02 -> IF-028, MOD-02 -> IF-006, MOD-02 -> IF-074, MOD-02 -> IF-088, MOD-11 -> IF-090
 
 用户升级本机二进制后执行 harness upgrade（支持 `--dry-run`/`--diff`/`--json`/`--force-managed`/`--allow-dirty`/`--hooks-only`/`--rollback`）时，cli 调用 app.Upgrade（IF-092）：先经 workspace.CheckVersionCompat（IF-090 → IF-089）验证当前二进制不低于项目 .harness/manifest.json 声明的 `minHarnessVersion` 与 `schemaVersion`（旧二进制立即 Fail-Closed）；再经 scaffold.PlanManaged（IF-091 → IF-088）离线计算托管资产四态动作（CREATE / UPDATE / SYNC / CONFLICT / PRUNE / ORPHAN）与冷启动推断，绝不覆写用户脚手架文件；落盘前经 approval.Evaluate（IF-028）记录既有批准基线并将受影响旧文件备份至 .harness/backups/<timestamp>/，存在冲突且未传 `--force-managed` 时写出旁路参考文件并中止覆盖；随后原子替换托管文件、经 IF-006/IF-074 幂等迁移锁文件至 v3 并同步 `.harness/.gitignore`，经 IF-088 写出最新升级清单；落盘后复核审批不变量确认零新增 `Stale` 单位，任一步骤失败则自动全量回滚。同时，日常门禁（MOD-11）经 IF-090 拦截旧二进制版本漂移，保护 .harness/manifest.json 不被 AI 代理篡改，并仅放行只读的 harness upgrade --dry-run（ADR-054）。
+
+### FLOW-33 代理 Hook 键控合并与离线三方合并
+- Covers: FR-090
+- Steps: MOD-01 -> IF-092, MOD-02 -> IF-091, MOD-13 -> IF-093, MOD-13 -> IF-007, MOD-13 -> IF-094, MOD-13 -> IF-088, MOD-02 -> IF-088, MOD-01 -> IF-022, MOD-02 -> IF-012
+
+执行 `harness upgrade`（默认 `--conflict=merge`，可显式指定 `--conflict=sidecar`）时，cli 调用 app.Upgrade（IF-092）进入 scaffold.PlanManaged（IF-091）：
+1. 对已启用编程代理的 hook 配置文件（`.claude/settings.json`、.codex/hooks.json、`.agents/hooks.json`），经 adapter.MergeHookConfig（IF-093）结合清单登记的 `ownedHooks` 执行键控 JSON 合并，仅原地更新、新增或清理 harness 拥有的 hook 条目，完整保留用户自定义顶层字段与其他工具 hook 及顺序，并在清单（IF-088）记为 `tier: "merged"` 与最新 `ownedHooks`。
+2. 对发生双方修改冲突的常规托管资产，在 `--conflict=merge` 且未设 `--force-managed` 时，经 vcs.Repo（IF-007 `FileAt`）从本地 Git 对象库按 `lastUpgradeCommit`（必要时在 `lastUpgradeCommit..HEAD` 按基线哈希精确匹配）离线取回基线原文，再调用 scaffold.Merge3（IF-094）执行纯 Go 逐行三方合并：无行级重叠冲突时标为 `merge` 自动保留双方改动；存在行级重叠冲突、浅克隆缺失基线对象或显式 `--conflict=sidecar` 时不破坏原文件，回退写出 `.harness-new` 旁路参考文件与冲突行区段提示。
+3. 日常 `harness check`（IF-022 → IF-012）触发 `cfg.02` 与 `harness doctor` 时，对代理 hook 配置文件经 IF-093（`VerifyHookConfig`）执行切片语义校验，放行用户自定义顶层字段与额外 hook，但任一 harness 门禁 hook 缺失或被降级篡改时立即拦截并报告具体事件（ADR-055）。

@@ -2,6 +2,11 @@
 
 - Status: Approved
 
+## 职责与边界
+
+- **职责范围（In-Scope）**：`MOD-12` 属于 `Tier 2 能力层`，负责各编程代理适配器注册表、hook 输入输出协议编解码（`IF-019`）以及代理 hook 配置文件的键控 JSON 共建合并与切片语义校验（`IF-093`，ADR-055）。
+- **非职责边界（Out-of-Scope）**：不执行与代理无关的门禁规则判定（归 `MOD-11 gate`）；不编排项目升级事务、备份回滚或托管资产全量规划（归 `MOD-02 app` 与 `MOD-13 scaffold`）。
+
 ## 接口
 
 ### IF-019 Adapter
@@ -26,6 +31,44 @@ type Adapter interface {
 func Register(a Adapter)
 func Get(name string) (Adapter, bool)
 ```
+
+### IF-093 HookMerger
+- Module: MOD-12
+- Covers: FR-090
+
+面向代理 hook 配置文件（`.claude/settings.json`、.codex/hooks.json、`.agents/hooks.json`）的统一键控 JSON 共建合并与切片语义校验契约（ADR-055）。核心纯 JSON 合并与切片校验算法封装在内部子包 internal/adapter/hookjson 中，经 `internal/adapter` 类型别名再导出（遵循 `MOD-14` 的 `lang/spec` 模式避免包循环依赖），由 `claudecode`、`codex`、`agy` 三个内置适配器统一实现。
+
+```go
+// IF-093
+// HookIssue 描述代理 hook 配置文件切片语义校验发现的单条漂移或缺失问题（AC-090-1/E1）。
+type HookIssue struct {
+	Event  string // 缺失或漂移的事件名（如 PreToolUse、SessionStart）或 "<json>"
+	Detail string // 人类可读问题说明
+}
+
+// HookMerger 定义代理适配器对 hook 配置文件的键控 JSON 合并与切片语义校验接口（AC-090-1）。
+// 替换契约（LSP）：全部内置适配器（claudecode、codex、agy）均实现本接口；
+// 前置条件：existing 为磁盘原始字节（为空或全空白时按 "{}" 处理），binary 为 harness 命令名（空时默认 "harness"），
+// prevOwned 为升级清单上次登记的本文件 harness 拥有 hook 键列表（形如 "<adapter>:<event>"）。
+// 后置条件：
+// 1) MergeHookConfig 仅依据稳定所有权标识（"<binary> gate <adapter> " / "harness gate <adapter> "）与 prevOwned，
+//    原地更新、新增或移除 harness 拥有的条目，完整保留全部用户顶层字段（permissions/env/model/MCP/其他具名 hook）与用户 hook 条目顺序；
+//    existing 为非法 JSON 时返回错误且不返回降级结果；两次对相同输入调用产出逐字节一致的 2 空格缩进按键排序 JSON（NFR-001）。
+// 2) VerifyHookConfig 仅校验全部期望的 harness 门禁 hook（事件、matcher 与命令）完整存在且未被弱化，
+//    允许用户额外顶层字段与其他工具 hook 条目；缺失或漂移时返回精确到事件的非空列表。
+type HookMerger interface {
+	MergeHookConfig(existing []byte, binary string, prevOwned []string) (merged []byte, owned []string, err error)
+	VerifyHookConfig(existing []byte, binary string) []HookIssue
+}
+
+// MergeHookConfig 分派至适配器的 HookMerger 实现；未实现时安全回退至 HookConfig 全量输出。
+func MergeHookConfig(a Adapter, existing []byte, binary string, prevOwned []string) (merged []byte, owned []string, err error)
+
+// VerifyHookConfig 分派至适配器的 HookMerger 实现执行切片语义校验；未实现时回退全文件比对。
+func VerifyHookConfig(a Adapter, existing []byte, binary string) []HookIssue
+```
+
+调用下游接口：纯 JSON 结构化合并与切片语义校验不引入任何外部依赖或新增模块依赖，保持 `MOD-12` 仅依赖 `MOD-09`、`MOD-11` 且严守 `EXT-02` 封闭边界（不改动 `MOD-11`）。
 
 ## claudecode 适配器
 

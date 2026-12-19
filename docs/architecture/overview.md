@@ -58,11 +58,11 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Public: cmd/harness/main.go
 - Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-23, MOD-24
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090
 - Core: false
 - Coverage: 60
 
-命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）；Release 18 扩展 `harness stats --evolution --xray` 并新增 doctor 与 prune 只读诊断入口分派（ADR-048）；Release 19 扩展 `harness init --mode` 并新增迁移基线、规格包与契约导出同步及跨仓工作区命令分派（ADR-049）；Release 20 新增无参引导批准与全局预检分派、`preview` TTY 默认打开（含 `--no-open`）、本机回环 PIN 审批页编排、只读等待唤醒命令 harness wait-approve 及批准完成事件/可选 `onApproveComplete` 钩子执行（ADR-050）；Release 23 新增 harness upgrade（含 `--dry-run`/`--diff`/`--json`/`--force-managed`/`--allow-dirty`/`--hooks-only`/`--rollback`/`--ci-version`）项目平滑升级入口分派（ADR-054）。
+命令行入口：参数解析、输出格式（文本 / `--json`）、退出码（0 通过 / 1 违规 / 2 内部错误）。同时拥有 Go 模块文件和发布配置（ADR-008）。Release 16 新增 `harness trace --quality` 与 `harness stats --evolution` 入口分派（ADR-043、ADR-045）；Release 17 新增 `harness preflight`、`harness approve --dry-run`、`harness archive`、`harness shard`、`harness index` 与 `harness context` 入口分派（ADR-046、ADR-047）；Release 18 扩展 `harness stats --evolution --xray` 并新增 doctor 与 prune 只读诊断入口分派（ADR-048）；Release 19 扩展 `harness init --mode` 并新增迁移基线、规格包与契约导出同步及跨仓工作区命令分派（ADR-049）；Release 20 新增无参引导批准与全局预检分派、`preview` TTY 默认打开（含 `--no-open`）、本机回环 PIN 审批页编排、只读等待唤醒命令 harness wait-approve 及批准完成事件/可选 `onApproveComplete` 钩子执行（ADR-050）；Release 23 新增 `harness upgrade`（含 `--dry-run`/`--diff`/`--json`/`--force-managed`/`--allow-dirty`/`--hooks-only`/`--rollback`/`--ci-version`）项目平滑升级入口分派（ADR-054）；Release 24 扩展 `harness upgrade` 支持 `--conflict=<merge|sidecar>` 策略与离线三方合并摘要/冲突行输出（ADR-055）。
 
 ### MOD-02 app
 - Status: Active
@@ -70,11 +70,11 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
 - Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077, IF-079, IF-082, IF-083, IF-084, IF-086, IF-092
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090
 - Core: true
 - Coverage: 80
 
-用例编排：check（含产品模式规则过滤与违规基线/变更行判定）、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、引导批准与全局试算预检及只读等待唤醒（IF-086，ADR-050）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、doctor 环境诊断（IF-079，ADR-048）、存量扫描与违规基线冻结收缩（IF-082）、产品规格包导出与下游同步（IF-083）、多仓契约导出锁定与工作区联邦审计（IF-084，ADR-049）、项目平滑升级与事务备份回滚编排（IF-092，ADR-054）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
+用例编排：check（含产品模式规则过滤与违规基线/变更行判定）、trace（含质量场景树 IF-069）、lock、approve、preflight（IF-073）、引导批准与全局试算预检及只读等待唤醒（IF-086，ADR-050）、archive（IF-075）、shard（IF-076）、index/context（IF-077）、doctor 环境诊断（IF-079，ADR-048，Release 24 复用 MOD-13 代理 hook 切片语义校验，ADR-055）、存量扫描与违规基线冻结收缩（IF-082）、产品规格包导出与下游同步（IF-083）、多仓契约导出锁定与工作区联邦审计（IF-084，ADR-049）、项目平滑升级与事务备份回滚编排（IF-092，ADR-054、ADR-055）、门禁、init、外部工具报告（lint、unit、smoke）、接口与领域事件契约快照。交互式终端判定在此层。代理协议转换在 cli 调用 adapter 完成，app 只接收门禁请求（ADR-046、ADR-047）。
 
 ### MOD-03 model
 - Status: Active
@@ -119,11 +119,11 @@ Markdown 字段格式的通用解析器，以及 PRD、架构（含领域事件 
 - Public: internal/lock/lock.go
 - Depends:
 - Interfaces: IF-005, IF-006, IF-074, IF-081, IF-088
-- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026, FR-075, FR-079, FR-080, FR-081, FR-089
+- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026, FR-075, FR-079, FR-080, FR-081, FR-089, FR-090
 - Core: true
 - Coverage: 90
 
-内容规范化与哈希、`harness.lock`（兼容 v1/v2/v3，含可选 `contracts` 上游契约快照与单位批准 `source` 出处）读写、批准记录、按需加载的 gzip 压缩正文快照 `.harness/approved-texts.json.gz`（IF-074，ADR-047）、受保护违规基线读写与白名单指纹计算（IF-081，ADR-049），以及受保护项目升级清单 .harness/manifest.json 读写与 LF 规范化文件内容哈希（IF-088，ADR-054）。
+内容规范化与哈希、`harness.lock`（兼容 v1/v2/v3，含可选 `contracts` 上游契约快照与单位批准 `source` 出处）读写、批准记录、按需加载的 gzip 压缩正文快照 `.harness/approved-texts.json.gz`（IF-074，ADR-047）、受保护违规基线读写与白名单指纹计算（IF-081，ADR-049），以及受保护项目升级清单 .harness/manifest.json 读写、LF 规范化文件内容哈希与可选 `ownedHooks` 记录（IF-088，ADR-054、ADR-055）。
 
 ### MOD-07 vcs
 - Status: Active
@@ -131,7 +131,7 @@ Markdown 字段格式的通用解析器，以及 PRD、架构（含领域事件 
 - Public: internal/vcs/vcs.go
 - Depends:
 - Interfaces: IF-007, IF-060, IF-070
-- Covers: FR-010, FR-013, FR-034, FR-022, FR-023, FR-060, FR-073
+- Covers: FR-010, FR-013, FR-034, FR-022, FR-023, FR-060, FR-073, FR-090
 - Core: false
 - Coverage: 75
 
@@ -191,24 +191,24 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/adapter/adapter.go
 - Depends: MOD-09, MOD-11
 - Exempt-Stability: MOD-11 (ADR-022)
-- Interfaces: IF-019
-- Covers: FR-012, FR-058, FR-044, FR-066
+- Interfaces: IF-019, IF-093
+- Covers: FR-012, FR-058, FR-044, FR-066, FR-090
 - Core: false
 - Coverage: 85
 
-代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 以 `codex` 作为 EXT-02 的一次扩展（ADR-027）；不支持 Cursor（ADR-028）；Release 11 经 EXT-02 新增 Antigravity（`agy`）适配器（ADR-038）。
+代理适配器注册表；把各代理的 hook 输入输出转换为门禁请求和判定。Release 1 只有 `claudecode`；Release 5 以 `codex` 作为 EXT-02 的一次扩展（ADR-027）；不支持 Cursor（ADR-028）；Release 11 经 EXT-02 新增 Antigravity（`agy`）适配器（ADR-038）；Release 24 新增统一键控 JSON 共建合并与切片语义校验接口 `IF-093 HookMerger`，由 `claudecode`、`codex`、`agy` 统一实现，升级时仅增删改 harness 拥有的 hook 条目并保留用户自定义顶层字段与其他工具 hook（ADR-055）。
 
 ### MOD-13 scaffold
 - Status: Active
 - Paths: internal/scaffold/**
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-06, MOD-07, MOD-09, MOD-12, MOD-14, MOD-18
-- Interfaces: IF-020, IF-021, IF-058, IF-091
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089
+- Interfaces: IF-020, IF-021, IF-058, IF-091, IF-094
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089, FR-090
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）及托管资产四态升级计划规划（IF-091，ADR-054）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）；Release 20 更新 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板衔接无参全局预检与后台只读 harness wait-approve 自动续跑（ADR-050）；Release 23 在 `init` 同步写出初始升级清单、新增只读四态托管资产规划接口（IF-091）并将 `cfg.02` 漂移修复建议升级为引导 harness upgrade（ADR-054）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）及托管资产四态升级计划规划（IF-091，ADR-054）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）；Release 20 更新 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板衔接无参全局预检与后台只读 harness wait-approve 自动续跑（ADR-050）；Release 23 在 `init` 同步写出初始升级清单、新增只读四态托管资产规划接口（IF-091）并将 `cfg.02` 漂移修复建议升级为引导 `harness upgrade`（ADR-054）；Release 24 接入 `IF-093 HookMerger` 实现代理 hook 配置文件键控合并与 `cfg.02` 切片语义校验，并新增纯 Go 离线逐行三方合并接口 `IF-094 Merge3` 结合本地 Git 历史基线自动消解非重叠托管文件冲突（ADR-055）。
 
 ### MOD-14 lang
 - Status: Active

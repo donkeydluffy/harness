@@ -56,32 +56,36 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 
 ### IF-091 PlanManaged
 - Module: MOD-13
-- Covers: FR-089
+- Covers: FR-089, FR-090
 
-基于内嵌模板、当前项目配置与现有升级清单（.harness/manifest.json），纯只读计算托管资产四态升级计划（CREATE / UPDATE / SYNC / CONFLICT / PRUNE / ORPHAN）、冷启动推断上下文、统一差异与下一版升级清单（ADR-054）。
+基于内嵌模板、当前项目配置与现有升级清单（.harness/manifest.json），纯只读计算托管资产升级计划（CREATE / UPDATE / MERGE / SYNC / CONFLICT / PRUNE / ORPHAN）、冷启动推断上下文、代理 hook 键控合并（经 `IF-093`）、离线 Git 三方合并（经 `IF-007` 与 `IF-094`）、统一差异与下一版升级清单（ADR-054、ADR-055）。
 
 ```go
 // IF-091
-type ActionKind string // "create" / "update" / "sync" / "conflict" / "prune" / "orphan"
+type ActionKind string // "create" / "update" / "merge" / "sync" / "conflict" / "prune" / "orphan"
 
 type ManagedAction struct {
-	Path        string      `json:"path"`
-	Action      ActionKind  `json:"action"`
-	BaseHash    string      `json:"baseHash,omitempty"`
-	CurrentHash string      `json:"currentHash,omitempty"`
-	TargetHash  string      `json:"targetHash,omitempty"`
-	Content     []byte      `json:"-"`
-	Mode        fs.FileMode `json:"-"`
-	Diff        string      `json:"diff,omitempty"`
-	SidecarPath string      `json:"sidecarPath,omitempty"`
+	Path          string      `json:"path"`
+	Action        ActionKind  `json:"action"`
+	BaseHash      string      `json:"baseHash,omitempty"`
+	CurrentHash   string      `json:"currentHash,omitempty"`
+	TargetHash    string      `json:"targetHash,omitempty"`
+	Content       []byte      `json:"-"`
+	Mode          fs.FileMode `json:"-"`
+	Diff          string      `json:"diff,omitempty"`
+	SidecarPath   string      `json:"sidecarPath,omitempty"`
+	ConflictLines []string    `json:"conflictLines,omitempty"` // 三方合并存在行级重叠冲突时的行区段摘要（AC-090-2/E1）
+	MergeSummary  string      `json:"mergeSummary,omitempty"`  // 三方合并或回退说明（AC-090-2）
+	OwnedHooks    []string    `json:"ownedHooks,omitempty"`    // 代理 hook 配置文件合并后登记的 harness 拥有 hook 键（AC-090-1）
 }
 
 type PlanOptions struct {
-	Binary       string // harness 命令名，空时默认 "harness"
-	Version      string // 当前 harness 版本（IF-037）
-	CIVersion    string // 可选覆盖 CI 固定版本
-	HooksOnly    bool   // 仅规划带生成标记的 .git/hooks/{pre-commit,commit-msg}
-	ForceManaged bool   // 显式强制将冲突托管文件覆盖收敛为新版模板
+	Binary           string // harness 命令名，空时默认 "harness"
+	Version          string // 当前 harness 版本（IF-037）
+	CIVersion        string // 可选覆盖 CI 固定版本
+	HooksOnly        bool   // 仅规划带生成标记的 .git/hooks/{pre-commit,commit-msg}
+	ForceManaged     bool   // 显式强制将冲突托管文件覆盖收敛为新版模板
+	ConflictStrategy string // "" 或 "merge"（默认离线三方合并）或 "sidecar"（跳过三方合并直接回退旁路模式，AC-090-2）
 }
 
 type ManagedPlan struct {
@@ -99,14 +103,43 @@ type ManagedPlan struct {
 // 1) 读取现有 .harness/manifest.json；缺失时进入 Bootstrap 模式，从 harness.json、已有代理 hook 配置与 CI 文件自动推断上下文；
 // 2) 仅纳入托管层文件（已启用代理的 hook 配置、该模式下全部 skill 含新版新增 skill、代理说明、CI 配置、带生成标记的 git hooks），
 //    永不纳入 docs/PRD.md、docs/tasks.md、harness.json、语言配置文件与 design/tokens.json 等用户脚手架；
-// 3) 经 IF-088 HashContent 对比 (base, disk, target) 分类动作并生成可读 unified diff；
-//    双方修改（disk != base && target != base && disk != target）在未设 ForceManaged 时标为 conflict 并填充 SidecarPath（<path>.harness-new）；
+// 3) 对代理 hook 配置文件经 IF-093 执行键控 JSON 合并（保留用户顶层字段及其他工具 hook，清理清单登记的废弃 harness hook），
+//    在 NextManifest 中记为 tier: "merged" 并更新 ownedHooks；若现有 JSON 非法则标为 conflict 并写出旁路参考文件；
+// 4) 对常规托管文件经 IF-088 HashContent 对比 (base, disk, target) 分类动作并生成可读 unified diff；
+//    双方修改（disk != base && target != base && disk != target）在未设 ForceManaged 且 ConflictStrategy != "sidecar" 时，
+//    先经 IF-007 从本地 Git 对象库按 lastUpgradeCommit（必要时在 lastUpgradeCommit..HEAD 中按 baseHash 精确匹配）取回基线原文并调用 IF-094 Merge3：
+//    无行级重叠冲突时标为 merge（若合并结果与磁盘一致则标为 sync）；存在行级冲突或浅克隆/无基线对象时安全回退 conflict + SidecarPath（<path>.harness-new）与 ConflictLines；
 //    上游废弃（base 存在且 target 缺失）时未改动标为 prune，用户改过标为 orphan（保留不删）。
 // 后置条件：不写入任何磁盘文件；相同仓库状态产生完全确定的计划排序与哈希（NFR-001）。
 func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error)
 ```
 
-调用下游接口：经 `IF-088`（`MOD-06`）读取现有升级清单并计算 LF 规范化 SHA-256 哈希，经 `IF-010`/`IF-052`（`MOD-09`）与 `IF-019`（`MOD-12`）读取项目配置及各代理模板，经 `IF-037`（`MOD-18`）判定发布版本号。
+### IF-094 Merge3
+- Module: MOD-13
+- Covers: FR-090
+
+纯 Go 离线逐行三方合并原语（ADR-055），供 `IF-091 PlanManaged` 对双方修改的托管文本文件执行无联网、无临时文件、零平台差异的三方合并，且绝不向用户原文件写入破坏性冲突标记。
+
+```go
+// IF-094
+// MergeResult 描述离线逐行三方合并的结果（AC-090-2）。
+type MergeResult struct {
+	Content       []byte   // 无行级重叠冲突时的合并结果；存在冲突时为 nil
+	Conflicted    bool     // 是否存在行级重叠冲突
+	ConflictLines []string // 冲突行区段摘要（基于当前磁盘行号，如 "L1-L3"）
+	Summary       string   // 人类可读合并摘要
+}
+
+// Merge3 对基线原文 base、当前磁盘版本 ours 与新版模板 theirs 执行逐行三方合并（AC-090-2）。
+// 前置条件：输入为文本字节（自动兼容 CRLF/LF 换行归一化）。
+// 后置条件：
+// 1) 当 ours 与 theirs 仅改动不重叠行区段，或在同一区段作出完全一致的改动时，返回 Conflicted=false 与合并后字节；
+// 2) 当 ours 与 theirs 对同一行区段或同一插入点作出不同改动时，返回 Conflicted=true、Content=nil 及非空 ConflictLines，
+//    保证不产生破坏性 "<<<<<<<" 标记；相同输入确定性产出相同结果（NFR-001）。
+func Merge3(base, ours, theirs []byte) MergeResult
+```
+
+调用下游接口：经 `IF-088`（`MOD-06`）读取现有升级清单并计算 LF 规范化 SHA-256 哈希，经 `IF-007`（`MOD-07`）离线从本地 Git 对象库取回历史基线原文，经 `IF-010`/`IF-052`（`MOD-09`）与 `IF-019`/`IF-093`（`MOD-12`）读取项目配置、执行代理 hook 键控合并与切片语义校验，经 `IF-037`（`MOD-18`）判定发布版本号。
 
 ## 规则
 
@@ -158,4 +191,9 @@ Release 19（FR-079、FR-080，ADR-049）：
 Release 23（FR-089，ADR-054）：
 
 - `IF-020 Generate` 在初始化新项目完成后，同步收集本次生成的全部托管文件（skill、代理说明、CI 配置与代理 hook 配置），经 `IF-088` 计算 LF 规范化 SHA-256 哈希并确定性写出初始 .harness/manifest.json（常规既有 `harness.json` 跳过逻辑不变）。
-- 规则 `cfg.02` 在检测到 CI 固定版本漂移或生成文件不一致时，将修复建议升级为引导运行 harness upgrade --dry-run 与 harness upgrade 平滑升级（替代手动删文件重跑 init，AC-089-4/N1）。
+- 规则 `cfg.02` 在检测到 CI 固定版本漂移或生成文件不一致时，将修复建议升级为引导运行 `harness upgrade --dry-run` 与 `harness upgrade` 平滑升级（替代手动删文件重跑 init，AC-089-4/N1）。
+
+Release 24（FR-090，ADR-055）：
+
+- `IF-020 Generate` 为代理 hook 配置文件在初始升级清单中登记 `tier: "merged"` 与对应 `ownedHooks` 列表。
+- 规则 `cfg.02` 对已登记代理的 hook 配置文件（`.claude/settings.json`、.codex/hooks.json、`.agents/hooks.json`）升级为经 `IF-093 VerifyHookConfig` 执行切片语义校验：允许用户保留自定义顶层字段与额外 hook，但任一 harness 门禁 hook 缺失、命令或 matcher 被删改降级时立即拦截并精确报告对应事件；同时导出 `VerifyHookFile` 供 `MOD-02` `doctor` 复用（不增加 `MOD-02` 扇出）。

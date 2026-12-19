@@ -150,7 +150,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/app/` 新增 upgrade.go 与 upgrade_test.go 实现 `IF-092 Upgrade`（`PlanUpgrade`、`Upgrade`、`RollbackUpgrade`，含 `// harness:IF-092` 锚点）：依次执行版本漂移守卫（`IF-090`）、Git 工作区干净校验（`AllowDirty`/`HooksOnly`/`DryRun` 可豁免）、托管计划规划（`IF-091`）、JSON/YAML 内存语法预校验与升级前审批基线采样（`IF-028`）；遇托管冲突且未传 `ForceManaged` 时不覆写冲突原文件、写出旁路参考文件并返回冲突错误；否则将全部受影响旧文件备份至 .harness/backups/<timestamp>/ 并写出回滚回执，经临时文件原子替换写入托管文件、幂等迁移 `harness.lock`（v1/v2 → v3 与 `.harness/approved-texts.json.gz`）及补齐 `.harness/.gitignore`（追加 backups/ 保留用户行）、写出最新 .harness/manifest.json；落盘后重载快照核验零新增 `Stale` 审批单位，任一步骤或后检失败自动全量回滚；同步在 `app.Check`、`app.Lock`、`app.Approve`、`app.Preflight`、`app.PreflightAll`、`app.NewGuidedSession` 入口前置调用 `IF-090` 拦截旧二进制，并更新 `app.Doctor` 漂移修复提示；补充 `TestUpgrade_IF_092` 覆盖全路径与异常回滚。
 
 ### T-330 接入 MOD-01 harness upgrade 命令行入口与参数解析
-- Status: Todo
+- Status: Done
 - Covers: AC-089-2, AC-089-3, AC-089-4
 - Design: MOD-01, IF-092, ADR-054
 - Scope: internal/cli/cli.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go

@@ -70,3 +70,8 @@
 ### 2026-12-18 T-329
 - 结论：Done。在 `internal/app/upgrade.go` 与 `internal/app/app.go` 实现 `IF-092 Upgrade`（`PlanUpgrade`、`Upgrade`、`RollbackUpgrade` 及 `// harness:IF-092` 锚点）：依次执行版本漂移守卫（`IF-090`）、Git 工作区干净校验、JSON/YAML 内存预检、冲突 `.harness-new` 旁路保护（`--force-managed` 备份覆盖）、`.harness/backups/<timestamp>/` 快照备份与回滚回执、临时文件原子写入、`harness.lock` v1/v2→v3 与 `.harness/.gitignore` 幂等迁移、升级前后 `IF-028` 审批不变量守卫与异常自动全量回滚；更新 `internal/app/doctor.go` 新增托管资产漂移诊断并引导 `harness upgrade --dry-run`/`harness upgrade`/`--hooks-only`；新增 `internal/app/upgrade_test.go`（`TestUpgrade_IF_092`），分三笔 ≤ 400 行提交，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-330
+- 结论：Done。在 `internal/cli/cli.go` 注册 `upgrade` 子命令并在 `internal/cli/upgrade.go` 实现命令行参数解析与文本/JSON 输出渲染（支持 `--dry-run`、`--diff`、`--json`、`--force-managed`、`--allow-dirty`、`--hooks-only`、`--rollback [时间戳]`、`--ci-version <版本>` 与 `--yes`），严格区分退出码（0 通过、1 冲突/版本漂移/脏工作区/审批回退、2 非法参数或内部错误）；新增 `internal/cli/upgrade_test.go` 覆盖全路径参数校验与退出码映射，`go test -race`、`harness check lint`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

@@ -177,7 +177,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/lock/manifest.go` 的 `ManagedFile` 中增加可选字段 `OwnedHooks []string`（JSON 标签 `ownedHooks,omitempty`），支持 `"managed"` 与 `"merged"` 层级；在 `WriteManifest` 中对 `OwnedHooks` 执行去重与确定性排序，保持与既有 Release 23 升级清单完全向后兼容；在 `internal/lock/manifest_test.go` 补充 `ownedHooks` 读写、去重排序与旧清单兼容单测。
 
 ### T-333 实现 MOD-12 IF-093 HookMerger 及 claudecode/codex/agy 键控合并与切片校验
-- Status: Todo
+- Status: Done
 - Covers: AC-090-1
 - Design: MOD-12, IF-019, IF-093, EXT-02, ADR-055
 - Scope: internal/adapter/hookjson/**, internal/adapter/hookmerge.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/claudecode.go, internal/adapter/codex/codex.go, internal/adapter/agy/agy.go

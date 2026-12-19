@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/adapter/hookjson"
 	"github.com/donkeydluffy/harness/internal/gate"
 )
 
@@ -236,23 +237,38 @@ func (Adapter) SkillDir() string { return ".agents/skills" }
 
 // HookConfig 返回 .agents/hooks.json 的具名 hook 配置（ADR-038）。
 func (Adapter) HookConfig(binary string) (string, []byte) {
-	handler := func(event string) []map[string]any {
-		return []map[string]any{{"type": "command", "command": hookCommand(binary, event)}}
+	b, _, _ := hookjson.Merge(nil, hookSpec(binary), nil)
+	return ".agents/hooks.json", b
+}
+
+// MergeHookConfig 实现 IF-093 HookMerger：键控合并 .agents/hooks.json（AC-090-1）。
+func (Adapter) MergeHookConfig(existing []byte, binary string, prevOwned []string) ([]byte, []string, error) {
+	return hookjson.Merge(existing, hookSpec(binary), prevOwned)
+}
+
+// VerifyHookConfig 实现 IF-093 HookMerger：对 .agents/hooks.json 执行切片语义校验（AC-090-1）。
+func (Adapter) VerifyHookConfig(existing []byte, binary string) []hookjson.HookIssue {
+	return hookjson.Verify(existing, hookSpec(binary))
+}
+
+func hookSpec(binary string) hookjson.Spec {
+	if strings.TrimSpace(binary) == "" {
+		binary = "harness"
 	}
 	preTools := "^(read_file|view_file|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command)$"
 	postTools := "^(write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command)$"
-	cfg := map[string]any{"harness": map[string]any{
-		"SessionStart": handler("SessionStart"),
-		"PreToolUse":   []map[string]any{{"matcher": preTools, "hooks": handler("PreToolUse")}},
-		"PostToolUse":  []map[string]any{{"matcher": postTools, "hooks": handler("PostToolUse")}},
-		"Stop":         handler("Stop"),
-	}}
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	enc.Encode(cfg)
-	return ".agents/hooks.json", buf.Bytes()
+	return hookjson.Spec{
+		Adapter:    "agy",
+		RootKey:    "harness",
+		Binary:     binary,
+		EscapeHTML: false,
+		Entries: []hookjson.Entry{
+			{Event: "SessionStart", Command: hookCommand(binary, "SessionStart"), Flat: true},
+			{Event: "PreToolUse", Matcher: preTools, Command: hookCommand(binary, "PreToolUse")},
+			{Event: "PostToolUse", Matcher: postTools, Command: hookCommand(binary, "PostToolUse")},
+			{Event: "Stop", Command: hookCommand(binary, "Stop"), Flat: true},
+		},
+	}
 }
 
 // missingBinary 是找不到 harness 时反馈给 Antigravity 的说明。

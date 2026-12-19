@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/adapter/hookjson"
 	"github.com/donkeydluffy/harness/internal/gate"
 )
 
@@ -190,18 +191,37 @@ func (Adapter) SkillDir() string { return ".claude/skills" }
 // HookConfig 返回 .claude/settings.json 的 hooks 配置。harness 内部错误时以退出码 2 退出，
 // Claude Code 把退出码 2 视为阻断，保证失败即拒绝。
 func (Adapter) HookConfig(binary string) (string, []byte) {
-	hook := func(event string) []map[string]any {
-		return []map[string]any{{"type": "command", "command": hookCommand(binary, event)}}
+	b, _, _ := hookjson.Merge(nil, hookSpec(binary), nil)
+	return ".claude/settings.json", b
+}
+
+// MergeHookConfig 实现 IF-093 HookMerger：键控合并 .claude/settings.json，保留用户顶层字段及其他 hook（AC-090-1）。
+func (Adapter) MergeHookConfig(existing []byte, binary string, prevOwned []string) ([]byte, []string, error) {
+	return hookjson.Merge(existing, hookSpec(binary), prevOwned)
+}
+
+// VerifyHookConfig 实现 IF-093 HookMerger：对 .claude/settings.json 执行切片语义校验（AC-090-1）。
+func (Adapter) VerifyHookConfig(existing []byte, binary string) []hookjson.HookIssue {
+	return hookjson.Verify(existing, hookSpec(binary))
+}
+
+func hookSpec(binary string) hookjson.Spec {
+	if strings.TrimSpace(binary) == "" {
+		binary = "harness"
 	}
-	cfg := map[string]any{"hooks": map[string]any{
-		"SessionStart":       []map[string]any{{"hooks": hook("SessionStart")}},
-		"PreToolUse":         []map[string]any{{"matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PreToolUse")}},
-		"PostToolUse":        []map[string]any{{"matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash", "hooks": hook("PostToolUse")}},
-		"PostToolUseFailure": []map[string]any{{"matcher": "Bash", "hooks": hook("PostToolUseFailure")}},
-		"Stop":               []map[string]any{{"hooks": hook("Stop")}},
-	}}
-	b, _ := json.MarshalIndent(cfg, "", "  ")
-	return ".claude/settings.json", append(b, '\n')
+	return hookjson.Spec{
+		Adapter:    "claudecode",
+		RootKey:    "hooks",
+		Binary:     binary,
+		EscapeHTML: true,
+		Entries: []hookjson.Entry{
+			{Event: "SessionStart", Command: hookCommand(binary, "SessionStart")},
+			{Event: "PreToolUse", Matcher: "Read|Edit|Write|MultiEdit|NotebookEdit|Bash", Command: hookCommand(binary, "PreToolUse")},
+			{Event: "PostToolUse", Matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash", Command: hookCommand(binary, "PostToolUse")},
+			{Event: "PostToolUseFailure", Matcher: "Bash", Command: hookCommand(binary, "PostToolUseFailure")},
+			{Event: "Stop", Command: hookCommand(binary, "Stop")},
+		},
+	}
 }
 
 // missingBinary 是找不到 harness 时反馈给代理的说明。

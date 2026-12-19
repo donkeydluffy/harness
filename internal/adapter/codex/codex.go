@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/adapter/hookjson"
 	"github.com/donkeydluffy/harness/internal/gate"
 )
 
@@ -134,18 +135,37 @@ func (Adapter) SkillDir() string { return ".agents/skills" }
 
 // HookConfig 返回 .codex/hooks.json。项目 hook 须由人在 Codex 中信任后才运行（docs/agents/codex.md）。
 func (Adapter) HookConfig(binary string) (string, []byte) {
-	hook := func(event string) []map[string]any {
-		return []map[string]any{{"type": "command", "command": hookCommand(binary, event)}}
+	b, _, _ := hookjson.Merge(nil, hookSpec(binary), nil)
+	return ".codex/hooks.json", b
+}
+
+// MergeHookConfig 实现 IF-093 HookMerger：键控合并 .codex/hooks.json（AC-090-1）。
+func (Adapter) MergeHookConfig(existing []byte, binary string, prevOwned []string) ([]byte, []string, error) {
+	return hookjson.Merge(existing, hookSpec(binary), prevOwned)
+}
+
+// VerifyHookConfig 实现 IF-093 HookMerger：对 .codex/hooks.json 执行切片语义校验（AC-090-1）。
+func (Adapter) VerifyHookConfig(existing []byte, binary string) []hookjson.HookIssue {
+	return hookjson.Verify(existing, hookSpec(binary))
+}
+
+func hookSpec(binary string) hookjson.Spec {
+	if strings.TrimSpace(binary) == "" {
+		binary = "harness"
 	}
 	tools := "^(apply_patch|Edit|Write|Bash)$"
-	cfg := map[string]any{"hooks": map[string]any{
-		"SessionStart": []map[string]any{{"hooks": hook("SessionStart")}},
-		"PreToolUse":   []map[string]any{{"matcher": tools, "hooks": hook("PreToolUse")}},
-		"PostToolUse":  []map[string]any{{"matcher": tools, "hooks": hook("PostToolUse")}},
-		"Stop":         []map[string]any{{"hooks": hook("Stop")}},
-	}}
-	b, _ := json.MarshalIndent(cfg, "", "  ")
-	return ".codex/hooks.json", append(b, '\n')
+	return hookjson.Spec{
+		Adapter:    "codex",
+		RootKey:    "hooks",
+		Binary:     binary,
+		EscapeHTML: true,
+		Entries: []hookjson.Entry{
+			{Event: "SessionStart", Command: hookCommand(binary, "SessionStart")},
+			{Event: "PreToolUse", Matcher: tools, Command: hookCommand(binary, "PreToolUse")},
+			{Event: "PostToolUse", Matcher: tools, Command: hookCommand(binary, "PostToolUse")},
+			{Event: "Stop", Command: hookCommand(binary, "Stop")},
+		},
+	}
 }
 
 // missingBinary 是找不到 harness 时反馈给代理的说明。

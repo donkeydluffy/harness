@@ -166,3 +166,57 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-330
 
 在 `internal/app/` 新增 release23_integration_test.go 端到端集成测试，完整覆盖 `FR-089` 全部 16 个验收用例（`AC-089-1/N1,N2,E1,B1`、`AC-089-2/N1,N2,E1,B1`、`AC-089-3/N1,N2,E1,B1`、`AC-089-4/N1,E1,E2,B1`），验证新项目初始化写清单、无清单老项目冷启动、CRLF/LF 跨平台一致、四态托管资产升级与旁路冲突保护、用户脚手架零覆写、`--hooks-only`、v2→v3 锁迁移零审批失效、备份回滚与异常自动回滚、重复升级幂等、旧二进制 Fail-Closed 拦截以及门禁拦截写升级/放行只读预演；验证全部测试通过后将 `docs/PRD.md` 的 `Current-Release` 切换为 `23` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。
+
+### T-332 扩展 MOD-06 升级清单支持 ownedHooks 与 merged 层级
+- Status: Todo
+- Covers: AC-090-1
+- Design: MOD-06, IF-088, ADR-055
+- Scope: internal/lock/manifest.go, internal/lock/manifest_test.go
+- Depends:
+
+在 `internal/lock/manifest.go` 的 `ManagedFile` 中增加可选字段 `OwnedHooks []string`（JSON 标签 `ownedHooks,omitempty`），支持 `"managed"` 与 `"merged"` 层级；在 `WriteManifest` 中对 `OwnedHooks` 执行去重与确定性排序，保持与既有 Release 23 升级清单完全向后兼容；在 `internal/lock/manifest_test.go` 补充 `ownedHooks` 读写、去重排序与旧清单兼容单测。
+
+### T-333 实现 MOD-12 IF-093 HookMerger 及 claudecode/codex/agy 键控合并与切片校验
+- Status: Todo
+- Covers: AC-090-1
+- Design: MOD-12, IF-019, IF-093, EXT-02, ADR-055
+- Scope: internal/adapter/hookjson/**, internal/adapter/hookmerge.go, internal/adapter/adapter_test.go, internal/adapter/claudecode/claudecode.go, internal/adapter/codex/codex.go, internal/adapter/agy/agy.go
+- Depends: T-332
+
+新增内部子包 internal/adapter/hookjson 实现 `IF-093 HookMerger`（含 `// harness:IF-093` 锚点、`HookIssue`、`Spec`、`Entry`、`Merge`、`Verify`），并在 `internal/adapter/` 新增 hookmerge.go 通过类型别名与统一分派函数对外暴露 `MergeHookConfig` 与 `VerifyHookConfig`；为 `claudecode`（`.claude/settings.json`）、`codex`（.codex/hooks.json）与 `agy`（`.agents/hooks.json`）三个内置适配器统一实现 `HookMerger`，完整保留用户顶层字段（`permissions`/`env`/`model`/MCP/其他具名 hook）与同事件下用户 hook 顺序，支持原地更新、新增与按 `prevOwned` 清理废弃 harness hook，缺失/空文件初始化为规范 JSON，损坏 JSON 明确报错；`VerifyHookConfig` 校验必需事件、matcher 与完整门禁命令未被降级或缺失并精确报告事件；新增 `TestHookMerger_IF_093` 覆盖全部三适配器与边界场景，并更新 `docs/architecture/interfaces.txt`。
+
+### T-334 实现 MOD-13 IF-094 Merge3 纯 Go 离线逐行三方合并
+- Status: Todo
+- Covers: AC-090-2
+- Design: MOD-13, IF-094, ADR-055
+- Scope: internal/scaffold/merge3.go, internal/scaffold/merge3_test.go
+- Depends:
+
+在 `internal/scaffold/` 新增 merge3.go 实现 `IF-094 Merge3`（`MergeResult` 与 `Merge3(base, ours, theirs []byte) MergeResult`，含 `// harness:IF-094` 锚点）：基于行级 LCS 对齐计算 `base -> ours` 与 `base -> theirs` 变更区段，支持非重叠双方修改自动合并、相同修改无冲突收敛、CRLF/LF 归一化与尾换行保留；存在行级重叠冲突时返回 `Conflicted=true`、`Content=nil` 与冲突行区段 `ConflictLines`（绝不向原文件写入破坏性冲突标记）；新增 merge3_test.go（`TestMerge3_IF_094`）覆盖无重叠合并、同区段冲突、双侧同改、边界空文件与换行符场景，并更新 `docs/architecture/interfaces.txt`。
+
+### T-335 接入 MOD-13 托管规划键控合并、Git 离线三方合并与 cfg.02 切片校验
+- Status: Todo
+- Covers: AC-090-1, AC-090-2
+- Design: MOD-13, MOD-07, IF-007, IF-020, IF-021, IF-091, IF-093, IF-094, FLOW-33, ADR-055
+- Scope: internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/scaffold.go, internal/scaffold/rule.go, internal/scaffold/scaffold_test.go
+- Depends: T-332, T-333, T-334
+
+更新 `internal/scaffold/upgrade.go` 的 `IF-091 PlanManaged`：1) 对已启用代理的 hook 配置文件改调 `IF-093 MergeHookConfig` 执行键控 JSON 合并并在 `NextManifest` 记为 `tier: "merged"` 与 `ownedHooks`（损坏 JSON 回退 `conflict` + 旁路）；2) 新增 `ConflictStrategy`（默认 `"merge"`，可选 `"sidecar"`）与 `ActionMerge` / `ConflictLines` / `MergeSummary` 字段，双方修改冲突时经 `IF-007 Repo.FileAt` 按 `lastUpgradeCommit`（必要时在 `lastUpgradeCommit..HEAD` 按基线哈希匹配）取回基线原文调用 `IF-094 Merge3`，无重叠输出 `merge`（与磁盘一致收敛为 `sync`），行级冲突或浅克隆缺失基线时安全回退 `.harness-new` 旁路并附冲突行提示；更新 `internal/scaffold/scaffold.go` 的 `Generate` 为初始清单 hook 配置登记 `tier: "merged"` 与 `ownedHooks`；更新 `internal/scaffold/rule.go` 将 `cfg.02` 对代理 hook 配置文件改为调用 `IF-093 VerifyHookConfig` 切片语义校验并导出 `VerifyHookFile` 供 `MOD-02 doctor` 复用；在 `upgrade_test.go` 与 `scaffold_test.go` 补充单元测试。
+
+### T-336 升级 MOD-02 升级编排与 doctor 切片校验及 MOD-01 --conflict 入口
+- Status: Todo
+- Covers: AC-090-1, AC-090-2
+- Design: MOD-01, MOD-02, IF-079, IF-092, FLOW-33, ADR-055
+- Scope: internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/doctor.go, internal/cli/upgrade.go, internal/cli/upgrade_test.go, internal/cli/cli.go
+- Depends: T-335
+
+在 `internal/app/upgrade.go` 的 `IF-092` 新增 `UpgradeOptions.ConflictStrategy` 并透传至 `PlanManaged`，在内存预校验、备份收集、原子落盘与幂等判定中支持 `ActionMerge`，在 `UpgradeConflictError` 附带冲突行区段提示；更新 `internal/app/doctor.go` 的 `checkAgentHooks` 复用 `scaffold.VerifyHookFile` 执行切片语义校验（零新增 `MOD-02` 扇出）；在 `internal/cli/upgrade.go` 与 `internal/cli/cli.go` 增加 `--conflict=<merge|sidecar>` 参数解析、合法性校验以及文本/JSON 中的 `[MERGE]` 摘要与冲突行渲染；补充 `upgrade_test.go` 单测。
+
+### T-337 完成 Release 24 端到端集成测试并切换 Current-Release 至 24
+- Status: Todo
+- Covers: FR-090
+- Design: MOD-01, MOD-02, MOD-06, MOD-07, MOD-12, MOD-13, IF-088, IF-091, IF-092, IF-093, IF-094, FLOW-33, ADR-055
+- Scope: internal/app/release24_integration_test.go
+- Depends: T-336
+
+在 `internal/app/` 新增 release24_integration_test.go 端到端集成测试，完整覆盖 `FR-090` 全部 7 个验收用例（`AC-090-1/N1,N2,E1,B1`、`AC-090-2/N1,E1,B1`），验证 `.claude/settings.json` / `.agents/hooks.json` / .codex/hooks.json 保留用户自定义配置与额外 hook、清理废弃 harness hook、删改降级门禁 hook 时 `cfg.02` 精确报事件拦截、空文件/缺失初始化规范输出、非重叠托管修改离线 Git 三方合并保留双方改动、行级重叠冲突不破坏原文件并生成旁路参考文件、浅克隆与 `--conflict=sidecar` 安全回退旁路模式；经独立只读评审与全量测试通过后，将 `docs/PRD.md` 的 `Current-Release` 切换为 `24` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。

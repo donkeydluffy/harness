@@ -124,8 +124,11 @@ func Doctor(root string) (DoctorReport, error) {
 		add(checkToolchain(root, cfg, langName))
 	}
 
-	// 5. 已启用代理的 hook 配置一致性
+	// 5. 已启用代理的 hook 配置与托管资产一致性
 	add(checkAgentHooks(root, langs))
+	if it, ok := checkManagedAssets(root, langs); ok {
+		add(it)
+	}
 
 	// 6. start / smoke 配置状态
 	add(checkStartSmoke(cfg))
@@ -155,7 +158,7 @@ func checkGitHooks(root string) DoctorItem {
 			Name:   "git.hooks",
 			Status: "fail",
 			Detail: "本地 git 钩子未就绪：" + strings.Join(bad, ", "),
-			Fix:    "运行 harness init --lang <语言> 安装本地 pre-commit 与 commit-msg 钩子",
+			Fix:    "运行 harness upgrade --hooks-only 或 harness init --lang <语言> 安装本地 pre-commit 与 commit-msg 钩子",
 		}
 	}
 	return DoctorItem{
@@ -292,7 +295,7 @@ func checkAgentHooks(root string, langs []string) DoctorItem {
 			Name:   "agent.hooks",
 			Status: "fail",
 			Detail: "代理 hook 配置不一致：" + strings.Join(diffs, ", "),
-			Fix:    "删除漂移的代理 hook 配置文件后运行 harness init --lang " + langArg + " 重新生成",
+			Fix:    "运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除漂移文件后运行 harness init --lang " + langArg + " 重新生成）",
 		}
 	}
 	return DoctorItem{
@@ -300,6 +303,53 @@ func checkAgentHooks(root string, langs []string) DoctorItem {
 		Status: "pass",
 		Detail: fmt.Sprintf("已启用代理 hook 配置一致（%s）", strings.Join(hookPaths, ", ")),
 	}
+}
+
+func checkManagedAssets(root string, langs []string) (DoctorItem, bool) {
+	s, err := workspace.Load(root, workspace.LoadOptions{})
+	if err != nil {
+		return DoctorItem{}, false
+	}
+	want, err := scaffold.Expected(s)
+	if err != nil {
+		return DoctorItem{}, false
+	}
+	hookSet := map[string]bool{}
+	for _, ag := range workspace.Agents() {
+		hookSet[ag.HookConfig] = true
+	}
+	var paths []string
+	for p := range want {
+		if !hookSet[p] {
+			paths = append(paths, p)
+		}
+	}
+	if len(paths) == 0 {
+		return DoctorItem{}, false
+	}
+	sort.Strings(paths)
+	var diffs []string
+	for _, p := range paths {
+		got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
+		if err != nil {
+			diffs = append(diffs, p+"(缺失)")
+		} else if !bytes.Equal(got, want[p]) {
+			diffs = append(diffs, p+"(与模板不一致)")
+		}
+	}
+	if len(diffs) == 0 {
+		return DoctorItem{}, false
+	}
+	langArg := "<语言>"
+	if len(langs) > 0 {
+		langArg = strings.Join(langs, ",")
+	}
+	return DoctorItem{
+		Name:   "managed.assets",
+		Status: "fail",
+		Detail: "托管资产（skill / CI）与当前版本不一致：" + strings.Join(diffs, ", "),
+		Fix:    "运行 harness upgrade --dry-run 预览并执行 harness upgrade 平滑升级（或删除漂移文件后运行 harness init --lang " + langArg + "）",
+	}, true
 }
 
 func checkStartSmoke(cfg *workspace.Config) DoctorItem {

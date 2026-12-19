@@ -275,6 +275,9 @@ func planConflictAction(root, p, strategy string, curManifest *lock.Manifest, di
 	}
 	if curManifest != nil {
 		if baseBytes, ok := readGitBaseline(root, curManifest.LastUpgradeCommit, p, baseHash); ok {
+			if lock.HashContent(baseBytes) == targetHash {
+				return ManagedAction{Path: p, Action: ActionConflict, BaseHash: baseHash, CurrentHash: curHash, TargetHash: targetHash, Content: targetBytes, Mode: mode, Diff: unifiedDiff(string(diskBytes), string(targetBytes), p), SidecarPath: p + ".harness-new", MergeSummary: "上游模板相对基线未变化，检测到本地偏离，已生成旁路参考文件"}
+			}
 			mres := Merge3(baseBytes, diskBytes, targetBytes)
 			if !mres.Conflicted {
 				mergedHash := lock.HashContent(mres.Content)

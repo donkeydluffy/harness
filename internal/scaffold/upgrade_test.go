@@ -316,4 +316,16 @@ func TestPlanManaged_HookMergeAndOfflineMerge3(t *testing.T) {
 	if ma := actionMap(planMiss)[ciRel]; ma.Action != scaffold.ActionConflict || ma.SidecarPath != ciRel+".harness-new" {
 		t.Fatalf("missing baseline should fall back to sidecar: %+v", ma)
 	}
+	// 上游模板相对基线未变化（base == target）而仅用户单方面修改时，必须保持 conflict 不得误判为 sync（T-338）
+	mf.LastUpgradeCommit = baseCommit
+	mf.WriteManifest(mfPath)
+	planSkillRel := ".claude/skills/plan/SKILL.md"
+	os.WriteFile(filepath.Join(dir, filepath.FromSlash(planSkillRel)), []byte("unilateral drift\n"), 0o644)
+	planDrift, err := scaffold.PlanManaged(dir, scaffold.PlanOptions{Version: "0.24.0", ConflictStrategy: "merge"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if da := actionMap(planDrift)[planSkillRel]; da.Action != scaffold.ActionConflict || da.SidecarPath != planSkillRel+".harness-new" {
+		t.Fatalf("unilateral user drift when upstream unchanged must stay conflict, got %+v", da)
+	}
 }

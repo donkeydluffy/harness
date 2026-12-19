@@ -220,3 +220,13 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-336
 
 在 `internal/app/` 新增 release24_integration_test.go 端到端集成测试，完整覆盖 `FR-090` 全部 7 个验收用例（`AC-090-1/N1,N2,E1,B1`、`AC-090-2/N1,E1,B1`），验证 `.claude/settings.json` / `.agents/hooks.json` / .codex/hooks.json 保留用户自定义配置与额外 hook、清理废弃 harness hook、删改降级门禁 hook 时 `cfg.02` 精确报事件拦截、空文件/缺失初始化规范输出、非重叠托管修改离线 Git 三方合并保留双方改动、行级重叠冲突不破坏原文件并生成旁路参考文件、浅克隆与 `--conflict=sidecar` 安全回退旁路模式；经独立只读评审与全量测试通过后，将 `docs/PRD.md` 的 `Current-Release` 切换为 `24` 并跑通全量 `harness check`（含 `lint`、`unit`、`smoke`）。
+
+### T-338 修复 MOD-13 三方合并仅在双方相对基线均有改动时触发
+- Status: Done
+- Kind: fix
+- Covers: AC-090-2
+- Design: MOD-13, IF-091, IF-094, ADR-055
+- Scope: internal/scaffold/rule.go, internal/scaffold/upgrade_test.go
+- Depends: T-335
+
+修复 `internal/scaffold/rule.go` 的 `planConflictAction`：当本地 Git 基线与上游新版模板哈希相同（`base == target`，即上游模板未变、仅用户单方面偏离托管文件）时，跳过三方合并并保持 `ActionConflict` 及 `.harness-new` 旁路保护，避免单方漂移被误判为 `ActionSync` 绕过 `cfg.02`；在 `internal/scaffold/upgrade_test.go` 补充回归单测。

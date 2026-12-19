@@ -101,9 +101,14 @@
 - 结论：Done。更新 `internal/scaffold/upgrade.go`、`internal/scaffold/rule.go` 与 `internal/scaffold/scaffold.go`：将代理 hook 配置文件纳入 `IF-093 MergeHookConfig` 键控 JSON 合并并在清单登记 `tier: "merged"` 与 `ownedHooks`（损坏 JSON 回退旁路）；将托管资产冲突接入本地 Git 对象库离线基线检索（`IF-007 FileAt` + `lastUpgradeCommit..HEAD` 精确哈希匹配）与 `IF-094 Merge3`（支持 `ConflictStrategy` `merge`/`sidecar`、`ActionMerge`、冲突行区段及浅克隆回退）；将 `cfg.02` 代理 hook 校验升级为 `IF-093 VerifyHookConfig` 切片语义校验并导出 `VerifyHookFile` 供 `MOD-02 doctor` 复用；补充 `TestPlanManaged_HookMergeAndOfflineMerge3`，`internal/scaffold` 语句覆盖率 86.4%，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
 
+
+### 2026-12-19 T-338
+- 结论：Done。修复 `internal/scaffold/rule.go` 的 `planConflictAction`，当本地 Git 基线与上游新版模板哈希一致（`base == target`）且仅用户单方面偏离托管文件时，跳过三方合并并保持 `ActionConflict` 及 `.harness-new` 旁路保护；在 `internal/scaffold/upgrade_test.go` 补充回归单测，`internal/scaffold` 语句覆盖率 86.5%，`go test -race`、`harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。
+
 ## 未完成
 
 2026-12-19 会话 ec9a0e7b-1969-43f1-9d75-92093d5e47f6 结束时未通过的检查（已连续阻止 3 次后放行；相关任务不能标为 Done）：
 
 .harness/reports/unit.json:1 [unit.02] unit 报告已过期（go）：生成报告后源码有改动；运行 harness check unit --lang go 重新生成
-docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334
+docs/tasks.md:1 [task.08] 全量检查（不含 test.02、arch.05、task.08）有 1 条失败项，Done 的任务不满足完成定义：T-315, T-317, T-318, T-319, T-320, T-321, T-322, T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-332, T-333, T-334, T-335

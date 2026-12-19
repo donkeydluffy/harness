@@ -113,7 +113,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/version/` 新增 compare.go 与 compare_test.go 实现 `IF-089 Compare`（含 `// harness:IF-089` 锚点）：按主/次/修订号数值比较两个 `X.Y.Z` 发布版本号（兼容可选前缀 `v`），返回 `-1`/`0`/`+1` 与 `ok=true`，任一入参为 `dev`、提交哈希、`-dirty` 或非法格式时返回 `0, false`；补充 `TestCompare_IF_089` 覆盖多位数比较（如 `0.10.0 > 0.9.0`）、等值、前缀与非法版本边界。
 
 ### T-326 实现 MOD-09 升级清单加载与旧二进制版本漂移守卫（IF-090）
-- Status: Todo
+- Status: Done
 - Covers: AC-089-1, AC-089-4
 - Design: MOD-09, IF-090, ADR-054
 - Scope: internal/workspace/manifest.go, internal/workspace/manifest_test.go, internal/workspace/workspace.go

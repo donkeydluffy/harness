@@ -50,3 +50,8 @@
 ### 2026-12-18 T-325
 - 结论：Done。在 `internal/version/compare.go` 实现 `IF-089 Compare`（含 `// harness:IF-089` 锚点），按主/次/修订号数值比较 `X.Y.Z` 发布版本号（兼容可选前缀 `v`）并拒绝 `dev`/哈希/`-dirty` 等非发布版本；新增 `internal/version/compare_test.go`（`TestCompare_IF_089`，`internal/version` 语句覆盖率 97.9%），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-326
+- 结论：Done。在 `internal/workspace/manifest.go` 实现 `IF-090 VersionCompat`（导出 `ManifestFile`、定义 `VersionSkewError` 及 `CheckManifestCompat`/`CheckVersionCompat`/`CheckVersionCompatFor` 与 `// harness:IF-090` 锚点），并在 `internal/workspace/workspace.go` 的 `Snapshot` 增加 `Manifest` 字段且在 `Load` 中惰性加载升级清单并执行旧二进制与高 `schemaVersion` Fail-Closed 拦截；新增 `internal/workspace/manifest_test.go`（`TestVersionCompat_IF_090`），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

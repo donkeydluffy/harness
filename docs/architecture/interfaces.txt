@@ -258,3 +258,6 @@ func ReadManifest(path string) (*Manifest, error)
 
 IF-089
 func Compare(a, b string) (int, bool)
+
+IF-090
+func CheckManifestCompat(m *lock.Manifest, currentVer string) error

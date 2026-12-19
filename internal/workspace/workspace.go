@@ -15,6 +15,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/model"
 	"github.com/donkeydluffy/harness/internal/testreport"
 	"github.com/donkeydluffy/harness/internal/vcs"
+	"github.com/donkeydluffy/harness/internal/version"
 )
 
 // Snapshot 是一次检查的只读输入。规则只读快照，不自行读文件。
@@ -45,6 +46,7 @@ type Snapshot struct {
 	Commands      []string                          // cli 的子命令名，由 app 从 CheckOptions 填入；为空时不检查子命令（AC-030-2）
 	ArchivedTasks map[string]ArchivedTask           // 只读归档任务轻量索引（docs/tasks/archive/release-*.md，ADR-047）
 	Baseline      *lock.Baseline                    // 可选违规基线（.harness/baseline.json，不存在时为 nil，ADR-049）
+	Manifest      *lock.Manifest                    // 可选项目升级清单（.harness/manifest.json，不存在时为 nil，ADR-054）
 	Diags         []model.Diagnostic
 }
 
@@ -85,7 +87,14 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Baseline: bl, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
+	mf, err := lock.ReadManifest(filepath.Join(root, filepath.FromSlash(ManifestFile)))
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckManifestCompat(mf, version.Current()); err != nil {
+		return nil, err
+	}
+	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Baseline: bl, Manifest: mf, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
 	if r, err := vcs.Open(root); err == nil {
 		s.Repo = r
 	}

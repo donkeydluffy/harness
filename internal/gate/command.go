@@ -185,9 +185,9 @@ func words(ws []*syntax.Word) []string {
 	return out
 }
 
-// humanOnlyReason 判断命令是否调用仅限人工执行的命令：不带 --dry-run 的 harness approve（含无参引导模式）
-// 或 harness baseline freeze（AC-074-3、AC-079-1、AC-082-3、ADR-049、ADR-050）。
-// 只读命令 harness preflight、harness approve --dry-run 与 harness wait-approve 均放行（AC-083-3）。
+// humanOnlyReason 判断命令是否调用仅限人工执行的命令：不带 --dry-run 的 harness approve（含无参引导模式）、
+// harness baseline freeze 或不带 --dry-run 的 harness upgrade（AC-074-3、AC-079-1、AC-082-3、AC-089-4、ADR-049、ADR-050、ADR-054）。
+// 只读命令 harness preflight、harness approve --dry-run、harness wait-approve 与 harness upgrade --dry-run 均放行（AC-083-3、AC-089-4）。
 func humanOnlyReason(args []string) string {
 	for i, a := range args {
 		if filepath.Base(a) != "harness" || i+1 >= len(args) {
@@ -196,25 +196,35 @@ func humanOnlyReason(args []string) string {
 		if args[i+1] == "baseline" && i+2 < len(args) && args[i+2] == "freeze" {
 			return "harness baseline freeze 只能由人在终端执行，代理严禁自行冻结违规基线"
 		}
+		if args[i+1] == "upgrade" {
+			if !hasDryRun(args[i+2:]) {
+				return "harness upgrade 只能由人在终端执行，请改用 harness upgrade --dry-run 进行只读预演"
+			}
+			continue
+		}
 		if args[i+1] != "approve" {
 			continue
 		}
-		dryRun := false
-		for _, opt := range args[i+2:] {
-			if opt == "--" {
-				break
-			}
-			if opt == "--dry-run" || opt == "--dry-run=true" {
-				dryRun = true
-			} else if opt == "--dry-run=false" {
-				dryRun = false
-			}
-		}
-		if !dryRun {
+		if !hasDryRun(args[i+2:]) {
 			return "harness approve 只能由人在终端执行，请改用 harness preflight 进行只读预检"
 		}
 	}
 	return ""
+}
+
+func hasDryRun(opts []string) bool {
+	dryRun := false
+	for _, opt := range opts {
+		if opt == "--" {
+			break
+		}
+		if opt == "--dry-run" || opt == "--dry-run=true" {
+			dryRun = true
+		} else if opt == "--dry-run=false" {
+			dryRun = false
+		}
+	}
+	return dryRun
 }
 
 // gitHookBypass 检测绕过本地 git 钩子的命令：git commit --no-verify / -n（含合并短选项）与 git -c core.hooksPath=...（AC-068-5）。

@@ -122,7 +122,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/workspace/` 新增 manifest.go 与 manifest_test.go 实现 `IF-090 VersionCompat`（含 `// harness:IF-090` 锚点）并扩展 `internal/workspace/workspace.go`：导出受保护清单常量 `ManifestFile`，在 `Snapshot` 新增 `Manifest *lock.Manifest` 字段并在 `Load` 中惰性加载（缺失时为 nil，不阻断只读快照）；实现 `VersionSkewError`、`CheckManifestCompat`、`CheckVersionCompat` 与 `CheckVersionCompatFor`，当清单 `schemaVersion` 高于 `ManifestSchemaVersion` 或发布版运行版本经 `IF-089` 判定低于 `minHarnessVersion` 时返回带升级命令提示的 `*VersionSkewError`；补充 `TestVersionCompat_IF_090` 覆盖无清单兼容、schema 超前、旧二进制拦截与同/高版本放行场景。
 
 ### T-327 扩展 MOD-11 门禁保护升级清单、旧二进制 Fail-Closed 与升级命令边界
-- Status: Todo
+- Status: Done
 - Covers: AC-089-1, AC-089-4
 - Design: MOD-11, IF-017, IF-090, ADR-054
 - Scope: internal/gate/gate.go, internal/gate/command.go, internal/gate/gate_test.go, internal/gate/command_test.go

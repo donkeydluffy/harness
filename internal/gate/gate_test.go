@@ -269,3 +269,47 @@ func TestGateProtectBaselineAndFreeze(t *testing.T) {
 		}
 	}
 }
+
+func TestGateProtectManifestAndVersionSkew(t *testing.T) {
+	dir := project(t, map[string]string{"harness.lock": `{"version": 2}`})
+	s := load(t, dir)
+
+	// 代理直接写入或命令重定向/删除 .harness/manifest.json 必须被 gate.protect 拒绝
+	if d := Decide(s, Request{Kind: Write, Paths: []string{workspace.ManifestFile}, Content: `{}`}); d.Allow || d.Rule != "gate.protect" {
+		t.Fatalf("写入升级清单应被 gate.protect 拒绝，实际：%+v", d)
+	}
+	for _, cmd := range []string{
+		"echo '{}' > .harness/manifest.json",
+		"rm -f .harness/manifest.json",
+	} {
+		if d := Decide(s, Request{Kind: Command, Command: cmd}); d.Allow || d.Rule != "gate.protect" {
+			t.Fatalf("命令 %q 应被 gate.protect 拒绝，实际：%+v", cmd, d)
+		}
+	}
+
+	// 旧二进制版本漂移与高 schemaVersion 必须 Fail-Closed 拒绝（gate.version）
+	dirWithManifest := project(t, map[string]string{
+		"harness.lock":         `{"version": 2}`,
+		workspace.ManifestFile: `{"schemaVersion": 1, "harnessVersion": "0.23.0", "minHarnessVersion": "0.23.0", "agents": ["claudecode"], "managed": {}}`,
+	})
+	sm := load(t, dirWithManifest)
+	sm.Manifest.SchemaVersion = 99
+	if d := Decide(sm, Request{Kind: Write, Paths: []string{"docs/notes.md"}}); d.Allow || d.Rule != "gate.version" {
+		t.Fatalf("高 schemaVersion 写请求应返回 gate.version，实际：%+v", d)
+	}
+	if d := Decide(sm, Request{Kind: Command, Command: "ls"}); d.Allow || d.Rule != "gate.version" {
+		t.Fatalf("高 schemaVersion 命令请求应返回 gate.version，实际：%+v", d)
+	}
+
+	prev := currentVersion
+	t.Cleanup(func() { currentVersion = prev })
+	currentVersion = func() string { return "0.22.0" }
+	sm.Manifest.SchemaVersion = 1
+	if d := Decide(sm, Request{Kind: Write, Paths: []string{"docs/notes.md"}}); d.Allow || d.Rule != "gate.version" || !strings.Contains(d.Reason, "0.23.0") {
+		t.Fatalf("旧二进制写请求应返回 gate.version 并提示 0.23.0，实际：%+v", d)
+	}
+	currentVersion = func() string { return "0.23.0" }
+	if d := Decide(sm, Request{Kind: Write, Paths: []string{"docs/notes.md"}}); !d.Allow {
+		t.Fatalf("同版本二进制应放行 docs 写入，实际：%+v", d)
+	}
+}

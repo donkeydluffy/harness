@@ -55,3 +55,8 @@
 ### 2026-12-18 T-326
 - 结论：Done。在 `internal/workspace/manifest.go` 实现 `IF-090 VersionCompat`（导出 `ManifestFile`、定义 `VersionSkewError` 及 `CheckManifestCompat`/`CheckVersionCompat`/`CheckVersionCompatFor` 与 `// harness:IF-090` 锚点），并在 `internal/workspace/workspace.go` 的 `Snapshot` 增加 `Manifest` 字段且在 `Load` 中惰性加载升级清单并执行旧二进制与高 `schemaVersion` Fail-Closed 拦截；新增 `internal/workspace/manifest_test.go`（`TestVersionCompat_IF_090`），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-327
+- 结论：Done。扩展 `internal/gate/gate.go` 与 `internal/gate/command.go`：将 `workspace.ManifestFile`（`.harness/manifest.json`）纳入 `protectedFiles()` 禁止 AI 代理写入或删除；在 `Decide` 对 `Write` 与 `Command` 前置调用 `workspace.CheckManifestCompat`，旧二进制或高 `schemaVersion` 立即返回 `gate.version` 拒绝；提取共享 `hasDryRun` 在 `humanOnlyReason` 中拦截非 `--dry-run` 的 `harness upgrade`（含 `--force-managed`/`--rollback`/`--hooks-only`）并放行严格只读的 `harness upgrade --dry-run`；在 `internal/gate/gate_test.go` 与 `internal/gate/command_test.go` 补充单测，`go test -race`、`harness check lint`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

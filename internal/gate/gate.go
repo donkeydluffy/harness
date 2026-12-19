@@ -48,11 +48,19 @@ func deny(rule, format string, a ...any) Decision {
 	return Decision{Rule: rule, Reason: fmt.Sprintf(format, a...)}
 }
 
-// Decide 按判定顺序给出结论（IF-017）：gate.protect → gate.sensitive → gate.secret → gate.command
+// currentVersion 返回用于版本漂移守卫的当前版本号（空串时由 IF-090 取 version.Current）；便于单测注入。
+var currentVersion = func() string { return "" }
+
+// Decide 按判定顺序给出结论（IF-017）：gate.version → gate.protect → gate.sensitive → gate.secret → gate.command
 // （命令中的写入目标再按前述顺序与 gate.artifact、gate.write 判定）→ gate.artifact → gate.write。
 //
 // harness:IF-017
 func Decide(s *workspace.Snapshot, req Request) Decision {
+	if (req.Kind == Write || req.Kind == Command) && s != nil && s.Manifest != nil {
+		if err := workspace.CheckManifestCompat(s.Manifest, currentVersion()); err != nil {
+			return deny("gate.version", "%s", err.Error())
+		}
+	}
 	switch req.Kind {
 	case Read:
 		for _, p := range req.Paths {
@@ -81,9 +89,9 @@ func Decide(s *workspace.Snapshot, req Request) Decision {
 	}
 }
 
-// protectedFiles 返回只能由人或 harness 命令修改的文件：锁文件、锁文件正文快照、违规基线、项目配置与全部已登记代理的 hook 配置（ADR-027、ADR-047、ADR-049）。
+// protectedFiles 返回只能由人或 harness 命令修改的文件：锁文件、锁文件正文快照、违规基线、升级清单、项目配置与全部已登记代理的 hook 配置（ADR-027、ADR-047、ADR-049、ADR-054）。
 func protectedFiles() []string {
-	out := []string{"harness.lock", workspace.LockTextsFile, workspace.BaselineFile, workspace.ConfigFile}
+	out := []string{"harness.lock", workspace.LockTextsFile, workspace.BaselineFile, workspace.ManifestFile, workspace.ConfigFile}
 	for _, a := range workspace.Agents() {
 		out = append(out, a.HookConfig)
 	}

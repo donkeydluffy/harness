@@ -195,3 +195,34 @@ func TestGateGuidedApproveAndWaitApprove_IF_017(t *testing.T) {
 		t.Fatal("IsReadOnlyWait 不应误判串联或非 wait-approve 命令")
 	}
 }
+
+func TestGateUpgradeBoundary_IF_017(t *testing.T) {
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`}))
+	// 非 --dry-run 的 harness upgrade 全部由 gate.protect 拦截
+	for _, cmd := range []string{
+		"harness upgrade",
+		"harness upgrade --force-managed",
+		"harness upgrade --rollback",
+		"harness upgrade --hooks-only",
+		"harness upgrade --dry-run=false",
+		"harness upgrade -- --dry-run",
+		"go run ./cmd/harness upgrade",
+	} {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if d.Allow || d.Rule != "gate.protect" || !strings.Contains(d.Reason, "harness upgrade --dry-run") {
+			t.Errorf("写升级命令 %q 应被 gate.protect 拒绝，实际：%+v", cmd, d)
+		}
+	}
+	// 只读 harness upgrade --dry-run 放行
+	for _, cmd := range []string{
+		"harness upgrade --dry-run",
+		"harness upgrade --dry-run --diff --json",
+		"harness upgrade --dry-run=true",
+		"go run ./cmd/harness upgrade --dry-run --json",
+	} {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if !d.Allow {
+			t.Errorf("只读预演命令 %q 应放行，实际拒绝：%+v", cmd, d)
+		}
+	}
+}

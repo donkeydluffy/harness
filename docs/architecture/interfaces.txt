@@ -270,3 +270,6 @@ func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error)
 
 IF-093
 type HookMerger interface { MergeHookConfig(existing []byte, binary string, prevOwned []string) (merged []byte, owned []string, err error); VerifyHookConfig(existing []byte, binary string) []HookIssue }
+
+IF-094
+func Merge3(base, ours, theirs []byte) MergeResult

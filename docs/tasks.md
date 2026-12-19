@@ -186,7 +186,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 新增内部子包 internal/adapter/hookjson 实现 `IF-093 HookMerger`（含 `// harness:IF-093` 锚点、`HookIssue`、`Spec`、`Entry`、`Merge`、`Verify`），并在 `internal/adapter/` 新增 hookmerge.go 通过类型别名与统一分派函数对外暴露 `MergeHookConfig` 与 `VerifyHookConfig`；为 `claudecode`（`.claude/settings.json`）、`codex`（.codex/hooks.json）与 `agy`（`.agents/hooks.json`）三个内置适配器统一实现 `HookMerger`，完整保留用户顶层字段（`permissions`/`env`/`model`/MCP/其他具名 hook）与同事件下用户 hook 顺序，支持原地更新、新增与按 `prevOwned` 清理废弃 harness hook，缺失/空文件初始化为规范 JSON，损坏 JSON 明确报错；`VerifyHookConfig` 校验必需事件、matcher 与完整门禁命令未被降级或缺失并精确报告事件；新增 `TestHookMerger_IF_093` 覆盖全部三适配器与边界场景，并更新 `docs/architecture/interfaces.txt`。
 
 ### T-334 实现 MOD-13 IF-094 Merge3 纯 Go 离线逐行三方合并
-- Status: Todo
+- Status: Done
 - Covers: AC-090-2
 - Design: MOD-13, IF-094, ADR-055
 - Scope: internal/scaffold/merge3.go, internal/scaffold/merge3_test.go

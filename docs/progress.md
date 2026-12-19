@@ -45,3 +45,8 @@
 ### 2026-12-18 T-324
 - 结论：Done。在 `internal/lock/manifest.go` 实现 `IF-088 Manifest`（`ManifestFile`、`ManifestSchemaVersion`、`ManagedFile`、`Manifest`、`HashContent`、`ReadManifest`、`WriteManifest` 及 `// harness:IF-088` 锚点），按仅转换 CRLF/CR 为 LF 规范化内容计算 SHA-256 并以确定性按键排序写出；新增 `internal/lock/manifest_test.go`（`TestManifest_IF_088`，`internal/lock` 语句覆盖率 91.6%），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`unit`/`smoke` 与全量 `harness check` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-325
+- 结论：Done。在 `internal/version/compare.go` 实现 `IF-089 Compare`（含 `// harness:IF-089` 锚点），按主/次/修订号数值比较 `X.Y.Z` 发布版本号（兼容可选前缀 `v`）并拒绝 `dev`/哈希/`-dirty` 等非发布版本；新增 `internal/version/compare_test.go`（`TestCompare_IF_089`，`internal/version` 语句覆盖率 97.9%），同步更新 `docs/architecture/interfaces.txt`，`go test -race`、`harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

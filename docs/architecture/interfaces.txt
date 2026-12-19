@@ -255,3 +255,6 @@ func ServeApproval(root string, ctrl ApprovalController, opt ServeOptions) error
 
 IF-088
 func ReadManifest(path string) (*Manifest, error)
+
+IF-089
+func Compare(a, b string) (int, bool)

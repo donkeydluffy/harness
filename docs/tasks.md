@@ -104,7 +104,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 在 `internal/lock/` 新增 manifest.go 与 manifest_test.go 实现 `IF-088 Manifest`（含 `// harness:IF-088` 锚点）：定义 `ManifestFile`（.harness/manifest.json）、`ManifestSchemaVersion`（1）、`ManagedFile` 与 `Manifest` 结构体；实现 `HashContent` 将 CRLF/CR 统一转换为 LF（保留原有行尾空白与空行结构）后输出 `sha256:<hex>`；实现 `ReadManifest`（文件不存在返回 nil 与 nil error，JSON 非法返回 error）与 `WriteManifest`（`Agents` 与 `Managed` 键确定性排序、2 空格缩进与末尾换行，两次写出逐字节一致）；补充 `TestManifest_IF_088` 覆盖 CRLF/LF 一致性、确定性序列化、缺失与损坏文件边界。
 
 ### T-325 实现 MOD-18 发布版本号语义比较（IF-089）
-- Status: Todo
+- Status: Done
 - Covers: AC-089-4
 - Design: MOD-18, IF-089, ADR-054
 - Scope: internal/version/compare.go, internal/version/compare_test.go

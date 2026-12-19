@@ -1,0 +1,179 @@
+package app
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/donkeydluffy/harness/internal/approval"
+	"github.com/donkeydluffy/harness/internal/lock"
+	"github.com/donkeydluffy/harness/internal/scaffold"
+	"github.com/donkeydluffy/harness/internal/workspace"
+)
+
+func upgradeGit(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-c", "core.hooksPath=/dev/null"}, args...)...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func TestUpgrade_IF_092(t *testing.T) {
+	dir := t.TempDir()
+	upgradeGit(t, dir, "init", "-q", "-b", "main")
+	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CI: "github", CIVersion: "0.22.0"}); err != nil {
+		t.Fatal(err)
+	}
+	// 构造含已批准 PRD 单位的 v2 锁文件 + 自定义保留行 .harness/.gitignore
+	prdPath := filepath.Join(dir, "docs/PRD.md")
+	if err := os.WriteFile(prdPath, []byte("# PRD\n\n- Current-Release: 1\n\n### FR-001 demo\n- Status: Active\n- Release: 1\n- Priority: P0\n\n- AC-001-1: ok\n  - AC-001-1/N1: ok\n  - AC-001-1/E1: err\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	snap0, err := workspace.Load(dir, workspace.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lk := &lock.Lock{Version: lock.UnitVersion, Items: snap0.LockItems(), Units: map[string]lock.UnitApproval{}}
+	for _, u := range approval.Units(snap0) {
+		lk.Units[u.ID] = lock.UnitApproval{Hash: u.Hash, Text: u.Text, By: "tester"}
+	}
+	if err := lk.Write(filepath.Join(dir, lock.File)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".harness/.gitignore"), []byte("snap/\nsession/\n.gitignore\ncustom-ignore/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// 删除清单模拟老项目冷启动，并提交干净基线
+	os.Remove(filepath.Join(dir, filepath.FromSlash(lock.ManifestFile)))
+	upgradeGit(t, dir, "add", "-A")
+	upgradeGit(t, dir, "commit", "-q", "-m", "initial")
+
+	// 1. 只读预演零落盘
+	plan, err := PlanUpgrade(dir, UpgradeOptions{Version: "0.23.0"})
+	if err != nil {
+		t.Fatalf("PlanUpgrade: %v", err)
+	}
+	if !plan.Bootstrap || !plan.DryRun {
+		t.Fatalf("expected bootstrap dry-run plan: %+v", plan)
+	}
+	if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(lock.ManifestFile))); !os.IsNotExist(err) {
+		t.Fatalf("PlanUpgrade must not write manifest")
+	}
+
+	// 2. 脏工作区拒绝执行，传 AllowDirty 或干净工作区放行
+	os.WriteFile(filepath.Join(dir, "dirty.tmp"), []byte("x\n"), 0o644)
+	var dirtyErr *DirtyWorktreeError
+	if _, err := Upgrade(dir, UpgradeOptions{Version: "0.23.0"}); !errors.As(err, &dirtyErr) {
+		t.Fatalf("expected DirtyWorktreeError, got %v", err)
+	}
+	os.Remove(filepath.Join(dir, "dirty.tmp"))
+
+	// 3. 正式升级：冷启动建档 + lock v2->v3 零审批失效 + gitignore 保留用户行并补齐 backups/
+	res, err := Upgrade(dir, UpgradeOptions{Version: "0.23.0"})
+	if err != nil {
+		t.Fatalf("Upgrade: %v", err)
+	}
+	if !res.Applied || res.BackupDir == "" {
+		t.Fatalf("expected applied with backup: %+v", res)
+	}
+	lkAfter, err := lock.Read(filepath.Join(dir, lock.File))
+	if err != nil || lkAfter.Version != lock.SlimVersion {
+		t.Fatalf("expected lock v3 after upgrade: v=%d err=%v", lkAfter.Version, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(lock.TextStoreFile))); err != nil {
+		t.Fatalf("expected approved-texts.json.gz created: %v", err)
+	}
+	giBytes, _ := os.ReadFile(filepath.Join(dir, ".harness/.gitignore"))
+	if !strings.Contains(string(giBytes), "backups/") || !strings.Contains(string(giBytes), "custom-ignore/") {
+		t.Fatalf("expected backups/ added and custom-ignore/ preserved: %q", giBytes)
+	}
+	snapAfter, err := workspace.Load(dir, workspace.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, st := range approval.Evaluate(snapAfter) {
+		if st.State != approval.Approved {
+			t.Fatalf("unit %s should remain Approved after upgrade, got %s", id, st.State)
+		}
+	}
+
+	// 4. 重复升级幂等（Applied == false）
+	upgradeGit(t, dir, "add", "-A")
+	upgradeGit(t, dir, "commit", "-q", "-m", "upgraded")
+	res2, err := Upgrade(dir, UpgradeOptions{Version: "0.23.0"})
+	if err != nil || res2.Applied {
+		t.Fatalf("second upgrade should be noop: applied=%v err=%v", res2.Applied, err)
+	}
+
+	// 5. 托管冲突：默认写出旁路文件并报错不覆盖；ForceManaged 备份覆盖；RollbackUpgrade 恢复
+	skillRel := ".claude/skills/plan/SKILL.md"
+	skillAbs := filepath.Join(dir, filepath.FromSlash(skillRel))
+	if err := os.WriteFile(skillAbs, []byte("manual edit\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var confErr *UpgradeConflictError
+	if _, err := Upgrade(dir, UpgradeOptions{Version: "0.24.0", AllowDirty: true}); !errors.As(err, &confErr) {
+		t.Fatalf("expected UpgradeConflictError, got %v", err)
+	}
+	if got, _ := os.ReadFile(skillAbs); string(got) != "manual edit\n" {
+		t.Fatalf("conflicted file must not be overwritten: %q", got)
+	}
+	if _, err := os.Stat(skillAbs + ".harness-new"); err != nil {
+		t.Fatalf("expected sidecar file created: %v", err)
+	}
+	os.Remove(skillAbs + ".harness-new")
+
+	// 5b. 注入后检异常验证自动全量回滚
+	prevHook := upgradePostCheckHook
+	upgradePostCheckHook = func(string) error { return errors.New("injected post-check failure") }
+	resFail, err := Upgrade(dir, UpgradeOptions{Version: "0.24.0", AllowDirty: true, ForceManaged: true})
+	upgradePostCheckHook = prevHook
+	if err == nil || !resFail.RolledBack {
+		t.Fatalf("expected auto rollback on post-check failure: res=%+v err=%v", resFail, err)
+	}
+	if got, _ := os.ReadFile(skillAbs); string(got) != "manual edit\n" {
+		t.Fatalf("auto rollback should restore manual edit, got %q", got)
+	}
+
+	// 5c. 正常 ForceManaged 升级 + 手动 RollbackUpgrade 恢复
+	resForce, err := Upgrade(dir, UpgradeOptions{Version: "0.24.0", AllowDirty: true, ForceManaged: true})
+	if err != nil || !resForce.Applied {
+		t.Fatalf("ForceManaged upgrade failed: res=%+v err=%v", resForce, err)
+	}
+	if got, _ := os.ReadFile(skillAbs); string(got) == "manual edit\n" {
+		t.Fatal("ForceManaged should converge skill to new template")
+	}
+	if _, err := RollbackUpgrade(dir, ""); err != nil {
+		t.Fatalf("RollbackUpgrade failed: %v", err)
+	}
+	if got, _ := os.ReadFile(skillAbs); string(got) != "manual edit\n" {
+		t.Fatalf("RollbackUpgrade should restore original content, got %q", got)
+	}
+
+	// 6. 旧二进制 Fail-Closed 拦截
+	var skew *workspace.VersionSkewError
+	if _, err := PlanUpgrade(dir, UpgradeOptions{Version: "0.22.0"}); !errors.As(err, &skew) {
+		t.Fatalf("older binary should fail-closed with VersionSkewError, got %v", err)
+	}
+
+	// 7. Doctor 托管资产漂移修复提示包含 harness upgrade
+	docRep, err := Doctor(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundUpgradeHint := false
+	for _, it := range docRep.Items {
+		if it.Name == "managed.assets" && it.Status == "fail" && strings.Contains(it.Fix, "harness upgrade --dry-run") && strings.Contains(it.Fix, "harness upgrade") {
+			foundUpgradeHint = true
+		}
+	}
+	if !foundUpgradeHint {
+		t.Fatalf("expected doctor managed.assets fail with harness upgrade hint, got %+v", docRep.Items)
+	}
+}

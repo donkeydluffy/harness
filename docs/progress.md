@@ -65,3 +65,8 @@
 ### 2026-12-18 T-328
 - 结论：Done。在 `internal/scaffold/upgrade.go` 实现 `IF-091 PlanManaged`（含 `// harness:IF-091` 锚点）：支持托管资产四态协调规划（`create`/`update`/`sync`/`conflict`/`prune`/`orphan`）、无清单老项目 Bootstrap 推断、unified diff 与 `.harness-new` 旁路路径、`--force-managed`、`--hooks-only` 与用户脚手架零纳入；更新 `internal/scaffold/scaffold.go` 在 `Generate` 初始化新项目时同步生成初始 `.harness/manifest.json`，更新 `internal/scaffold/rule.go` 将 `cfg.02` 修复建议升级为引导 `harness upgrade --dry-run` 与 `harness upgrade`，同步更新 `internal/app/init_integration_test.go` 并新增 `internal/scaffold/upgrade_test.go`（`TestPlanManaged_IF_091`，`internal/scaffold` 覆盖率 81.3%）；分两笔 ≤ 400 行提交，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+
+### 2026-12-18 T-329
+- 结论：Done。在 `internal/app/upgrade.go` 与 `internal/app/app.go` 实现 `IF-092 Upgrade`（`PlanUpgrade`、`Upgrade`、`RollbackUpgrade` 及 `// harness:IF-092` 锚点）：依次执行版本漂移守卫（`IF-090`）、Git 工作区干净校验、JSON/YAML 内存预检、冲突 `.harness-new` 旁路保护（`--force-managed` 备份覆盖）、`.harness/backups/<timestamp>/` 快照备份与回滚回执、临时文件原子写入、`harness.lock` v1/v2→v3 与 `.harness/.gitignore` 幂等迁移、升级前后 `IF-028` 审批不变量守卫与异常自动全量回滚；更新 `internal/app/doctor.go` 新增托管资产漂移诊断并引导 `harness upgrade --dry-run`/`harness upgrade`/`--hooks-only`；新增 `internal/app/upgrade_test.go`（`TestUpgrade_IF_092`），分三笔 ≤ 400 行提交，`go test -race`、`harness check lint`/`if`/`deps`/`unit` 均 0 违规通过。
+- 遗留：无。

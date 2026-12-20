@@ -276,3 +276,13 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends: T-339
 
 修复 `internal/rules/builtin/commit_01.go` 在提交信息同时包含 `Task` 与 `Change` 尾注时保留原有提示文案“提交信息同时有 Task 与 Change 尾注，只能用其中一种”（同时继续对与 `Upgrade` 尾注混用的场景报错），恢复 `TestCheck_AC_013_5_E3` 回归通过。
+
+### T-344 修复 MOD-05 commit.06 在历史提交范围检查中误报已 Done 任务上游演进级联失效
+- Status: Done
+- Kind: fix
+- Covers: AC-065-1
+- Design: MOD-05, MOD-02, IF-014, FLOW-09, ADR-036
+- Scope: internal/rules/builtin/commit_06.go, internal/app/commit_approval_integration_test.go
+- Depends:
+
+修复 `internal/rules/builtin/commit_06.go` 在检查历史提交范围（`s.CommitRange != ""`）时与 `approve.01`、`approval.Plan` 语义对齐：对已在 HEAD 中为 `Done`、自身文本未变更（`!contains(st.Cause, t.ID)`）且全部上游均已处于有效批准状态的历史任务，不再因后续版本演进其共享上游接口/模块而误报 `commit.06` 级联失效（未批准任务、自身文本被篡改、上游本身未重新批准或实时暂存区 `commit-msg` 提交仍严格阻断）；在 `internal/app/commit_approval_integration_test.go` 补充跨版本多提交范围回归集成测试。

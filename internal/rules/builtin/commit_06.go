@@ -26,6 +26,7 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 	if missing != nil {
 		return []engine.Violation{*missing}
 	}
+	headDone := doneInHead(s)
 	var out []engine.Violation
 	for _, cs := range sets {
 		out = append(out, reopenedDoneViolations(cs)...)
@@ -34,6 +35,13 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 			continue
 		}
 		for _, st := range approval.Chain(s, t.ID) {
+			// 历史提交范围检查中，与 approve.01 / approval.Plan 对齐：已在 HEAD 为 Done 且自身文本未变的历史任务，
+			// 不因后续版本演进并重新批准共享上游而误报级联失效（上游本身未批准、自身篡改或实时暂存区提交仍拦截）。
+			if s.CommitRange != "" && st.State == approval.Stale && st.Unit.ID == t.ID &&
+				st.Unit.Kind == approval.Task && !contains(st.Cause, t.ID) &&
+				t.Fields["Status"] == "Done" && (s.Repo == nil || headDone[t.ID]) {
+				continue
+			}
 			switch st.State {
 			case approval.Unapproved:
 				out = append(out, commitViolation(cs, tasksFile, "%s 的批准链中 %s 未批准", t.ID, st.Unit.ID))

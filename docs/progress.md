@@ -140,3 +140,8 @@
 ### 2026-12-19 T-342
 - 结论：Done。新增 `internal/app/release25_integration_test.go`（309 行），完整覆盖 `FR-091` 全部 7 条验收用例（`AC-091-1/N1,N2,E1,B1`、`AC-091-2/N1,E1,B1`），经独立只读评审加固后验证新二进制单行温和提示、真实 `pre-commit`/`commit-msg` 钩子与 `--commits` 校验下的 `--commit` 独立升级提交、脏工作区与钩子失败自动回滚、无变更不建空提交、历史黄金夹具全量回归、破坏注入精准报错及标准/产品双模式严格隔离；全量 `go test`、`harness check lint`/`unit`/`smoke` 均 0 违规通过，随后切换 `docs/PRD.md` `Current-Release` 至 `25`。
 - 遗留：无。
+
+
+### 2026-12-20 T-344
+- 结论：Done。修复 `internal/rules/builtin/commit_06.go` 在历史提交范围检查（`s.CommitRange != ""`）中与 `approve.01` / `approval.Plan` 对齐，跳过已在 HEAD 为 `Done`、自身文本未变更且全部上游均已重新批准的历史任务级联失效（同时继续拦截上游未批准、自身篡改与实时暂存区提交）；在 `internal/app/commit_approval_integration_test.go` 补充 `TestCommitApproval_AC_065_1_HistoricalDoneEvolvedUpstream` 回归测试，实测 `harness check commits a0a8f72..HEAD` 及全量 `go test`、`harness check lint`/`unit` 均 0 违规通过。
+- 遗留：无。

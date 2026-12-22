@@ -70,7 +70,7 @@ func Unloaded(root string, req Request, loadErr error) Decision
 2. `gate.sensitive`：读写敏感路径 → 拒绝（`sensitiveAllow` 除外）。
 3. `gate.secret`：写入内容命中密钥规则 → 拒绝。高熵 token 去掉开头的 `变量名=` 后，按 `/` 分出的每一段都是单词形状或十六进制串时视为路径，不按熵判定（AC-025-2）。
 4. `gate.command`：危险命令 → 拒绝；命令中解析出的写入目标按第 5、6 步判定。
-5. `gate.write`：源码写入须有 InProgress 任务、路径在其范围内，且该任务的批准链（IF-028 Chain）全部有效；失效时拒绝并列出失效单位与原因（AC-047-4）。
+5. `gate.write`：按 FLOW-35 在开工与源码写入前检查 IF-095 的前置条件。源码写入须有 InProgress 任务、路径在其范围内，且该任务的批准链（IF-028 Chain）全部有效；失效时拒绝并列出失效单位与原因（AC-047-4）。
 6. 放行。`docs/` 下的产物任何时候都可写（AC-048-2），Release 1 的 `gate.artifact` 删除。
 
 ## Bash 命令解析

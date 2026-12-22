@@ -161,6 +161,24 @@ func UpgradeHint(m *lock.Manifest, currentVer string) string
 
 调用下游接口：经 `IF-088`（`MOD-06`）读取 .harness/manifest.json，经 `IF-037` 与 `IF-089`（`MOD-18`）取得当前版本并比较发布版本号。
 
+### IF-096 IntegrationInputs
+- Module: MOD-09
+- Covers: FR-093
+
+为测试执行和报告读取提供同一份可复算的输入摘要，调用方每次用 IF-009 重新加载源码与配置。
+
+```go
+// IF-096
+type IntegrationInputs struct {
+    SourceHash, TestHash, ConfigHash string
+}
+func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
+```
+
+按规范化的仓库相对路径排序，分组计算路径、长度和内容摘要。源码与测试按 IF-004 的语言及测试分类划分，包含同一工作区内的跨语言被测源码。配置组纳入语言、IF-062 解析出的命令和工作目录、源码与报告匹配范围、相关依赖清单及锁定版本。排除进度、任务状态、报告和运行时目录。缺少输入或读取错误不得替换为空内容。
+
+加载报告时按相对路径逐份匹配 FLOW-36 的记录，先核对报告字节再解析同一份字节。把缺失、损坏、输入变化、报告变化及文件名作为诊断保留在快照中。仅需集成测试证据的规则消费诊断，纯文档检查与重跑入口不受损坏的旧报告阻断。
+
 ## 内部设计
 
 门禁路径（PreToolUse）只用 `LoadOptions{}`，不读测试报告和源码，以满足 NFR-003 的 200ms。

@@ -1,7 +1,7 @@
 # 架构总览：harness
 
 - Status: Approved
-- Updated: 2026-12-18
+- Updated: 2026-12-22
 - PRD: 1.0-rc3
 
 本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。
@@ -118,8 +118,8 @@ Markdown 字段格式的通用解析器，以及 PRD、架构（含领域事件 
 - Paths: internal/lock/**
 - Public: internal/lock/lock.go
 - Depends:
-- Interfaces: IF-005, IF-006, IF-074, IF-081, IF-088
-- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026, FR-075, FR-079, FR-080, FR-081, FR-089, FR-090
+- Interfaces: IF-005, IF-006, IF-074, IF-081, IF-088, IF-098
+- Covers: FR-004, FR-037, FR-041, FR-047, FR-048, FR-026, FR-075, FR-079, FR-080, FR-081, FR-089, FR-090, FR-094
 - Core: true
 - Coverage: 90
 
@@ -154,8 +154,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Paths: internal/workspace/**
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14, MOD-18
-- Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063, IF-067, IF-090
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081, FR-083, FR-089, FR-091
+- Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063, IF-067, IF-090, IF-096
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081, FR-083, FR-089, FR-091, FR-093
 - Core: false
 - Coverage: 80
 
@@ -227,8 +227,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Paths: internal/approval/**
 - Public: internal/approval/approval.go
 - Depends: MOD-03, MOD-06, MOD-09
-- Interfaces: IF-027, IF-028, IF-029, IF-072, IF-085
-- Covers: FR-047, FR-048, FR-068, FR-072, FR-074, FR-075, FR-082
+- Interfaces: IF-027, IF-028, IF-029, IF-072, IF-085, IF-095
+- Covers: FR-047, FR-048, FR-068, FR-072, FR-074, FR-075, FR-082, FR-092
 - Core: true
 - Coverage: 85
 
@@ -239,8 +239,8 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Paths: internal/toolrun/**
 - Public: internal/toolrun/toolrun.go
 - Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06, MOD-23
-- Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048
-- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061, FR-063, FR-069
+- Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048, IF-097
+- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061, FR-063, FR-069, FR-093
 - Core: false
 - Coverage: 75
 

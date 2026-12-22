@@ -83,6 +83,19 @@ func AuditDeps(ctx context.Context, s *workspace.Snapshot, fetch lang.Fetch, now
 func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 ```
 
+### IF-097 Integration
+- Module: MOD-16
+- Covers: FR-093
+
+由 IF-038 显式调用，在 IF-062 指定的目录执行已配置的测试命令并发布本轮报告及记录。普通检查只读，不触发执行。
+
+```go
+// IF-097
+func Integration(s *workspace.Snapshot, only string) error
+```
+
+only 为空时按配置顺序执行全部有源码的语言，非空时仅执行该语言。未配置命令、非法目录、工具缺失、退出非零、输入变化或没有本轮完整报告均返回带语言和重跑指引的错误。通过 IF-061 启动进程，IF-096 在前后两份独立快照上取值。按 FLOW-36 隔离旧输出并先使旧成功记录失效，禁止为已有文件补录成功。执行失败时保留诊断，不覆盖其他语言的记录。
+
 ## 内部设计
 
 - 工具输出解析由语言配置包声明（IF-034 的 `Tool.Output`）：`files` 每行一个文件名（如 `gofmt -l`），`lines` 为 `文件:行[:列]: 消息`。项目覆盖的命令按 `lines` 解析；命令退出码非 0 而没有解析出问题时，记一条不带文件的问题，消息为输出的最后 20 行。

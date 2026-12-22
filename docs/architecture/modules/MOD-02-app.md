@@ -98,16 +98,17 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-023, FR-027, FR-061
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093
 
 ```go
 // IF-038
 // MissingTool 是工具未安装时 Run 返回的错误，cli 据此给出安装提示（AC-014-2）。
 type MissingTool = toolrun.MissingTool
-var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf"}
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration"}
 // Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
 // 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果。
-// lang 非空时只对该语言运行（只对 lint、unit 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
+// lang 非空只允许 lint、unit 和 integration。lint 与 unit 按 IF-063 选择报告（AC-061-3）。
+// integration 调用 IF-097，按 FLOW-36 验证本次输出。跨语言覆盖留给汇总检查。
 func Run(root, kind, lang string) (engine.Report, error)
 ```
 

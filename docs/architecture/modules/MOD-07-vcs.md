@@ -6,7 +6,7 @@
 
 ### IF-007 Repo
 - Module: MOD-07
-- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034, FR-060
+- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034, FR-060, FR-092
 
 ```go
 // IF-007
@@ -25,6 +25,9 @@ type Commit struct{ Hash, Message string; Trailers map[string][]string }
 type FileChange struct{ Path string; Added, Deleted int; Status string }
 
 func Open(dir string) (Repo, error) // 非 git 仓库返回 ErrNotRepo
+
+// 按版本枚举归档中的已跟踪路径，空 rev 取暂存区。无归档返回空列表，读取失败返回错误。
+func TaskArchivePaths(r Repo, rev string) ([]string, error)
 
 // ErrNoCommits 表示仓库还没有任何提交，无从求合并基点（ADR-032）。
 var ErrNoCommits = errors.New("仓库还没有提交")

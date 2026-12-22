@@ -131,6 +131,27 @@ type ApprovalPlan struct {
 func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error)
 ```
 
+### IF-095 TaskDependencies
+- Module: MOD-15
+- Covers: FR-092
+
+对一个候选任务检查依赖图。IF-028、IF-017 和 IF-014 共用此计算，调用方提供所检查版本的任务与已完成基线。
+
+```go
+// IF-095
+type TaskNode struct {
+    Status  string
+    Depends []string
+}
+type DependencyIssue struct {
+    Path []string
+    Reason string
+}
+func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[string]bool) []DependencyIssue
+```
+
+按编号稳定遍历可达子图，区分缺失、环、未完成和完成尚未提交。Path 从目标指向阻断项，成环时以重复编号闭合。归档 Done 作为已完成叶节点。仅非 Git 项目用 nil 跳过提交条件，已有仓库无父提交时传空集合，读取失败由调用方阻断。规划阶段只报告缺失和环。空结果仅说明依赖满足，批准链、Open 待澄清项和工作区门禁仍由原调用方检查。
+
 ## 内部设计
 
 - 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、EVT、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`（含可选产物 docs/architecture/events.md 的正文与 `EVT-n` 实体，归 `design` 类型，上游取 `Covers`，ADR-044）。归档目录 `docs/tasks/archive/release-*.md` 中的历史任务不进入活跃批准单位列表（ADR-047）。

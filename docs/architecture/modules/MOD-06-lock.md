@@ -155,3 +155,16 @@ func ReadManifest(path string) (*Manifest, error)
 // 前置条件：m 非 nil 且 path 合法；Agents 切片与 Managed 映射写出前确定性排序。
 func (m *Manifest) WriteManifest(path string) error
 ```
+
+### IF-098 UpdateApproval
+- Module: MOD-06
+- Covers: FR-094
+
+为 IF-024 与 IF-086 提供同一工作区的跨进程串行写入。锁层只管理互斥、恢复与持久化，批准资格及交互由 app 负责。
+
+```go
+// IF-098
+func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error
+```
+
+先获得工作区独占写权限、恢复未完成事务，再经 IF-006、IF-074 读取最新主锁与正文，调用一次 update。回调只能修改本次内存副本，不可等待人工输入或重入写锁。返回 false 时不落盘，返回错误则原样传播。仅在两份数据按 ADR-057 成对提交后返回写入成功。失败保留可恢复副本，报告批次、步骤及恢复结果，不输出批准正文。不同工作区互不阻塞。

@@ -145,3 +145,7 @@
 ### 2026-12-20 T-344
 - 结论：Done。修复 `internal/rules/builtin/commit_06.go` 在历史提交范围检查（`s.CommitRange != ""`）中与 `approve.01` / `approval.Plan` 对齐，跳过已在 HEAD 为 `Done`、自身文本未变更且全部上游均已重新批准的历史任务级联失效（同时继续拦截上游未批准、自身篡改与实时暂存区提交）；在 `internal/app/commit_approval_integration_test.go` 补充 `TestCommitApproval_AC_065_1_HistoricalDoneEvolvedUpstream` 回归测试，实测 `harness check commits a0a8f72..HEAD` 及全量 `go test`、`harness check lint`/`unit` 均 0 违规通过。
 - 遗留：无。
+
+### 2026-12-22 T-345
+- 结论：Done。更新 MOD-13 的 12 个技能模板，明确触发条件、只读与写入边界、人工审批和运行验证要求。用仓库源码构建的 harness 自举同步两套技能，24 份副本与模板一致。标准模式与产品模式隔离初始化和升级后分别保留 12 个和 3 个技能，重复预演无待更新项。全量 Go 测试通过，lint、unit、smoke 及全量检查均为 0 违规。
+- 遗留：保留原有 7 条 evo.02 架构告警。

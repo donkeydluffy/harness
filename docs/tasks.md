@@ -288,7 +288,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复 `internal/rules/builtin/commit_06.go` 在检查历史提交范围（`s.CommitRange != ""`）时与 `approve.01`、`approval.Plan` 语义对齐：对已在 HEAD 中为 `Done`、自身文本未变更（`!contains(st.Cause, t.ID)`）且全部上游均已处于有效批准状态的历史任务，不再因后续版本演进其共享上游接口/模块而误报 `commit.06` 级联失效（未批准任务、自身文本被篡改、上游本身未重新批准或实时暂存区 `commit-msg` 提交仍严格阻断）；在 `internal/app/commit_approval_integration_test.go` 补充跨版本多提交范围回归集成测试。
 
 ### T-345 修正 MOD-13 全部流程技能的触发边界、执行与验收指引
-- Status: InProgress
+- Status: Done
 - Kind: fix
 - Covers: AC-016-1, AC-016-2, AC-011-5, AC-015-4, AC-029-1, AC-029-2, AC-044-4, AC-070-5, AC-074-4, AC-075-5, AC-076-2, AC-077-2, AC-078-2, AC-079-3, AC-080-1
 - Design: MOD-13, IF-020, FLOW-07

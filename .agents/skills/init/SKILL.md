@@ -1,6 +1,6 @@
 ---
 name: init
-description: 新工程初始化引导：只读探测语言栈并运行环境诊断，严守 harness.json 写保护红线，引导完成骨架初始化并衔接需求澄清。
+description: 首次为新项目或独立产品规格库接入 Harness，探测环境、生成骨架并核验就绪状态。存量代码分批纳管用 migrate。
 check: harness check cfg ci
 ---
 
@@ -8,34 +8,20 @@ check: harness check cfg ci
 
 ## 结果契约
 
-- **产出**：就绪的 `harness` 工程骨架（产物模板、`harness.json`、本地 Git 钩子、代理钩子、CI 配置与技能目录）及全部关键项通过的环境诊断结果。
-- **完成判据**：`harness doctor` 无关键 `fail` 项、`harness check cfg ci` 0 违规，且已明确衔接至 `clarify` skill 进入首轮需求澄清。
+交付与仓库匹配的初始化命令、实际生成或跳过的文件和就绪检查结果。只请求诊断或命令时，止于只读探测和建议。
 
-## 第一步：只读探测与环境体检（自动执行）
+## 选择模式与参数
 
-动手初始化前，先执行只读扫描：
+先看 Git 状态、现有 Harness 配置、语言清单和子工程布局，运行 `harness doctor`。区分初始化前正常缺项和工具链故障。已有工程若只需更新托管资产，先用 `harness upgrade --dry-run` 看差异。
 
-1. 探测仓库语言清单文件（如 go.mod、package.json、pyproject.toml、Cargo.toml、pom.xml、Package.swift、*.csproj、CMakeLists.txt），识别单语言或多子工程目录布局。
-2. 自动运行 `harness doctor` 检查 Git 仓库、本地 `pre-commit`/`commit-msg` 钩子、`harness.json`、语言工具链可执行性、代理钩子一致性与 `start`/`smoke` 状态。
+- 标准工程从清单、CI 和现有脚本推断 `--lang`、多工程 `tools.<lang>.cwd`、源码范围及 `start`、`smoke`。无常驻进程时可声明 `"start": "none: <原因>"`。
+- 只维护需求、设计规范与规格包时，用 `harness init --mode product`。该模式只分发 clarify、change、ui，不要求工程任务或启动命令。
+- 一次确认尚未确定的模式、语言、工作目录、代理（claudecode、codex、agy）、CI（github 或 gitlab）、可选版本与 `--ui`。解释将要写入的钩子和配置，沿用用户已给的参数。
 
-## 第二步：与人确认初始化参数
+## 生成与验收
 
-向人汇总探测结果，一次性确认以下选项（给出基于探测的推荐默认）：
+在目标根目录按确认参数运行 `harness init --lang <语言列表> --agent <代理列表> --ci <平台>` 或产品模式命令，按需附加 `--ui`。普通项目先用 `harness version` 核对版本。若是 dev 等非发布构建，用 `--ci-version <已确认的发布版本>` 固定 CI。没有 Git 仓库时不会安装 Git 钩子，初始化 Git 后需重跑。已有冲突文件对比后列明差异，不直接覆盖。
 
-1. **语言栈（`--lang`）**与多子工程工作目录（`tools.<lang>.cwd`）。
-2. **启用代理（`--agent`）**：如 `claudecode`、`codex`、`agy`。
-3. **CI 平台（`--ci`）**：`github` 或 `gitlab`（以及是否需要 `--ci-version`）。
-4. **UI 规范（`--ui`）**：涉及界面/样式时启用 `design/tokens.json` 骨架。
-5. **启动与冒烟命令（`start` / `smoke`）**：无常驻进程时声明 `"start": "none: <原因>"`。
+`gate.protect` 禁止代理直写 `harness.json`、锁文件或代理钩子配置。需要补充配置时根据实际目录给出最小 JSON 片段供人合并，保留无关字段。
 
-## 第三步：执行初始化与严守写保护红线
-
-- **严守 `gate.protect` 红线（禁止代理直写 `harness.json`）**：代理严禁直接编辑或覆写 `harness.json` 与锁文件（harness.lock）。
-- 给出精确的初始化命令（如 `harness init --lang <语言列表> --agent <代理列表> --ci <平台>`，按需附加 `--ui`）完成骨架生成；若仓库尚未初始化 Git，先提示人执行 `git init`。
-- 对于需要写入 `harness.json` 的配置项（`start`、`smoke`、`tools.<lang>.cwd`、`sourcePaths`），输出可直接粘贴的最小 JSON 配置片段，由人在终端或编辑器中手动补齐。
-
-## 第四步：就绪验收与衔接 `clarify`（自动执行）
-
-1. 自动复跑 `harness doctor`，确认 Git 仓库、本地钩子、`harness.json`、语言工具链与代理钩子均已通过（若存在工具链缺失，给出安装命令由人补齐）。
-2. 自动运行 `harness check cfg ci`（及 `harness check`）核验配置与 CI 模板 0 违规。
-3. 汇报环境就绪状态，明确提示进入 `clarify` skill 开始首轮需求澄清并编写 `docs/PRD.md`。
+复跑 `harness doctor`、`harness check cfg ci` 和 `harness check`，按输出区分缺失工具、跳过文件和阻断项。就绪后可通过 clarify 开始需求澄清，不自动改写 PRD。

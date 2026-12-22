@@ -1,6 +1,6 @@
 ---
 name: implement
-description: 实现任务：按任务列表逐个实现已批准的任务，直到任务满足完成定义。
+description: 执行或续做已批准的 Harness 编码任务，在任务 Scope 内交付实现、回归测试和进度证据。
 check: harness check
 ---
 
@@ -8,49 +8,25 @@ check: harness check
 
 ## 结果契约
 
-- **产出**：在当前任务 `Scope` 内完成的可运行实现、通过的集成/单元测试与报告（`.harness/reports/`）、同步更新的接口快照与 `docs/progress.md`。
-- **完成判据**：任务 `Covers` 涉及的全部验收用例均有通过的集成测试，本轮实跑 `harness check`（含适用的 `lint`/`unit`/`smoke`）0 违规，进度记录已写入 `docs/progress.md`。
+交付当前任务范围内可运行的改动，用本轮测试报告对应 `Covers`，在 `docs/progress.md` 留下结果或阻断证据。用户指定了任务就核对该任务，不擅自切换或顺带执行后续任务。
 
-## 前置检查（自动执行）
+## 确定能否开工
 
-1. 读取 `docs/tasks.md`，确认上一个已完成任务已提交、工作区无该任务范围外的未提交源码改动（遵守任务提交门禁），且同一时间最多只有一个 `InProgress` 任务。
-2. 选依赖都已 `Done` 且批准链有效的第一个 `Todo` 任务，把 `Status` 改为 `InProgress`（门禁只允许写入 `InProgress` 任务 `Scope` 内的源码）。
-3. 优先运行 `harness index` 与 `harness context <T-n>` 按需提取该任务的最小依赖锥上下文（含直接覆盖的需求、验收用例、关联模块/接口/流程/ADR 与命中术语），替代通读全量 `docs/PRD.md`、`docs/tasks.md` 与 `docs/progress.md`，并结合对应语言的 `docs/lang/<语言>.md`（了解测试报告与格式化/检查命令）。
+1. 查看 `git status --short --branch -uall` 和 `docs/tasks.md`，保留用户改动。用 `harness index`、`harness context <T-n>` 核对验收用例、设计、`Scope` 和依赖，查 `docs/lang/<语言>.md` 确认测试及报告命令。
+2. 优先续做匹配的 InProgress 任务。未指定且没有进行中任务时，按顺序选择依赖均为 Done、批准链有效的 Todo。用 `harness check approve` 核对上游，确认前一完成任务已提交、没有范围外未提交源码或上游阶段阻断，再将唯一目标改为 InProgress。
+3. 若无可开工任务，或需扩大 Scope，说明缺失的批准、路径与原因。任务内容变更后由人重新执行 `harness approve <T-n>`，批准前不写越界源码。
 
-## 工作流（红-绿-重构）
+## 每次验证一个行为
 
-1. **红灯（Red）**：按 `test` skill 逐条验收用例先写集成测试（走公开入口/真实边界），运行确认因功能未实现而失败；涉及接口或扩展点时同步写 `IF-n` / `EXT-n` 单元测试。
-2. **绿灯（Green）**：在 `Scope` 内编写最小清晰实现使测试通过：
-   - 对外接口入口函数标注 `// harness:IF-n` 锚点（每接口主入口唯一）。
-   - 需要改 `Scope` 外文件时，先停下来更新 `docs/tasks.md` 中该任务的 `Scope` 并说明原因（注意修改任务内容会使该任务批准失效，需人重新执行 `harness approve <T-n>`）。
-   - 暂时不修的问题登记到 `docs/debt.md`，代码中 `TODO`、`FIXME` 注释必须在同一行引用 `Open` 的 `DEBT-n` 或未完成的 `T-n`。
-3. **重构（Refactor）**：保持绿灯的前提下消除重复、收敛接口边界，确保不引入循环依赖或越权跨模块调用。
-4. **遇错排查纪律（先定因再改 + 举一反三）**：
-   - 测试或门禁失败时，先用复现步骤和证据定位根因，再动代码；禁止盲试补丁或削弱断言掩盖症状。
-   - 修完结构性缺陷后，快速扫一遍同模块同类路径，确认不存在相同隐患。
-5. **自动同步确定性产物**：
-   - 修改了带 `// harness:IF-n` 锚点的接口签名时，自动运行 `harness snapshot` 更新接口快照。
-   - 新增了外部依赖白名单条目时，自动运行 `harness audit deps`。
-   - 修改了设计 token 时，自动运行 `harness ui build`。
+- 从公开入口写能观察结果的测试或最小复现。先看到预期原因导致的失败，排除夹具和环境错误。已有行为先用刻画测试固定现状。
+- 以最小实现让这一条通过，再处理下一个用例。保持绿灯时消除重复，核查同类路径。不要跳过测试、弱化断言或模拟被测核心。
+- 为接口唯一主入口保留 `// harness:IF-n` 锚点，补接口和扩展点测试。暂缓问题登记到 `docs/debt.md`，TODO、FIXME 同行引用 Open 的 `DEBT-n` 或未完成的 `T-n`。
+- 接口签名改变时运行 `harness snapshot`，token 改变时运行 `harness ui build`。新增白名单依赖时在允许联网的范围内运行 `harness audit deps`。涉及界面时实际运行并观察目标交互。
 
-## 硬规则
+## 完成判定
 
-- **提交粒度**：每次提交不超过 400 行（不含 `docs/` 与生成文件），只涉及当前任务，提交信息带 `Task: T-n` 尾注；禁止使用 `--no-verify` 绕过 git hook。
-- **反空心绿灯**：不靠跳过测试、mock 掉核心逻辑或空断言换取通过。
-- **无实跑不宣称**：未在本轮看到测试与 `harness check` 真实输出，不得声称"测试通过"或"检查已过"。
+按语言约定刷新 `.harness/reports/`。运行适用的 `harness check lint`、`harness check unit`、`harness check smoke`，再运行 `harness check`。核对每条相关验收用例的真实通过记录，区分既有失败和本轮回归。
 
-## 完成定义与验证（自动执行）
+标为 Done 前建议在独立上下文使用 review skill，不运行评审也可以标为 Done。检查通过后更新状态，在进度中以 `### YYYY-MM-DD T-n` 为标题，分别写 `- 结论：` 和 `- 遗留：` 两行，再运行 `harness check` 复查最终状态。未通过时保留 InProgress，记录复现、已尝试的排查和剩余阻断。
 
-任务改为 `Done` 前，按序自动执行：
-
-1. 运行测试并把报告写到 `.harness/reports/`（格式见 `docs/lang/<语言>.md`），确认任务 `Covers` 涉及的验收用例全部通过。
-2. 自动运行 `harness check lint`、`harness check unit`（如项目启用）、`harness check smoke`（如配置了冒烟命令）与全量 `harness check`，修复全部违规直到 0 违规。
-3. 在 `docs/progress.md` 追加记录：
-   ```markdown
-   ### 2026-02-03 T-003
-   - 结论：Done。……
-   - 遗留：无。
-   ```
-   做不到时保持 `InProgress`，在进度记录中写明卡在哪里与已尝试的排查证据。
-
-标为 Done 前建议用 review skill 在新上下文中评审一次改动，按问题清单修改后再标为 Done；不运行评审也可以标为 Done。
+仅在获授权提交时按任务拆分，每次遵守项目提交上限（默认 400 行，不计产物与生成文件），带 `Task: T-n` 尾注，不绕过钩子。

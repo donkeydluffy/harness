@@ -25,6 +25,15 @@ func TestApprovalRecovery_IF_098(t *testing.T) {
 				t.Fatal(err)
 			}
 			l := New()
+			if child != "" {
+				base, e := Read(filepath.Join(root, File))
+				if e != nil {
+					t.Fatal(e)
+				}
+				if base.Version == UnitVersion {
+					l = base
+				}
+			}
 			l.Units["A"] = UnitApproval{By: "old", Text: "before"}
 			main, text := filepath.Join(root, File), filepath.Join(root, TextStoreFile)
 			if mode != "first" {
@@ -110,14 +119,20 @@ func TestApprovalRecovery_IF_098(t *testing.T) {
 					if err := os.WriteFile(p, []byte(strings.Replace(string(b), from, to, 1)), 0600); err != nil {
 						t.Fatal(err)
 					}
-					if err := UpdateApproval(root, "B10", nil); err == nil {
+					if err := UpdateApproval(root, "B10", nil); err == nil || !strings.Contains(err.Error(), "B9") {
 						t.Fatal("lost conflict")
 					}
-					if _, err := Read(main); err == nil || !strings.Contains(err.Error(), "B9") || !Exists(journal) {
+					if _, err := Read(main); !errors.Is(err, ErrApprovalBusy) || !Exists(journal) {
 						t.Fatal(err)
 					}
 					return
 				case "completed":
+					if _, err := ReadTexts(text); !errors.Is(err, ErrApprovalBusy) {
+						t.Fatal(err)
+					}
+					if err := UpdateApproval(root, "B10", func(*Lock) (bool, error) { return false, nil }); err != nil {
+						t.Fatal(err)
+					}
 					texts, err := ReadTexts(text)
 					if err != nil || texts["A"] != "after" {
 						t.Fatal(texts, err)
@@ -128,8 +143,11 @@ func TestApprovalRecovery_IF_098(t *testing.T) {
 					}
 					return
 				}
+				if _, err := Read(main); !errors.Is(err, ErrApprovalBusy) || !Exists(journal) {
+					t.Fatal(err)
+				}
 				for range 2 {
-					if _, err := Read(main); err != nil {
+					if err := UpdateApproval(root, "B10", func(*Lock) (bool, error) { return false, nil }); err != nil {
 						t.Fatal(err)
 					}
 				}

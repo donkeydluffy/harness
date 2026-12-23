@@ -57,6 +57,7 @@ type Snapshot struct {
 // LoadOptions 控制加载哪些可选输入；门禁路径使用零值以控制耗时。
 type LoadOptions struct {
 	WithTests, WithSources bool
+	Current                *lock.Lock // 写入回调在独占锁内传入本轮已读的版本
 	CommitRange            string
 	// Message 是即将形成的提交的信息（commit-msg hook 传入）；检查暂存区时作为该提交的信息。
 	Message string
@@ -83,9 +84,13 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	lk, err := lock.Read(filepath.Join(root, lock.File))
-	if err != nil {
-		return nil, err
+	lk := opt.Current
+	if lk == nil {
+		view, err := lock.ReadApprovalView(root, false)
+		if err != nil {
+			return nil, err
+		}
+		lk = view.Current
 	}
 	bl, err := lock.ReadBaseline(filepath.Join(root, filepath.FromSlash(lock.BaselineFile)))
 	if err != nil {

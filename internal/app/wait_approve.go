@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
+	"github.com/donkeydluffy/harness/internal/lock"
 )
 
 // ErrWaitTimeout 表示 harness wait-approve 在超时前仍有未批准或失效单位（AC-083-3/E1）。
@@ -73,31 +74,48 @@ func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitA
 	if timeout <= 0 {
 		timeout = DefaultWaitApproveTimeout
 	}
-	rep, err := snapshotWaitReport(root)
-	if err != nil || rep.Completed {
-		return rep, err
+	deadline, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	type result struct {
+		rep WaitApproveReport
+		err error
 	}
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	ticker := time.NewTicker(waitPollEvery)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			latest, _ := snapshotWaitReport(root)
+	latest := WaitApproveReport{Remaining: -1, Ready: []string{}, InProgress: []string{}}
+	expired := func() (WaitApproveReport, error) {
+		if ctx.Err() != nil {
 			return latest, ctx.Err()
-		case <-timer.C:
-			latest, _ := snapshotWaitReport(root)
-			return latest, ErrWaitTimeout
-		case <-ticker.C:
-			cur, cerr := snapshotWaitReport(root)
-			if cerr != nil {
-				continue
+		}
+		if latest.Remaining < 0 {
+			return latest, fmt.Errorf("%w：状态不可读，请重试或由写入者恢复未决事务", ErrWaitTimeout)
+		}
+		return latest, ErrWaitTimeout
+	}
+	for {
+		if deadline.Err() != nil {
+			return expired()
+		}
+		read := make(chan result, 1)
+		go func() { rep, err := snapshotWaitReport(root); read <- result{rep, err} }()
+		select {
+		case <-deadline.Done():
+			return expired()
+		case r := <-read:
+			if deadline.Err() != nil {
+				return expired()
 			}
-			rep = cur
-			if rep.Completed {
-				return rep, nil
+			if r.err == nil {
+				latest = r.rep
+				if latest.Completed {
+					return latest, nil
+				}
+			} else if !errors.Is(r.err, lock.ErrApprovalBusy) {
+				return latest, r.err
 			}
+		}
+		select {
+		case <-deadline.Done():
+			return expired()
+		case <-time.After(waitPollEvery):
 		}
 	}
 }
@@ -110,6 +128,9 @@ func FormatWaitApproveText(rep WaitApproveReport) string {
 			return "无"
 		}
 		return strings.Join(l, "、")
+	}
+	if rep.Remaining < 0 {
+		return "批准状态不可读，请稍后重试或由写入者恢复。\n"
 	}
 	if rep.Completed {
 		b.WriteString("批准已全部完成（剩余待批：0）。\n")

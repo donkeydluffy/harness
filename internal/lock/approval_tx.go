@@ -208,15 +208,12 @@ func recoverApproval(root, dir string) error {
 	return nil
 }
 
-// 有事务记录时等待写入方完成，或在其异常退出后接管恢复。
+// 单文件兼容入口只读。未决事务交还合法写入者处理。
 func readApprovalFile(root, path string) ([]byte, error) {
 	b, err := os.ReadFile(path)
 	for _, name := range []string{"pending", "committed"} {
-		if _, e := os.Stat(filepath.Join(root, approvalDir, name)); e == nil {
-			if e := withApprovalLock(root, "恢复", func(dir string) error { return recoverApproval(root, dir) }); e != nil {
-				return nil, e
-			}
-			return os.ReadFile(path)
+		if _, e := os.Lstat(filepath.Join(root, approvalDir, name)); !noTransactionPath(e) {
+			return nil, ErrApprovalBusy
 		}
 	}
 	return b, err

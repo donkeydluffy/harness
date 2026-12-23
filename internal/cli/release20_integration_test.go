@@ -462,7 +462,11 @@ func TestWait_AC_095_1_N1(t *testing.T) {
 				t.Fatal(err, out.String())
 			}
 			event("PostToolUse")
-			if out, _, code := runIn(t, dir, "wait-approve", "--timeout", "1ms", "--json"); code != ExitOK || !strings.Contains(out, `"completed": true`) {
+			// 首次读取也消耗时间预算，过期不能借历史完成事件报告成功。
+			if out, diag, code := runIn(t, dir, "wait-approve", "--timeout", "1ns", "--json"); code != ExitViolated || !strings.Contains(out, `"completed": false`) || !strings.Contains(diag, "状态不可读") {
+				t.Fatalf("expired: %d %s %s", code, out, diag)
+			}
+			if out, _, code := runIn(t, dir, "wait-approve", "--timeout", "2s", "--json"); code != ExitOK || !strings.Contains(out, `"completed": true`) {
 				t.Fatal(out)
 			}
 		})

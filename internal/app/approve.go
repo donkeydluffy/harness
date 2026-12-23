@@ -63,6 +63,12 @@ func approve(root, target string, cascade bool, t Terminal) error {
 			return err
 		}
 		s, err := workspace.Load(root, workspace.LoadOptions{})
+		if errors.Is(err, lock.ErrApprovalBusy) {
+			if err := recoverForWrite(root); err != nil {
+				return err
+			}
+			s, err = workspace.Load(root, workspace.LoadOptions{})
+		}
 		if err != nil {
 			return err
 		}

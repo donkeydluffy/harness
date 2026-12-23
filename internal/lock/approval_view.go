@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 // ErrApprovalBusy 表示当前没有可供查询的一致视图。
@@ -23,6 +24,11 @@ func ReadApprovalView(root string, withTexts bool) (ApprovalView, error) {
 	return readView(root, withTexts, oldBytes)
 }
 
+// 上级路径是普通文件时，子路径不可能存有事务。权限错误仍须阻断。
+func noTransactionPath(err error) bool {
+	return os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR)
+}
+
 func readView(root string, withTexts bool, read func(string) ([]byte, error)) (ApprovalView, error) {
 	var empty ApprovalView
 	dir := filepath.Join(root, approvalDir)
@@ -33,17 +39,17 @@ func readView(root string, withTexts bool, read func(string) ([]byte, error)) (A
 		if err := tryReader(f); err != nil {
 			return empty, err
 		}
-	} else if !os.IsNotExist(err) {
+	} else if !noTransactionPath(err) {
 		return empty, err
 	}
 	stable := func() error {
 		for _, name := range []string{"pending", "committed"} {
-			if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			if _, err := os.Lstat(filepath.Join(dir, name)); !noTransactionPath(err) {
 				return fmt.Errorf("%s: %w", name, ErrApprovalBusy)
 			}
 		}
 		info, err := os.Stat(path)
-		if f == nil && os.IsNotExist(err) {
+		if f == nil && noTransactionPath(err) {
 			return nil
 		}
 		if err != nil || f == nil {

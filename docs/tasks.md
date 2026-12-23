@@ -520,15 +520,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复读取时擅自恢复的问题，实现 ReadApprovalView，添加唯一 IF-099 锚点与同编号单测，运行 harness snapshot。覆盖已有写锁、首次无锁、未决日志、旧 v2 和缺失或损坏的 v3 正文。验证 Unix 与 Windows 非阻塞读取及忙错误，不在读取中创建运行文件。此项验证锁文件读取，T-368 验证完整差异展示。
 
 ### T-367 让预检与等待只读并把恢复交还写入者
-- Status: Todo
+- Status: Done
 - Kind: fix
-- Covers: AC-101-2, AC-094-2
-- Design: MOD-02, MOD-06, MOD-09, IF-009, IF-024, IF-073, IF-086, IF-098, IF-099, ADR-058
+- Covers: AC-101-2, AC-094-2, AC-095-1
+- Design: MOD-01, MOD-02, MOD-06, MOD-09, IF-009, IF-024, IF-073, IF-086, IF-098, IF-099, ADR-058
 - Flow: FLOW-43
-- Scope: internal/lock/approval*.go, internal/lock/lock.go, internal/lock/textstore.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/app/approval_update*.go, internal/app/approve.go, internal/app/guided.go, internal/app/preflight.go, internal/app/wait_approve*.go, internal/app/approval_recovery_integration_test.go, internal/app/preflight_integration_test.go
+- Scope: internal/lock/approval*.go, internal/lock/lock.go, internal/lock/textstore.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/app/approval_update*.go, internal/app/approve.go, internal/app/guided.go, internal/app/preflight.go, internal/app/wait_approve*.go, internal/app/approval_recovery_integration_test.go, internal/app/preflight_integration_test.go, internal/cli/release20_integration_test.go
 - Depends: T-362, T-366
 
-复现等待和预检读取时替中断事务回滚。拆出写入前恢复，写入回调复用 current，避免重入锁。实现 AC-101-2 的 N1、E1、B1，在真实子进程终止后逐字节比较主锁、正文、备份和日志，验证首次读取计入超时，旧完成事件不提前唤醒。
+复现等待和预检读取时替中断事务回滚。拆出写入前恢复，写入回调复用 current，避免重入锁。实现 AC-101-2 的 N1、E1、B1，在真实子进程终止后逐字节比较主锁、正文、备份和日志，验证首次读取计入超时，旧完成事件不提前唤醒。修正 CLI 旧用例要求 1 毫秒内必定完成首次读取的假设，分别验证首次读取超时与批准完成后的正常唤醒。
 
 ### T-368 为预览、差异和确认重算一致批次
 - Status: Todo

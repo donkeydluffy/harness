@@ -62,14 +62,13 @@ func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (in
 		if busy() {
 			return false, errAgentStarted
 		}
-		s, err := loadUnitSnapshot(root)
+		s, err := workspace.Load(root, workspace.LoadOptions{Current: current})
 		if err != nil {
 			return false, err
 		}
 		if !current.ByUnit() {
 			current.Version = lock.UnitVersion
 		}
-		s.Lock = current
 		live, err := b.pending(s)
 		if err != nil {
 			return false, ErrDigestDrift
@@ -111,4 +110,9 @@ func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (in
 		return 0, err
 	}
 	return count, nil
+}
+
+// recoverForWrite 仅供批准入口遇到未决状态时使用，查询不触发恢复。
+func recoverForWrite(root string) error {
+	return lock.UpdateApproval(root, "恢复", func(*lock.Lock) (bool, error) { return false, nil })
 }

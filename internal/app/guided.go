@@ -194,6 +194,12 @@ type GuidedSession struct {
 // NewGuidedSession 运行全量预检并在 0 违规且无环时构造引导会话（IF-086）。
 func NewGuidedSession(root string, byUnit bool, identity string) (*GuidedSession, error) {
 	rep, err := PreflightAll(root, byUnit)
+	if errors.Is(err, lock.ErrApprovalBusy) {
+		if err := recoverForWrite(root); err != nil {
+			return nil, err
+		}
+		rep, err = PreflightAll(root, byUnit)
+	}
 	if err != nil {
 		return nil, err
 	}

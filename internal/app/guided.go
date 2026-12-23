@@ -16,7 +16,7 @@ import (
 
 // ErrDigestDrift 与 ErrOutOfOrder 分别表示批次内容漂移与跳序提交（AC-083-2/E1）。
 var (
-	ErrDigestDrift = errors.New("批次内容已变化，校验码漂移，请刷新后重新审阅")
+	ErrDigestDrift = errors.New("批次内容已变化，校验码漂移，请重新运行 harness preflight 后审阅")
 	ErrOutOfOrder  = errors.New("必须按拓扑顺序处理当前首位待批批次")
 )
 
@@ -28,6 +28,7 @@ type ChoiceTerminal interface {
 
 // GuidedBatchSummary 是引导批准计划中单个有序批次的摘要与差异（IF-086，ADR-050）。
 type GuidedBatchSummary struct {
+	review     reviewBatch
 	ID         string              `json:"id"`
 	Layer      string              `json:"layer"`
 	File       string              `json:"file"`
@@ -121,6 +122,8 @@ func PreflightAll(root string, byUnit bool) (GuidedPreflightReport, error) {
 			DependsOn: append([]string(nil), b.DependsOn...), Status: "pending",
 			Units: make([]PreflightUnit, 0, len(b.Units)), Diffs: map[string][]string{},
 		}
+		gb.review = review(s, b.Units)
+		gb.review.byUnit = byUnit
 		for _, p := range b.Units {
 			st := states[p.Unit.ID]
 			status := classifyPendingStatus(p, st)
@@ -238,39 +241,18 @@ func (g *GuidedSession) ApproveCurrent(expectedDigest string) (GuidedBatchSummar
 		return GuidedBatchSummary{}, ErrNothingPending
 	}
 	b := &g.batches[idx]
-	s, err := loadUnitSnapshot(g.root)
+	if expectedDigest != "" && expectedDigest != b.Digest {
+		return GuidedBatchSummary{}, ErrDigestDrift
+	}
+	count, err := b.review.commit(g.root, b.Digest, g.identity, func() bool {
+		since, running := gate.Running(g.root)
+		return running && time.Since(since) < staleAfter
+	})
 	if err != nil {
 		return GuidedBatchSummary{}, err
 	}
-	if since, running := gate.Running(g.root); running && time.Since(since) < staleAfter {
-		return GuidedBatchSummary{}, errAgentStarted
-	}
-	byID := map[string]approval.Unit{}
-	for _, u := range approval.Units(s) {
-		byID[u.ID] = u
-	}
-	live, units := make([]approval.Pending, 0, len(b.Units)), make([]approval.Unit, 0, len(b.Units))
-	for _, pu := range b.Units {
-		u, ok := byID[pu.ID]
-		if !ok {
-			return GuidedBatchSummary{}, ErrDigestDrift
-		}
-		live, units = append(live, approval.Pending{Unit: u, Before: s.Lock.Units[u.ID].Text}), append(units, u)
-	}
-	if expectedDigest != "" && approval.BatchDigest(s, live) != expectedDigest {
-		return GuidedBatchSummary{}, ErrDigestDrift
-	}
-	if rep := unitViolations(s, live); len(rep.Violations) > 0 {
-		return GuidedBatchSummary{}, &ViolationsError{Report: rep}
-	}
-	for id, rec := range approval.Record(s, units, g.identity, now()) {
-		s.Lock.Units[id] = rec
-	}
-	if err := writeSlimLock(g.root, s.Lock, nil); err != nil {
-		return GuidedBatchSummary{}, err
-	}
 	b.Status = "approved"
-	g.approvedUnits += len(units)
+	g.approvedUnits += count
 	return *b, nil
 }
 
@@ -334,7 +316,7 @@ func BuildApproveSummary(root string, approved, skipped int) ApproveSessionSumma
 		out.InProgress = sum.InProgress
 	}
 	out.NextSkill = sum.Skill
-	if s.Config != nil {
+	if s.Config != nil && approved > 0 {
 		out.HookCmd = strings.TrimSpace(s.Config.OnApproveComplete)
 	}
 	return out

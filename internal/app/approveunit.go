@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -50,9 +49,9 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 	if degraded {
 		b.WriteString("提示：缺少旧文本基线（.harness/approved-texts.json.gz 缺失或已损坏），以下差异仅作参考\n")
 	}
-	units := make([]approval.Unit, len(pending))
-	for i, p := range pending {
-		units[i] = p.Unit
+	batch := review(s, pending)
+	batch.target, batch.cascade = target, cascade
+	for _, p := range pending {
 		st := states[p.Unit.ID]
 		switch {
 		case st.State == approval.Unapproved:
@@ -71,29 +70,12 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 			b.WriteString("    " + hint + "\n")
 		}
 	}
-	fmt.Fprintf(&b, "批次校验码：%s\n批准以上 %d 个单位？输入 y 确认：", digest, len(units))
+	fmt.Fprintf(&b, "批次校验码：%s\n批准以上 %d 个单位？输入 y 确认：", digest, len(pending))
 	if !t.Confirm(b.String()) {
 		return ErrDeclined
 	}
-	if busy() {
-		return errAgentStarted
-	}
-	if s.Lock.Units == nil {
-		s.Lock.Units = map[string]lock.UnitApproval{}
-	}
-	textPath := filepath.Join(root, filepath.FromSlash(lock.TextStoreFile))
-	if existingTexts, rerr := lock.ReadTexts(textPath); rerr == nil {
-		for id, u := range s.Lock.Units {
-			if u.Text == "" && existingTexts[id] != "" {
-				u.Text = existingTexts[id]
-				s.Lock.Units[id] = u
-			}
-		}
-	}
-	for id, rec := range approval.Record(s, units, t.Identity(), now()) {
-		s.Lock.Units[id] = rec
-	}
-	return s.Lock.WriteV3(filepath.Join(root, lock.File), textPath, nil)
+	_, err = batch.commit(root, digest, t.Identity(), busy)
+	return err
 }
 
 // unitViolations 返回待批准单位自身的检查结果：产物文档规则中不要求下游覆盖的那些，只保留落在这些单位内的违规；

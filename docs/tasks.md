@@ -332,7 +332,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 实现 IF-095 及 IF-007 中的 TaskArchivePaths，保持 Repo 方法集不变。以分叉汇合、传递阻断、缺失、自环、长环、空依赖和归档叶节点验证稳定输出。建立两次提交及不同暂存区内容，确认归档列表来自指定版本，区分非 Git、无父提交、无归档和读取错误。
 
 ### T-349 统一可开工摘要、转入进行中和源码写入判定
-- Status: Todo
+- Status: Done
 - Covers: AC-092-1, AC-092-2
 - Design: MOD-15, MOD-11, MOD-05, MOD-02, IF-028, IF-095, IF-017, IF-014, IF-086, ADR-057
 - Flow: FLOW-35

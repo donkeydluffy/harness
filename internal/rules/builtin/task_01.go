@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -21,6 +22,7 @@ var taskIDRe = regexp.MustCompile(`^T-\d{3,}$`)
 
 func (task01) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
+	graph := approval.WorkspaceTasks(s, tasks(s), true)
 	for _, t := range tasks(s) {
 		if !taskIDRe.MatchString(t.ID) {
 			out = append(out, at(t, "编号 %s 格式不合法，应为 T-001 形式", t.ID))
@@ -52,14 +54,14 @@ func (task01) Check(s *workspace.Snapshot) []engine.Violation {
 				out = append(out, at(t, "%s 关联的设计元素 %s 不存在", t.ID, d))
 			}
 		}
-		refs := map[string][]string{"Depends": {"T"}, "Flow": {"FLOW"}, "Extends": {"EXT"}}
-		for _, f := range []string{"Depends", "Flow", "Extends"} {
+		for _, issue := range graph.Issues(t.ID) {
+			if issue.Reason == "不存在" || issue.Reason == "依赖成环" {
+				out = append(out, at(t, "%s", issue.String()))
+			}
+		}
+		refs := map[string][]string{"Flow": {"FLOW"}, "Extends": {"EXT"}}
+		for _, f := range []string{"Flow", "Extends"} {
 			for _, v := range t.List(f) {
-				if f == "Depends" {
-					if _, ok := archivedTaskByID(s, v); ok {
-						continue
-					}
-				}
 				if e := s.Project.ByID[v]; e == nil || !contains(refs[f], e.Kind) {
 					out = append(out, at(t, "%s 的 %s 引用的 %s 不存在", t.ID, f, v))
 				}

@@ -93,7 +93,7 @@ func checkStageCommitGate(s *workspace.Snapshot, p string) *Decision {
 // checkTasksWriteGate 在写入 docs/tasks.md 时校验任务提交门禁（AC-067-2）：
 // 若把某个任务新设为 InProgress，要求工作区不存在相对 HEAD 新标为 Done 的未提交任务，也不存在该任务范围外的未提交源码改动。
 func checkTasksWriteGate(s *workspace.Snapshot, content string) *Decision {
-	if s.Repo == nil || content == "" {
+	if content == "" {
 		return nil
 	}
 	newDoc, _ := model.ParseMarkdown("docs/tasks.md", []byte(content))
@@ -112,7 +112,10 @@ func checkTasksWriteGate(s *workspace.Snapshot, content string) *Decision {
 			newTasks = append(newTasks, e)
 		}
 	}
-	headDone := headDoneTasks(s)
+	var headDone map[string]bool
+	if s.Repo != nil {
+		headDone = headDoneTasks(s)
+	}
 	for _, t := range newTasks {
 		if headDone[t.ID] && t.Fields["Status"] != "Done" {
 			d := deny("gate.write", "任务 %s 在 HEAD 中已为 Done，禁止改回 %s；如需后续修正请新建任务（如 Kind: fix）", t.ID, t.Fields["Status"])
@@ -133,7 +136,14 @@ func checkTasksWriteGate(s *workspace.Snapshot, content string) *Decision {
 // (1) 工作区存在相对 HEAD 新标为 Done 但尚未提交的任务时拒绝；
 // (2) 工作区存在不属于 targetTask.Scope 的未提交源码改动时拒绝。
 func checkTaskCommitGate(s *workspace.Snapshot, curTasks []*model.Entity, targetTask *model.Entity) *Decision {
-	if s.Repo == nil || targetTask == nil {
+	if targetTask == nil {
+		return nil
+	}
+	if issues := approval.WorkspaceTasks(s, curTasks, false).Issues(targetTask.ID); len(issues) > 0 {
+		d := deny("gate.write", "%s", issues[0].String())
+		return &d
+	}
+	if s.Repo == nil {
 		return nil
 	}
 	diffs, err := s.Repo.DiffFiles("HEAD")

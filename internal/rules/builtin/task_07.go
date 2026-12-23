@@ -25,6 +25,7 @@ func (task07) Fix() string {
 func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
 	headDone := doneInHead(s)
+	graph := approval.WorkspaceTasks(s, tasks(s), false)
 	for _, t := range tasks(s) {
 		status := t.Fields["Status"]
 		if headDone[t.ID] && status != "Done" {
@@ -34,6 +35,9 @@ func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 		newlyDone := status == "Done" && s.Repo != nil && s.Lock.ByUnit() && !headDone[t.ID]
 		if status != "InProgress" && !newlyDone {
 			continue
+		}
+		for _, issue := range graph.Issues(t.ID) {
+			out = append(out, at(t, "%s", issue.String()))
 		}
 		if s.Lock.ByUnit() {
 			out = append(out, chainViolations(s, t.ID, status)...)

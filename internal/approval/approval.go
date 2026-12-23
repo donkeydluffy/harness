@@ -482,6 +482,7 @@ func Summarize(s *workspace.Snapshot) Summary {
 			}
 		}
 	}
+	graph := WorkspaceTasks(s, s.Project.ByKind["T"], false)
 	for _, u := range Units(s) {
 		if u.Kind != Task {
 			continue
@@ -490,7 +491,7 @@ func Summarize(s *workspace.Snapshot) Summary {
 		case "InProgress":
 			sum.InProgress = append(sum.InProgress, u.ID)
 		case "Todo":
-			if ready(Chain(s, u.ID), open) {
+			if ready(Chain(s, u.ID), open) && len(graph.Issues(u.ID)) == 0 {
 				sum.Ready = append(sum.Ready, u.ID)
 			}
 		}

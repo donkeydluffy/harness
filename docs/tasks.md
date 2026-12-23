@@ -650,7 +650,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复无关语言使记录过期且自定义输入无法声明的问题。按 IF-010 解析 integrationInputs，校验语言、根路径、匹配集合和可读性。核对跨语言显式依赖、文件增删与排序，验证声明只能增加输入，进度及运行时变化不触发重跑。
 
 ### T-379 覆盖嵌入资源、夹具和运行器读取的输入
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-1
 - Design: MOD-09, IF-009, IF-096, ADR-058

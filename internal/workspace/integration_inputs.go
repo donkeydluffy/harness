@@ -59,25 +59,49 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 	h.Write(cfg)
 	names := languageConfigs(language)
 	files, matched := map[string]bool{}, map[string]bool{}
-	err := filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
+	root, err := os.OpenRoot(s.Root)
+	if err != nil {
+		return "", err
+	}
+	defer root.Close()
+	packages := map[string]bool{".": true}
+	for _, src := range s.Sources {
+		if src.Lang.Name() == language {
+			packages[path.Dir(src.Path)] = true
+		}
+	}
+	err = filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(s.Root, p)
 		rel = filepath.ToSlash(rel)
+		if !d.IsDir() {
+			for _, g := range patterns {
+				if Match(g, rel) {
+					matched[g] = true
+					files[rel] = true
+				}
+			}
+		}
+		if base, _, ok := strings.Cut("/"+rel, "/testdata/"); ok && packages[path.Clean(strings.TrimPrefix(base, "/"))] && language == "go" {
+			if d.Type().IsRegular() {
+				files[rel] = true
+			}
+			return nil
+		}
 		if d.IsDir() {
 			if d.Name() == ".git" || d.Name() == ".harness" {
 				return filepath.SkipDir
 			}
-			if rel != "." && len(patterns) == 0 && (d.Name() == "testdata" || s.Ignore.Ignored(rel, true)) {
+			if rel != "." && len(patterns) == 0 && (d.Name() == "testdata" && !(language == "go" && packages[path.Dir(rel)]) || s.Ignore.Ignored(rel, true)) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		for _, g := range patterns {
-			if Match(g, rel) {
-				matched[g] = true
-				files[rel] = true
+		if language == "go" && strings.HasSuffix(rel, ".go") && !s.Ignore.Ignored(rel, false) && !strings.Contains("/"+rel, "/testdata/") {
+			if err := embedFiles(root.FS(), rel, files); err != nil {
+				return fmt.Errorf("请核对 integrationInputs.go: %w", err)
 			}
 		}
 		if MatchAny(names, d.Name()) && !s.Ignore.Ignored(rel, false) && !strings.Contains("/"+rel, "/testdata/") {
@@ -93,13 +117,12 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 			return "", fmt.Errorf("integrationInputs.%s 未匹配到文件 %q", language, g)
 		}
 	}
-	root, err := os.OpenRoot(s.Root)
-	if err != nil {
-		return "", err
+	if err := runnerInputs(root, language, set, len(patterns) > 0, files); err != nil {
+		return "", fmt.Errorf("请核对 integrationInputs.%s: %w", language, err)
 	}
-	defer root.Close()
 	for _, rel := range slices.Sorted(maps.Keys(files)) {
-		if MatchAny(s.Config.TestReports, rel) {
+		local, _ := filepath.Rel(set.Cwd, rel)
+		if MatchAny(s.Config.TestReports, rel) || MatchAny(s.Config.TestReports, filepath.ToSlash(local)) {
 			return "", fmt.Errorf("integrationInputs.%s 与报告重合 %s", language, rel)
 		}
 		info, err := root.Stat(rel)

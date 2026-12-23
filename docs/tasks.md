@@ -629,7 +629,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 补 AC-099-1 的 N1、B1。用真实 CLI 和三种事件输入延迟后置事件，验证受信安装及受信自举两条路径、终端与回环确认、超时 JSON、保留其他快照。受信条件必须由隔离夹具提供，禁止放宽实际身份判定。
 
 ### T-377 按本次真实批准增量投递会话通知
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-101-1, AC-094-1
 - Design: MOD-02, MOD-01, IF-024, IF-044, IF-086, IF-087, IF-098, ADR-058

@@ -97,7 +97,7 @@ func runGuidedApprove(root string, byUnit, noView bool, stdout, stderr io.Writer
 			// 落入下方终端引导批准流程
 		case errors.Is(serr, preview.ErrPinLocked), errors.Is(serr, preview.ErrSessionTimeout):
 			if sum := sess.Summary(); sum.ApprovedUnits > 0 {
-				record(root, metrics.Event{Trigger: "approve_complete", Approved: sum.ApprovedUnits, Skipped: sum.SkippedUnits, Remaining: sum.Remaining}, start, stderr)
+				finalizeApprove(root, sum, start, stderr)
 			}
 			fmt.Fprintln(stderr, "harness approve:", serr)
 			return ExitViolated
@@ -107,6 +107,9 @@ func runGuidedApprove(root string, byUnit, noView bool, stdout, stderr io.Writer
 		}
 	}
 	sum, err := app.ApproveGuided(root, byUnit, term)
+	if err != nil && sum.ApprovedUnits > 0 {
+		finalizeApprove(root, sum, start, stderr)
+	}
 	if code, handled := handleApproveErr(err, stdout, stderr); handled {
 		return code
 	}
@@ -144,13 +147,9 @@ func printGuidedSummary(stdout io.Writer, sum app.ApproveSessionSummary) {
 
 // finalizeApprove 记录 approve_complete 事件；若全部待批清零且配置了 onApproveComplete 则执行完成钩子（失败仅告警不回滚，ADR-050）。
 func finalizeApprove(root string, sum app.ApproveSessionSummary, start time.Time, stderr io.Writer) {
-	record(root, metrics.Event{
-		Trigger:   "approve_complete",
-		Approved:  sum.ApprovedUnits,
-		Skipped:   sum.SkippedUnits,
-		Remaining: sum.Remaining,
-	}, start, stderr)
-	if sum.Remaining != 0 || strings.TrimSpace(sum.HookCmd) == "" {
+	event := metrics.Event{Trigger: "approve_complete", Approved: sum.ApprovedUnits, Skipped: sum.SkippedUnits, Remaining: sum.Remaining}
+	defer func() { record(root, event, start, stderr) }()
+	if sum.ApprovedUnits <= 0 || sum.Remaining != 0 || strings.TrimSpace(sum.HookCmd) == "" {
 		return
 	}
 	payload, _ := json.Marshal(sum)
@@ -165,14 +164,8 @@ func finalizeApprove(root string, sum app.ApproveSessionSummary, start time.Time
 		} else {
 			fmt.Fprintf(stderr, "harness approve: 警告：onApproveComplete 钩子执行失败（harness.lock 已保留）：%v\n", err)
 		}
-		record(root, metrics.Event{
-			Trigger:   "approve_complete",
-			Blocked:   true,
-			Rules:     []string{"approve.hook"},
-			Approved:  sum.ApprovedUnits,
-			Skipped:   sum.SkippedUnits,
-			Remaining: sum.Remaining,
-		}, start, stderr)
+		event.Blocked = true
+		event.Rules = []string{"approve.hook"}
 	}
 }
 

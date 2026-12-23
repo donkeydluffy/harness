@@ -429,17 +429,12 @@ func approveCmd(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "harness approve: 无法自动打开浏览器（%v），请手动打开：%s\n", res.OpenErr, res.Path)
 		}
 	}
-	var err error
-	if cascade {
-		err = app.ApproveCascade(root, targets[0], term)
-	} else {
-		err = app.Approve(root, targets[0], term)
-	}
+	sum, err := app.ApproveTarget(root, targets[0], cascade, term)
 	if code, handled := handleApproveErr(err, stdout, stderr); handled {
 		return code
 	}
-	finalizeApprove(root, app.BuildApproveSummary(root, 1, 0), start, stderr)
-	fmt.Fprintln(stdout, "已批准，批准记录写入 harness.lock")
+	finalizeApprove(root, sum, start, stderr)
+	fmt.Fprintf(stdout, "已批准 %d 个单位，剩余待批 %d 个单位（harness.lock）\n", sum.ApprovedUnits, sum.Remaining)
 	return ExitOK
 }
 

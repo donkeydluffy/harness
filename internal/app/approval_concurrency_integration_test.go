@@ -166,3 +166,30 @@ func TestConcurrentApproval_AC_094_1_B1(t *testing.T) {
 		t.Fatal("duplicate changed approval")
 	}
 }
+
+func TestConcurrentCompletion_AC_101_1_B1(t *testing.T) {
+	dir := concurrentRoot(t)
+	if err := os.WriteFile(filepath.Join(dir, "harness.json"), []byte(`{"languages":["go"],"onApproveComplete":"echo done"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a, err := NewGuidedSession(dir, true, "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.ApproveCurrent(""); err != nil {
+		t.Fatal(err)
+	}
+	last, err := ApproveTarget(dir, "T-002", false, &defTerm{interactive: true, confirm: true, identity: "two"})
+	if err != nil || last.ApprovedUnits != 1 || last.Remaining != 0 || last.HookCmd != "echo done" {
+		t.Fatalf("last: %+v %v", last, err)
+	}
+	if s := a.Summary(); s.ApprovedUnits != 1 || s.HookCmd != "" || s.Remaining != 1 {
+		t.Fatalf("late summary: %+v", s)
+	}
+	if _, err := a.ApproveCurrent(""); err != nil {
+		t.Fatal(err)
+	}
+	if s := a.Summary(); s.ApprovedUnits != 1 || s.HookCmd != "" || s.Remaining != 0 {
+		t.Fatalf("duplicate: %+v", s)
+	}
+}

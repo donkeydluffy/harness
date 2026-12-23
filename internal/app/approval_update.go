@@ -2,6 +2,7 @@ package app
 
 import (
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
@@ -56,8 +57,8 @@ func sameApproval(a, b lock.UnitApproval) bool {
 	return a.Hash == b.Hash && a.Text == b.Text && maps.Equal(a.Upstream, b.Upstream)
 }
 
-func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (int, error) {
-	count := 0
+func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (ApproveSessionSummary, error) {
+	var sum ApproveSessionSummary
 	err := lock.UpdateApproval(root, digest, func(current *lock.Lock) (bool, error) {
 		if busy() {
 			return false, errAgentStarted
@@ -93,7 +94,12 @@ func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (in
 				return false, ErrDigestDrift
 			}
 		}
+		before, err := approval.Plan(s, false)
+		if err != nil {
+			return false, err
+		}
 		if len(records) == 0 {
+			sum = approvalSummary(s, 0, 0, len(before.All))
 			return false, nil
 		}
 		if rep := unitViolations(s, live); len(rep.Violations) > 0 {
@@ -103,13 +109,20 @@ func (b reviewBatch) commit(root, digest, identity string, busy func() bool) (in
 			return false, errAgentStarted
 		}
 		maps.Copy(current.Units, records)
-		count = len(records)
+		after, err := approval.Plan(s, false)
+		if err != nil {
+			return false, err
+		}
+		sum = approvalSummary(s, len(records), 0, len(after.All))
+		if len(before.All) > 0 && len(after.All) == 0 && s.Config != nil {
+			sum.HookCmd = strings.TrimSpace(s.Config.OnApproveComplete)
+		}
 		return true, nil
 	})
 	if err != nil {
-		return 0, err
+		return ApproveSessionSummary{}, err
 	}
-	return count, nil
+	return sum, nil
 }
 
 // recoverForWrite 仅供批准入口遇到未决状态时使用，查询不触发恢复。

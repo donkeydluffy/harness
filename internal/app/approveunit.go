@@ -24,16 +24,21 @@ var downstreamRules = []string{"trace.01", "task.02", "if.03", "task.07"}
 // 运行这些单位自身的检查并要求上游已批准，确认后写入批准记录。不修改产物文件。
 // 确认之后 busy 报告有代理命令开始执行时不写锁文件，返回 errAgentStarted。
 func approveUnits(root string, s *workspace.Snapshot, target string, cascade bool, t Terminal, busy func() bool) error {
+	_, err := approveUnitsSummary(root, s, target, cascade, t, busy)
+	return err
+}
+
+func approveUnitsSummary(root string, s *workspace.Snapshot, target string, cascade bool, t Terminal, busy func() bool) (ApproveSessionSummary, error) {
 	pending, degraded, err := pendingWithTexts(s, target, cascade)
 	if err != nil {
-		return err
+		return ApproveSessionSummary{}, err
 	}
 	if len(pending) == 0 {
-		return ErrNothingPending
+		return ApproveSessionSummary{}, ErrNothingPending
 	}
 
 	if rep := unitViolations(s, pending); len(rep.Violations) > 0 {
-		return &ViolationsError{Report: rep}
+		return ApproveSessionSummary{}, &ViolationsError{Report: rep}
 	}
 	digest := approval.BatchDigest(s, pending)
 	states := approval.Evaluate(s)
@@ -64,10 +69,9 @@ func approveUnits(root string, s *workspace.Snapshot, target string, cascade boo
 	}
 	fmt.Fprintf(&b, "批次校验码：%s\n批准以上 %d 个单位？输入 y 确认：", digest, len(pending))
 	if !t.Confirm(b.String()) {
-		return ErrDeclined
+		return ApproveSessionSummary{}, ErrDeclined
 	}
-	_, err = batch.commit(root, digest, t.Identity(), busy)
-	return err
+	return batch.commit(root, digest, t.Identity(), busy)
 }
 
 // unitViolations 返回待批准单位自身的检查结果：产物文档规则中不要求下游覆盖的那些，只保留落在这些单位内的违规；

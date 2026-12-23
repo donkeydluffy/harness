@@ -53,35 +53,42 @@ func ApproveCascade(root, target string, t Terminal) error {
 }
 
 func approve(root, target string, cascade bool, t Terminal) error {
+	_, err := ApproveTarget(root, target, cascade, t)
+	return err
+}
+
+// ApproveTarget 返回本次提交在批准互斥内确定的实际增量和通知资格。
+func ApproveTarget(root, target string, cascade bool, t Terminal) (ApproveSessionSummary, error) {
+	var sum ApproveSessionSummary
 	if !t.IsInteractive() {
-		return ErrNotInteractive
+		return sum, ErrNotInteractive
 	}
 	registerRules()
 
 	for {
 		if err := awaitAgent(root, t); err != nil {
-			return err
+			return sum, err
 		}
 		s, err := workspace.Load(root, workspace.LoadOptions{})
 		if errors.Is(err, lock.ErrApprovalBusy) {
 			if err := recoverForWrite(root); err != nil {
-				return err
+				return sum, err
 			}
 			s, err = workspace.Load(root, workspace.LoadOptions{})
 		}
 		if err != nil {
-			return err
+			return sum, err
 		}
 		if !s.Lock.ByUnit() {
 			if len(s.Lock.Legacy) > 0 {
-				return fmt.Errorf("锁文件是 Release 1 的按文件批准格式，先运行 harness lock 迁移")
+				return sum, fmt.Errorf("锁文件是 Release 1 的按文件批准格式，先运行 harness lock 迁移")
 			}
 			s.Lock.Version, s.Lock.Units = lock.UnitVersion, map[string]lock.UnitApproval{}
 		}
 		busy := func() bool { _, ok := gate.Running(root); return ok }
-		err = approveUnits(root, s, target, cascade, t, busy)
+		sum, err = approveUnitsSummary(root, s, target, cascade, t, busy)
 		if !errors.Is(err, errAgentStarted) {
-			return err
+			return sum, err
 		}
 		t.Notify("确认之后有代理命令开始执行，锁文件未写入；等它结束后重新列出待批准单位。\n")
 	}

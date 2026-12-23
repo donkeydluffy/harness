@@ -191,6 +191,7 @@ type GuidedSession struct {
 	root, identity              string
 	batches                     []GuidedBatchSummary
 	approvedUnits, skippedUnits int
+	committed                   *ApproveSessionSummary
 }
 
 // NewGuidedSession 运行全量预检并在 0 违规且无环时构造引导会话（IF-086）。
@@ -252,7 +253,7 @@ func (g *GuidedSession) ApproveCurrent(expectedDigest string) (GuidedBatchSummar
 	if expectedDigest != "" && expectedDigest != b.Digest {
 		return GuidedBatchSummary{}, ErrDigestDrift
 	}
-	count, err := b.review.commit(g.root, b.Digest, g.identity, func() bool {
+	sum, err := b.review.commit(g.root, b.Digest, g.identity, func() bool {
 		_, running := gate.Running(g.root)
 		return running
 	})
@@ -260,7 +261,8 @@ func (g *GuidedSession) ApproveCurrent(expectedDigest string) (GuidedBatchSummar
 		return GuidedBatchSummary{}, err
 	}
 	b.Status = "approved"
-	g.approvedUnits += count
+	g.approvedUnits += sum.ApprovedUnits
+	g.committed = &sum
 	return *b, nil
 }
 
@@ -302,20 +304,28 @@ func (g *GuidedSession) SkipCurrent() (GuidedBatchSummary, error) {
 
 func (g *GuidedSession) Summary() ApproveSessionSummary {
 	g.mu.Lock()
-	a, sk := g.approvedUnits, g.skippedUnits
-	g.mu.Unlock()
-	return BuildApproveSummary(g.root, a, sk)
+	defer g.mu.Unlock()
+	if g.committed == nil {
+		return BuildApproveSummary(g.root, 0, g.skippedUnits)
+	}
+	out := *g.committed
+	out.ApprovedUnits, out.SkippedUnits = g.approvedUnits, g.skippedUnits
+	return out
 }
 
+// BuildApproveSummary 仅查询队列，不能通过外部传入的计数取得通知资格。
 func BuildApproveSummary(root string, approved, skipped int) ApproveSessionSummary {
-	out := ApproveSessionSummary{ApprovedUnits: approved, SkippedUnits: skipped, Ready: []string{}, InProgress: []string{}}
 	s, err := loadUnitSnapshot(root)
-	if err != nil {
-		return out
+	if err == nil {
+		if plan, e := approval.Plan(s, false); e == nil {
+			return approvalSummary(s, approved, skipped, len(plan.All))
+		}
 	}
-	if plan, err := approval.Plan(s, false); err == nil {
-		out.Remaining = len(plan.All)
-	}
+	return ApproveSessionSummary{ApprovedUnits: approved, SkippedUnits: skipped, Remaining: -1}
+}
+
+func approvalSummary(s *workspace.Snapshot, approved, skipped, remaining int) ApproveSessionSummary {
+	out := ApproveSessionSummary{ApprovedUnits: approved, SkippedUnits: skipped, Remaining: remaining, Ready: []string{}, InProgress: []string{}}
 	sum := approval.Summarize(s)
 	if sum.Ready != nil {
 		out.Ready = sum.Ready
@@ -324,9 +334,6 @@ func BuildApproveSummary(root string, approved, skipped int) ApproveSessionSumma
 		out.InProgress = sum.InProgress
 	}
 	out.NextSkill = sum.Skill
-	if s.Config != nil && approved > 0 {
-		out.HookCmd = strings.TrimSpace(s.Config.OnApproveComplete)
-	}
 	return out
 }
 

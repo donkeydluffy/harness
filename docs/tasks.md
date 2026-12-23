@@ -608,7 +608,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复同会话后置事件无法区分调用的问题。保留实际执行目录、原始命令与可用调用编号，缺失时仅匹配唯一登记。回放三个适配器的命令前、成功、失败、重复与乱序事件，确保不消费其他快照。
 
 ### T-375 仅为可确认的 Harness 等待入口免除快照
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-095-1, AC-095-2
 - Design: MOD-11, MOD-02, IF-017, IF-018, IF-019, IF-025, ADR-058

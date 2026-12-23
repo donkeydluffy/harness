@@ -411,13 +411,16 @@ func TestWait_AC_095_1_N1(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/harness").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
+	t.Setenv("PATH", filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	for _, mode := range []string{"terminal", "loopback"} {
 		t.Run(mode, func(t *testing.T) {
 			dir := r20Fixture(t, "")
 			event := func(kind string) {
 				in, _ := json.Marshal(map[string]any{"session_id": "wait", "cwd": dir, "tool_name": "Bash", "tool_input": map[string]string{"command": "harness wait-approve --timeout 10s --json"}})
 				var stderr bytes.Buffer
-				if gateCmd(dir, []string{"claudecode", kind}, bytes.NewReader(in), io.Discard, &stderr) != ExitOK || stderr.Len() != 0 {
+				hook := exec.Command(bin, "gate", "claudecode", kind)
+				hook.Dir, hook.Stdin, hook.Stderr = dir, bytes.NewReader(in), &stderr
+				if err := hook.Run(); err != nil || stderr.Len() != 0 {
 					t.Fatal(stderr.String())
 				}
 			}

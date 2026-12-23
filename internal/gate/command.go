@@ -308,7 +308,7 @@ func commitOptTakesValue(a string) bool {
 // onlyHarness 判断整条命令只有一个简单命令且调用 harness。
 func onlyHarness(cmd string) bool {
 	args, ok := singleHarnessArgs(cmd)
-	return ok && len(args) > 0
+	return ok && len(args) > 0 && (len(args) < 2 || args[1] != "wait-approve")
 }
 
 // IsReadOnlyWait 判断整条命令是否为单独调用只读的 harness wait-approve（不含重定向、管道或串联命令，AC-083-3，ADR-050）。

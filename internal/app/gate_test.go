@@ -28,7 +28,28 @@ func TestWaitSnapshot_IF_025(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "harness.lock"), []byte(`{"version":2}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	req := gate.Request{Kind: gate.Command, SessionID: "s", Command: "harness wait-approve --timeout=5m --json"}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	binDir := t.TempDir()
+	if err := os.Link(self, filepath.Join(binDir, "harness")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	req := gate.Request{Kind: gate.Command, Cwd: root, SessionID: "s", Command: "harness wait-approve --timeout=5m --json"}
+	unknown := req
+	unknown.Cwd = ""
+	if d := Gate(root, unknown); !d.Allow {
+		t.Fatal(d)
+	}
+	if _, ok := gate.Running(root); !ok {
+		t.Fatal("unknown directory granted exemption")
+	}
+	unknown.Kind = gate.PostWrite
+	if d := Gate(root, unknown); !d.Allow {
+		t.Fatal(d)
+	}
 	if d := Gate(root, req); !d.Allow {
 		t.Fatal(d)
 	}

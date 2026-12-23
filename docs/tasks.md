@@ -352,7 +352,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 对 Task 尾注按暂存区与 HEAD、提交与第一父提交成对取证。补齐 AC-092-2 的正常、同提交抢跑和历史归档边界用例。通过真实 commit-msg 和 `harness check commits` 验证后来补齐的完成记录不能掩盖早先违规，Change 文档提交及历史 Done 上游演进保持兼容。
 
 ### T-351 实现跨进程批准写入互斥和最新状态更新
-- Status: Todo
+- Status: Done
 - Covers: AC-094-1
 - Design: MOD-06, IF-006, IF-074, IF-098, ADR-057
 - Flow: FLOW-37

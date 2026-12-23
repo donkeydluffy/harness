@@ -312,7 +312,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 先验证单独等待创建快照的现象。收紧 IsReadOnlyWait 的可执行文件、字面参数与语法判定，在命令前及成功、失败后置事件中对称跳过等待的快照操作。通过表驱动测试核对合法选项、管道、重定向、串联、动态展开和代理代批，确认已有普通命令快照保持不变。
 
 ### T-347 验证真实门禁下的等待、人工确认与唤醒
-- Status: Todo
+- Status: Done
 - Covers: FR-095
 - Design: MOD-02, MOD-01, MOD-12, IF-019, IF-025, IF-086, IF-087, ADR-057
 - Flow: FLOW-38

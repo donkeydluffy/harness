@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -220,28 +221,33 @@ func TestRelease20_AC_083_1_N1_AC_083_1_N2_AC_083_1_B1_AC_083_1_E1(t *testing.T)
 	}
 }
 
+type lbState struct {
+	CurrentIndex int                         `json:"currentIndex"`
+	Done         bool                        `json:"done"`
+	Batches      []preview.ApprovalBatchView `json:"batches"`
+}
+
+func startLoopback(t *testing.T, dir string, extra ...string) (string, string, string, chan int) {
+	urlCh, pinCh, codeCh := make(chan string, 1), make(chan string, 1), make(chan int, 1)
+	makeTerminal = func(io.Writer) app.Terminal { return &r20Term{interactive: true, pinCh: pinCh} }
+	serveOpenFunc, serveIdleTimeout = func(u string) error { urlCh <- u; return nil }, 5*time.Second
+	var outB, errB bytes.Buffer
+	go func() { codeCh <- approveCmd(dir, extra, &outB, &errB) }()
+	select {
+	case u := <-urlCh:
+		base, tok, _ := strings.Cut(u, "/#token=")
+		return base, tok, <-pinCh, codeCh
+	case code := <-codeCh:
+		t.Fatalf("approveCmd early: %d out=%s err=%s", code, outB.String(), errB.String())
+		return "", "", "", nil
+	}
+}
+
 func TestRelease20_AC_083_2_N1_AC_083_2_N2_AC_083_2_E1_AC_083_2_E2_AC_083_2_B1(t *testing.T) {
 	origTerm, origOpen, origIdle := makeTerminal, serveOpenFunc, serveIdleTimeout
 	t.Cleanup(func() { makeTerminal, serveOpenFunc, serveIdleTimeout = origTerm, origOpen, origIdle })
-	type lbState struct {
-		CurrentIndex int                         `json:"currentIndex"`
-		Done         bool                        `json:"done"`
-		Batches      []preview.ApprovalBatchView `json:"batches"`
-	}
 	start := func(dir string, extra ...string) (string, string, string, chan int) {
-		urlCh, pinCh, codeCh := make(chan string, 1), make(chan string, 1), make(chan int, 1)
-		makeTerminal = func(io.Writer) app.Terminal { return &r20Term{interactive: true, pinCh: pinCh} }
-		serveOpenFunc, serveIdleTimeout = func(u string) error { urlCh <- u; return nil }, 5*time.Second
-		var outB, errB bytes.Buffer
-		go func() { codeCh <- approveCmd(dir, extra, &outB, &errB) }()
-		select {
-		case u := <-urlCh:
-			base, tok, _ := strings.Cut(u, "/#token=")
-			return base, tok, <-pinCh, codeCh
-		case code := <-codeCh:
-			t.Fatalf("approveCmd early: %d out=%s err=%s", code, outB.String(), errB.String())
-			return "", "", "", nil
-		}
+		return startLoopback(t, dir, extra...)
 	}
 	d1 := r20Fixture(t, "")
 	base, tok, pin, done1 := start(d1)
@@ -395,5 +401,70 @@ func TestRelease20_AllAcceptanceCasesCovered(t *testing.T) {
 	}
 	if sort.Strings(missing); len(missing) > 0 {
 		t.Fatalf("缺少集成测试的 Release 20 验收用例（%d）：%v", len(missing), missing)
+	}
+}
+
+func TestWait_AC_095_1_N1(t *testing.T) {
+	origTerm, origOpen, origIdle := makeTerminal, serveOpenFunc, serveIdleTimeout
+	t.Cleanup(func() { makeTerminal, serveOpenFunc, serveIdleTimeout = origTerm, origOpen, origIdle })
+	bin := filepath.Join(t.TempDir(), "harness")
+	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/harness").CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
+	}
+	for _, mode := range []string{"terminal", "loopback"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := r20Fixture(t, "")
+			event := func(kind string) {
+				in, _ := json.Marshal(map[string]any{"session_id": "wait", "cwd": dir, "tool_name": "Bash", "tool_input": map[string]string{"command": "harness wait-approve --timeout 10s --json"}})
+				var stderr bytes.Buffer
+				if gateCmd(dir, []string{"claudecode", kind}, bytes.NewReader(in), io.Discard, &stderr) != ExitOK || stderr.Len() != 0 {
+					t.Fatal(stderr.String())
+				}
+			}
+			event("PreToolUse")
+			if _, ok := gate.Running(dir); ok {
+				t.Fatal("wait blocked approval")
+			}
+			cmd := exec.Command(bin, "wait-approve", "--timeout", "10s", "--json")
+			var out bytes.Buffer
+			cmd.Dir, cmd.Stdout = dir, &out
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			done := make(chan error, 1)
+			go func() { done <- cmd.Wait() }()
+			select {
+			case err := <-done:
+				t.Fatal("premature exit", err)
+			case <-time.After(150 * time.Millisecond):
+			}
+			if mode == "terminal" {
+				r20ApproveAll(t, dir)
+			} else {
+				base, tok, pin, exit := startLoopback(t, dir)
+				c, body := r20HTTP(t, http.MethodPost, base+"/api/unlock", tok, map[string]any{"pin": pin})
+				for {
+					var st lbState
+					if c != http.StatusOK || json.Unmarshal(body, &st) != nil {
+						t.Fatal(c, string(body))
+					}
+					if st.Done {
+						break
+					}
+					c, body = r20HTTP(t, http.MethodPost, base+"/api/approve", tok, map[string]any{"batchIndex": st.CurrentIndex, "digest": st.Batches[st.CurrentIndex].Digest})
+				}
+				if <-exit != ExitOK {
+					t.Fatal("loopback failed")
+				}
+			}
+			var rep app.WaitApproveReport
+			if err := <-done; err != nil || json.Unmarshal(out.Bytes(), &rep) != nil || !rep.Completed || len(rep.Ready) != 2 {
+				t.Fatal(err, out.String())
+			}
+			event("PostToolUse")
+			if out, _, code := runIn(t, dir, "wait-approve", "--timeout", "1ms", "--json"); code != ExitOK || !strings.Contains(out, `"completed": true`) {
+				t.Fatal(out)
+			}
+		})
 	}
 }

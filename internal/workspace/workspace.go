@@ -20,6 +20,8 @@ import (
 
 // Snapshot 是一次检查的只读输入。规则只读快照，不自行读文件。
 type Snapshot struct {
+	IntegrationProblems []string // 按报告路径记录运行证据问题
+
 	Root    string
 	Config  *Config
 	Project *model.Project
@@ -104,9 +106,7 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 		}
 	}
 	if opt.WithTests {
-		if s.Reports, s.Tests, err = loadReports(root, cfg.TestReports); err != nil {
-			return nil, err
-		}
+		s.loadReports()
 		s.Lint, s.LintErr = testreport.ReadLint(filepath.Join(root, testreport.LintFile))
 		s.Unit, s.UnitErr = testreport.ReadUnit(filepath.Join(root, testreport.UnitFile))
 		s.LangLint = map[string]*testreport.LintReport{}

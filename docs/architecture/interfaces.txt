@@ -277,5 +277,8 @@ func Merge3(base, ours, theirs []byte) MergeResult
 IF-095
 func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[string]bool) []DependencyIssue
 
+IF-096
+func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
+
 IF-098
 func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error

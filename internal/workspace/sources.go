@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/lang"
-	"github.com/donkeydluffy/harness/internal/testreport"
 )
 
 // SourceFile 是按 sourcePaths 收集的源码文件，内容惰性读取。
@@ -68,23 +67,6 @@ func loadSources(root string, globs []string, ign *IgnoreMatcher) ([]*SourceFile
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out, err
-}
-
-func loadReports(root string, globs []string) (files []string, tests []testreport.TestCase, err error) {
-	for _, g := range globs {
-		matches, _ := filepath.Glob(filepath.Join(root, filepath.FromSlash(g)))
-		sort.Strings(matches)
-		for _, m := range matches {
-			tcs, err := testreport.ParseFile(m)
-			if err != nil {
-				return nil, nil, err
-			}
-			rel, _ := filepath.Rel(root, m)
-			files = append(files, filepath.ToSlash(rel))
-			tests = append(tests, tcs...)
-		}
-	}
-	return files, tests, nil
 }
 
 // MatchAny 判断相对路径是否匹配任一 glob。

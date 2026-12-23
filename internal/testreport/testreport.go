@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -148,12 +147,5 @@ func ParseFile(path string) ([]TestCase, error) {
 		return nil, err
 	}
 	defer f.Close()
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".xml":
-		return ParseJUnit(f)
-	case ".jsonl", ".json":
-		return ParseGoJSON(f)
-	default:
-		return nil, fmt.Errorf("不支持的测试报告格式：%s（支持 .xml、.jsonl、.json）", path)
-	}
+	return ParseReport(path, f)
 }

@@ -670,7 +670,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 覆盖 AC-097-1 的 N1、E1、E2、B1。在隔离项目保存成功报告，只改嵌入模板使同名测试实跑失败，分别检查 test.02、task.08、全量检查与修复重跑。对照 JUnit、Go JSONL、无关分片和运行中变更。
 
 ### T-381 校验嵌套 JUnit 与 Go 测试事件完整性
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-1
 - Design: MOD-08, IF-008, ADR-058

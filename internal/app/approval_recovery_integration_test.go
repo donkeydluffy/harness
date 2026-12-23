@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/lock"
+	"github.com/donkeydluffy/harness/internal/scaffold"
 )
 
 func pair(t *testing.T, dir string) [2][32]byte {
@@ -168,5 +169,61 @@ func TestApprovalReader_AC_101_2_B1(t *testing.T) {
 	r, e := WaitApprove(context.Background(), dir, 120*time.Millisecond)
 	if !errors.Is(e, ErrWaitTimeout) || r.Completed || r.Remaining < 1 || time.Since(start) < 110*time.Millisecond {
 		t.Fatal(r, e)
+	}
+}
+
+func TestUpgradeRollback_AC_098_1_E1(t *testing.T) {
+	for _, auto := range []bool{false, true} {
+		root := t.TempDir()
+		upgradeGit(t, root, "init", "-q", "-b", "main")
+		if _, e := Init(root, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CI: "github", CIVersion: "0.22.0"}); e != nil {
+			t.Fatal(e)
+		}
+		if e := lock.New().Write(filepath.Join(root, lock.File)); e != nil {
+			t.Fatal(e)
+		}
+		var want [2][32]byte
+		later := func(root string) error {
+			if e := lock.UpdateApproval(root, "later", func(l *lock.Lock) (bool, error) {
+				l.Units["T-777"] = lock.UnitApproval{By: "later", Text: "preserved"}
+				return true, nil
+			}); e != nil {
+				t.Fatal(e)
+			}
+			want = pair(t, root)
+			return errors.New("post-check")
+		}
+		if auto {
+			upgradePostCheckHook = later
+		}
+		res, e := Upgrade(root, UpgradeOptions{Version: "0.23.0", AllowDirty: true})
+		upgradePostCheckHook = nil
+		if !auto {
+			if e != nil || !res.Applied {
+				t.Fatal(res, e)
+			}
+			_ = later(root)
+			_, e = RollbackUpgrade(root, "")
+		}
+		if e == nil || !strings.Contains(e.Error(), "冲突") || !lock.Exists(filepath.Join(root, res.BackupDir, "receipt.json")) {
+			t.Errorf("rollback %t: %v", auto, e)
+		}
+		if !lock.Exists(filepath.Join(root, lock.TextStoreFile)) || pair(t, root) != want {
+			t.Errorf("lost approval %t", auto)
+		}
+	}
+}
+
+func TestMaintenanceRecovery_AC_098_1_B1(t *testing.T) {
+	transactionCases(t, "failure|interrupted|completed|foreign|corrupt|markfail")
+	root := interruptedApproval(t)
+	for range 2 {
+		if e := recoverForWrite(root); e != nil {
+			t.Fatal(e)
+		}
+		v, e := lock.ReadApprovalView(root, true)
+		if e != nil || v.Current.Units["A"].Text != "before" {
+			t.Fatal("recovery", e)
+		}
 	}
 }

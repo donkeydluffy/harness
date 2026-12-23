@@ -109,8 +109,13 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 	journal := approvalJournal{Batch: batch, Release: release}
 	step := "准备"
 	write := func() error {
+		rawRestore := l == nil && files[File] != nil
 		single := l != nil && l.Version < SlimVersion && len(l.Units) == 0
-		if single {
+		if rawRestore {
+			if release != 0 {
+				return fmt.Errorf("回滚版本无效")
+			}
+		} else if single {
 			if err := l.Write(next(1)); err != nil {
 				return err
 			}
@@ -122,7 +127,7 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 			switch {
 			case i == 0 && single:
 				f.After = f.Before
-			case i < 2:
+			case i < 2 && !rawRestore:
 				b, err := os.ReadFile(next(i))
 				if err != nil {
 					return err
@@ -135,7 +140,7 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 				}
 			default:
 				f.After = fingerprint(files[path])
-				if f.After != f.Before {
+				if f.After != f.Before && f.After != "" {
 					if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0755); err != nil {
 						return err
 					}
@@ -165,7 +170,14 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 			if err := journal.verify(root, i); err != nil {
 				return err
 			}
-			if err := replaceFile(next(i), p, rename); err != nil {
+			if journal.Files[i].After == "" {
+				if err := os.Remove(p); err != nil {
+					return err
+				}
+				if err := syncPath(filepath.Dir(p), true); err != nil {
+					return err
+				}
+			} else if err := replaceFile(next(i), p, rename); err != nil {
 				return err
 			}
 		}
@@ -206,7 +218,7 @@ func recoverApproval(root, dir string) error {
 		}
 		var restore []int
 		for i, f := range j.Files {
-			if f.Path != paths[i] || (f.After == "" && (f.Before != "" || i == 1)) || fingerprint(f.Backup) != f.Before {
+			if f.Path != paths[i] || (f.After == "" && (i == 1 || i > 1 && f.Before != "")) || fingerprint(f.Backup) != f.Before {
 				return fmt.Errorf("批次 %s 恢复失败，备份损坏，保留 %s", j.Batch, path)
 			}
 			b, err := oldBytes(filepath.Join(root, f.Path))
@@ -261,4 +273,70 @@ func readApprovalFile(root, path string) ([]byte, error) {
 		}
 	}
 	return b, err
+}
+
+// 迁移前后的版本指纹只由持锁的写入者生成。旧版主锁和可能不存在的正文均按原字节恢复。
+type upgradePair struct {
+	Before, After [2]string
+}
+
+func pairVersion(p approvalPair) [2]string { return [2]string{fingerprint(p[0]), fingerprint(p[1])} }
+
+// RecordUpgrade 在 UpdateApproval 回调中核对旧备份，并记录本次即将发布的确定性编码。
+func RecordUpgrade(root, backup string, next *Lock) error {
+	old, err := readApprovalPair(filepath.Join(backup, "files"))
+	if err != nil {
+		return err
+	}
+	cur, err := readApprovalPair(root)
+	if err != nil {
+		return err
+	}
+	if old[1] == nil || pairVersion(old) != pairVersion(cur) {
+		return fmt.Errorf("升级迁移复核冲突，请保留 %s 并重新预检", backup)
+	}
+	dir, err := os.MkdirTemp(backup, "version-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	if err := next.WriteV3(filepath.Join(dir, File), filepath.Join(dir, TextStoreFile), nil); err != nil {
+		return err
+	}
+	after, err := readApprovalPair(dir)
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(upgradePair{pairVersion(old), pairVersion(after)})
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(backup, "approval.json"), raw, 0600)
+}
+
+// RestoreUpgrade 仅允许本次迁移的结果回退，已恢复时幂等返回。
+func RestoreUpgrade(root, backup string) error {
+	return withApprovalLock(root, "upgrade rollback", func(dir string) error {
+		if e := recoverApproval(root, dir); e != nil {
+			return e
+		}
+		cur, e := readApprovalPair(root)
+		if e != nil {
+			return e
+		}
+		old, e := readApprovalPair(filepath.Join(backup, "files"))
+		if e != nil {
+			return e
+		}
+		if pairVersion(old) == pairVersion(cur) {
+			return nil
+		}
+		var rec upgradePair
+		b, e := os.ReadFile(filepath.Join(backup, "approval.json"))
+		if e != nil || json.Unmarshal(b, &rec) != nil || old[1] == nil || pairVersion(old) != rec.Before || pairVersion(cur) != rec.After {
+			return fmt.Errorf("升级回滚复核冲突：批准文件或备份已变化，请核对 %s 后重试", backup)
+		}
+		files := map[string][]byte{File: old[1], TextStoreFile: old[0]}
+		return publishApproval(root, dir, "upgrade rollback", nil, cur, 0, files, os.Rename)
+	})
 }

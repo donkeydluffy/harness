@@ -575,15 +575,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 规格导出和同步不再混读正文，禁止将旧批准集合覆盖到最新锁。分别验证同步规格、契约与另一进程批准交错，同一单位冲突时不写入，独立字段合并。dry-run 不触碰事务状态。
 
 ### T-372 保护升级回滚并复核全部正式写入口
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-098-1, AC-094-2
 - Design: MOD-02, MOD-06, IF-023, IF-047, IF-075, IF-083, IF-084, IF-092, IF-098, ADR-058
 - Flow: FLOW-41
-- Scope: internal/app/app.go, internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/upgrade_fixtures_test.go, internal/app/maintenance_lock*.go, internal/app/approval_recovery_integration_test.go
+- Scope: internal/app/app.go, internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/upgrade_fixtures_test.go, internal/app/maintenance_lock*.go, internal/app/approval_recovery_integration_test.go, internal/app/archive.go, internal/app/spec_integration_test.go, internal/lock/approval_tx.go, internal/lock/approval_tx_test.go
 - Depends: T-369, T-371
 
-修复恢复旧升级备份撤销后续批准。区分本次写入与外部变化，核对迁移、自动回滚、显式回滚和失败找回。补 AC-098-1 的 E1、B1，连同 N1 检查各写入者。检索正式主锁与正文写入路径，确认均受同一协议约束。
+修复恢复旧升级备份撤销后续批准。区分本次写入与外部变化，核对迁移、自动回滚、显式回滚和失败找回。补 AC-098-1 的 E1、B1，连同 N1 检查各写入者。检索正式主锁与正文写入路径，确认均受同一协议约束。补齐旧版本原始字节及正文缺失状态的事务恢复，移除旧直写辅助函数并迁移其测试调用。
 
 ### T-373 协调快照登记、恢复和批准发布
 - Status: Todo
@@ -592,7 +592,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Design: MOD-02, MOD-06, MOD-11, IF-018, IF-024, IF-025, IF-086, IF-098, ADR-058
 - Flow: FLOW-41
 - Scope: internal/lock/approval*.go, internal/gate/snapshot*.go, internal/gate/gate.go, internal/gate/gate_test.go, internal/app/gate*.go, internal/app/approval_update*.go, internal/app/approve.go, internal/app/guided.go, internal/app/approval_concurrency_integration_test.go, internal/app/snapshot_race_integration_test.go
-- Depends: T-368, T-370
+- Depends: T-368, T-370, T-372
 
 复现最后一次忙碌检查后 pwd 获取旧快照并撤销新批准。在同一工作区互斥下调用 Before、After，普通命令运行和人工等待期间释放互斥。完成 AC-098-2 的 N1、E1、B1，覆盖两种先后、迟到事件、过期确认、失败恢复和多个活动快照。
 

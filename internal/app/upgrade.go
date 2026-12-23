@@ -118,6 +118,12 @@ func planUpgradeInternal(root string, opt UpgradeOptions) (*scaffold.ManagedPlan
 // harness:IF-092
 func Upgrade(root string, opt UpgradeOptions) (UpgradeResult, error) {
 	plan, res, err := planUpgradeInternal(root, opt)
+	if !opt.DryRun && errors.Is(err, lock.ErrApprovalBusy) {
+		if e := recoverForWrite(root); e != nil {
+			return res, e
+		}
+		plan, res, err = planUpgradeInternal(root, opt)
+	}
 	if err != nil || opt.DryRun {
 		return res, err
 	}
@@ -221,7 +227,7 @@ func applyUpgradeTx(root string, beforeSnap *workspace.Snapshot, plan *scaffold.
 			}
 			var err error
 			if res.Migrations[i].ID == "lock-v1-v2-to-v3" {
-				err = migrateLockToV3(root, beforeSnap)
+				err = migrateLockToV3(root, filepath.Join(root, res.BackupDir))
 			} else if res.Migrations[i].ID == "harness-gitignore-sync" {
 				err = syncHarnessGitignore(root)
 			}
@@ -368,19 +374,21 @@ func detectMigrations(root string) ([]MigrationItem, error) {
 	return []MigrationItem{lockItem, giItem}, nil
 }
 
-func migrateLockToV3(root string, s *workspace.Snapshot) error {
-	lk, err := lock.Read(filepath.Join(root, lock.File))
-	if err != nil {
-		return err
-	}
-	if !lk.ByUnit() {
-		migrate(s, lk)
-	}
-	archived := make(map[string]bool, len(s.ArchivedTasks))
-	for id := range s.ArchivedTasks {
-		archived[id] = true
-	}
-	return writeSlimLock(root, lk, archived)
+func migrateLockToV3(root, backup string) error {
+	return lock.UpdateApproval(root, "upgrade", func(l *lock.Lock) (bool, error) {
+		s, e := workspace.Load(root, workspace.LoadOptions{Current: l})
+		if e != nil {
+			return false, e
+		}
+		if !l.ByUnit() {
+			migrate(s, l)
+		}
+		for id := range s.ArchivedTasks {
+			trimArchived(l, id)
+		}
+		l.Version = lock.SlimVersion
+		return true, lock.RecordUpgrade(root, backup, l)
+	})
 }
 
 func dirtyWorktreeFiles(s *workspace.Snapshot) []string {

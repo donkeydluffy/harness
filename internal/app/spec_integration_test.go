@@ -40,7 +40,7 @@ func approveAllUnitsForTest(t *testing.T, dir, by string) {
 	s.Lock.Version = lock.SlimVersion
 	s.Lock.Items = s.LockItems()
 	s.Lock.Units = approval.Record(s, units, by, time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC))
-	if err := writeSlimLock(dir, s.Lock, nil); err != nil {
+	if err := s.Lock.WriteV3(filepath.Join(dir, lock.File), filepath.Join(dir, lock.TextStoreFile), nil); err != nil {
 		t.Fatal(err)
 	}
 }

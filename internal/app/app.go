@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/rules/builtin"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/scaffold"
@@ -80,12 +81,33 @@ func restoreBackupDir(root, backupDir string) error {
 	if err := json.Unmarshal(raw, &rec); err != nil {
 		return fmt.Errorf("解析回滚回执失败：%w", err)
 	}
+	approvalPath := func(p string) bool { return p == lock.File || p == lock.TextStoreFile }
+	hasApproval := false
+	for _, rel := range append(rec.BackupFiles, rec.CreatedFiles...) {
+		if !filepath.IsLocal(rel) || filepath.ToSlash(filepath.Clean(rel)) != rel {
+			return fmt.Errorf("回滚路径无效 %q", rel)
+		}
+		if approvalPath(rel) {
+			hasApproval = true
+		}
+	}
+	if hasApproval {
+		if err := lock.RestoreUpgrade(root, backupDir); err != nil {
+			return err
+		}
+	}
 	for _, rel := range rec.CreatedFiles {
+		if approvalPath(rel) {
+			continue
+		}
 		if err := os.Remove(filepath.Join(root, filepath.FromSlash(rel))); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
 	for _, rel := range rec.BackupFiles {
+		if approvalPath(rel) {
+			continue
+		}
 		src := filepath.Join(backupDir, "files", filepath.FromSlash(rel))
 		content, err := os.ReadFile(src)
 		if err != nil {

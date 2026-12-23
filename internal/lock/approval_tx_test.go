@@ -293,3 +293,87 @@ func TestArchiveRecovery_IF_098(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradePairRestore_IF_098(t *testing.T) {
+	root, backup := t.TempDir(), t.TempDir()
+	files := filepath.Join(backup, "files")
+	if err := os.Mkdir(files, 0700); err != nil {
+		t.Fatal(err)
+	}
+	old := New()
+	old.Version = UnitVersion
+	old.Units["A"] = UnitApproval{By: "original", Text: "old"}
+	if err := old.Write(filepath.Join(root, File)); err != nil {
+		t.Fatal(err)
+	}
+	before, err := readApprovalPair(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migrate := func() error {
+		return UpdateApproval(root, "migration", func(l *Lock) (bool, error) {
+			l.Version = SlimVersion
+			return true, RecordUpgrade(root, backup, l)
+		})
+	}
+	if err := migrate(); err == nil || !strings.Contains(err.Error(), "冲突") {
+		t.Fatalf("missing backup: %v", err)
+	}
+	save := func(data []byte) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(files, File), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(before[1])
+	if err := migrate(); err != nil {
+		t.Fatal(err)
+	}
+	after, err := readApprovalPair(root)
+	if err != nil || after[0] == nil || fingerprint(after[1]) == fingerprint(before[1]) {
+		t.Fatalf("migration: %v", err)
+	}
+	save([]byte("changed"))
+	if err := RestoreUpgrade(root, backup); err == nil || !strings.Contains(err.Error(), "冲突") {
+		t.Fatalf("changed backup: %v", err)
+	}
+	if cur, err := readApprovalPair(root); err != nil || pairVersion(cur) != pairVersion(after) {
+		t.Fatalf("lost migration: %v", err)
+	}
+	save(before[1])
+	for i := 0; i < 2; i++ {
+		if err := RestoreUpgrade(root, backup); err != nil {
+			t.Fatal(err)
+		}
+		if cur, err := readApprovalPair(root); err != nil || pairVersion(cur) != pairVersion(before) {
+			t.Fatalf("restore %d: %v", i, err)
+		}
+	}
+}
+
+func TestUpgradePairReadErrors_IF_098(t *testing.T) {
+	for _, bad := range []string{"pending", "root", "backup", "archive"} {
+		t.Run(bad, func(t *testing.T) {
+			root, backup := t.TempDir(), t.TempDir()
+			path := map[string]string{"pending": filepath.Join(root, approvalDir, "pending"), "root": filepath.Join(root, File), "backup": filepath.Join(backup, "files", File), "archive": filepath.Join(root, "docs", "progress.md")}[bad]
+			if err := os.MkdirAll(path, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if bad == "archive" {
+				if err := UpdateArchive(root, "archive", 1, func(*Lock, map[string][]byte) (bool, error) { t.Fatal("unreadable progress"); return false, nil }); err == nil {
+					t.Fatal("expected read error")
+				}
+				return
+			}
+			if bad != "pending" && RecordUpgrade(root, backup, New()) == nil {
+				t.Fatal("record ignored read error")
+			}
+			if RestoreUpgrade(root, backup) == nil {
+				t.Fatal("restore ignored read error")
+			}
+		})
+	}
+	if err := RestoreUpgrade(filepath.Join(t.TempDir(), "absent"), t.TempDir()); err == nil {
+		t.Fatal("missing workspace")
+	}
+}

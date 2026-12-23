@@ -299,24 +299,3 @@ func collapseBlankLines(lines []string) string {
 	}
 	return strings.TrimRight(strings.Join(out, "\n"), "\n") + "\n"
 }
-
-// writeSlimLock 合并既有压缩正文快照与内存正文、移除已归档单位，并通过 IF-074 WriteV3 写出 version: 3 锁文件。
-func writeSlimLock(root string, l *lock.Lock, archived map[string]bool) error {
-	lockPath := filepath.Join(root, lock.File)
-	textPath := filepath.Join(root, filepath.FromSlash(lock.TextStoreFile))
-	if l.Units == nil {
-		l.Units = map[string]lock.UnitApproval{}
-	}
-	if existing, err := lock.ReadTexts(textPath); err == nil {
-		for id, u := range l.Units {
-			if u.Text == "" && existing[id] != "" {
-				u.Text = existing[id]
-				l.Units[id] = u
-			}
-		}
-	}
-	for id := range archived {
-		trimArchived(l, id)
-	}
-	return l.WriteV3(lockPath, textPath, archived)
-}

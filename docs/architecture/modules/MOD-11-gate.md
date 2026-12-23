@@ -2,11 +2,15 @@
 
 - Status: Approved
 
+## 职责与边界
+
+判定代理请求、计算等待例外和维护命令快照。MOD-12 提供事件事实，MOD-02 协调互斥，MOD-06 管理批准文件。
+
 ## 接口
 
 ### IF-017 Decide
 - Module: MOD-11
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044, FR-099
 
 ```go
 // IF-017
@@ -19,6 +23,7 @@ type Request struct {
 	Content   string   // write 时的新内容或补丁
 	Command   string   // command 时的原始命令
 	SessionID string
+	CallID    string   // 宿主可选调用编号，缺失时仅允许唯一匹配
 }
 type Decision struct {
 	Allow    bool
@@ -29,9 +34,11 @@ type Decision struct {
 func Decide(s *workspace.Snapshot, req Request) Decision
 ```
 
+IsReadOnlyWait 只筛选语法。授予例外还须验证 IF-019 提供的目录、原始调用和程序身份。按实际执行环境解析后的文件须与受信 Harness 程序为同一文件。源码形式还须验证 Go 工具、规范化工作目录及源码与受信自举构建的对应关系。仅项目名、模块名、同名路径或仓库自报的标识均不够。无法证明时仍走普通门禁。
+
 ### IF-018 Snapshot
 - Module: MOD-11
-- Covers: FR-012, FR-056
+- Covers: FR-012, FR-056, FR-098, FR-099
 
 ```go
 // IF-018
@@ -50,6 +57,8 @@ func After(root, sessionID string, allowed func(path string) bool) ([]Change, er
 // Running 报告是否有代理命令正在执行（存在未被 After 清除的命令前快照），since 为其中最早的快照时间（AC-056-1）。
 func Running(root string) (since time.Time, ok bool)
 ```
+
+IF-025 在工作区互斥内登记与消费快照，按宿主调用标识关联前后事件。同一会话有多条命令且无调用编号时，用原始命令、目录及会话匹配唯一活动项。匹配不唯一则保留快照并报告原因。成功、失败和重复后置事件均不得清理别的调用。过期快照经人工确认退出保护后，迟到的后置事件不得恢复旧批准。
 
 ### IF-059 Unloaded
 - Module: MOD-11

@@ -2,6 +2,10 @@
 
 - Status: Approved
 
+## 职责与边界
+
+应用层编排检查、人工会话和维护操作，负责把同一快照交给下游。批准图与记录计算归 MOD-15，互斥及恢复归 MOD-06，命令身份与快照归 MOD-11，通知投递归 MOD-01。
+
 ## 接口
 
 ### IF-022 Check
@@ -35,7 +39,7 @@ func Trace(root, format string) ([]byte, error)
 
 ### IF-023 Lock
 - Module: MOD-02
-- Covers: FR-004, FR-047, FR-048
+- Covers: FR-004, FR-047, FR-048, FR-098
 
 ```go
 // IF-023
@@ -44,13 +48,15 @@ type ViolationsError struct{ Report engine.Report }
 
 // Lock 在产物文档规则（不需要源码、测试报告、git 的规则）通过后重算哈希写入锁文件；保留批准记录。
 // 依赖白名单的规则 pkg.* 不参与：审计结果由 audit deps 写入锁文件，不阻止锁定需求与设计（AC-004-3）。
-// 写出的锁文件总是第 2 版：第 1 版的按文件批准经 IF-029 Migrate 迁移，读到的 phase 字段丢弃（AC-048-1）。
+// v1 按文件批准迁移到单位，丢弃旧 phase。已有 v3、有单位记录或有归档时写 v3 与正文，空单位新基线可保留 v2。
 func Lock(root string) error
 ```
 
+文档检查后经 IF-098 重载，核对产物未漂移再替换 Items。IF-075 只裁剪本次已归档正文，IF-083 合入已核验的规格，IF-084 只更新对应契约。IF-092 迁移和回滚使用同一写入口，旧备份不能覆盖其后成功的批准。IF-049 将联网查询交给 IF-047。
+
 ### IF-024 Approve
 - Module: MOD-02
-- Covers: FR-037, FR-047, FR-046, FR-056
+- Covers: FR-037, FR-047, FR-046, FR-056, FR-098, FR-101
 
 ```go
 // IF-024
@@ -60,13 +66,18 @@ var ErrNotInteractive, ErrDeclined, ErrNothingPending error // 不在交互式�
 // 运行批准前检查（MOD-15 内部设计、AC-046-7），人确认后把批准记录写入锁文件；没有待批准单位时返回 ErrNothingPending，cli 提示后以 0 退出（AC-047-2/B1）。
 // 锁文件仍有第 1 版的按文件批准时返回错误，提示先运行 harness lock；检查未通过时返回 *ViolationsError。
 // 代理命令正在执行（IF-018 Running）时先用 Notify 提示并等待其结束，再加载快照；快照早于 10 分钟前时改为 Confirm 询问是否继续。
-// 写入锁文件前再查一次，有命令开始执行则等待后重新列出待批准单位并再次确认（AC-056-1）。
+// 写入前在工作区互斥内再查一次，有命令开始执行则释放互斥，等待后重新列出待批准单位并再次确认（AC-056-1）。
 func Approve(root, target string, t Terminal) error
+func ApproveCascade(root, target string, t Terminal) error
+// 指定目标与级联的 CLI 入口。原两个调用保留错误返回契约。
+func ApproveTarget(root, target string, cascade bool, t Terminal) (ApproveSessionSummary, error)
 ```
+
+由 IF-099 取得所见版本，IF-029 选取目标。approval_update 中的 reviewBatch 保存内容、前值和上游集合。确认后同 IF-086 共用一次复核提交，经 IF-098 在最新状态中检查原集合、门禁与 IF-018 活动命令，漂移报 ErrDigestDrift，遇忙释放后重试。重复确认返回新增零，首次即无目标仍为 ErrNothingPending。
 
 ### IF-025 Gate
 - Module: MOD-02
-- Covers: FR-012, FR-024, FR-025
+- Covers: FR-012, FR-024, FR-025, FR-098, FR-099
 
 ```go
 // IF-025
@@ -74,6 +85,8 @@ func Approve(root, target string, t Terminal) error
 // 快照无法加载时改调 gate.Unloaded（IF-059）。
 func Gate(root string, req gate.Request) gate.Decision
 ```
+
+IF-017 放行后再核实等待例外。普通命令经 IF-098 的快照互斥入口执行 IF-018 登记或恢复，先取互斥再采集受保护基线，退出互斥才执行外部命令。失败事件同样按原调用归属处理。互斥或快照失败返回 gate.error，禁止静默放行。
 
 ### IF-026 Init
 - Module: MOD-02
@@ -483,7 +496,7 @@ func WorkspaceCheck(root string) (WorkspaceCheckReport, error)
 
 ### IF-086 GuidedApprove
 - Module: MOD-02
-- Covers: FR-082, FR-083
+- Covers: FR-082, FR-083, FR-098, FR-101
 
 用于无参 `harness preflight` 全局试算预检、无参 `harness approve` 全量拓扑引导批准（含终端与回环网页共享的有状态批次会话控制器），以及只读等待唤醒命令 harness wait-approve（ADR-050）。
 
@@ -553,7 +566,9 @@ func ApproveGuided(root string, byUnit bool, t Terminal) (ApproveSessionSummary,
 func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitApproveReport, error)
 ```
 
-调用下游接口：经 `IF-009`（`MOD-09`）加载快照，经 `IF-085`/`IF-072`/`IF-028`（`MOD-15`）规划全局拓扑批次、计算校验码与汇总下一步建议 skill，经 `IF-014`/`IF-036`/`IF-012` 运行全局试算预检，经 `IF-018`（`MOD-11`）在写锁前检查活跃代理命令，经 `IF-006`/`IF-074`（`MOD-06`）逐批落盘锁文件 v3 与压缩正文快照。
+每次成功提交以同一互斥区内队列的前后差异计算新增数与剩余数。仅完成非空到空转换的会话取得 HookCmd。会话累加已持久化的实际新增数，跳过、失败和重复确认不增加计数。终端与回环页共享该结果，CLI 在互斥外记录一次会话事件并按 HookCmd 调用钩子。等待与预检经 IF-099 有界读取，事件只触发复查。
+
+调用下游接口：经 `IF-009`（`MOD-09`）加载快照，经 `IF-085`/`IF-072`/`IF-028`（`MOD-15`）规划全局拓扑批次、计算校验码与汇总下一步建议 skill，经 `IF-014`/`IF-036`/`IF-012` 运行全局试算预检，由 IF-098 在写入互斥内复核 IF-018 并逐批发布。
 
 ### IF-092 Upgrade
 - Module: MOD-02

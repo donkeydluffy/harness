@@ -2,21 +2,29 @@
 
 - Status: Approved
 
+## 职责与边界
+
+将原始报告解码为测试结果并检查结构完整性。报告来源与摘要由 MOD-09 核对，用例覆盖与计划状态由 MOD-05 判定。
+
 ## 接口
 
 ### IF-008 Parse
 - Module: MOD-08
-- Covers: FR-020, FR-039
+- Covers: FR-020, FR-039, FR-100
 
 ```go
 // IF-008
 type Status string // passed / failed / skipped
 type TestCase struct{ Name, Suite, File string; Status Status }
 
+// 严格入口只用于集成证据，历史解析接口继续供其他报告消费者使用。
+func ParseIntegration(path string, r io.Reader) ([]TestCase, error)
 func ParseJUnit(r io.Reader) ([]TestCase, error)
 func ParseGoJSON(r io.Reader) ([]TestCase, error) // go test -json 输出，子测试名含父测试前缀
 func ParseFile(path string) ([]TestCase, error)  // 按扩展名分派：.xml / .jsonl / .json
 ```
+
+JUnit 自叶向根累加实际 testcase，每个节点单独核对已声明的 tests、failures、errors、skipped，拒绝负值、矛盾或截断，未声明的计数不当作零。Go JSONL 分包及完整测试名跟踪 start、run、pause、cont 与终态，允许无测试的包和合法跳过，拒绝孤立终态、未结束的运行及掩盖先前失败的汇总。错误定位至文件、套件或包与测试名。
 
 ### IF-033 Reports
 - Module: MOD-08

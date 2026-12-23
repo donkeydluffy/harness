@@ -160,6 +160,8 @@ Release 16 新增的字段：
 - `upstreamContracts`（Release 19 可选，FR-081、ADR-049）：数组，每项含 `alias`（上游别名）与 `path`（离线契约包文件路径），供同步命令锁入本地 `harness.lock` 的 `contracts` 段。
 - `onApproveComplete`（Release 20 可选，FR-083、ADR-050）：命令字符串，当全部待批准单位清零后由 `harness approve` 经平台 shell 执行（默认超时 `30s`，标准输入传入批准完成摘要 JSON）；命令失败或超时仅打印告警并记入事件日志，不回滚已写入的 `harness.lock`。
 
+- `integrationInputs`（Release 26.1，FR-097）按语言列出额外项目输入，例如 `{"go":["fixtures/**","scripts/check.sh","shared/schema.json"]}`。路径相对项目根，支持与 sourcePaths 相同的匹配语义。声明与实际匹配路径均参与摘要。每个模式须至少匹配一个可读的仓库内文件。未声明时沿用可完整推断的默认集合，不能推断的自定义输入须补充声明。
+
 ## 7. 锁文件 `harness.lock`
 
 JSON，键按字典序排序，两次生成逐字节一致。
@@ -235,6 +237,10 @@ Release 16 领域事件锚点与快照（FR-072，ADR-044）：在 8 种已注�
 ## 9. 外部工具报告
 
 `harness check lint`、`harness check unit` 分别写入 `.harness/reports/lint.json`、`.harness/reports/unit.json`（字段见 IF-033），其中 `sourceHash` 为生成时 sourcePaths 内源文件的哈希，与当前不同即过期。报告不提交到仓库；CI 中先运行这两个命令再运行 `harness check`。`harness check mutation` 写入 `.harness/reports/mutation.json`，只产生告警，不必在 CI 中运行。`harness check perf` 写入 `.harness/reports/perf.json`（字段见 IF-033 的 PerfReport），同样按 `sourceHash` 判断过期。
+
+集成记录位于 `.harness/reports/integration-<语言>.json`。Release 26.1 使用 version 2，记录非空 runId、language、cwd、commandHash、sourceHash、testHash、configHash、exitCode、complete 与按仓库相对路径排序的 reports（path、hash）。命令只存摘要。只有本次完整成功且每个路径唯一、实际字节与摘要相符才可验收。旧版、裸报告或未完成记录提示按语言重跑。
+
+分片以语言为独立目录，按原相对路径携带本次原始文件、运行记录及对应 lint、unit 结果。清单和路径只在本次作业范围内有效，禁止嵌套收集分片目录。汇总规则见 FLOW-44。
 
 非功能需求可声明测量（AC-027-2）：
 

@@ -10,7 +10,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102
 
 ```go
 // IF-020
@@ -29,6 +29,8 @@ type Result struct{ Written, Skipped []string }
 // CI 固定的版本不是发布版本号（IF-037 Release）且项目不是 harness 自身仓库时返回错误，不写任何文件（AC-051-2）。
 func Generate(root string, opt InitOptions) (Result, error)
 ```
+
+按 FLOW-44 生成平台工具准备、测试和传输步骤。生成前根据实际模板所需能力校验目标固定版本，校验失败不写文件。Rust 安装只在 CI 准备阶段按运行平台选择，禁止把 Linux 安装脚本拼入本地命令。
 
 ### IF-058 TokenSkeleton
 - Module: MOD-13
@@ -56,7 +58,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 
 ### IF-091 PlanManaged
 - Module: MOD-13
-- Covers: FR-089, FR-090
+- Covers: FR-089, FR-090, FR-102
 
 基于内嵌模板、当前项目配置与现有升级清单（.harness/manifest.json），纯只读计算托管资产升级计划（CREATE / UPDATE / MERGE / SYNC / CONFLICT / PRUNE / ORPHAN）、冷启动推断上下文、代理 hook 键控合并（经 `IF-093`）、离线 Git 三方合并（经 `IF-007` 与 `IF-094`）、统一差异与下一版升级清单（ADR-054、ADR-055）。
 
@@ -113,6 +115,8 @@ type ManagedPlan struct {
 // 后置条件：不写入任何磁盘文件；相同仓库状态产生完全确定的计划排序与哈希（NFR-001）。
 func PlanManaged(root string, opt PlanOptions) (*ManagedPlan, error)
 ```
+
+初始化、IF-021 期望内容及升级计划复用同一离线能力判断。以目标版本核验新模板，不能因原项目固定旧版本而阻止升级到兼容目标。预演与实写返回同一诊断，不下载工具。
 
 ### IF-094 Merge3
 - Module: MOD-13

@@ -2,17 +2,23 @@
 
 - Status: Approved
 
+## 职责与边界
+
+注册和执行内置规则，向 IF-012 返回违规与修复建议。版本读取、依赖图与报告解析分别由 MOD-07、MOD-15、MOD-08 提供，规则不启动测试或改写证据。
+
 ## 接口
 
 ### IF-014 Rules
 - Module: MOD-05
-- Covers: FR-003, FR-007, FR-011
+- Covers: FR-003, FR-007, FR-011, FR-096, FR-097, FR-100
 
 ```go
 // IF-014
 // Rules 返回全部内置规则；registry.go 中每条规则一行，供 app 在启动时注册。
 func Rules() []engine.Rule
 ```
+
+task.07 与提交规则按 FLOW-39 校验活跃和归档差异，锁版本仅选择批准链，不影响依赖检查。test.02 和 task.08 共用 IF-009 的证据诊断，test.03 仍报告真实失败与跳过。损坏的文件不能贡献通过用例。
 
 ## 规则目录（Release 1）
 

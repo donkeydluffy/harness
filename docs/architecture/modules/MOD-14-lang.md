@@ -4,7 +4,7 @@
 
 ## 职责
 
-语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。
+语言相关知识的唯一位置：文件归属、注释提取（区分字符串字面量）、测试分类。新增语言是扩展点 EXT-01。工具执行由 MOD-16 负责，CI 生成由 MOD-13 负责。
 
 ## 接口
 
@@ -39,7 +39,7 @@ func All() []Language
 
 ### IF-034 Pack
 - Module: MOD-14
-- Covers: FR-014, FR-059, FR-061, FR-062, FR-063
+- Covers: FR-014, FR-059, FR-061, FR-062, FR-063, FR-100
 
 ```go
 // IF-034
@@ -50,7 +50,7 @@ type Tool struct {
 }
 type Pack struct {
 	SourcePaths  []string
-	Test         string // CI 中的测试命令
+	Test         string // 本地与 CI 共用的测试命令，不包含安装步骤
 	Format, Lint Tool
 	Mutation     Tool // 变异测试；Cmd 中的 {files} 替换为改动的源文件，Cmd 为空表示没有可用工具（AC-023-2）
 	Runner       string // CI 运行该语言任务的默认机器，空为 ubuntu-latest（AC-061-1）
@@ -59,6 +59,8 @@ type Pack struct {
 type Packer interface{ Pack() Pack }
 func PackFor(name string) (Pack, bool)
 ```
+
+Rust 默认测试命令为 cargo nextest run --profile ci，读取项目 nextest 配置。工具缺失时返回安装提示。工具准备由 IF-020 在 CI 中独立生成，语言包不在本机启动安装器。
 
 默认工具见 PRD FR-014 的表格。
 

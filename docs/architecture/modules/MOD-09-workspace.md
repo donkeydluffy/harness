@@ -4,13 +4,13 @@
 
 ## 职责
 
-一次性加载规则和门禁需要的全部输入，形成只读快照。规则只读快照，不自行读文件，便于样本测试和性能控制。
+一次性加载规则和门禁需要的全部输入，形成只读快照。测试执行归 MOD-16，批准写入归 MOD-06。规则只读快照，不自行读文件，便于样本测试和性能控制。
 
 ## 接口
 
 ### IF-009 Load
 - Module: MOD-09
-- Covers: FR-003, FR-041, FR-061
+- Covers: FR-003, FR-041, FR-061, FR-096, FR-101
 
 ```go
 // IF-009
@@ -44,6 +44,8 @@ func (s *Snapshot) ApprovalDocs(rel string) []*model.Doc
 func (s *Snapshot) ApprovalHash(rel string) string
 ```
 
+IF-007 的仓库探测和版本读取错误须传至需要完成证据的入口，摘要不发布受影响的 ready。批准读取使用 IF-099，轻量路径不读正文。差异展示需要正文时以整份视图替换旧快照中的锁并重算队列。事务内加载使用回调提供的当前锁，禁止再次获取文件锁。
+
 ### IF-052 AgentFiles
 - Module: MOD-09
 - Covers: FR-044
@@ -64,13 +66,15 @@ func Agents() []AgentFiles
 
 ### IF-010 Config
 - Module: MOD-09
-- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073, FR-080, FR-081, FR-083
+- Covers: FR-014, FR-041, FR-027, FR-026, FR-060, FR-061, FR-071, FR-073, FR-080, FR-081, FR-083, FR-097
 
 ```go
 // IF-010
 type Config struct { /* 字段见 formats.md 第 6 节；Release 2 新增 tools、start，删除 phases；Release 4 新增 licenses、cooldownDays；Release 8 tools.<语言> 新增 test、cwd、runner；Release 10 新增 uiFormats；Release 16 新增 quality 与 evolution 配置段；Release 19 新增 mode（"" 或 "product"）与 upstreamContracts；Release 20 新增可选 onApproveComplete 命令钩子 */ }
 func LoadConfig(path string) (*Config, error) // 缺省字段填默认值
 ```
+
+按 formats.md 第 6 节读取 integrationInputs，拒绝未知语言、越界或与报告输出重合的输入。额外输入不能缩减默认集合。
 
 ### IF-062 LangSetting
 - Module: MOD-09
@@ -163,7 +167,7 @@ func UpgradeHint(m *lock.Manifest, currentVer string) string
 
 ### IF-096 IntegrationInputs
 - Module: MOD-09
-- Covers: FR-093
+- Covers: FR-093, FR-097, FR-100, FR-102
 
 为测试执行和报告读取提供同一份可复算的输入摘要，调用方每次用 IF-009 重新加载源码与配置。
 
@@ -175,7 +179,11 @@ type IntegrationInputs struct {
 func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
 ```
 
-按规范化的仓库相对路径排序，分组计算路径、长度和内容摘要。源码与测试按 IF-004 的语言及测试分类划分，包含同一工作区内的跨语言被测源码。配置组纳入语言、IF-062 解析出的命令和工作目录、源码与报告匹配范围、相关依赖清单及锁定版本。排除进度、任务状态、报告和运行时目录。缺少输入或读取错误不得替换为空内容。
+在枚举普通源码之外解析 Go embed 模式、测试夹具、overlay 的清单及替代文件、nextest 配置和命令引用的脚本。路径按工具实际基目录解析，显式输入不受源码扩展名和 testdata 排除规则影响。动态脚本无法推断的依赖须声明，缺项或越界时返回可定位错误。执行前后和验收均重建集合，不复用文件时间缓存。
+
+读取本地记录与 CI 分片时按 formats.md 第 9 节核对集合、归属、命令与每份报告摘要，再将同一份字节交给 IF-008。运行标识用于区分各次输出，不参与输入摘要。
+
+按规范化的仓库相对路径排序，分组计算路径、长度和内容摘要。源码与测试按 IF-004 的语言及测试分类划分，按本语言和声明的跨语言依赖确定被测范围。配置组纳入语言、IF-062 解析出的命令和工作目录、源码与报告匹配范围、相关依赖清单及锁定版本。纳入构建实际读取的资源，排除无关语言、进度、任务状态、报告和运行时目录。缺少输入或读取错误不得替换为空内容。
 
 加载报告时按相对路径逐份匹配 FLOW-36 的记录，先核对报告字节再解析同一份字节。把缺失、损坏、输入变化、报告变化及文件名作为诊断保留在快照中。仅需集成测试证据的规则消费诊断，纯文档检查与重跑入口不受损坏的旧报告阻断。
 

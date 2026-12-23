@@ -2,6 +2,10 @@
 
 - Status: Approved
 
+## 职责与边界
+
+管理仓库锁文件、正文和事务恢复，提供进程间互斥。变更哪些单位由上层决定，命令是否合法由 MOD-11 判定。
+
 ## 接口
 
 ### IF-005 Normalize
@@ -158,13 +162,36 @@ func (m *Manifest) WriteManifest(path string) error
 
 ### IF-098 UpdateApproval
 - Module: MOD-06
-- Covers: FR-094
+- Covers: FR-094, FR-098, FR-101
 
-为 IF-024 与 IF-086 提供同一工作区的跨进程串行写入。锁层只管理互斥、恢复与持久化，批准资格及交互由 app 负责。
+为人工批准、维护写入与命令快照提供同一工作区的跨进程互斥。锁层只管理互斥、恢复与持久化，批准资格及交互由 app 负责。
 
 ```go
 // IF-098
 func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error
+// 仅协调命令快照，禁止恢复未决批准事务或嵌套调用 UpdateApproval。
+func WithSnapshotGuard(root string, action func() error) error
 ```
 
-先获得工作区独占写权限、恢复未完成事务，再经 IF-006、IF-074 读取最新主锁与正文，调用一次 update。回调只能修改本次内存副本，不可等待人工输入或重入写锁。返回 false 时不落盘，返回错误则原样传播。仅在两份数据按 ADR-057 成对提交后返回写入成功。失败保留可恢复副本，报告批次、步骤及恢复结果，不输出批准正文。不同工作区互不阻塞。
+先获得工作区独占写权限、恢复未完成事务，再经 IF-006、IF-074 读取最新主锁与正文，调用一次 update。回调只能修改本次内存副本，不可等待人工输入或重入写锁。返回 false 时不落盘，返回错误则原样传播。v3 按 ADR-057 成对提交，兼容旧格式的单文件写入同样记录前后版本并受互斥保护。只有完成标记持久化后才返回写入成功。失败保留可恢复副本，报告批次、步骤及恢复结果，不输出批准正文。不同工作区互不阻塞。
+
+在调用 update 前固定主锁及正文的存在性和原始字节摘要，以同一份原始数据解码。发布前与各替换步骤核验预期版本，外部变更保留现场并报告冲突。IF-006 与 IF-074 仍用于编码及暂存，不允许维护命令绕开事务直接覆盖正式文件。WithSnapshotGuard 与写入共用同一互斥对象，遇未决事务返回忙，不触发写入回调。
+
+写入入口在读取业务快照前可用无变更回调完成中断恢复。v1 维护写入不得隐式丢弃文件级批准。归档通过清空对应单位的正文而保留元数据实现裁剪。恢复检查旧数据、目标摘要和备份是否一致，未知版本禁止覆盖。
+
+### IF-099 ReadApprovalView
+- Module: MOD-06
+- Covers: FR-101
+
+为状态查询和差异展示取得一致的只读批准视图。
+
+```go
+// IF-099
+type ApprovalView struct {
+    Current *Lock
+    TextsMissing bool
+}
+func ReadApprovalView(root string, withTexts bool) (ApprovalView, error)
+```
+
+对已有写锁文件尝试非阻塞共享读取，遇独占、未完成日志或版本变化返回可重试的忙错误。首次没有锁文件时，读取前后核查锁文件出现、事务记录及主锁版本，变化则丢弃结果。不得创建目录、锁文件、恢复事务或删除日志。主锁损坏返回错误。withTexts 为假时不解压，真时将同版正文回填 Current。仅无在途事务的历史 v3 正文缺失或损坏设置 TextsMissing，禁止将并发错误降级为空正文。写入回调复用已持有的 current，不能重入共享读取。

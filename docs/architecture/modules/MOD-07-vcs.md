@@ -2,11 +2,15 @@
 
 - Status: Approved
 
+## 职责与边界
+
+负责 Git 仓库发现、路径枚举与版本取证。任务文件解析和状态判定由调用方负责。
+
 ## 接口
 
 ### IF-007 Repo
 - Module: MOD-07
-- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034, FR-060, FR-092
+- Covers: FR-010, FR-013, FR-022, FR-023, FR-030, FR-034, FR-060, FR-092, FR-096
 
 ```go
 // IF-007
@@ -32,6 +36,8 @@ func TaskArchivePaths(r Repo, rev string) ([]string, error)
 // ErrNoCommits 表示仓库还没有任何提交，无从求合并基点（ADR-032）。
 var ErrNoCommits = errors.New("仓库还没有提交")
 ```
+
+从调用目录向上查找仓库，支持工作树的 .git 文件与项目子目录。只有确证非仓库时返回 ErrNotRepo。无法启动 Git、权限不足、对象缺失或枚举失败须保留具体错误，已确认的空仓库与真实根提交才允许空基线。历史路径按各自版本和项目相对前缀独立枚举，不能从候选树反推父版本。
 
 MergeBase 先以 `git rev-parse --verify -q HEAD` 判断有无提交，没有时返回 ErrNoCommits，不再调用 merge-base。
 

@@ -4,7 +4,7 @@
 
 ## 职责
 
-运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试、变异测试、性能测量），把结果写成报告；联网审计依赖白名单，结果写入锁文件。全量检查不调用本模块，只读取报告与锁文件（ADR-011、ADR-025、ADR-026）。
+运行外部工具（格式化与静态检查、按接口的单元测试与覆盖率、冒烟测试、变异测试、性能测量），把结果写成报告；在写锁外联网审计依赖白名单，经 MOD-06 合并结果。测试结果的最终验收由 MOD-05 负责。全量检查不调用本模块，只读取报告与锁文件（ADR-011、ADR-025、ADR-026）。
 
 ## 接口
 
@@ -63,7 +63,7 @@ func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 
 ### IF-047 AuditDeps
 - Module: MOD-16
-- Covers: FR-026
+- Covers: FR-026, FR-098
 
 ```go
 // IF-047
@@ -71,6 +71,8 @@ func Mutation(s *workspace.Snapshot) (*testreport.MutationReport, error)
 // 结果写入锁文件的 Deps 并返回（AC-026-3）。任一查询出现网络错误时返回错误，锁文件不变（AC-026-3/E4）。
 func AuditDeps(ctx context.Context, s *workspace.Snapshot, fetch lang.Fetch, now time.Time) (map[string]lock.DepAudit, error)
 ```
+
+先在互斥外查询，随后经 IF-098 重核白名单、冷却期和相关依赖旧值，仅合并 Deps 变更。同键冲突报错，禁止将查询前的整份锁写回。
 
 ### IF-048 Perf
 - Module: MOD-16
@@ -85,7 +87,7 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 
 ### IF-097 Integration
 - Module: MOD-16
-- Covers: FR-093
+- Covers: FR-093, FR-097, FR-100, FR-102
 
 由 IF-038 显式调用，在 IF-062 指定的目录执行已配置的测试命令并发布本轮报告及记录。普通检查只读，不触发执行。
 
@@ -93,6 +95,8 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 // IF-097
 func Integration(s *workspace.Snapshot, only string) error
 ```
+
+在工作区内按语言取得跨进程独占权，按 FLOW-40 锁定至发布结束。输出清单由明确的输出选项、语言约定和报告匹配范围共同确定。识别 GoogleTest 的 xml: 前缀，禁止从任意 XML、JSON 参数推断输出。一次性校验所有候选与输入、其他语言及实际文件路径的交集，歧义时不移动文件。旧记录清理须验证受管路径、语言与结构，取得对应互斥后再核实语言确已移除，保留用户原件及找回指引。
 
 only 为空时按配置顺序执行全部有源码的语言，非空时仅执行该语言。未配置命令、非法目录、工具缺失、退出非零、输入变化或没有本轮完整报告均返回带语言和重跑指引的错误。通过 IF-061 启动进程，IF-096 在前后两份独立快照上取值。按 FLOW-36 隔离旧输出并先使旧成功记录失效，禁止为已有文件补录成功。执行失败时保留诊断，不覆盖其他语言的记录。
 

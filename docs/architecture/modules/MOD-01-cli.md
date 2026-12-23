@@ -2,6 +2,10 @@
 
 - Status: Approved
 
+## 职责与边界
+
+CLI 解析参数、转换退出码、展示摘要并投递会话事件和钩子。批准资格、运行记录和队列计数由下游提供，入口不自行推算。
+
 ## 命令
 
 | 命令 | 调用 |
@@ -10,6 +14,7 @@
 | `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |
 | `harness trace [--quality] [--format md|json]` | 无 `--quality` 调用 IF-022 Trace；带 `--quality` 调用 IF-069 QualityTree（ADR-043） |
 | `harness lock` | IF-023 |
+| `harness check integration [--lang <语言>]` | IF-038 调用 IF-097，按 FLOW-40 生成报告与关联记录 |
 | `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf`；lint、unit 可带 `--lang <语言>` | IF-038：先运行外部工具写报告，再运行同名区域的规则；`--lang` 只运行该语言、写分语言报告（AC-061-3） |
 | `harness audit deps` | IF-049：联网审计依赖白名单，结果写入锁文件 |
 | `harness stats [--days N] [--modules] [--evolution [--commits N] [--by task|commit] [--xray <MOD-n>]] [--format md|json]` | `--evolution --xray` 调用 IF-078 XRay；`--evolution` 调用 IF-071 Evolution（含 `blocksByRule`）；`--modules` 调用 IF-045 Modules；否则调用 IF-045 Summarize；Markdown 为默认输出（ADR-024、ADR-045、ADR-048） |
@@ -27,7 +32,7 @@
 | harness export spec --out <目录> / export --contracts [--out <文件>] | IF-083 / IF-084（产品离线规格包导出与多仓契约包导出，ADR-049） |
 | harness sync spec <目录> [--dry-run] / sync contracts | IF-083 / IF-084（上游规格包同步与上游契约离线锁入，ADR-049） |
 | harness workspace trace [--format md|json] / workspace check [--json] | IF-084（基于 harness.work.json 的跨仓覆盖矩阵与跨仓契约兼容审计，ADR-049） |
-| `harness approve [--by-unit] [--no-view] [--view] [--cascade] [--dry-run] [--json] [<产物路径、prd 或单位编号>]` | 无目标时经 IF-086 全局预检后默认经 IF-087 启动本机回环 4 位 PIN 审批页（`--no-view` 或浏览器失败回退 IF-086 终端按序 `y`/`s`/`q`）；有目标时兼容原 IF-068 + IF-024 路径；写锁完成后经 IF-044 记 `approve_complete` 事件，全部清零且配置了 `onApproveComplete` 时经 IF-061 执行完成钩子（ADR-050） |
+| `harness approve [--by-unit] [--no-view] [--view] [--cascade] [--dry-run] [--json] [<产物路径、prd 或单位编号>]` | 无目标时经 IF-086 全局预检后默认经 IF-087 启动本机回环 4 位 PIN 审批页（`--no-view` 或浏览器失败回退 IF-086 终端按序 `y`/`s`/`q`）；有目标时由 IF-024 ApproveTarget 返回实际会话摘要，可选 IF-068 预览；写锁完成后经 IF-044 记 `approve_complete` 事件，本会话使队列清零且配置了 `onApproveComplete` 时经 IF-061 执行完成钩子（ADR-050） |
 | harness wait-approve [--timeout <时长>] [--json] | IF-086 `WaitApprove`：严格只读等待全部待批清零并输出可开工任务与下一步建议 skill（默认超时 `30m`，ADR-050） |
 | harness upgrade [--dry-run] [--diff] [--json] [--force-managed] [--allow-dirty] [--hooks-only] [--rollback [时间戳]] [--ci-version <版本>] [--yes] | IF-037 取版本 → IF-092（`--dry-run` 严格只读输出分类计划与差异；`--rollback` 从备份快照恢复；冲突或旧二进制版本漂移退出码 1，参数非法退出码 2，ADR-054） |
 | `harness version`、`harness --version` | IF-037，输出 `harness <版本>`（AC-049-1） |
@@ -36,4 +41,4 @@
 
 退出码：0 通过，1 有违规，2 内部错误（AC-N004-2）；只有告警时为 0。`check` 把全部子命令名传入 IF-022 的 `CheckOptions.Commands`，供文档引用检查（AC-030-2）。用法提示与 `harness help` 列出 version（AC-049-2）。本模块不对外提供接口。
 
-事件日志：`check`（含 pre-commit）、`gate` 与 `approve` 每次执行后，cli 以命令名或门禁事件（含 `approve_complete`）为 Trigger 调用 IF-044 Append；写入失败只在标准错误输出一行警告，不改变输出与退出码（AC-028-2、AC-083-3，ADR-024、ADR-050）。完成钩子：当批准后剩余待批清零且 `harness.json` 配置了 `onApproveComplete` 时，cli 经 IF-061 执行该命令（默认超时 30s，标准输入传入摘要 JSON），失败或超时仅向标准错误告警并记入事件日志，绝不回滚 `harness.lock`。
+事件日志：`check`（含 pre-commit）、`gate` 与 `approve` 每次执行后，cli 以命令名或门禁事件（含 `approve_complete`）为 Trigger 调用 IF-044 Append；写入失败只在标准错误输出一行警告，不改变输出与退出码（AC-028-2、AC-083-3，ADR-024、ADR-050）。完成钩子：仅当 IF-024 或 IF-086 返回本次提交获得的 HookCmd 时，cli 经 IF-061 执行该命令（默认超时 30s，标准输入传入摘要 JSON），失败或超时仅向标准错误告警并记入事件日志，绝不回滚 `harness.lock`。

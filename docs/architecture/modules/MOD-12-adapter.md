@@ -11,7 +11,7 @@
 
 ### IF-019 Adapter
 - Module: MOD-12
-- Covers: FR-012, FR-044, FR-058, FR-066
+- Covers: FR-012, FR-044, FR-058, FR-066, FR-099
 
 ```go
 // IF-019
@@ -31,6 +31,8 @@ type Adapter interface {
 func Register(a Adapter)
 func Get(name string) (Adapter, bool)
 ```
+
+Claude Code、Codex、Antigravity 的命令前、成功与失败事件保留原命令、实际工作目录、会话和宿主提供的调用编号。无法取得的事实保持未知，不用仓库根或当前进程目录伪造执行目录，统一交 IF-017 判定。
 
 ### IF-093 HookMerger
 - Module: MOD-12

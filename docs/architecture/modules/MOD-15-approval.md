@@ -63,7 +63,7 @@ func Summarize(s *workspace.Snapshot) Summary
 
 ### IF-029 Pending
 - Module: MOD-15
-- Covers: FR-047
+- Covers: FR-047, FR-101
 
 ```go
 // IF-029
@@ -83,6 +83,8 @@ func Record(s *workspace.Snapshot, units []Unit, by string, at time.Time) map[st
 // 已失效的文件中的单位不记录；返回写入审计记录的说明。
 func Migrate(s *workspace.Snapshot) (map[string]lock.UnitApproval, json.RawMessage)
 ```
+
+在 IF-099 同版视图上计算 Pending、Before、上游集合与 IF-072。旧版正文缺失可带提示展示，版本不一致则整批重读。禁止用新正文填旧队列。
 
 ### IF-072 BatchDigest
 - Module: MOD-15
@@ -133,7 +135,7 @@ func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error)
 
 ### IF-095 TaskDependencies
 - Module: MOD-15
-- Covers: FR-092
+- Covers: FR-092, FR-096
 
 对一个候选任务检查依赖图。IF-028、IF-017 和 IF-014 共用此计算，调用方提供所检查版本的任务与已完成基线。
 
@@ -150,11 +152,11 @@ type DependencyIssue struct {
 func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[string]bool) []DependencyIssue
 ```
 
-按编号稳定遍历可达子图，区分缺失、环、未完成和完成尚未提交。Path 从目标指向阻断项，成环时以重复编号闭合。归档 Done 作为已完成叶节点。仅非 Git 项目用 nil 跳过提交条件，已有仓库无父提交时传空集合，读取失败由调用方阻断。规划阶段只报告缺失和环。空结果仅说明依赖满足，批准链、Open 待澄清项和工作区门禁仍由原调用方检查。
+按编号稳定遍历可达子图，区分缺失、环、未完成和完成尚未提交。Path 从目标指向阻断项，成环时以重复编号闭合。仅基准版本中已经 Done 的归档项可作为已完成叶节点。新增归档目标保留 Depends，按 FLOW-39 检查来源和前置。仅非 Git 项目用 nil 跳过提交条件，已有仓库无父提交时传空集合，读取失败由调用方阻断。规划阶段只报告缺失和环。空结果仅说明依赖满足，批准链、Open 待澄清项和工作区门禁仍由原调用方检查。
 
 ## 内部设计
 
 - 单位的范围：需求为 FR、NFR 实体（含其验收标准与用例）；术语为统一语言表格的一行；待澄清项、设计元素（MOD、IF、EVT、FLOW、EXT）、ADR、任务为各自的实体；每个产物文件中实体之外的文字为 `<文件路径>#正文`（含可选产物 docs/architecture/events.md 的正文与 `EVT-n` 实体，归 `design` 类型，上游取 `Covers`，ADR-044）。归档目录 `docs/tasks/archive/release-*.md` 中的历史任务不进入活跃批准单位列表（ADR-047）。
-- 锁文件 v3 正文快照按需回填（FR-075，ADR-047）：`PendingIn` 与 `CascadePendingIn` 在 `s.Lock.Version >= 3` 且存在待批单位时，通过 `IF-074 ReadTexts` 按需读取 `.harness/approved-texts.json.gz` 回填 `Pending.Before`，供 `approve`、`preflight`、`preview` 展示逐行差异；文件缺失或损坏时保留空 `Before` 而不失败。
+- 锁文件 v3 正文快照按需回填（FR-075，ADR-047）：`PendingIn` 与 `CascadePendingIn` 在 `s.Lock.Version >= 3` 且存在待批单位时，通过 IF-099 按需读取一致的主锁与正文视图，重算并回填 `Pending.Before`，供 `approve`、`preflight`、`preview` 展示逐行差异；仅历史正文降级时保留空 `Before` 并显式提示。
 - 批准前检查（IF-024、IF-073 共用）：只运行待批准单位自身所在文件的结构规则、上游必须 approved（AC-047-3），以及项目登记在该单位类型上的自定义规则（AC-046-7）；不运行覆盖类规则，也不运行 if.03（设计签名与代码一致，属于下游）和 task.07（任务批准有效，正是这次批准要解决的）。
 - 状态由 Evaluate 一次算出并缓存于调用方，门禁路径只为当前 InProgress 任务调用 Chain，保持 NFR-003 的耗时要求。

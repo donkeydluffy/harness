@@ -67,7 +67,7 @@ func TestApprovalRecovery_IF_098(t *testing.T) {
 					if e != nil {
 						t.Fatal(e)
 					}
-					err = publishApproval(root, dir, "B9", l, pair, func(from, to string) error {
+					err = publishApproval(root, dir, "B9", l, pair, 0, nil, func(from, to string) error {
 						if mode == "markfail" && filepath.Base(to) == "committed" || mode == "preparefail" && filepath.Base(to) == "pending" {
 							return stop
 						}
@@ -176,7 +176,7 @@ func TestApprovalErrors_IF_098(t *testing.T) {
 	if err := UpdateApproval(root, "B", nil); err == nil {
 		t.Fatal("invalid writer lock")
 	}
-	if err := publishApproval(root, dir, "B", nil, approvalPair{}, os.Rename); err == nil {
+	if err := publishApproval(root, dir, "B", nil, make(approvalPair, 2), 0, nil, os.Rename); err == nil {
 		t.Fatal("nil lock")
 	}
 	for _, name := range []string{"pending.tmp", "pending"} {
@@ -184,7 +184,7 @@ func TestApprovalErrors_IF_098(t *testing.T) {
 		if err := os.Mkdir(path, 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := publishApproval(root, dir, "B", New(), approvalPair{}, os.Rename); err == nil {
+		if err := publishApproval(root, dir, "B", New(), make(approvalPair, 2), 0, nil, os.Rename); err == nil {
 			t.Fatal(name)
 		}
 		if err := os.Remove(path); err != nil {
@@ -247,6 +247,49 @@ func TestApprovalCallbackConflict_IF_098(t *testing.T) {
 			if Exists(filepath.Join(root, approvalDir, "pending")) {
 				t.Fatal("unexpected journal before publication")
 			}
+		}
+	}
+}
+
+func TestArchiveRecovery_IF_098(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, approvalDir)
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	paths := transactionPaths(2)
+	before := make(approvalPair, len(paths))
+	files := map[string][]byte{}
+	for i, path := range paths[2:] {
+		files[path] = []byte("after")
+		if i%2 == 0 {
+			if e := os.MkdirAll(filepath.Join(root, "docs"), 0755); e != nil {
+				t.Fatal(e)
+			}
+			before[i+2] = []byte("before")
+			if e := os.WriteFile(filepath.Join(root, path), before[i+2], 0644); e != nil {
+				t.Fatal(e)
+			}
+		}
+	}
+	l := New()
+	l.Version = SlimVersion
+	err := publishApproval(root, dir, "archive", l, before, 2, files, func(a, b string) error {
+		if b == filepath.Join(root, paths[5]) {
+			return errors.New("last replacement failed")
+		}
+		return os.Rename(a, b)
+	})
+	if err == nil || !strings.Contains(err.Error(), "恢复完成") {
+		t.Fatal(err)
+	}
+	if e := recoverApproval(root, dir); e != nil {
+		t.Fatal(e)
+	}
+	for i, path := range paths {
+		b, e := oldBytes(filepath.Join(root, path))
+		if e != nil || !sameVersion(before[i], b) {
+			t.Errorf("%s was not restored: %v", path, e)
 		}
 	}
 }

@@ -9,16 +9,28 @@ import (
 	"runtime"
 )
 
-// 备份和前后摘要一起持久化。恢复只接受固定的两条路径。
+// 备份和前后摘要一起持久化。恢复仅接受由版本号推导的固定路径。
 type approvalJournal struct {
-	Batch string
-	Files [2]struct {
-		Path, Before, After string
-		Backup              []byte
-	}
+	Batch   string
+	Release int
+	Files   []approvalFile
+}
+type approvalFile struct {
+	Path, Before, After string
+	Backup              []byte
 }
 
 var approvalPaths = [2]string{TextStoreFile, File}
+
+func transactionPaths(release int) []string {
+	paths := append([]string{}, approvalPaths[:]...)
+	if release > 0 {
+		for _, kind := range []string{"tasks", "progress"} {
+			paths = append(paths, "docs/"+kind+".md", fmt.Sprintf("docs/%s/archive/release-%d.md", kind, release))
+		}
+	}
+	return paths
+}
 
 func fingerprint(data []byte) string {
 	if data == nil {
@@ -62,10 +74,10 @@ func replaceFile(from, to string, rename func(string, string) error) error {
 }
 
 // approvalPair 的顺序与 approvalPaths 及日志一致。nil 表示缺失，空文件仍有摘要。
-type approvalPair [2][]byte
+type approvalPair [][]byte
 
 func readApprovalPair(root string) (approvalPair, error) {
-	var pair approvalPair
+	pair := make(approvalPair, 2)
 	for i, path := range approvalPaths {
 		b, err := oldBytes(filepath.Join(root, path))
 		if err != nil {
@@ -90,24 +102,49 @@ func (j *approvalJournal) verify(root string, replaced int) error {
 	return nil
 }
 
-func publishApproval(root, dir, batch string, l *Lock, original approvalPair, rename func(string, string) error) error {
+func publishApproval(root, dir, batch string, l *Lock, original approvalPair, release int, files map[string][]byte, rename func(string, string) error) error {
 	next := func(i int) string { return filepath.Join(dir, fmt.Sprintf("next-%d", i)) }
 	pending := filepath.Join(dir, "pending")
-	journal := approvalJournal{Batch: batch}
+	paths := transactionPaths(release)
+	journal := approvalJournal{Batch: batch, Release: release}
 	step := "准备"
 	write := func() error {
-		if err := l.WriteV3(next(1), next(0), nil); err != nil {
-			return err
-		}
-		for i, path := range approvalPaths {
-			f := &journal.Files[i]
-			f.Path = path
-			f.Backup, f.Before = original[i], fingerprint(original[i])
-			b, err := os.ReadFile(next(i))
-			if err != nil {
+		single := l != nil && l.Version < SlimVersion && len(l.Units) == 0
+		if single {
+			if err := l.Write(next(1)); err != nil {
 				return err
 			}
-			f.After = fingerprint(b)
+		} else if err := l.WriteV3(next(1), next(0), nil); err != nil {
+			return err
+		}
+		for i, path := range paths {
+			f := approvalFile{Path: path, Backup: original[i], Before: fingerprint(original[i])}
+			switch {
+			case i == 0 && single:
+				f.After = f.Before
+			case i < 2:
+				b, err := os.ReadFile(next(i))
+				if err != nil {
+					return err
+				}
+				f.After = fingerprint(b)
+				if f.After == f.Before {
+					if err := os.Remove(next(i)); err != nil {
+						return err
+					}
+				}
+			default:
+				f.After = fingerprint(files[path])
+				if f.After != f.Before {
+					if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0755); err != nil {
+						return err
+					}
+					if err := os.WriteFile(next(i), files[path], 0644); err != nil {
+						return err
+					}
+				}
+			}
+			journal.Files = append(journal.Files, f)
 		}
 		if err := journal.verify(root, 0); err != nil {
 			return err
@@ -119,7 +156,10 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 		if err := replaceFile(pending+".tmp", pending, rename); err != nil {
 			return err
 		}
-		for i, path := range approvalPaths {
+		for i, path := range paths {
+			if journal.Files[i].Before == journal.Files[i].After {
+				continue
+			}
 			step = "替换 " + path
 			p := filepath.Join(root, path)
 			if err := journal.verify(root, i); err != nil {
@@ -130,7 +170,7 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 			}
 		}
 		step = "完成标记"
-		if err := journal.verify(root, len(approvalPaths)); err != nil {
+		if err := journal.verify(root, len(paths)); err != nil {
 			return err
 		}
 		return replaceFile(pending, filepath.Join(dir, "committed"), rename)
@@ -160,9 +200,13 @@ func recoverApproval(root, dir string) error {
 		if err := json.Unmarshal(raw, &j); err != nil {
 			return fmt.Errorf("批准恢复记录 %s 损坏：%w", path, err)
 		}
+		paths := transactionPaths(j.Release)
+		if len(j.Files) != len(paths) {
+			return fmt.Errorf("批次 %s 恢复记录不完整，保留 %s", j.Batch, path)
+		}
 		var restore []int
 		for i, f := range j.Files {
-			if f.Path != approvalPaths[i] || f.After == "" || fingerprint(f.Backup) != f.Before {
+			if f.Path != paths[i] || (f.After == "" && (f.Before != "" || i == 1)) || fingerprint(f.Backup) != f.Before {
 				return fmt.Errorf("批次 %s 恢复失败，备份损坏，保留 %s", j.Batch, path)
 			}
 			b, err := oldBytes(filepath.Join(root, f.Path))

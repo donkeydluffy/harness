@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
@@ -52,7 +53,23 @@ func Archive(root string, opt ArchiveOptions) (ArchiveResult, error) {
 	if opt.Release <= 0 {
 		return ArchiveResult{}, fmt.Errorf("--release 须为正整数，实际为 %d", opt.Release)
 	}
-	s, err := workspace.Load(root, workspace.LoadOptions{})
+	if opt.DryRun {
+		return archive(root, opt, nil, nil)
+	}
+	var result ArchiveResult
+	err := lock.UpdateArchive(root, "archive", opt.Release, func(l *lock.Lock, files map[string][]byte) (bool, error) {
+		var err error
+		result, err = archive(root, opt, l, files)
+		return len(result.Tasks) > 0, err
+	})
+	if err != nil {
+		return ArchiveResult{}, err
+	}
+	return result, nil
+}
+
+func archive(root string, opt ArchiveOptions, current *lock.Lock, files map[string][]byte) (ArchiveResult, error) {
+	s, err := workspace.Load(root, workspace.LoadOptions{Current: current})
 	if err != nil {
 		return ArchiveResult{}, err
 	}
@@ -118,10 +135,17 @@ func Archive(root string, opt ArchiveOptions) (ArchiveResult, error) {
 	}
 	res.TaskArchiveFile = taskArchRel
 
-	progPath := filepath.Join(root, "docs", "progress.md")
+	const progPath = "docs/progress.md"
+	progRaw := files[progPath]
+	if opt.DryRun {
+		progRaw, err = os.ReadFile(filepath.Join(root, progPath))
+		if err != nil && !os.IsNotExist(err) {
+			return ArchiveResult{}, err
+		}
+	}
 	var remainingProg string
 	var movedProg []string
-	if progRaw, rerr := os.ReadFile(progPath); rerr == nil {
+	if progRaw != nil {
 		remainingProg, movedProg = splitProgressEntries(string(progRaw), matchedSet)
 		res.ProgressCount = len(movedProg)
 		if res.ProgressCount > 0 {
@@ -132,8 +156,17 @@ func Archive(root string, opt ArchiveOptions) (ArchiveResult, error) {
 		return res, nil
 	}
 
-	// 1. 写入/追加任务归档文件并改写 docs/tasks.md
-	taskArchPath := filepath.Join(root, filepath.FromSlash(taskArchRel))
+	if s.Repo != nil {
+		graph := approval.WorkspaceTasks(s, nil, false)
+		if graph.Err != nil {
+			return ArchiveResult{}, graph.Err
+		}
+		for _, id := range res.Tasks {
+			if !graph.Done[id] {
+				return ArchiveResult{}, fmt.Errorf("%s 归档前须先提交 Done", id)
+			}
+		}
+	}
 	var taskBlocks []string
 	removeLines := map[int]bool{}
 	for _, tb := range matched {
@@ -142,44 +175,16 @@ func Archive(root string, opt ArchiveOptions) (ArchiveResult, error) {
 			removeLines[ln] = true
 		}
 	}
-	if err := appendArchiveFile(taskArchPath, fmt.Sprintf("# 归档任务 Release %d\n\n- Status: Approved\n", opt.Release), taskBlocks); err != nil {
-		return ArchiveResult{}, err
-	}
-	newTasks := removeLineSet(tasksDoc.Lines, removeLines)
-	if err := os.WriteFile(filepath.Join(root, "docs", "tasks.md"), []byte(newTasks), 0o644); err != nil {
-		return ArchiveResult{}, err
-	}
-
-	// 2. 写入/追加进度归档文件并改写 docs/progress.md
+	files[taskArchRel] = archiveContent(files[taskArchRel], fmt.Sprintf("# 归档任务 Release %d\n\n- Status: Approved\n", opt.Release), taskBlocks)
+	files["docs/tasks.md"] = []byte(removeLineSet(tasksDoc.Lines, removeLines))
 	if len(movedProg) > 0 {
-		progArchPath := filepath.Join(root, filepath.FromSlash(progArchRel))
-		if err := appendArchiveFile(progArchPath, fmt.Sprintf("# 归档进度 Release %d\n", opt.Release), movedProg); err != nil {
-			return ArchiveResult{}, err
-		}
-		if err := os.WriteFile(progPath, []byte(remainingProg), 0o644); err != nil {
-			return ArchiveResult{}, err
-		}
+		files[progArchRel] = archiveContent(files[progArchRel], fmt.Sprintf("# 归档进度 Release %d\n", opt.Release), movedProg)
+		files[progPath] = []byte(remainingProg)
 	}
-
-	// 3. 重新加载工作区，合并已有正文并经 WriteV3 裁剪已归档任务写出 v3 锁文件与正文快照（AC-075-2）
-	s2, err := workspace.Load(root, workspace.LoadOptions{})
-	if err != nil {
-		return ArchiveResult{}, err
-	}
-	l := s2.Lock
-	if !l.ByUnit() {
-		migrate(s2, l)
-	}
-	l.Items = s2.LockItems()
-	archived := make(map[string]bool, len(s2.ArchivedTasks)+len(matchedSet))
-	for id := range s2.ArchivedTasks {
-		archived[id] = true
-	}
+	refreshLock(s)
+	current.Version = lock.SlimVersion
 	for id := range matchedSet {
-		archived[id] = true
-	}
-	if err := writeSlimLock(root, l, archived); err != nil {
-		return ArchiveResult{}, err
+		trimArchived(current, id)
 	}
 	return res, nil
 }
@@ -254,13 +259,9 @@ func splitProgressEntries(content string, target map[string]bool) (remaining str
 	return collapseBlankLines(keep), moved
 }
 
-func appendArchiveFile(path, header string, blocks []string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	existing, err := os.ReadFile(path)
+func archiveContent(existing []byte, header string, blocks []string) []byte {
 	var b strings.Builder
-	if err == nil && strings.TrimSpace(string(existing)) != "" {
+	if strings.TrimSpace(string(existing)) != "" {
 		b.WriteString(strings.TrimRight(string(existing), "\n"))
 		b.WriteString("\n\n")
 	} else {
@@ -269,7 +270,7 @@ func appendArchiveFile(path, header string, blocks []string) error {
 	}
 	b.WriteString(strings.Join(blocks, "\n\n"))
 	b.WriteString("\n")
-	return os.WriteFile(path, []byte(b.String()), 0o644)
+	return []byte(b.String())
 }
 
 func removeLineSet(lines []string, remove map[int]bool) string {
@@ -315,7 +316,7 @@ func writeSlimLock(root string, l *lock.Lock, archived map[string]bool) error {
 		}
 	}
 	for id := range archived {
-		delete(l.Units, id)
+		trimArchived(l, id)
 	}
 	return l.WriteV3(lockPath, textPath, archived)
 }

@@ -315,3 +315,47 @@ func TestArchive_AC_075_2_B2(t *testing.T) {
 		t.Fatalf("无 Git 目录下 v3 差异展示异常：\n%s", term.prompt)
 	}
 }
+
+func TestArchiveAtomic_IF_075(t *testing.T) {
+	for _, fault := range []string{"docs/progress/archive/release-1.md", ".harness/session/approval/next-1"} {
+		dir := archiveFixture(t, false)
+		if e := Lock(dir); e != nil {
+			t.Fatal(e)
+		}
+		before := pair(t, dir)
+		tasks := filepath.Join(dir, "docs/tasks.md")
+		progress := filepath.Join(dir, "docs/progress.md")
+		a, _ := os.ReadFile(tasks)
+		b, _ := os.ReadFile(progress)
+		if e := os.MkdirAll(filepath.Join(dir, fault), 0700); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := Archive(dir, ArchiveOptions{Release: 1}); e == nil {
+			t.Errorf("accepted %s", fault)
+		}
+		c, _ := os.ReadFile(tasks)
+		d, _ := os.ReadFile(progress)
+		if pair(t, dir) != before || string(c) != string(a) || string(d) != string(b) || lock.Exists(filepath.Join(dir, "docs/tasks/archive/release-1.md")) {
+			t.Errorf("partial archive: %s", fault)
+		}
+	}
+}
+
+func TestArchiveKeepsApproval_IF_075(t *testing.T) {
+	dir := archiveFixture(t, false)
+	before, e := lock.ReadApprovalView(dir, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e := Archive(dir, ArchiveOptions{Release: 1}); e != nil {
+		t.Fatal(e)
+	}
+	after, e := lock.ReadApprovalView(dir, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	old, cur := before.Current.Units["T-001"], after.Current.Units["T-001"]
+	if old.Hash == "" || cur.Hash != old.Hash || cur.By != old.By || cur.At != old.At || cur.Text != "" || after.Current.Units["T-010"].Text == "" {
+		t.Fatal("metadata or active text lost")
+	}
+}

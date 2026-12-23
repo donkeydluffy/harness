@@ -1,6 +1,7 @@
 package lock
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,9 @@ const approvalDir = ".harness/session/approval"
 
 // withApprovalLock 不删除锁文件，保证后来的进程与已排队的进程锁定同一个文件。
 func withApprovalLock(root, batch string, fn func(string) error) error {
+	if _, err := os.Stat(root); err != nil {
+		return err
+	}
 	dir := filepath.Join(root, approvalDir)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("批准批次 %s 创建事务目录：%w", batch, err)
@@ -29,6 +33,11 @@ func withApprovalLock(root, batch string, fn func(string) error) error {
 //
 // harness:IF-098
 func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error {
+	return UpdateArchive(root, batch, 0, func(l *Lock, _ map[string][]byte) (bool, error) { return update(l) })
+}
+
+// UpdateArchive 将指定版本的任务与进度文件纳入同一个可恢复事务。版本为零时只处理批准文件。
+func UpdateArchive(root, batch string, release int, update func(*Lock, map[string][]byte) (bool, error)) error {
 	return withApprovalLock(root, batch, func(dir string) error {
 		if err := recoverApproval(root, dir); err != nil {
 			return fmt.Errorf("批准批次 %s 恢复失败：%w", batch, err)
@@ -52,10 +61,19 @@ func UpdateApproval(root, batch string, update func(current *Lock) (changed bool
 				current.Units[id] = u
 			}
 		}
-		changed, err := update(current)
+		files := map[string][]byte{}
+		for _, name := range transactionPaths(release)[2:] {
+			b, e := oldBytes(filepath.Join(root, name))
+			if e != nil {
+				return e
+			}
+			original = append(original, b)
+			files[name] = bytes.Clone(b)
+		}
+		changed, err := update(current, files)
 		if err != nil || !changed {
 			return err
 		}
-		return publishApproval(root, dir, batch, current, original, os.Rename)
+		return publishApproval(root, dir, batch, current, original, release, files, os.Rename)
 	})
 }

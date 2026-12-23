@@ -31,8 +31,9 @@ func TestCSharp_AC_063_1_N1(t *testing.T) {
 }
 
 func TestCSharp_AC_063_1_N2(t *testing.T) {
-	ci := readFile(t, initDir(t, "csharp"), ".github/workflows/harness.yml")
-	if !strings.Contains(ci, "runs-on: windows-latest\n") || !strings.Contains(ci, "dotnet test --logger \"junit;") {
+	dir := initDir(t, "csharp")
+	ci := readFile(t, dir, ".github/workflows/harness.yml")
+	if !strings.Contains(ci, "runs-on: windows-latest\n") || !strings.Contains(ciTestCommand(t, dir, ci, "csharp"), "dotnet test --logger \"junit;") {
 		t.Fatalf("C# GitHub Actions 应使用 windows-latest 并带 junit logger：\n%s", ci)
 	}
 }

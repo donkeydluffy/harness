@@ -35,8 +35,9 @@ func TestSwift_AC_062_1_N1(t *testing.T) {
 }
 
 func TestSwift_AC_062_1_N2(t *testing.T) {
-	ci := readFile(t, initDir(t, "swift"), ".github/workflows/harness.yml")
-	if !strings.Contains(ci, "runs-on: macos-latest\n") || !strings.Contains(ci, "swift test --xunit-output") {
+	dir := initDir(t, "swift")
+	ci := readFile(t, dir, ".github/workflows/harness.yml")
+	if !strings.Contains(ci, "runs-on: macos-latest\n") || !strings.Contains(ciTestCommand(t, dir, ci, "swift"), "swift test --xunit-output") {
 		t.Fatalf("Swift GitHub Actions 应使用 macos-latest 并运行 swift test --xunit-output：\n%s", ci)
 	}
 }

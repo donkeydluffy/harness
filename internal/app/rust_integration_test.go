@@ -54,8 +54,10 @@ func TestInit_AC_059_1_N1(t *testing.T) {
 }
 
 func TestInit_AC_059_1_N2(t *testing.T) {
-	ci := readFile(t, initDir(t, "rust"), ".github/workflows/harness.yml")
-	i, j := strings.Index(ci, "get.nexte.st"), strings.Index(ci, "cargo nextest run --profile ci")
+	dir := initDir(t, "rust")
+	ci := readFile(t, dir, ".github/workflows/harness.yml")
+	cmd := ciTestCommand(t, dir, ci, "rust")
+	i, j := strings.Index(cmd, "get.nexte.st"), strings.Index(cmd, "cargo nextest run --profile ci")
 	if i < 0 || j < i {
 		t.Fatalf("测试步骤应先安装 cargo-nextest 再运行 nextest：\n%s", ci)
 	}
@@ -67,9 +69,13 @@ func TestInit_AC_059_1_N3(t *testing.T) {
 		t.Fatalf("init：%d %s", r.Code, r.Stderr)
 	}
 	ci := readFile(t, dir, ".gitlab-ci.yml")
+	if !before(ci, "harness check integration", "harness check unit") {
+		t.Fatal(ci)
+	}
+	cmd := ciTestCommand(t, dir, ci, "rust")
 	last := -1
-	for _, s := range []string{"if ! command -v cargo", "sh.rustup.rs", "llvm-tools-preview", "cargo-llvm-cov-x86_64-unknown-linux-gnu", "cargo nextest run --profile ci", "harness check unit"} {
-		i := strings.Index(ci, s)
+	for _, s := range []string{"if ! command -v cargo", "sh.rustup.rs", "llvm-tools-preview", "cargo-llvm-cov-x86_64-unknown-linux-gnu", "cargo nextest run --profile ci"} {
+		i := strings.Index(cmd, s)
 		if i <= last {
 			t.Fatalf("测试步骤应在没有 cargo 时安装含 llvm-tools-preview 的工具链，并在运行测试前安装 cargo-llvm-cov，%q 的位置不对：\n%s", s, ci)
 		}

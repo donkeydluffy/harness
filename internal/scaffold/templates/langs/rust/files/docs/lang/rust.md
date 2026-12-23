@@ -38,3 +38,7 @@ CI 的测试步骤自行准备工具：环境中没有 cargo 时（如 GitLab CI
 ## 注释
 
 TODO、FIXME、HACK、XXX 注释必须在同一行引用 Open 的 DEBT-n 或未完成的 T-n，例如 `// TODO(DEBT-n): 重试`。
+
+## 验收证据
+
+在项目根运行 `harness check integration`，单独重跑本语言用 `harness check integration --lang rust`。命令与目录取自 `tools.rust.test` 和 `tools.rust.cwd`，没有默认命令时请先配置测试命令及 `testReports`。保留原始报告和 `.harness/reports/integration-rust.json`，缺少记录或输入变化时重新运行。

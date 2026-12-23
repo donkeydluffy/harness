@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"github.com/donkeydluffy/harness/internal/workspace"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -199,19 +200,19 @@ func TestInit_CIRunsTests(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(gh)
-	step := "go test -json ./... > .harness/reports/go.jsonl"
+	step := "harness check integration --lang go"
 	if i, j := strings.Index(s, step), strings.Index(s, "run: harness check\n"); i < 0 || j < i {
 		t.Fatalf("GitHub Actions 应先运行 Go 测试再运行 harness check：\n%s", s)
 	}
-	if !strings.Contains(s, "# python：没有通用的测试命令") || strings.Contains(s, "测试（python）") {
-		t.Fatalf("Python 没有通用测试命令，应只留注释：\n%s", s)
+	if !strings.Contains(s, "tools.python.test") || !strings.Contains(s, "harness check integration --lang python") {
+		t.Fatalf("Python 没有通用测试命令，应给出配置提示并保留验证步骤：\n%s", s)
 	}
 	dir := t.TempDir()
 	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0", "--ci", "gitlab"); r.Code != 0 {
 		t.Fatal(r.Stderr)
 	}
 	gl, _ := os.ReadFile(filepath.Join(dir, ".gitlab-ci.yml"))
-	if i, j := strings.Index(string(gl), "    - mkdir -p .harness/reports && "+step), strings.Index(string(gl), "    - harness check\n"); i < 0 || j < i {
+	if i, j := strings.Index(string(gl), "    - harness check integration\n"), strings.Index(string(gl), "    - harness check\n"); i < 0 || j < i {
 		t.Fatalf("GitLab CI 应先运行 Go 测试再运行 harness check：\n%s", gl)
 	}
 }
@@ -241,4 +242,43 @@ func TestInit_CISelfHostedBuildsFromSource(t *testing.T) {
 	// 对照：自身仓库的 CI 若安装发布版本，cfg.02 报告不一致。
 	os.WriteFile(filepath.Join(self, ".github/workflows/harness.yml"), b, 0o644)
 	wantViolation(t, checkJSON(t, self, "cfg.02"), "cfg.02", "harness.yml")
+}
+
+func TestIntegrationTemplates_AC_093_2_N1(t *testing.T) {
+	for ci, file := range map[string]string{"github": ".github/workflows/harness.yml", "gitlab": ".gitlab-ci.yml"} {
+		for _, langs := range []string{"go", "go,python"} {
+			dir := t.TempDir()
+			initOK(t, dir, "--lang", langs, "--ci", ci, "--ci-version", "0.2.0")
+			yaml := readFile(t, dir, file)
+			cmd := "harness check integration"
+			if langs != "go" {
+				cmd += " --lang go"
+			}
+			if !before(yaml, cmd+"\n", "harness check lint") || !strings.Contains(yaml, ".harness/reports/") || strings.Contains(yaml, "go test -json") {
+				t.Fatalf("%s %s missing bound reports", ci, langs)
+			}
+			if ci == "github" && !strings.Contains(yaml, "include-hidden-files: true") {
+				t.Fatal("missing hidden reports")
+			}
+			for _, p := range []string{"docs/lang/go.md", ".claude/skills/test/SKILL.md", ".claude/skills/implement/SKILL.md"} {
+				if !strings.Contains(readFile(t, dir, p), "harness check integration") {
+					t.Fatal(p)
+				}
+			}
+			wantPass(t, checkJSON(t, dir, "cfg.02"))
+		}
+	}
+}
+
+// 同时检查 CI 入口和入口实际加载的命令，确保覆盖配置和语言包默认行为。
+func ciTestCommand(t *testing.T, dir, ci, language string) string {
+	t.Helper()
+	if !strings.Contains(ci, "harness check integration\n") {
+		t.Fatal(ci)
+	}
+	cfg, err := workspace.LoadConfig(filepath.Join(dir, "harness.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg.Lang(language).Test
 }

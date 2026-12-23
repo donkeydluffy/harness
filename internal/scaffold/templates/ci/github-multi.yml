@@ -12,7 +12,7 @@ jobs:
 {{summaryInstall}}      - uses: actions/download-artifact@v4
         with:
           pattern: harness-reports-*
-          path: .harness/reports
+          path: .
           merge-multiple: true
       - name: harness check smoke
         run: harness check smoke

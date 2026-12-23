@@ -422,7 +422,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 实现 `harness check integration` 与单语言分片入口。用真实 CLI 验证子工程工作目录、命令覆盖、损坏旧报告仍能重跑、缺少配置时给出指引。分片只检查自身输出，普通检查不隐式执行外部工具。用 Go 和 JUnit 两类项目核对新记录能够被重新加载。
 
 ### T-358 同步 CI 模板、本地测试指引与自举入口
-- Status: Todo
+- Status: Done
 - Covers: AC-093-2
 - Design: MOD-13, MOD-02, IF-020, IF-021, IF-038, ADR-057
 - Flow: FLOW-36

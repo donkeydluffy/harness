@@ -25,3 +25,7 @@ harness 按以下约定识别 Swift 测试、依赖与注释（以 SwiftPM 包�
 ## 注释
 
 TODO、FIXME、HACK、XXX 注释必须在同一行引用 Open 的 DEBT-n 或未完成的 T-n，例如 `// TODO(DEBT-n): 重试`。
+
+## 验收证据
+
+在项目根运行 `harness check integration`，单独重跑本语言用 `harness check integration --lang swift`。命令与目录取自 `tools.swift.test` 和 `tools.swift.cwd`，没有默认命令时请先配置测试命令及 `testReports`。保留原始报告和 `.harness/reports/integration-swift.json`，缺少记录或输入变化时重新运行。

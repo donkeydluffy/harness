@@ -15,8 +15,8 @@ jobs:
         run: git tag -f v0.0.0
       - name: 安装 harness
         run: go install ./cmd/harness
-      - name: 测试（go）
-        run: mkdir -p .harness/reports && go test -json ./... > .harness/reports/go.jsonl
+      - name: 集成测试（go）
+        run: harness check integration
       - name: harness check lint
         run: harness check lint
       - name: harness check unit
@@ -25,6 +25,12 @@ jobs:
         run: harness check smoke
       - name: harness check
         run: harness check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-reports
+          path: '**/.harness/reports/**'
+          include-hidden-files: true
+          if-no-files-found: error
       - name: harness check commits
         env:
           BASE_REF: ${{ github.base_ref }}

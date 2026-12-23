@@ -140,12 +140,15 @@ func TestInit_AC_051_1_N2(t *testing.T) {
 func installScript(t *testing.T, ci string) string {
 	t.Helper()
 	i := strings.Index(ci, "- name: 安装 harness")
-	j := strings.Index(ci[i:], "      - name: 测试")
-	if i < 0 || j < 0 {
+	if i < 0 {
+		t.Fatalf("找不到安装步骤：\n%s", ci)
+	}
+	j := strings.Index(ci[i+1:], "\n      - ")
+	if j < 0 {
 		t.Fatalf("找不到安装步骤：\n%s", ci)
 	}
 	var lines []string
-	for _, l := range strings.Split(ci[i:i+j], "\n")[2:] {
+	for _, l := range strings.Split(ci[i:i+1+j], "\n")[2:] {
 		lines = append(lines, strings.TrimSpace(l))
 	}
 	return strings.Join(lines, "\n")
@@ -197,7 +200,7 @@ func TestInit_AC_051_2_B2(t *testing.T) {
 			t.Fatalf("%s：%s", ci, r.Stderr)
 		}
 		y := readFile(t, self, file)
-		tag, build, test := strings.Index(y, "git tag -f v0.0.0"), strings.Index(y, "go install ./cmd/harness"), strings.Index(y, "go test")
+		tag, build, test := strings.Index(y, "git tag -f v0.0.0"), strings.Index(y, "go install ./cmd/harness"), strings.Index(y, "harness check integration")
 		if tag < 0 || build < 0 || test < 0 || tag > build || tag > test {
 			t.Fatalf("%s：应在构建与测试之前打临时 tag（tag %d，构建 %d，测试 %d）：\n%s", ci, tag, build, test, y)
 		}

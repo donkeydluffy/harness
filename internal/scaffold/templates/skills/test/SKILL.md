@@ -40,5 +40,5 @@ PRD 中每个当前 Release 的用例都要有一个状态为 passed 的集成�
 ## 诊断与验证
 
 1. 测试通过但缺少覆盖时依次查文件是否属于集成测试、测试名能否提取有效编号、报告中的实际名称和状态、报告是否来自当前源码。不要为凑数给无关测试追加编号。
-2. 按项目命令运行测试并将新报告写入 `.harness/reports/`，执行 `harness check test`。涉及接口或覆盖率时运行 `harness check unit`。涉及声明 `Measure` 的定量 NFR 时运行 `harness check perf`。
+2. 运行 `harness check integration`，连同原始报告保留 `.harness/reports/integration-<语言>.json`。分片重跑用 `--lang <语言>`，汇总后执行 `harness check test`。涉及接口或覆盖率时运行 `harness check unit`。涉及声明 `Measure` 的定量 NFR 时运行 `harness check perf`。
 3. 关键分支缺少反例时可用 `harness check mutation` 辅助定位，变异告警单独说明。只有目标用例通过且相关检查无违规才算完成。失败时定位原因，修正范围内的问题并复测，仍受阻则报告实际命令、用例结果和未验证项，不在用户工作区故意破坏实现。

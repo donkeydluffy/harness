@@ -31,3 +31,7 @@ harness 按以下约定识别 C#（含 WinUI 3 的 `.xaml`）测试、依赖与�
 ## 注释
 
 TODO、FIXME、HACK、XXX 注释必须在同一行引用 Open 的 DEBT-n 或未完成的 T-n，例如 `// TODO(DEBT-n): 重试` 或 XAML 中的 `<!-- TODO(DEBT-n): 调整布局 -->`。
+
+## 验收证据
+
+在项目根运行 `harness check integration`，单独重跑本语言用 `harness check integration --lang csharp`。命令与目录取自 `tools.csharp.test` 和 `tools.csharp.cwd`，没有默认命令时请先配置测试命令及 `testReports`。保留原始报告和 `.harness/reports/integration-csharp.json`，缺少记录或输入变化时重新运行。

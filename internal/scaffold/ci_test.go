@@ -25,7 +25,7 @@ func TestCI_SingleLangCustomTestAndCwd(t *testing.T) {
 		t.Fatal(err)
 	}
 	gh := string(ghBytes)
-	if strings.Contains(gh, "needs:") || !strings.Contains(gh, "working-directory: srv\n") || !strings.Contains(gh, "run: go test -race ./...\n") {
+	if strings.Contains(gh, "needs:") || strings.Contains(gh, "working-directory:") || strings.Contains(gh, "go test -race") || !strings.Contains(gh, "run: harness check integration\n") {
 		t.Fatalf("single-lang GitHub CI:\n%s", gh)
 	}
 	// Expected(s) 应与 Generate 产出一致
@@ -47,7 +47,7 @@ func TestCI_SingleLangCustomTestAndCwd(t *testing.T) {
 		t.Fatal(err)
 	}
 	gl := string(glBytes)
-	if strings.Contains(gl, "needs:") || !strings.Contains(gl, "- (cd srv && go test -race ./...)\n") {
+	if strings.Contains(gl, "needs:") || strings.Contains(gl, "cd srv") || !strings.Contains(gl, "- harness check integration\n") {
 		t.Fatalf("single-lang GitLab CI:\n%s", gl)
 	}
 }
@@ -56,6 +56,7 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 	dir := t.TempDir()
 	cfg := `{
   "languages": ["rust", "go", "python"],
+  "testReports": ["reports/python.xml",".harness/reports/*.xml",".harness/reports/*.jsonl"],
   "tools": {
     "rust": {"cwd": "crates", "runner": "ubuntu-latest"},
     "go": {"runner": "macos-latest"},
@@ -78,7 +79,7 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 		"  go:\n    runs-on: macos-latest\n",
 		"  python:\n    runs-on: windows-latest\n",
 		"shell: bash\n",
-		"working-directory: crates\n",
+		"reports/python.xml", "harness check integration --lang rust\n", "include-hidden-files: true", "harness check integration --lang python",
 		"harness_0.2.0_linux_amd64.tar.gz",
 		"harness_0.2.0_darwin_arm64.tar.gz",
 		"shasum -a 256 -c -",
@@ -124,7 +125,7 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 		"harness-rust:\n",
 		"harness-go:\n",
 		"harness-python:\n",
-		"- (cd crates && ",
+		"reports/python.xml", "- harness check integration --lang rust",
 		"- harness check lint --lang rust\n",
 		"- harness check unit --lang rust\n",
 		"artifacts:\n    paths:\n      - .harness/reports/\n",

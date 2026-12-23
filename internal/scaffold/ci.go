@@ -2,7 +2,8 @@ package scaffold
 
 import (
 	"fmt"
-	"path"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -24,7 +25,6 @@ func CIConfig(ci string, langs []string, pin string) ([]byte, error) {
 type ciLang struct {
 	name   string
 	test   string
-	cwd    string
 	runner string
 }
 
@@ -40,11 +40,7 @@ func ciLangs(cfg *workspace.Config) []ciLang {
 		}
 		seen[name] = true
 		set := cfg.Lang(name)
-		cwd := path.Clean(strings.ReplaceAll(set.Cwd, "\\", "/"))
-		if cwd == "" {
-			cwd = "."
-		}
-		out = append(out, ciLang{name: name, test: set.Test, cwd: cwd, runner: set.Runner})
+		out = append(out, ciLang{name: name, test: set.Test, runner: set.Runner})
 	}
 	return out
 }
@@ -57,7 +53,11 @@ func ciConfig(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error)
 	}
 	items := ciLangs(cfg)
 	if len(items) > 1 {
-		return ciMulti(ci, items, opt)
+		b, err := ciMulti(ci, items, opt)
+		if err != nil {
+			return nil, err
+		}
+		return reportPaths(ci, cfg, string(b)), nil
 	}
 	tmpl, err := templates.ReadFile("templates/ci/" + ci + ".yml")
 	if err != nil {
@@ -71,10 +71,40 @@ func ciConfig(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error)
 	}
 	out := string(render(tmpl, opt))
 	out = strings.ReplaceAll(out, "{{runner}}", runner)
-	out = strings.ReplaceAll(out, "{{testSteps}}", testSteps(ci, items))
+	out = strings.ReplaceAll(out, "{{testSteps}}", testSteps(ci, items, false))
 	out = strings.ReplaceAll(out, "{{install}}", installSteps(ci, runner, langs, opt))
 	image := gitlabImage(opt.SelfHosted, langs)
-	return []byte(strings.ReplaceAll(out, "{{image}}", image)), nil
+	return reportPaths(ci, cfg, strings.ReplaceAll(out, "{{image}}", image)), nil
+}
+
+// 分片上传保留仓库相对路径，汇总作业可逐个核对记录中的路径。
+func reportPaths(ci string, cfg *workspace.Config, body string) []byte {
+	var extra []string
+	if cfg != nil {
+		for _, g := range cfg.TestReports {
+			if strings.Contains(g, ".harness/reports/") || !filepath.IsLocal(g) || strings.ContainsAny(g, "\r\n$!") {
+				continue
+			}
+			switch filepath.Ext(g) {
+			case ".xml", ".jsonl", ".json":
+				extra = append(extra, g)
+			}
+		}
+	}
+	if len(extra) == 0 {
+		return []byte(body)
+	}
+	if ci == "github" {
+		const indent = "            "
+		patterns := append([]string{"**/.harness/reports/**"}, extra...)
+		return []byte(strings.ReplaceAll(body, "path: '**/.harness/reports/**'", "path: |\n"+indent+strings.Join(patterns, "\n"+indent)))
+	}
+	const marker = "- '**/.harness/reports/'"
+	paths := marker
+	for _, p := range extra {
+		paths += "\n      - " + strconv.Quote(p)
+	}
+	return []byte(strings.ReplaceAll(body, marker, paths))
 }
 
 func ciMulti(ci string, items []ciLang, opt InitOptions) ([]byte, error) {
@@ -114,10 +144,10 @@ func writeGitHubLangJob(b *strings.Builder, it ciLang, opt InitOptions) {
 	b.WriteString("    steps:\n")
 	b.WriteString("      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n")
 	b.WriteString(installSteps("github", it.runner, []string{it.name}, opt))
-	b.WriteString(testSteps("github", []ciLang{it}))
+	b.WriteString(testSteps("github", []ciLang{it}, true))
 	fmt.Fprintf(b, "      - name: harness check lint (%s)\n        run: harness check lint --lang %s\n", it.name, it.name)
 	fmt.Fprintf(b, "      - name: harness check unit (%s)\n        run: harness check unit --lang %s\n", it.name, it.name)
-	fmt.Fprintf(b, "      - uses: actions/upload-artifact@v4\n        with:\n          name: harness-reports-%s\n          path: .harness/reports/\n          if-no-files-found: ignore\n", it.name)
+	fmt.Fprintf(b, "      - uses: actions/upload-artifact@v4\n        with:\n          name: harness-reports-%s\n          path: '**/.harness/reports/**'\n          include-hidden-files: true\n          if-no-files-found: error\n", it.name)
 }
 
 func writeGitLabLangJob(b *strings.Builder, jobName string, it ciLang, opt InitOptions) {
@@ -127,10 +157,10 @@ func writeGitLabLangJob(b *strings.Builder, jobName string, it ciLang, opt InitO
 	b.WriteString("  variables:\n    GIT_DEPTH: \"0\"\n")
 	b.WriteString("  script:\n")
 	b.WriteString(installSteps("gitlab", "ubuntu-latest", []string{it.name}, opt))
-	b.WriteString(testSteps("gitlab", []ciLang{it}))
+	b.WriteString(testSteps("gitlab", []ciLang{it}, true))
 	fmt.Fprintf(b, "    - harness check lint --lang %s\n", it.name)
 	fmt.Fprintf(b, "    - harness check unit --lang %s\n", it.name)
-	b.WriteString("  artifacts:\n    paths:\n      - .harness/reports/\n\n")
+	b.WriteString("  artifacts:\n    paths:\n      - .harness/reports/\n      - '**/.harness/reports/'\n\n")
 }
 
 func gitlabImage(selfHosted bool, langs []string) string {
@@ -208,28 +238,25 @@ func githubDownloadLines(runner, pin string) []string {
 	}
 }
 
-// testSteps 渲染 CI 配置中运行测试、把报告写到 .harness/reports/ 的步骤；
-// 没有通用测试命令的语言留一行注释，指向该语言的说明。cwd 不是 "." 时加 working-directory（GitHub）或在命令前 cd（GitLab）。
-func testSteps(ci string, items []ciLang) string {
+// 由仓库根的 harness 解析运行目录与测试命令，避免把命令或凭据复制到 CI。
+func testSteps(ci string, items []ciLang, shard bool) string {
 	var b strings.Builder
 	for _, it := range items {
-		switch {
-		case it.test == "" && ci == "github":
-			fmt.Fprintf(&b, "      # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", it.name, it.name)
-		case it.test == "":
-			fmt.Fprintf(&b, "    # %s：没有通用的测试命令，测试报告的生成方式见 docs/lang/%s.md。\n", it.name, it.name)
-		case ci == "github":
-			fmt.Fprintf(&b, "      - name: 测试（%s）\n", it.name)
-			if it.cwd != "." {
-				fmt.Fprintf(&b, "        working-directory: %s\n", it.cwd)
-			}
-			fmt.Fprintf(&b, "        run: %s\n", it.test)
-		default:
-			if it.cwd != "." {
-				fmt.Fprintf(&b, "    - (cd %s && %s)\n", it.cwd, it.test)
-			} else {
-				fmt.Fprintf(&b, "    - %s\n", it.test)
-			}
+		cmd := "harness check integration"
+		if shard {
+			cmd += " --lang " + it.name
+		}
+		indent := "    "
+		if ci == "github" {
+			indent = "      "
+		}
+		if it.test == "" {
+			fmt.Fprintf(&b, "%s# 请先在 harness.json 配置 tools.%s.test 和 testReports，参见 docs/lang/%s.md。\n", indent, it.name, it.name)
+		}
+		if ci == "github" {
+			fmt.Fprintf(&b, "      - name: 集成测试（%s）\n        run: %s\n", it.name, cmd)
+		} else {
+			fmt.Fprintf(&b, "    - %s\n", cmd)
 		}
 	}
 	return b.String()

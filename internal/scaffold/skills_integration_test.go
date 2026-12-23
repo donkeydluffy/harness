@@ -14,6 +14,7 @@ import (
 
 	"github.com/donkeydluffy/harness/internal/rules/builtin"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/toolrun"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -156,14 +157,22 @@ func coverage(t *testing.T, lang, file, name string) []engine.Violation {
 	registerRules()
 	dir := t.TempDir()
 	files := map[string]string{
-		"docs/PRD.md":                examplePRD,
-		file:                         fmt.Sprintf(testFile[lang], name),
-		".harness/reports/junit.xml": `<testsuite name="s"><testcase name="` + name + `" classname="c"/></testsuite>`,
+		"docs/PRD.md":  examplePRD,
+		file:           fmt.Sprintf(testFile[lang], name),
+		"harness.json": fmt.Sprintf(`{"languages":[%q],"tools":{%q:{"test":"cat fixture.txt > .harness/reports/junit.xml"}}}`, lang, lang),
+		"fixture.txt":  `<testsuite name="s"><testcase name="` + name + `" classname="c"/></testsuite>`,
 	}
 	for rel, c := range files {
 		p := filepath.Join(dir, filepath.FromSlash(rel))
 		os.MkdirAll(filepath.Dir(p), 0o755)
 		os.WriteFile(p, []byte(c), 0o644)
+	}
+	inputs, err := workspace.Load(dir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := toolrun.Integration(inputs, lang); err != nil {
+		t.Fatal(err)
 	}
 	s, err := workspace.Load(dir, workspace.LoadOptions{WithSources: true, WithTests: true})
 	if err != nil {

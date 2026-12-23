@@ -25,7 +25,7 @@ check: harness check
 
 ## 完成判定
 
-按语言约定刷新 `.harness/reports/`。运行适用的 `harness check lint`、`harness check unit`、`harness check smoke`，再运行 `harness check`。核对每条相关验收用例的真实通过记录，区分既有失败和本轮回归。
+运行 `harness check integration` 生成报告和本次运行记录。缺证、报告损坏或输入变化时按提示重跑，禁止为旧报告补写记录。运行适用的 `harness check lint`、`harness check unit`、`harness check smoke`，再运行 `harness check`。核对每条相关验收用例的真实通过记录，区分既有失败和本轮回归。
 
 标为 Done 前建议在独立上下文使用 review skill，不运行评审也可以标为 Done。检查通过后更新状态，在进度中以 `### YYYY-MM-DD T-n` 为标题，分别写 `- 结论：` 和 `- 遗留：` 两行，再运行 `harness check` 复查最终状态。未通过时保留 InProgress，记录复现、已尝试的排查和剩余阻断。
 

@@ -66,7 +66,7 @@ func TestMultiLang_AC_061_1_N2(t *testing.T) {
 	writeFile(t, dir, "harness.json", `{"languages":["go"],"tools":{"go":{"test":"go test -race -json ./... > .harness/reports/go.jsonl"}}}`)
 	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
-	if !strings.Contains(ci, "run: go test -race -json ./... > .harness/reports/go.jsonl\n") {
+	if ciTestCommand(t, dir, ci, "go") != "go test -race -json ./... > .harness/reports/go.jsonl" || strings.Contains(ci, "go test -race") {
 		t.Fatalf("CI 测试步骤应运行 tools.go.test：\n%s", ci)
 	}
 	wantPass(t, checkJSON(t, dir, "cfg.02"))
@@ -243,7 +243,7 @@ func TestMultiLang_AC_061_4_N2(t *testing.T) {
 func TestMultiLang_AC_061_4_B1(t *testing.T) {
 	dir := initDir(t, "go")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
-	if strings.Contains(ci, "needs:") || strings.Contains(ci, "upload-artifact") {
+	if strings.Contains(ci, "needs:") || strings.Count(ci, "runs-on:") != 1 {
 		t.Fatalf("单语言项目应保持单任务：\n%s", ci)
 	}
 }

@@ -10,7 +10,7 @@ harness 按以下约定识别测试与注释。
 
 ## 测试报告
 
-`go test -json ./... > .harness/reports/go.jsonl`
+在项目根运行 `harness check integration`，单独重跑本语言用 `harness check integration --lang go`。命令与目录取自 `tools.go.test` 和 `tools.go.cwd`，没有默认命令时请先配置测试命令及 `testReports`。保留原始报告和 `.harness/reports/integration-go.json`，缺少记录或输入变化时重新运行。
 
 ## 注释
 

@@ -10,3 +10,7 @@ harness:
     - harness check
     - git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}"
     - harness check commits "origin/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}..HEAD"
+  artifacts:
+    paths:
+      - .harness/reports/
+      - '**/.harness/reports/'

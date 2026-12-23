@@ -3,7 +3,9 @@ package toolrun
 import (
 	"context"
 	"fmt"
-	"path/filepath"
+	"maps"
+	"os"
+	"slices"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/lang"
@@ -50,7 +52,58 @@ func AuditDeps(ctx context.Context, s *workspace.Snapshot, fetch lang.Fetch, now
 		}
 		out[key] = a
 	}
-	l := s.Lock
-	l.Deps = out
-	return out, l.Write(filepath.Join(s.Root, lock.File))
+	// 事务会创建运行目录，不能因此把缺失的项目当作空项目。
+	if _, err := os.Stat(s.Root); err != nil {
+		return nil, err
+	}
+	err := lock.UpdateApproval(s.Root, "audit deps", func(current *lock.Lock) (bool, error) {
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		fresh, err := workspace.Load(s.Root, workspace.LoadOptions{Current: current})
+		if err != nil {
+			return false, err
+		}
+		if !slices.Equal(s.Project.Dependencies, fresh.Project.Dependencies) || fresh.Config.CooldownDays != s.Config.CooldownDays {
+			return false, fmt.Errorf("audit deps 复核冲突：白名单或冷却期已变化，请重新审计")
+		}
+		if len(current.Legacy) > 0 {
+			return false, fmt.Errorf("audit deps 发现旧版文件批准，请先运行 harness lock 迁移后重新审计")
+		}
+		merged := maps.Clone(current.Deps)
+		if merged == nil {
+			merged = map[string]lock.DepAudit{}
+		}
+		// 只移除查询开始时已知的过期条目，保留并发新增的其他键。
+		for k, prev := range s.Lock.Deps {
+			if _, ok := out[k]; ok {
+				continue
+			}
+			if cur, exists := current.Deps[k]; exists && cur != prev {
+				return false, auditConflict(k)
+			}
+			delete(merged, k)
+		}
+		for k, next := range out {
+			prev, known := s.Lock.Deps[k]
+			cur, exists := current.Deps[k]
+			if (exists != known || prev != cur) && cur != next {
+				return false, auditConflict(k)
+			}
+			merged[k] = next
+		}
+		if maps.Equal(current.Deps, merged) {
+			return false, nil
+		}
+		current.Deps = merged
+		return true, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func auditConflict(key string) error {
+	return fmt.Errorf("audit deps 复核冲突：%s 已被其他批次修改，保留现有结果，请重新审计", key)
 }

@@ -3,8 +3,10 @@ package app_test
 import (
 	"context"
 	"errors"
+	"github.com/donkeydluffy/harness/internal/lock"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -106,5 +108,57 @@ func TestAudit_AC_026_3_B1(t *testing.T) {
 	b, _ := os.ReadFile(filepath.Join(dir, "harness.lock"))
 	if strings.Contains(string(b), "firstPublished") {
 		t.Fatalf("没有发布时间时不写 firstPublished：%s", b)
+	}
+}
+
+func TestAuditMerge_AC_098_1_N1(t *testing.T) {
+	dir := dependencyRepo(t, dependencyDoc("Done", "Todo", "T-001"))
+	writeFile(t, dir, "docs/dependencies.md", allowlist("old|npm|MIT|ADR-003"))
+	editFile(t, dir, "docs/tasks.md", "T-002 某任务", "T-002 变更任务")
+	var approved lock.UnitApproval
+	fetch := func(ctx context.Context, u string) ([]byte, bool, error) {
+		mustApprove(t, dir, "T-002")
+		v, e := lock.ReadApprovalView(dir, true)
+		if e != nil {
+			t.Fatal(e)
+		}
+		approved = v.Current.Units["T-002"]
+		return registry(ctx, u)
+	}
+	if _, err := app.AuditDeps(dir, fetch); err != nil {
+		t.Fatal(err)
+	}
+	v, e := lock.ReadApprovalView(dir, true)
+	if e != nil || approved.By == "" || approved.At.IsZero() || !strings.Contains(approved.Text, "变更任务") || !reflect.DeepEqual(v.Current.Units["T-002"], approved) || !v.Current.Deps["npm:old"].OK {
+		t.Fatal("lost approval or audit result", e)
+	}
+}
+
+func TestAuditConflict_IF_049(t *testing.T) {
+	for _, what := range []string{"key", "list", "cooldown"} {
+		dir := auditRepo(t, "old|npm|MIT|ADR-003")
+		fetch := func(ctx context.Context, u string) ([]byte, bool, error) {
+			switch what {
+			case "key":
+				if e := lock.UpdateApproval(dir, "other", func(l *lock.Lock) (bool, error) {
+					l.Deps = map[string]lock.DepAudit{"npm:old": {Reason: "other"}}
+					return true, nil
+				}); e != nil {
+					t.Fatal(e)
+				}
+			case "list":
+				writeFile(t, dir, "docs/dependencies.md", allowlist("fresh|npm|MIT|ADR-003"))
+			case "cooldown":
+				writeFile(t, dir, "harness.json", `{"languages":["typescript"],"cooldownDays":7}`)
+			}
+			return registry(ctx, u)
+		}
+		if _, err := app.AuditDeps(dir, fetch); err == nil || !strings.Contains(err.Error(), "重新审计") {
+			t.Errorf("%s: %v", what, err)
+		}
+		v, e := lock.ReadApprovalView(dir, true)
+		if e != nil || v.Current.Deps["npm:old"].OK || what == "key" && v.Current.Deps["npm:old"].Reason != "other" {
+			t.Fatal(what, e)
+		}
 	}
 }

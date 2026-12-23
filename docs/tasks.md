@@ -542,15 +542,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现旧元数据配新正文导致待批差异消失。在读取间隙完成另一批批准，校验 Pending、Before、提示和批次码均来自同一视图。实现 AC-101-3 的 N1、E1、B1，核对回环、终端及预览 HTML，保留无在途事务时的历史正文降级。
 
 ### T-369 让依赖审计只合并本次核验的字段
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-094-1, AC-094-2
 - Design: MOD-16, MOD-02, IF-047, IF-049, IF-098, ADR-058
 - Flow: FLOW-41
-- Scope: internal/toolrun/audit.go, internal/toolrun/audit_test.go, internal/app/audit_integration_test.go, internal/app/audit_concurrency_integration_test.go
+- Scope: internal/toolrun/audit.go, internal/toolrun/audit_test.go, internal/app/audit.go, internal/app/audit_integration_test.go, internal/app/audit_concurrency_integration_test.go
 - Depends: T-365
 
-复现审计等待网络期间另一进程批准成功，网络返回后批准丢失。用可控 fetch 暂停和恢复，锁外查询、锁内重核依赖并只合并 Deps。验证同键冲突、网络失败、无冲突并发批准，补 AC-098-1/N1。
+复现审计等待网络期间另一进程批准成功，网络返回后批准丢失。用可控 fetch 暂停和恢复，锁外查询、锁内重核依赖并只合并 Deps。验证同键冲突、网络失败、无冲突并发批准，补 AC-098-1/N1。审计入口遇未决事务时先由写入方恢复，再重载工作区，避免网络查询前永久报忙。
 
 ### T-370 使需求锁定与归档复用最新批准状态
 - Status: Todo

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/donkeydluffy/harness/internal/lock"
@@ -15,6 +16,12 @@ import (
 // harness:IF-049
 func AuditDeps(root string, fetch func(ctx context.Context, url string) (body []byte, found bool, err error)) (map[string]lock.DepAudit, error) {
 	s, err := workspace.Load(root, workspace.LoadOptions{})
+	if errors.Is(err, lock.ErrApprovalBusy) {
+		if err := recoverForWrite(root); err != nil {
+			return nil, err
+		}
+		s, err = workspace.Load(root, workspace.LoadOptions{})
+	}
 	if err != nil {
 		return nil, err
 	}

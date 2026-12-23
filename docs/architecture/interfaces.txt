@@ -280,5 +280,8 @@ func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[st
 IF-096
 func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
 
+IF-097
+func Integration(s *workspace.Snapshot, only string) error
+
 IF-098
 func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error

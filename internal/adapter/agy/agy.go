@@ -36,6 +36,7 @@ type input struct {
 				Target      string `json:"Target"`
 				Replacement string `json:"Replacement"`
 			} `json:"Edits"`
+			Cwd                string `json:"Cwd"`
 			CommandLine        string `json:"CommandLine"`
 			AbsolutePath       string `json:"AbsolutePath"`
 			TargetFile         string `json:"TargetFile"`
@@ -77,7 +78,7 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 		req.Kind = gate.SessionStart
 	case "Stop":
 		req.Kind = gate.Stop
-	case "PreToolUse", "PostToolUse":
+	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
 		file := firstNonEmpty(args.Path, args.TargetFile, args.AbsolutePath)
 		switch in.ToolCall.Name {
 		case "run_command":
@@ -85,6 +86,8 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 				return req, errors.New("run_command 工具输入缺少 CommandLine")
 			}
 			req.Kind, req.Command = gate.Command, args.CommandLine
+			req.CallID = in.ToolCall.ID
+			req.Cwd = firstNonEmpty(args.Cwd, in.Cwd)
 		case "read_file", "view_file":
 			req.Kind = gate.Read
 		case "write_file", "write_to_file", "edit_file", "replace_file_content", "multi_replace_file_content":
@@ -105,11 +108,23 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 				req.Content = newContent(in, abs)
 			}
 		}
-		if event == "PostToolUse" {
+		if event == "PostToolUse" || event == "PostToolUseFailure" {
 			req.Kind = gate.PostWrite
 		}
 	default:
 		return req, fmt.Errorf("不支持的 Antigravity hook 事件 %q", event)
+	}
+	if req.Command != "" {
+		if req.Cwd != "" && !filepath.IsAbs(req.Cwd) {
+			if filepath.IsAbs(in.Cwd) {
+				req.Cwd = filepath.Join(in.Cwd, req.Cwd)
+			} else {
+				req.Cwd = ""
+			}
+		}
+		if req.Cwd != "" {
+			req.Root = projectRoot(req.Cwd)
+		}
 	}
 	return req, nil
 }
@@ -214,7 +229,7 @@ func (Adapter) Encode(event string, d gate.Decision) ([]byte, int) {
 		if msg != "" {
 			out["injectSteps"] = []map[string]any{{"systemMessage": map[string]any{"systemMessage": msg}}}
 		}
-	case "PostToolUse":
+	case "PostToolUse", "PostToolUseFailure":
 		if !d.Allow {
 			out["overwriteResult"] = reason
 		} else if d.Feedback != "" {

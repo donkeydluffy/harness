@@ -90,6 +90,10 @@ func Before(root, sessionID string) error {
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
+	return capture(root, dir)
+}
+
+func capture(root, dir string) error {
 	states, err := scan(root)
 	if err != nil {
 		return err

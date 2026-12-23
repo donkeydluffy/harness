@@ -20,9 +20,12 @@ func (Adapter) Name() string { return "codex" }
 
 type input struct {
 	SessionID string `json:"session_id"`
+	ToolUseID string `json:"tool_use_id"`
+	CallID    string `json:"call_id"`
 	Cwd       string `json:"cwd"`
 	ToolName  string `json:"tool_name"`
 	ToolInput struct {
+		Workdir string `json:"workdir"`
 		Command string `json:"command"` // Bash 的命令或 apply_patch 的补丁文本
 	} `json:"tool_input"`
 }
@@ -48,13 +51,21 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 		req.Kind = gate.SessionStart
 	case "Stop":
 		req.Kind = gate.Stop
-	case "PreToolUse", "PostToolUse":
+	case "PreToolUse", "PostToolUse", "PostToolUseFailure":
 		switch in.ToolName {
 		case "Bash":
 			if in.ToolInput.Command == "" {
 				return req, errors.New("Bash 工具输入缺少 command")
 			}
 			req.Kind, req.Command = gate.Command, in.ToolInput.Command
+			req.CallID = in.ToolUseID
+			if req.CallID == "" {
+				req.CallID = in.CallID
+			}
+			req.Cwd = in.Cwd
+			if in.ToolInput.Workdir != "" {
+				req.Cwd = in.ToolInput.Workdir
+			}
 		case "apply_patch", "Edit", "Write":
 			files, added := parsePatch(in.ToolInput.Command)
 			if len(files) == 0 {
@@ -67,11 +78,23 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 		default:
 			req.Kind = gate.Read // 其他工具不写文件
 		}
-		if event == "PostToolUse" {
+		if event == "PostToolUse" || event == "PostToolUseFailure" {
 			req.Kind = gate.PostWrite
 		}
 	default:
 		return req, fmt.Errorf("不支持的 Codex hook 事件 %q", event)
+	}
+	if req.Command != "" {
+		if req.Cwd != "" && !filepath.IsAbs(req.Cwd) {
+			if filepath.IsAbs(in.Cwd) {
+				req.Cwd = filepath.Join(in.Cwd, req.Cwd)
+			} else {
+				req.Cwd = ""
+			}
+		}
+		if req.Cwd != "" {
+			req.Root = projectRoot(req.Cwd)
+		}
 	}
 	return req, nil
 }
@@ -121,7 +144,7 @@ func (Adapter) Encode(event string, d gate.Decision) ([]byte, int) {
 			"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}
 	case !d.Allow: // Stop 的 reason 作为下一轮提示让代理继续
 		out = map[string]any{"decision": "block", "reason": reason}
-	case d.Feedback != "" && (event == "SessionStart" || event == "PostToolUse"):
+	case d.Feedback != "" && (event == "SessionStart" || event == "PostToolUse" || event == "PostToolUseFailure"):
 		out = map[string]any{"hookSpecificOutput": map[string]any{"hookEventName": event, "additionalContext": d.Feedback}}
 	default:
 		return nil, 0

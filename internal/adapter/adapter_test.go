@@ -3,6 +3,8 @@ package adapter
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -191,5 +193,59 @@ func TestHookMerger_IF_093(t *testing.T) {
 	}
 	if issues := VerifyHookConfig(fb, []byte("drift"), "harness"); len(issues) == 0 {
 		t.Fatalf("fallback verify drift should fail")
+	}
+}
+
+func TestCommandEvents_IF_019(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a"), []byte("old"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, host := range []string{"claudecode", "codex", "agy"} {
+		t.Run(host, func(t *testing.T) {
+			a, ok := Get(host)
+			if !ok {
+				t.Fatal(host)
+			}
+			decode := func(event, id, cwd string) gate.Request {
+				cmd := "  pwd  "
+				var input any = map[string]any{"session_id": "s", "tool_name": "Bash", "tool_use_id": id, "cwd": cwd, "tool_input": map[string]string{"command": cmd}}
+				if host == "agy" {
+					input = map[string]any{"conversationId": "s", "workspacePaths": []string{root}, "toolCall": map[string]any{"id": id, "name": "run_command", "args": map[string]string{"CommandLine": cmd, "Cwd": cwd}}}
+				}
+				b, _ := json.Marshal(input)
+				r, err := a.Decode(event, b)
+				if err != nil || r.CallID != id || r.Command != cmd || r.Cwd != cwd || r.SessionID != "s" {
+					t.Fatalf("%s: %+v %v", event, r, err)
+				}
+				return r
+			}
+			decode("PreToolUse", "id", "")
+			for _, id := range []string{"first", "second"} {
+				r := decode("PreToolUse", id, root)
+				if r.Kind != gate.Command {
+					t.Fatal(r)
+				}
+				if err := gate.BeforeCommand(root, r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, id := range []string{"second", "second", "first"} {
+				event := "PostToolUse"
+				if id == "second" {
+					event = "PostToolUseFailure"
+				}
+				r := decode(event, id, root)
+				if r.Kind != gate.PostWrite {
+					t.Fatal(r)
+				}
+				if _, err := gate.AfterCommand(root, r, func(string) bool { return false }); err != nil {
+					t.Fatal(err)
+				}
+				if _, ok := gate.Running(root); ok != (id != "first") {
+					t.Fatal(id)
+				}
+			}
+		})
 	}
 }

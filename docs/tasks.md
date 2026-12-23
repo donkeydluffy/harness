@@ -597,7 +597,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现最后一次忙碌检查后 pwd 获取旧快照并撤销新批准。在同一工作区互斥下调用 Before、After，普通命令运行和人工等待期间释放互斥。完成 AC-098-2 的 N1、E1、B1，覆盖两种先后、迟到事件、过期确认、失败恢复和多个活动快照。
 
 ### T-374 保留三种宿主的真实命令上下文及事件归属
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-095-1, AC-095-2
 - Design: MOD-12, MOD-11, IF-017, IF-018, IF-019, ADR-058

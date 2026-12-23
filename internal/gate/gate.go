@@ -32,6 +32,7 @@ type Request struct {
 	Content   string   // write 时写入后的完整内容（无法得到时为新增片段）
 	Command   string   // command 时的原始命令
 	SessionID string
+	CallID    string // 宿主调用编号。缺失时仅允许唯一匹配
 }
 
 // Decision 是门禁判定（IF-017）。

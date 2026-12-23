@@ -333,3 +333,83 @@ func TestApprovalFiles_IF_018(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandOwnership_IF_018(t *testing.T) {
+	root := project(t, map[string]string{"a": "before"})
+	req := Request{SessionID: "s", Command: "pwd", Cwd: root}
+	start := func(id string) {
+		t.Helper()
+		req.CallID = id
+		if err := BeforeCommand(root, req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	finish := func(id string) error {
+		req.CallID = id
+		_, err := AfterCommand(root, req, func(string) bool { return false })
+		return err
+	}
+	start("a")
+	start("b")
+	for _, id := range []string{"b", "b", "other"} {
+		if err := finish(id); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := Running(root); !ok {
+			t.Fatal("other command lost", id)
+		}
+	}
+	if err := finish("a"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Running(root); ok {
+		t.Fatal("leaked registration")
+	}
+	start("")
+	req.Command = "ls"
+	if err := finish(""); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Running(root); !ok {
+		t.Fatal("incorrect fallback")
+	}
+	req.Command = "pwd"
+	start("")
+	if err := finish(""); err == nil {
+		t.Fatal("expected ambiguous event")
+	}
+	if _, ok := Running(root); !ok {
+		t.Fatal("lost ambiguous events")
+	}
+}
+
+func TestCommandDuplicate_IF_018(t *testing.T) {
+	root := project(t, map[string]string{"a": "before"})
+	req := Request{SessionID: "../outside", CallID: "1", Command: "pwd", Cwd: root}
+	if err := BeforeCommand(root, req); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "a"), []byte("after"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := BeforeCommand(root, req); err != nil {
+		t.Fatal(err)
+	}
+	other := req
+	other.Command = "ls"
+	if err := BeforeCommand(root, other); err == nil {
+		t.Fatal("conflicting pre")
+	}
+	other.SessionID = "other"
+	if name, err := commandSnapshot(root, other); err != nil || name != "" {
+		t.Fatalf("wrong session: %s %v", name, err)
+	}
+	req.Cwd = ""
+	changes, err := AfterCommand(root, req, func(string) bool { return false })
+	if err != nil || len(changes) != 1 || !changes[0].Restored {
+		t.Fatal(changes, err)
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "a")); err != nil || string(b) != "before" {
+		t.Fatal("lost first baseline")
+	}
+}

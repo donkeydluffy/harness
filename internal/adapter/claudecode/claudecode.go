@@ -20,9 +20,12 @@ func (Adapter) Name() string { return "claudecode" }
 
 type input struct {
 	SessionID string `json:"session_id"`
+	ToolUseID string `json:"tool_use_id"`
+	CallID    string `json:"call_id"`
 	Cwd       string `json:"cwd"`
 	ToolName  string `json:"tool_name"`
 	ToolInput struct {
+		Workdir      string `json:"workdir"`
 		FilePath     string `json:"file_path"`
 		NotebookPath string `json:"notebook_path"`
 		Content      string `json:"content"`
@@ -72,6 +75,14 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 				return req, errors.New("Bash 工具输入缺少 command")
 			}
 			req.Kind, req.Command = gate.Command, ti.Command
+			req.CallID = in.ToolUseID
+			if req.CallID == "" {
+				req.CallID = in.CallID
+			}
+			req.Cwd = in.Cwd
+			if ti.Workdir != "" {
+				req.Cwd = ti.Workdir
+			}
 		case "Read":
 			req.Kind = gate.Read
 		case "Write", "Edit", "MultiEdit", "NotebookEdit":
@@ -95,6 +106,18 @@ func (Adapter) Decode(event string, stdin []byte) (gate.Request, error) {
 		}
 	default:
 		return req, fmt.Errorf("不支持的 Claude Code hook 事件 %q", event)
+	}
+	if req.Command != "" {
+		if req.Cwd != "" && !filepath.IsAbs(req.Cwd) {
+			if filepath.IsAbs(in.Cwd) {
+				req.Cwd = filepath.Join(in.Cwd, req.Cwd)
+			} else {
+				req.Cwd = ""
+			}
+		}
+		if req.Cwd != "" {
+			req.Root = projectRoot(req.Cwd)
+		}
 	}
 	return req, nil
 }

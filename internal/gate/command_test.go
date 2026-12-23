@@ -226,3 +226,16 @@ func TestGateUpgradeBoundary_IF_017(t *testing.T) {
 		}
 	}
 }
+
+func TestStrictWait_IF_017(t *testing.T) {
+	for _, cmd := range []string{"harness wait-approve --json --timeout '2s'", "go run ./cmd/harness wait-approve --timeout=1m"} {
+		if !IsReadOnlyWait(cmd) {
+			t.Error(cmd)
+		}
+	}
+	for _, cmd := range []string{"./other/harness wait-approve", "go run ./other/harness wait-approve", "harness wait-approve &", "harness wait-approve > log", "harness wait-approve | cat", "harness wait-approve; harness approve", "harness wait-approve $(echo --json)", "harness wait-approve --timeout=$duration", "harness wait-approve --timeout=0s", "harness wait-approve --timeout", "harness wait-approve --x"} {
+		if IsReadOnlyWait(cmd) {
+			t.Error(cmd)
+		}
+	}
+}

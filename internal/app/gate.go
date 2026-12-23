@@ -24,13 +24,13 @@ func Gate(root string, req gate.Request) gate.Decision {
 	switch {
 	case req.Kind == gate.Command:
 		d := gate.Decide(s, req)
-		if d.Allow {
+		if d.Allow && !gate.IsReadOnlyWait(req.Command) {
 			if err := gate.Before(root, req.SessionID); err != nil {
 				return gate.Decision{Rule: "gate.error", Reason: "无法记录命令前快照：" + err.Error()}
 			}
 		}
 		return d
-	case req.Kind == gate.PostWrite && req.Command != "":
+	case req.Kind == gate.PostWrite && req.Command != "" && !gate.IsReadOnlyWait(req.Command):
 		changes, err := gate.After(root, req.SessionID, gate.AfterAllowed(s, req.Command))
 		if err != nil {
 			return gate.Decision{Rule: "gate.error", Reason: "命令后比对失败：" + err.Error()}

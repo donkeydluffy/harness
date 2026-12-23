@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"mvdan.cc/sh/v3/syntax"
 
@@ -312,8 +313,43 @@ func onlyHarness(cmd string) bool {
 
 // IsReadOnlyWait 判断整条命令是否为单独调用只读的 harness wait-approve（不含重定向、管道或串联命令，AC-083-3，ADR-050）。
 func IsReadOnlyWait(cmd string) bool {
-	args, ok := singleHarnessArgs(cmd)
-	return ok && len(args) >= 2 && args[1] == "wait-approve"
+	f, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
+	if err != nil || len(f.Stmts) != 1 {
+		return false
+	}
+	stmt := f.Stmts[0]
+	call, ok := stmt.Cmd.(*syntax.CallExpr)
+	if !ok || stmt.Background || stmt.Negated || stmt.Coprocess || len(stmt.Redirs) > 0 || len(call.Assigns) > 0 {
+		return false
+	}
+	args := words(call.Args)
+	if len(args) >= 3 && args[0] == "go" && args[1] == "run" && args[2] == "./cmd/harness" {
+		args = args[3:]
+	} else if len(args) > 0 && args[0] == "harness" {
+		args = args[1:]
+	} else {
+		return false
+	}
+	if len(args) == 0 || args[0] != "wait-approve" {
+		return false
+	}
+	for i := 1; i < len(args); i++ {
+		if args[i] == "--json" {
+			continue
+		}
+		raw, ok := strings.CutPrefix(args[i], "--timeout=")
+		if !ok {
+			if args[i] != "--timeout" || i+1 >= len(args) {
+				return false
+			}
+			i++
+			raw = args[i]
+		}
+		if d, e := time.ParseDuration(raw); e != nil || d <= 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func singleHarnessArgs(cmd string) ([]string, bool) {

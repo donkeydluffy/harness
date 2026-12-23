@@ -342,7 +342,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 让 Summarize、写门禁、task.01 和 task.07 复用依赖图，规划时只阻断无效引用与环。以已批准但前置 Blocked 的任务复现并覆盖 AC-092-1 全部 4 例和 AC-092-2/E1，检查 SessionStart、等待输出、直接改状态、写源码及新标 Done 的结果。保留原批准链、OQ、范围和单任务限制。
 
 ### T-350 在本地提交和 CI 逐提交复核依赖
-- Status: Todo
+- Status: Done
 - Covers: AC-092-2
 - Design: MOD-05, MOD-02, IF-007, IF-014, IF-095, ADR-057
 - Flow: FLOW-35

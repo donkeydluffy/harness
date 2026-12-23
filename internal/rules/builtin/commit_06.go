@@ -1,6 +1,9 @@
 package builtin
 
 import (
+	"errors"
+	"fmt"
+	"github.com/donkeydluffy/harness/internal/vcs"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/approval"
@@ -31,6 +34,13 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 	for _, cs := range sets {
 		out = append(out, reopenedDoneViolations(cs)...)
 		t := commitTask(s, cs)
+		if t != nil {
+			out = append(out, commitDependencies(s, cs, t.ID)...)
+		} else if cs.Commit != nil && len(cs.Commit.Trailers["Task"]) == 1 {
+			if ar, ok := archivedTaskByID(s, cs.Commit.Trailers["Task"][0]); ok {
+				out = append(out, commitDependencies(s, cs, ar.ID)...)
+			}
+		}
 		if t == nil {
 			continue
 		}
@@ -76,4 +86,65 @@ func reopenedDoneViolations(cs changeSet) []engine.Violation {
 		}
 	}
 	return out
+}
+
+// commitDependencies 只使用该提交的任务图和第一父版本的完成记录。
+func commitDependencies(s *workspace.Snapshot, cs changeSet, id string) []engine.Violation {
+	before, after := "HEAD", ""
+	if cs.Commit.Hash != "" {
+		after = cs.Commit.Hash
+		before = after + "^1"
+	}
+	fail := func(err error) []engine.Violation {
+		return []engine.Violation{commitViolation(cs, tasksFile, "%s 无法核对前置任务：%v", id, err)}
+	}
+	nodes, err := versionTasks(s.Repo, after)
+	if err != nil {
+		return fail(err)
+	}
+	if node, ok := nodes[id]; ok && len(node.Depends) == 0 {
+		return nil
+	}
+	previous, err := versionTasks(s.Repo, before)
+	if err != nil && !errors.Is(err, vcs.ErrNoCommits) {
+		return fail(err)
+	}
+	done := map[string]bool{}
+	for key, node := range previous {
+		done[key] = node.Status == "Done"
+	}
+	var out []engine.Violation
+	for _, issue := range approval.TaskDependencies(id, nodes, done) {
+		out = append(out, commitViolation(cs, tasksFile, "%s", issue.String()))
+	}
+	return out
+}
+
+func versionTasks(r vcs.Repo, rev string) (map[string]approval.TaskNode, error) {
+	archives, err := vcs.TaskArchivePaths(r, rev)
+	if err != nil {
+		return nil, err
+	}
+	nodes := map[string]approval.TaskNode{}
+	for _, path := range append([]string{tasksFile}, archives...) {
+		data, err := r.FileAt(rev, path)
+		if err != nil {
+			return nil, err
+		}
+		doc := parseAt(path, data)
+		for _, e := range doc.Entities {
+			if e.Kind != "T" {
+				continue
+			}
+			if _, exists := nodes[e.ID]; exists {
+				return nil, fmt.Errorf("版本 %s 存在重复任务 %s", rev, e.ID)
+			}
+			n := approval.TaskNode{Status: e.Fields["Status"]}
+			if path == tasksFile {
+				n.Depends = e.List("Depends")
+			}
+			nodes[e.ID] = n
+		}
+	}
+	return nodes, nil
 }

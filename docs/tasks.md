@@ -489,7 +489,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复子目录跳过基准、无锁和 v1 仅凭本地 Done 放行。将读取错误带入依赖图，按各自版本枚举归档。逐例实现 AC-096-2 的 N1、E1、B1、B2，对照 SessionStart、等待 JSON、InProgress、写源码和 task.07，保留规划期引用。修正阶段门禁直接读取仓库根任务文件及比对仓库相对路径导致子项目已提交前置仍被拒绝的问题。
 
 ### T-364 拦截新完成即归档及历史提交中的依赖绕过
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-096-1, AC-092-2
 - Design: MOD-05, MOD-15, IF-007, IF-014, IF-095, ADR-058

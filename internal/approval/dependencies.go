@@ -1,6 +1,8 @@
 package approval
 
 import (
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -68,9 +70,10 @@ func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[st
 
 // TaskGraph 复用同一候选版本的节点和已提交基线。
 type TaskGraph struct {
-	Nodes map[string]TaskNode
-	Done  map[string]bool
-	Err   error
+	Nodes    map[string]TaskNode
+	Done     map[string]bool
+	Err      error
+	Archived map[string]string
 }
 
 func (g TaskGraph) Issues(id string) []DependencyIssue {
@@ -84,37 +87,44 @@ func (i DependencyIssue) String() string {
 	return "Depends " + strings.Join(i.Path, " -> ") + " " + i.Reason
 }
 
-// WorkspaceTasks 只读取被当前任务引用的归档。归档中的任务不再递归展开。
+// WorkspaceTasks 只有基准中已完成的归档才可作为叶节点。
 func WorkspaceTasks(s *workspace.Snapshot, tasks []*model.Entity, planning bool) TaskGraph {
 	g := TaskGraph{Nodes: map[string]TaskNode{}}
 	if !planning {
 		g.Done, g.Err = doneTasksInHead(s)
 	}
-	files := map[string]bool{}
+	g.Archived = map[string]string{}
 	for _, e := range tasks {
-		if e.Kind != "T" {
-			continue
-		}
-		deps := e.List("Depends")
-		g.Nodes[e.ID] = TaskNode{e.Fields["Status"], deps}
-		for _, dep := range deps {
-			if ar, ok := s.ArchivedTasks[dep]; ok {
-				files[ar.File] = true
-			}
+		if e.Kind == "T" {
+			g.Nodes[e.ID] = TaskNode{e.Fields["Status"], e.List("Depends")}
 		}
 	}
-	for file := range files {
-		raw, err := os.ReadFile(filepath.Join(s.Root, file))
+	files, err := fs.Glob(os.DirFS(s.Root), workspace.TaskArchiveGlob)
+	if err != nil {
+		g.Err = err
+		return g
+	}
+	for _, file := range files {
+		raw, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(file)))
 		if err != nil {
-			continue
+			g.Err = err
+			return g
 		}
 		d, _ := model.ParseMarkdown(file, raw)
 		for _, e := range d.Entities {
-			if e.Kind == "T" && s.ArchivedTasks[e.ID].File == file {
-				if _, live := g.Nodes[e.ID]; !live {
-					g.Nodes[e.ID] = TaskNode{Status: e.Fields["Status"]}
-				}
+			if e.Kind != "T" {
+				continue
 			}
+			if _, ok := g.Nodes[e.ID]; ok {
+				g.Err = fmt.Errorf("%s 存在重复任务 %s", file, e.ID)
+				return g
+			}
+			g.Archived[e.ID] = file
+			node := TaskNode{Status: e.Fields["Status"]}
+			if g.Done != nil && !g.Done[e.ID] {
+				node.Depends = e.List("Depends")
+			}
+			g.Nodes[e.ID] = node
 		}
 	}
 	return g

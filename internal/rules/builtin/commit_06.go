@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/donkeydluffy/harness/internal/vcs"
+	"sort"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/approval"
@@ -22,9 +23,7 @@ func (commit06) Fix() string {
 }
 
 func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
-	if !s.Lock.ByUnit() && len(requirements(s)) == 0 {
-		return nil
-	}
+	approve := s.Lock.ByUnit() || len(requirements(s)) != 0
 	sets, missing := changeSets(s)
 	if missing != nil {
 		return []engine.Violation{*missing}
@@ -32,16 +31,18 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 	headDone := doneInHead(s)
 	var out []engine.Violation
 	for _, cs := range sets {
-		out = append(out, reopenedDoneViolations(cs)...)
 		t := commitTask(s, cs)
+		id := ""
 		if t != nil {
-			out = append(out, commitDependencies(s, cs, t.ID)...)
+			id = t.ID
 		} else if cs.Commit != nil && len(cs.Commit.Trailers["Task"]) == 1 {
-			if ar, ok := archivedTaskByID(s, cs.Commit.Trailers["Task"][0]); ok {
-				out = append(out, commitDependencies(s, cs, ar.ID)...)
+			id = cs.Commit.Trailers["Task"][0]
+			if ar, ok := archivedTaskByID(s, id); ok {
+				id = ar.ID
 			}
 		}
-		if t == nil {
+		out = append(out, commitDependencies(s, cs, id)...)
+		if !approve || t == nil {
 			continue
 		}
 		for _, st := range approval.Chain(s, t.ID) {
@@ -63,88 +64,90 @@ func (commit06) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// reopenedDoneViolations 检查本次提交是否将父提交中已为 Done 的任务改回非 Done（AC-068-3）。
-func reopenedDoneViolations(cs changeSet) []engine.Violation {
-	beforeDoc := parseAt(tasksFile, cs.Before(tasksFile))
-	afterDoc := parseAt(tasksFile, cs.After(tasksFile))
-	if beforeDoc == nil || afterDoc == nil {
-		return nil
-	}
-	wasDone := map[string]bool{}
-	for _, e := range beforeDoc.Entities {
-		if e.Kind == "T" && e.Fields["Status"] == "Done" {
-			wasDone[e.ID] = true
-		}
-	}
-	if len(wasDone) == 0 {
-		return nil
-	}
-	var out []engine.Violation
-	for _, e := range afterDoc.Entities {
-		if e.Kind == "T" && wasDone[e.ID] && e.Fields["Status"] != "Done" {
-			out = append(out, commitViolation(cs, tasksFile, "%s 在父提交中已为 Done，禁止改回 %s", e.ID, e.Fields["Status"]))
-		}
-	}
-	return out
-}
-
-// commitDependencies 只使用该提交的任务图和第一父版本的完成记录。
+// commitDependencies 独立读取候选和第一父树。没有 Task 尾注也检查归档和状态变化。
 func commitDependencies(s *workspace.Snapshot, cs changeSet, id string) []engine.Violation {
 	before, after := "HEAD", ""
-	if cs.Commit.Hash != "" {
+	if cs.Commit != nil && cs.Commit.Hash != "" {
 		after = cs.Commit.Hash
 		before = after + "^1"
 	}
 	fail := func(err error) []engine.Violation {
-		return []engine.Violation{commitViolation(cs, tasksFile, "%s 无法核对前置任务：%v", id, err)}
+		return []engine.Violation{commitViolation(cs, tasksFile, "无法核对前置任务，请补全 Git 历史后重试：%v", err)}
 	}
-	nodes, err := versionTasks(s.Repo, after)
+	graph, err := versionTasks(s, after)
 	if err != nil {
 		return fail(err)
 	}
-	if node, ok := nodes[id]; ok && len(node.Depends) == 0 {
-		return nil
+	if _, ok := graph.Nodes[id]; !ok && id != "" && s.Project.ByID[id] != nil {
+		return fail(fmt.Errorf("候选版本不存在任务 %s", id))
 	}
-	previous, err := versionTasks(s.Repo, before)
+	prev, err := versionTasks(s, before)
 	if err != nil && !errors.Is(err, vcs.ErrNoCommits) {
 		return fail(err)
 	}
-	done := map[string]bool{}
-	for key, node := range previous {
-		done[key] = node.Status == "Done"
+	graph.Done = map[string]bool{}
+	for key, n := range prev.Nodes {
+		graph.Done[key] = n.Status == "Done"
 	}
+	for key := range graph.Archived {
+		if graph.Done[key] {
+			graph.Nodes[key] = approval.TaskNode{Status: graph.Nodes[key].Status}
+		}
+	}
+	return taskTransitions(graph, cs.Name, id, false)
+}
+
+func taskTransitions(g approval.TaskGraph, label, target string, archivesOnly bool) []engine.Violation {
 	var out []engine.Violation
-	for _, issue := range approval.TaskDependencies(id, nodes, done) {
-		out = append(out, commitViolation(cs, tasksFile, "%s", issue.String()))
+	var ids []string
+	for id := range g.Nodes {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		file, ar := g.Archived[id]
+		if !ar {
+			if archivesOnly {
+				continue
+			}
+			file = tasksFile
+		}
+		report := func(msg string) { out = append(out, engine.Violation{File: file, Line: 1, Msg: label + "：" + msg}) }
+		n := g.Nodes[id]
+		if ar && !g.Done[id] {
+			report(id + " 归档前须先单独提交 Done")
+		}
+		if g.Done[id] && n.Status != "Done" {
+			report(fmt.Sprintf("%s 在父提交中已为 Done，禁止改回 %s", id, n.Status))
+		}
+		if id == target || (!g.Done[id] && (ar || n.Status == "Done" || n.Status == "InProgress")) {
+			for _, issue := range g.Issues(id) {
+				report(issue.String())
+			}
+		}
 	}
 	return out
 }
 
-func versionTasks(r vcs.Repo, rev string) (map[string]approval.TaskNode, error) {
-	archives, err := vcs.TaskArchivePaths(r, rev)
+func versionTasks(s *workspace.Snapshot, rev string) (approval.TaskGraph, error) {
+	g := approval.TaskGraph{Nodes: map[string]approval.TaskNode{}, Archived: map[string]string{}}
+	files, err := vcs.TaskFiles(s.Repo, s.Root, rev)
 	if err != nil {
-		return nil, err
+		return g, err
 	}
-	nodes := map[string]approval.TaskNode{}
-	for _, path := range append([]string{tasksFile}, archives...) {
-		data, err := r.FileAt(rev, path)
-		if err != nil {
-			return nil, err
-		}
-		doc := parseAt(path, data)
-		for _, e := range doc.Entities {
+	for path, data := range files {
+		for _, e := range parseAt(path, data).Entities {
 			if e.Kind != "T" {
 				continue
 			}
-			if _, exists := nodes[e.ID]; exists {
-				return nil, fmt.Errorf("版本 %s 存在重复任务 %s", rev, e.ID)
+			if _, ok := g.Nodes[e.ID]; ok {
+				return g, fmt.Errorf("版本 %s 存在重复任务 %s", rev, e.ID)
 			}
-			n := approval.TaskNode{Status: e.Fields["Status"]}
-			if path == tasksFile {
-				n.Depends = e.List("Depends")
+			g.Nodes[e.ID] = approval.TaskNode{Status: e.Fields["Status"], Depends: e.List("Depends")}
+			if path != tasksFile {
+				g.Archived[e.ID] = path
 			}
-			nodes[e.ID] = n
 		}
 	}
-	return nodes, nil
+	return g, nil
 }

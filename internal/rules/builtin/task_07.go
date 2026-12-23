@@ -29,6 +29,18 @@ func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	if graph.Err != nil {
 		return []engine.Violation{{File: tasksFile, Msg: graph.Err.Error()}}
 	}
+	if s.Repo != nil {
+		out = append(out, taskTransitions(graph, "工作区", "", true)...)
+		if s.CommitRange == "" {
+			sets, missing := changeSets(s)
+			if missing != nil {
+				return append(out, *missing)
+			}
+			for _, cs := range sets {
+				out = append(out, commitDependencies(s, cs, "")...)
+			}
+		}
+	}
 	for _, t := range tasks(s) {
 		status := t.Fields["Status"]
 		if headDone[t.ID] && status != "Done" {

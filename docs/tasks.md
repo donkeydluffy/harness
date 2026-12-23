@@ -322,11 +322,11 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 为全部 6 个用例编写带编号的集成测试。真实前置事件之后启动等待进程，分别经测试终端和回环会话确认，等待返回后才派发后置事件。检验空队列、超时、失败出口、同会话已有快照及三个宿主等价输入。用普通越界写回归恢复和找回副本，禁止依靠提前发送后置事件让测试通过。
 
 ### T-348 构建任务依赖判定并读取指定版本归档
-- Status: Todo
+- Status: Done
 - Covers: AC-092-1, AC-092-2
 - Design: MOD-15, MOD-07, IF-095, IF-007, ADR-057
 - Flow: FLOW-35
-- Scope: internal/approval/dependencies.go, internal/approval/dependencies_test.go, internal/vcs/vcs.go, internal/vcs/vcs_test.go
+- Scope: internal/approval/dependencies.go, internal/approval/dependencies_test.go, internal/vcs/task_archive.go, internal/vcs/vcs_test.go
 - Depends:
 
 实现 IF-095 及 IF-007 中的 TaskArchivePaths，保持 Repo 方法集不变。以分叉汇合、传递阻断、缺失、自环、长环、空依赖和归档叶节点验证稳定输出。建立两次提交及不同暂存区内容，确认归档列表来自指定版本，区分非 Git、无父提交、无归档和读取错误。

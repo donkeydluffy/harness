@@ -202,3 +202,41 @@ func TestDefaultBaseline_IF_060(t *testing.T) {
 		t.Fatalf("cloned repo: got %q, want origin/develop", got)
 	}
 }
+
+func TestTaskArchives_IF_007(t *testing.T) {
+	if _, err := TaskArchivePaths(nil, "HEAD"); !errors.Is(err, ErrNotRepo) {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	git(t, dir, "init", "-q")
+	r, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := TaskArchivePaths(r, "HEAD"); !errors.Is(err, ErrNoCommits) {
+		t.Fatal(err)
+	}
+	git(t, dir, "commit", "--allow-empty", "-m", "no archives")
+	const first = "docs/tasks/archive/release-1.md"
+	const second = "docs/tasks/archive/release-2.md"
+	if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(first)), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{first, "docs/tasks/archive/notes.md"} {
+		if err := os.WriteFile(filepath.Join(dir, p), []byte("doc"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-m", "archive")
+	git(t, dir, "mv", first, second)
+	for rev, want := range map[string]string{"HEAD^": "", "HEAD": first, "": second} {
+		paths, err := TaskArchivePaths(r, rev)
+		if err != nil || (want == "" && len(paths) != 0) || (want != "" && (len(paths) != 1 || paths[0] != want)) {
+			t.Fatal(rev, paths, err)
+		}
+	}
+	if _, err := TaskArchivePaths(r, "missing"); err == nil {
+		t.Fatal("unknown revision")
+	}
+}

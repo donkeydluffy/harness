@@ -660,7 +660,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现模板、testdata 和运行器配置变化不影响摘要。按正确的相对目录解析 Go embed、overlay 清单及替代文件、nextest 配置和脚本。表驱动验证路径集合及内容变化，覆盖隐藏文件、空匹配和输入输出重合，无法解析时指向声明方法。
 
 ### T-380 用实际变红的测试核对旧证据失效
-- Status: Todo
+- Status: Done
 - Covers: AC-097-1, AC-093-1
 - Design: MOD-02, MOD-09, MOD-05, IF-014, IF-096, IF-097, ADR-058
 - Flow: FLOW-40

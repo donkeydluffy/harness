@@ -141,7 +141,9 @@ func (s *Snapshot) loadReports() {
 				problem(f.Path, "报告归属冲突")
 			}
 			expected[f.Path] = f.Hash
-			if err != nil || current.Cwd != r.Cwd || current.CommandHash != r.CommandHash || current.IntegrationInputs != r.IntegrationInputs {
+			if err != nil {
+				problem(f.Path, "测试输入或命令已变化："+err.Error())
+			} else if current.Cwd != r.Cwd || current.CommandHash != r.CommandHash || current.IntegrationInputs != r.IntegrationInputs {
 				problem(f.Path, "测试输入或命令已变化")
 			}
 		}

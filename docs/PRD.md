@@ -2,8 +2,8 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 25
-- Updated: 2026-12-22
+- Current-Release: 26
+- Updated: 2026-12-23
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
 
@@ -2909,3 +2909,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-084 | 2026-12-18 | 新增 | FR-089, FR-090, FR-091 | 第 43 轮澄清（Release 23–25）：新增项目平滑升级体系，覆盖独立受保护升级清单与托管资产四态协调、幂等状态迁移与事务回滚、旧二进制 Fail-Closed 拦截（FR-089）、代理 Hook 键控合并与离线三方合并（FR-090），以及新二进制温和提示、`--commit` 与历史版本升级回归夹具（FR-091） |
 | CHG-084 | 2026-12-18 | 新增 | TERM-047, TERM-048 | 新增统一语言术语：升级清单（UpgradeManifest）、平滑升级（ProjectUpgrade） |
 | CHG-085 | 2026-12-22 | 新增 | FR-092, FR-093, FR-094, FR-095 | Release 26 统一前置任务完成校验，拒绝过期或缺证据的集成测试报告，保证并发批准与中断恢复一致，消除只读等待对人工批准的阻塞 |
+| CHG-086 | 2026-12-23 | 修改 | T-361 | 按 AC-003-5 将 PRD 头部 Current-Release 从 25 切换到 26。FR-092 至 FR-095 纳入当前验收范围，需求正文及用例不变 |

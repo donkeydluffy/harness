@@ -452,7 +452,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 让 test.02 和 task.08 共用诊断，拒绝任一缺失、损坏、不匹配或过期的报告。补齐 FR-093 全部 9 例。先生成通过报告，再保持用例名不变改成失败，独立实跑确认测试变红，保留旧报告验证两条规则均失败。复原后重跑，验证严格校验通过、test.03 仍报告真实失败，纯需求预检不依赖报告。
 
 ### T-361 验证 Release 26 四条流程的端到端一致性
-- Status: Todo
+- Status: Done
 - Covers: FR-092, FR-093, FR-094, FR-095
 - Design: MOD-02, FLOW-35, FLOW-36, FLOW-37, FLOW-38, IF-095, IF-096, IF-097, IF-098, ADR-057
 - Scope: internal/app/release26_integration_test.go

@@ -62,7 +62,10 @@ func TestIntegrationInputs_IF_096(t *testing.T) {
 		t.Fatal("missing file")
 	}
 	const file = ".harness/reports/go.jsonl"
-	const body = `{"Action":"pass","Package":"m","Test":"TestA"}`
+	const body = `{"Action":"start","Package":"m"}
+{"Action":"run","Package":"m","Test":"TestA"}
+{"Action":"pass","Package":"m","Test":"TestA"}
+{"Action":"pass","Package":"m"}`
 	write(t, root, file, body)
 	if len(load().IntegrationProblems) == 0 {
 		t.Fatal("bare report")

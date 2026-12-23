@@ -680,7 +680,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复只核对根计数及 JSONL 孤立终态通过的问题。提供 IF-008 严格解析入口，逐套件汇总，逐包及测试校验生命周期。覆盖失败、错误、跳过、可选计数、截断、重复及并发子测试，保留原有非集成解析行为。
 
 ### T-382 将合成报告夹具迁移到完整运行序列
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-2
 - Design: MOD-02, MOD-05, MOD-09, IF-008, IF-014, IF-096, ADR-058

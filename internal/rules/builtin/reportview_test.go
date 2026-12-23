@@ -28,7 +28,10 @@ func TestReportViewRules(t *testing.T) {
 	writeRV(t, dir, "docs/architecture/modules/m.md", "# m\n\n### IF-001 A\n- Module: MOD-01\n- Covers: FR-001\n\n### IF-002 B\n- Module: MOD-01\n- Covers: FR-001\n")
 	writeRV(t, dir, "internal/a.go", "package a\n\n// harness:IF-001\nfunc A() {}\n")
 	writeRV(t, dir, "crates/src/lib.rs", "// harness:IF-002\npub fn b() {}\n")
-	writeRV(t, dir, ".harness/reports/go.jsonl", `{"Action":"pass","Package":"p","Test":"TestA_IF_001"}`+"\n")
+	writeRV(t, dir, ".harness/reports/go.jsonl", `{"Action":"start","Package":"p"}
+{"Action":"run","Package":"p","Test":"TestA_IF_001"}
+{"Action":"pass","Package":"p","Test":"TestA_IF_001"}
+{"Action":"pass","Package":"p"}`+"\n")
 
 	load := func() *workspace.Snapshot {
 		s, err := workspace.Load(dir, workspace.LoadOptions{WithSources: true, WithTests: true})

@@ -100,7 +100,7 @@ func TestUnit_AC_021_2_E2(t *testing.T) {
 
 func TestUnit_AC_021_2_B1(t *testing.T) {
 	dir := writeTree(t, map[string]string{"harness.json": `{"languages": ["protobuf"], "sourcePaths": ["proto/**"]}`, "proto/a.proto": "syntax = \"proto3\";\n",
-		".harness/reports/go.jsonl": "{\"Action\":\"pass\",\"Package\":\"p\",\"Test\":\"TestX\"}\n"})
+		".harness/reports/go.jsonl": goReport("TestX", "pass")})
 	r := runHarness(t, dir, "check", "unit.02", "unit.03", "--json")
 	var rep struct{ Violations, Warnings []violation }
 	if err := json.Unmarshal([]byte(r.Stdout), &rep); err != nil || r.Code != 0 || len(rep.Violations) != 0 {

@@ -11,7 +11,7 @@
   "reports": [
     {
       "path": ".harness/reports/go.jsonl",
-      "hash": "sha256:2295552ee399b245072af61d5dd4feb7d801c7e4df54c625777b10637e30860b"
+      "hash": "sha256:02aff57375cffe2f143abb96d435943f790202d9e90bde92bd1e6a6e8c82b18e"
     }
   ]
 }

@@ -199,6 +199,23 @@ func TestMonorepoGov_AC_069_2_B1(t *testing.T) {
 
 // ---- AC-069-3: 语言封装的测试报告匹配与集成测试归类 ----
 
+// GoReportFixture 为合成的测试结果生成完整包与测试事件。
+func GoReportFixture(pkg string, pairs ...string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `{"Action":"start","Package":%q}`+"\n", pkg)
+	terminal := "pass"
+	for i := 0; i < len(pairs); i += 2 {
+		if pairs[i+1] == "fail" {
+			terminal = "fail"
+		}
+		for _, action := range []string{"run", pairs[i+1]} {
+			fmt.Fprintf(&b, `{"Action":%q,"Package":%q,"Test":%q}`+"\n", action, pkg, pairs[i])
+		}
+	}
+	fmt.Fprintf(&b, `{"Action":%q,"Package":%q}`+"\n", terminal, pkg)
+	return b.String()
+}
+
 // WriteReportFixture 只用于合成测试，在创建临时项目时同时生成报告和对应的运行记录。
 func WriteReportFixture(t *testing.T, dir, language, path, body string) {
 	t.Helper()
@@ -264,7 +281,7 @@ func TestMonorepoGov_AC_069_3_E1(t *testing.T) {
 }
 
 func TestMonorepoGov_AC_069_3_B1(t *testing.T) {
-	goJSONL := "{\"Action\":\"pass\",\"Package\":\"demo/app\",\"Test\":\"TestFoo/AC_001_1_N1\"}\n"
+	goJSONL := GoReportFixture("demo/app", "TestFoo/AC_001_1_N1", "pass")
 	dirGo := mgTest02Repo(t, "go", ".harness/reports/go.jsonl", goJSONL, "app_integration_test.go", "package app\nimport \"testing\"\nfunc TestFoo(t *testing.T) {}\n")
 	if rep := runRules(t, dirGo, CheckOptions{}, "test.02"); len(rep.Violations) != 0 {
 		t.Fatalf("Go 子测试名应保持兼容：%v", rep.Violations)

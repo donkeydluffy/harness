@@ -10,7 +10,10 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-const goResult = `printf '%s\n' '{"Action":"pass","Test":"TestA"}' > .harness/reports/go.jsonl`
+const goResult = `printf '%s\n' '{"Action":"start","Package":"m"}
+{"Action":"run","Package":"m","Test":"TestA"}
+{"Action":"pass","Package":"m","Test":"TestA"}
+{"Action":"pass","Package":"m"}' > .harness/reports/go.jsonl`
 const xmlResult = `printf '%s\n' '<testsuite><testcase name="test_ok"/></testsuite>' > .harness/reports/python.xml`
 
 func runFixture(t *testing.T, command string) *workspace.Snapshot {

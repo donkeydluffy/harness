@@ -205,7 +205,7 @@ func TestPreCommitStage3FixTask_AC_067_1(t *testing.T) {
 		"\n说明正文中包含字段示例：\n- Status: Todo\n\n  ```markdown\n### T-003 缩进围栏中的示例\n- Status: Done\n  ```\n\n##### T-003 五级非实体标题\n- Status: Done\n"
 	dir := stageGateRepo(t, doneT1)
 	writeFile(t, dir, "docs/progress.md", "# 进度\n\n### 2026-12-12 T-001\n- 结论：完成\n- 遗留：无\n")
-	writeFile(t, dir, ".harness/reports/go.jsonl", `{"Action":"fail","Package":"example/api","Test":"TestBroken"}`+"\n")
+	writeFile(t, dir, ".harness/reports/go.jsonl", app.GoReportFixture("example/api", "TestBroken", "fail"))
 	gitExec(t, dir, "add", "docs/progress.md")
 	gitExec(t, dir, "commit", "-m", "docs(progress): record T-001")
 

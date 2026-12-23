@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
 )
 
 // basePRD 中的全部用例对应的测试名。
@@ -20,12 +22,7 @@ func goTests(names ...string) string {
 
 // goReport 生成 go test -json 报告；参数为测试名与结果（pass、fail、skip）交替。
 func goReport(pairs ...string) string {
-	var b strings.Builder
-	for i := 0; i+1 < len(pairs); i += 2 {
-		fmt.Fprintf(&b, `{"Action":"run","Package":"m/internal","Test":"%s"}`+"\n", pairs[i])
-		fmt.Fprintf(&b, `{"Action":"%s","Package":"m/internal","Test":"%s"}`+"\n", pairs[i+1], pairs[i])
-	}
-	return b.String()
+	return app.GoReportFixture("m/internal", pairs...)
 }
 
 func allPass(names ...string) []string {
@@ -88,8 +85,9 @@ func TestCheck_AC_020_2_N1(t *testing.T) {
 
 func TestCheck_AC_020_2_E1(t *testing.T) {
 	f := covered()
-	f[".harness/reports/go.jsonl"] = strings.Replace(f[".harness/reports/go.jsonl"],
-		`"pass","Package":"m/internal","Test":"TestX_AC_001_1_E1"`, `"fail","Package":"m/internal","Test":"TestX_AC_001_1_E1"`, 1)
+	pairs := allPass(caseTests...)
+	pairs[3] = "fail"
+	f[".harness/reports/go.jsonl"] = goReport(pairs...)
 	wantViolation(t, checkTests(t, f), "test.02", "AC-001-1/E1", "失败", "TestX_AC_001_1_E1")
 }
 

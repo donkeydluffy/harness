@@ -42,9 +42,13 @@ func TestCheck_AC_017_1_N1(t *testing.T) {
 
 func TestCheck_AC_017_1_E1(t *testing.T) {
 	files := repoFiles(t, "docs")
+	id := "999"
+	for strings.Contains(files["docs/PRD.md"], "### FR-"+id+" ") {
+		id += "9"
+	}
 	files["docs/PRD.md"] = strings.Replace(files["docs/PRD.md"], "## 4. 非功能需求",
-		"### FR-099 未被设计覆盖的需求\n- Status: Active\n- Release: 1\n- Priority: P2\n\n- AC-099-1: 新增。\n  - AC-099-1/N1: 正常\n  - AC-099-1/E1: 异常\n\n## 4. 非功能需求", 1)
-	wantViolation(t, checkJSON(t, writeTree(t, files), "trace"), "trace.01", "FR-099 未被任何设计元素覆盖")
+		strings.ReplaceAll("### FR-099 未被设计覆盖的需求\n- Status: Active\n- Release: 1\n- Priority: P2\n\n- AC-099-1: 新增。\n  - AC-099-1/N1: 正常\n  - AC-099-1/E1: 异常\n\n## 4. 非功能需求", "099", id), 1)
+	wantViolation(t, checkJSON(t, writeTree(t, files), "trace"), "trace.01", "FR-"+id+" 未被任何设计元素覆盖")
 }
 
 // ---- AC-017-2 本仓库启用 hook ----

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/model"
@@ -22,12 +23,13 @@ import (
 type Snapshot struct {
 	IntegrationProblems []string // 按报告路径记录运行证据问题
 
-	Root    string
-	Config  *Config
-	Project *model.Project
-	Lock    *lock.Lock // 锁文件不存在时为空 Lock（空基线）
-	Repo    vcs.Repo   // 非 git 仓库时为 nil
-	Ignore  *IgnoreMatcher
+	Root      string
+	Config    *Config
+	Project   *model.Project
+	Lock      *lock.Lock                        // 锁文件不存在时为空 Lock（空基线）
+	Repo      vcs.Repo                          // 非 git 仓库时为 nil
+	HeadTasks func() (map[string][]byte, error) // 按项目根延迟读取同一个 HEAD 快照
+	Ignore    *IgnoreMatcher
 	// CommitRange 是要检查的提交范围；为空时依赖 git 的规则检查暂存区（即将形成的提交）。
 	CommitRange   string
 	Message       string                            // 见 LoadOptions.Message
@@ -97,8 +99,16 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 		return nil, err
 	}
 	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Baseline: bl, Manifest: mf, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
-	if r, err := vcs.Open(root); err == nil {
+	r, repoErr := vcs.Open(root)
+	if repoErr == nil {
 		s.Repo = r
+		s.HeadTasks = sync.OnceValues(func() (map[string][]byte, error) {
+			files, err := vcs.TaskFiles(r, root, "HEAD")
+			if errors.Is(err, vcs.ErrNoCommits) {
+				return map[string][]byte{}, nil
+			}
+			return files, err
+		})
 	}
 	if opt.WithSources {
 		if s.Sources, err = loadSources(root, cfg.SourcePaths, s.Ignore); err != nil {
@@ -143,6 +153,11 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	archived, err := loadArchivedTasks(root)
 	if err != nil {
 		return nil, err
+	}
+	// 无任务的工具检查不依赖提交历史，保留其自身的诊断。
+	if repoErr != nil && !errors.Is(repoErr, vcs.ErrNotRepo) &&
+		(len(p.ByKind["T"]) > 0 || len(archived) > 0 || opt.CommitRange != "" || opt.Message != "") {
+		return nil, repoErr
 	}
 	s.ArchivedTasks = archived
 	return s, nil

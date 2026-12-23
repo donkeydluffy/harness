@@ -467,15 +467,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 并发回归用独立进程和同步点控制先后，在临时工作区注入中断。批准测试只操作隔离样本。每项按实际输入重跑受影响的集成测试，旧证据禁止补绑。单项完成前核对相关用例、进度和门禁，收尾再次核对整批覆盖。
 
 ### T-362 区分非 Git 项目、空仓库与版本读取失败
-- Status: Todo
+- Status: Done
 - Kind: fix
-- Covers: AC-092-1, AC-092-2
+- Covers: AC-092-1, AC-092-2, AC-017-1
 - Design: MOD-07, MOD-09, IF-007, IF-009, ADR-058
 - Flow: FLOW-39
-- Scope: internal/vcs/vcs.go, internal/vcs/vcs_test.go, internal/vcs/task_archive.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/app/dependency_git_integration_test.go
+- Scope: internal/vcs/vcs.go, internal/vcs/vcs_test.go, internal/vcs/task_archive.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/app/dependency_git_integration_test.go, internal/app/bootstrap_integration_test.go
 - Depends:
 
-复现 Git 不在 PATH 时把仓库当作非 Git 的误判。保留探测错误，按项目根解析子目录、工作树及版本路径。覆盖非仓库、空仓库、真实根提交、浅克隆缺父对象和命令不可用，验证只有确证非仓库才允许工作区判定。
+复现 Git 不在 PATH 时把仓库当作非 Git 的误判。保留探测错误，按项目根解析子目录、工作树及版本路径。覆盖非仓库、空仓库、真实根提交、浅克隆缺父对象和命令不可用，验证只有确证非仓库才允许工作区判定。自举追溯反例使用未占用的需求编号，避免与新增 FR-099 冲突，保留对 trace.01 的精确断言。
 
 ### T-363 统一摘要、写门禁与新完成任务的版本判定
 - Status: Todo

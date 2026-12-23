@@ -240,3 +240,73 @@ func TestTaskArchives_IF_007(t *testing.T) {
 		t.Fatal("unknown revision")
 	}
 }
+
+func TestRepositoryProbe_IF_007(t *testing.T) {
+	root := t.TempDir()
+	git(t, root, "init", "-q")
+	dir := filepath.Join(root, "nested")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.MergeBase("HEAD"); !errors.Is(err, ErrNoCommits) {
+		t.Fatal(err)
+	}
+	git(t, root, "commit", "--allow-empty", "-qm", "first")
+	if _, err = TaskArchivePaths(r, "HEAD^1"); !errors.Is(err, ErrNoCommits) {
+		t.Errorf("root commit: %v", err)
+	}
+	git(t, root, "commit", "--allow-empty", "-qm", "second")
+	shallow := t.TempDir()
+	git(t, root, "clone", "-q", "--depth=1", "file://"+root, shallow)
+	sr, err := Open(shallow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = TaskArchivePaths(sr, "HEAD^1"); err == nil || errors.Is(err, ErrNoCommits) {
+		t.Errorf("missing parent: %v", err)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err = Open(dir); err == nil || errors.Is(err, ErrNotRepo) {
+		t.Errorf("Git unavailable: %v", err)
+	}
+	if _, err = r.MergeBase("HEAD"); err == nil || errors.Is(err, ErrNoCommits) {
+		t.Errorf("HEAD unavailable: %v", err)
+	}
+}
+
+func TestNestedTasks_IF_007(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q")
+	project := filepath.Join(dir, "a[b]")
+	for _, base := range []string{dir, project} {
+		for _, p := range []string{"docs/tasks.md", "docs/tasks/archive/release-1.md"} {
+			file := filepath.Join(base, p)
+			if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, []byte(base), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-qm", "tasks")
+	work := filepath.Join(t.TempDir(), "linked")
+	git(t, dir, "worktree", "add", "-q", "--detach", work)
+	for _, base := range []string{project, filepath.Join(work, "a[b]")} {
+		r, err := Open(base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, rev := range []string{"HEAD", ""} {
+			files, err := TaskFiles(r, base, rev)
+			if err != nil || len(files) != 2 || string(files["docs/tasks.md"]) != project || string(files["docs/tasks/archive/release-1.md"]) != project {
+				t.Fatalf("%s: %v %v", rev, files, err)
+			}
+		}
+	}
+}

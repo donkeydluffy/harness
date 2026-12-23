@@ -53,7 +53,27 @@ type repo struct{ root string }
 func Open(dir string) (Repo, error) {
 	out, err := run(dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return nil, ErrNotRepo
+		// Git 的退出码 128 也可能是权限、对象库或配置错误。
+		if strings.Contains(err.Error(), "fatal: not a git repository (or any of the parent directories)") && os.Getenv("GIT_DIR") == "" {
+			abs, e := filepath.Abs(dir)
+			if e != nil {
+				return nil, e
+			}
+			abs, e = filepath.EvalSymlinks(abs)
+			if e != nil {
+				return nil, e
+			}
+			for {
+				if _, e = os.Lstat(filepath.Join(abs, ".git")); !os.IsNotExist(e) {
+					return nil, err
+				}
+				if filepath.Dir(abs) == abs {
+					return nil, ErrNotRepo
+				}
+				abs = filepath.Dir(abs)
+			}
+		}
+		return nil, fmt.Errorf("无法确认 Git 仓库，请检查 Git 安装、权限与工作目录：%w", err)
 	}
 	return &repo{root: strings.TrimSpace(string(out))}, nil
 }
@@ -61,11 +81,12 @@ func Open(dir string) (Repo, error) {
 func run(dir string, args ...string) ([]byte, error) {
 	cmd := exec.Command("git", append([]string{"-c", "core.quotepath=off"}, args...)...)
 	cmd.Dir = dir
+	cmd.Env = append(cmd.Environ(), "LC_ALL=C")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("git %s：%v：%s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("git %s：%w：%s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return out, nil
 }
@@ -181,9 +202,22 @@ func (r *repo) LastCommit(paths []string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+func (r *repo) unborn() bool {
+	ref, err := run(r.root, "symbolic-ref", "-q", "HEAD")
+	if err != nil {
+		return false
+	}
+	_, err = run(r.root, "show-ref", "--verify", "--quiet", strings.TrimSpace(string(ref)))
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == 1
+}
+
 func (r *repo) MergeBase(ref string) (string, error) {
 	if _, err := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
-		return "", ErrNoCommits
+		if r.unborn() {
+			return "", ErrNoCommits
+		}
+		return "", err
 	}
 	out, err := run(r.root, "merge-base", "HEAD", ref)
 	if err != nil {
@@ -251,7 +285,7 @@ func (r *repo) RecentHistory(limit int) ([]CommitEntry, error) {
 	}
 	out, err := run(r.root, "log", "-n", strconv.Itoa(limit), "--numstat", "-M", "--format=%x1e%H%x00%aE%x00%aN%x00%B%x1f")
 	if err != nil {
-		if _, headErr := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); headErr != nil {
+		if _, headErr := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); headErr != nil && r.unborn() {
 			return nil, ErrNoCommits
 		}
 		return nil, err

@@ -42,7 +42,7 @@ func Digest(data []byte) string { return fmt.Sprintf("sha256:%x", sha256.Sum256(
 
 func IntegrationPath(name string) string { return ".harness/reports/integration-" + name + ".json" }
 
-// IntegrationInputs 同一工作区的实现共享摘要，测试按执行语言分组。
+// IntegrationInputs 按语言及显式依赖分组计算验证输入。
 //
 // harness:IF-096
 func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error) {
@@ -52,6 +52,9 @@ func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
 	}
 	var sources, tests []*SourceFile
 	for _, f := range s.Sources {
+		if f.Lang.Name() != language && !MatchAny(s.Config.IntegrationInputs[language], f.Path) {
+			continue
+		}
 		if _, err := f.Content(); err != nil {
 			return inputs, err
 		}
@@ -62,37 +65,8 @@ func (s *Snapshot) IntegrationInputs(language string) (IntegrationInputs, error)
 		}
 	}
 	inputs.SourceHash, inputs.TestHash = hashFiles(sources), hashFiles(tests)
-	set := s.Config.Lang(language)
-	cfg, _ := json.Marshal([]any{language, set.Test, set.Cwd, s.Config.Languages, s.Config.SourcePaths, s.Config.TestReports})
-	h := sha256.New()
-	h.Write(cfg)
-	err := filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(s.Root, p)
-		rel = filepath.ToSlash(rel)
-		if d.IsDir() {
-			if rel != "." && (d.Name() == "testdata" || s.Ignore.Ignored(rel, true)) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if MatchAny(s.Config.TestReports, rel) {
-			return nil
-		}
-		if _, ok := lang.ManifesterFor(rel); !ok && !lang.IsLockfile(rel) && !slices.Contains([]string{"go.work", "go.work.sum", "gradle.lockfile", "pytest.ini", "vitest.config.ts", "jest.config.js"}, d.Name()) {
-			return nil
-		}
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(h, "%s\x00%d\x00", rel, len(b))
-		h.Write(b)
-		return nil
-	})
-	inputs.ConfigHash = fmt.Sprintf("sha256:%x", h.Sum(nil))
+	var err error
+	inputs.ConfigHash, err = s.inputConfigHash(language)
 	return inputs, err
 }
 

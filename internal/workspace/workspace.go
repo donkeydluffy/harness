@@ -234,6 +234,8 @@ type Config struct {
 	StopMaxBlocks     int               `json:"stopMaxBlocks"`
 	StaleCommits      int               `json:"staleCommits"`
 	Rules             []json.RawMessage `json:"rules"`
+	// IntegrationInputs 按语言追加测试所需的仓库内文件模式。
+	IntegrationInputs map[string][]string `json:"integrationInputs,omitempty"`
 	// Tools 按语言覆盖格式化检查（format）与静态检查（lint）命令（AC-014-3）。
 	Tools map[string]map[string]string `json:"tools"`
 	// Stability 是依赖稳定性与扇出的阈值（规则 deps.05、deps.06，AC-036-2、AC-036-3）。
@@ -318,6 +320,9 @@ func LoadConfig(path string) (*Config, error) {
 	// 只覆盖文件中出现的字段，其余保持默认值。
 	if err := json.Unmarshal(src, cfg); err != nil {
 		return nil, fmt.Errorf("解析配置 %s：%w", path, err)
+	}
+	if err := cfg.validateInputs(); err != nil {
+		return nil, err
 	}
 	return cfg, nil
 }

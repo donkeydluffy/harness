@@ -13,6 +13,7 @@ func TestIntegrationInputs_IF_096(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "app.go", "package a")
 	write(t, root, "lib.py", "value=1")
+	write(t, root, "harness.json", `{"integrationInputs":{"go":["lib.py"]}}`)
 	write(t, root, "app_integration_test.go", "package a")
 	write(t, root, "go.mod", "module a")
 	load := func() *Snapshot {
@@ -51,8 +52,12 @@ func TestIntegrationInputs_IF_096(t *testing.T) {
 	if _, err := load().IntegrationInputs("rust"); err == nil {
 		t.Fatal("missing language")
 	}
-	s.Sources[0].src = nil
-	s.Sources[0].Path = "missing"
+	for _, f := range s.Sources {
+		if f.Path == "app.go" {
+			f.src = nil
+			f.Path = "missing"
+		}
+	}
 	if _, err := s.IntegrationInputs("go"); err == nil {
 		t.Fatal("missing file")
 	}
@@ -89,4 +94,74 @@ func TestIntegrationInputs_IF_096(t *testing.T) {
 	check("缺失")
 	write(t, root, IntegrationPath("go"), "{")
 	check("损坏")
+}
+
+func TestIntegrationDeclarations_IF_096(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "app.go", "package main")
+	write(t, root, "other.py", "x=1")
+	write(t, root, "requirements.txt", "a")
+	write(t, root, "fixtures/a.txt", "a")
+	get := func(extra string) IntegrationInputs {
+		t.Helper()
+		write(t, root, "harness.json", `{"languages":["go","python"],"integrationInputs":{"go":[`+extra+`]}}`)
+		s, err := Load(root, LoadOptions{WithSources: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := s.IntegrationInputs("go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	base := get("")
+	write(t, root, "other.py", "x=2")
+	write(t, root, "requirements.txt", "b")
+	if get("") != base {
+		t.Fatal("unrelated language invalidated Go")
+	}
+	const both = `"other.py","fixtures/**"`
+	a := get(both)
+	if a == base || a != get(`"fixtures/**","other.py"`) {
+		t.Fatal("pattern order")
+	}
+	write(t, root, "other.py", "x=3")
+	b := get(both)
+	if a == b {
+		t.Fatal("declared foreign source ignored")
+	}
+	write(t, root, "fixtures/nested/b.bin", "b")
+	if get(both) == b {
+		t.Fatal("addition ignored")
+	}
+	if err := os.Remove(filepath.Join(root, "fixtures/nested/b.bin")); err != nil {
+		t.Fatal(err)
+	}
+	if get(both) != b {
+		t.Fatal("removal ignored")
+	}
+	write(t, root, "app.go", "package changed")
+	if get(both).SourceHash == b.SourceHash {
+		t.Fatal("lost default sources")
+	}
+}
+
+func TestInvalidDeclarations_IF_010(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "main.go", "package main")
+	write(t, root, ".harness/reports/a.xml", "x")
+	if err := os.Symlink(filepath.Join(t.TempDir(), "missing"), filepath.Join(root, "external")); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{`"invalid":["main.go"]`, `"go":["../a"]`, `"go":["bad["]`, `"go":["none/**"]`, `"go":["external"]`, `"go":[".harness/reports/a.xml"]`, `"go":["/outside"]`, `"go":[""]`} {
+		write(t, root, "harness.json", `{"languages":["go"],"integrationInputs":{`+entry+`}}`)
+		s, err := Load(root, LoadOptions{WithSources: true})
+		if err == nil {
+			_, err = s.IntegrationInputs("go")
+		}
+		if err == nil || !strings.Contains(err.Error(), "integrationInputs") {
+			t.Errorf("invalid %s: %v", entry, err)
+		}
+	}
 }

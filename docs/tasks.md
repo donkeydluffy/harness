@@ -640,7 +640,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现指定和级联批准固定报告一项、重复执行钩子。保留原错误入口，CLI 使用 ApproveTarget 的会话摘要，互斥内确定完成资格，锁外执行通知。补 AC-101-1 的 N1、E1、B1，实测多项、零项、部分成功、并发清零、钩子失败及终端和回环的一致性。
 
 ### T-378 按语言登记额外输入并稳定计算摘要
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-1
 - Design: MOD-09, IF-009, IF-010, IF-096, ADR-058

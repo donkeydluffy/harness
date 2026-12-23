@@ -113,12 +113,19 @@ func New() *Lock {
 func Read(path string) (*Lock, error) {
 	src, err := readApprovalFile(filepath.Dir(path), path)
 	if errors.Is(err, fs.ErrNotExist) {
-		l := New()
-		l.Version = 1 // 尚未锁定：没有批准记录可比对，按 Release 1 的规则只检查文件头
-		return l, nil
+		src, err = nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("读取锁文件 %s：%w", path, err)
+	}
+	return decodeLock(path, src)
+}
+
+func decodeLock(path string, src []byte) (*Lock, error) {
+	if src == nil {
+		l := New()
+		l.Version = 1 // 尚未锁定：没有批准记录可比对，按 Release 1 的规则只检查文件头
+		return l, nil
 	}
 	l := New()
 	l.Version = 1 // 文件中没有 version 时是 Release 1 的格式

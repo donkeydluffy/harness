@@ -54,7 +54,11 @@ func TestApprovalRecovery_IF_098(t *testing.T) {
 							panic(v)
 						}
 					}()
-					err = publishApproval(root, dir, "B9", l, func(from, to string) error {
+					pair, e := readApprovalPair(root)
+					if e != nil {
+						t.Fatal(e)
+					}
+					err = publishApproval(root, dir, "B9", l, pair, func(from, to string) error {
 						if mode == "markfail" && filepath.Base(to) == "committed" || mode == "preparefail" && filepath.Base(to) == "pending" {
 							return stop
 						}
@@ -154,7 +158,7 @@ func TestApprovalErrors_IF_098(t *testing.T) {
 	if err := UpdateApproval(root, "B", nil); err == nil {
 		t.Fatal("invalid writer lock")
 	}
-	if err := publishApproval(root, dir, "B", nil, os.Rename); err == nil {
+	if err := publishApproval(root, dir, "B", nil, approvalPair{}, os.Rename); err == nil {
 		t.Fatal("nil lock")
 	}
 	for _, name := range []string{"pending.tmp", "pending"} {
@@ -162,7 +166,7 @@ func TestApprovalErrors_IF_098(t *testing.T) {
 		if err := os.Mkdir(path, 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := publishApproval(root, dir, "B", New(), os.Rename); err == nil {
+		if err := publishApproval(root, dir, "B", New(), approvalPair{}, os.Rename); err == nil {
 			t.Fatal(name)
 		}
 		if err := os.Remove(path); err != nil {
@@ -184,5 +188,47 @@ func TestApprovalErrors_IF_098(t *testing.T) {
 	}
 	if err := UpdateApproval(root, "B", nil); err == nil {
 		t.Fatal("corrupt text")
+	}
+}
+
+func TestApprovalCallbackConflict_IF_098(t *testing.T) {
+	for _, path := range approvalPaths {
+		for _, first := range []bool{false, true} {
+			root := t.TempDir()
+			if !first {
+				l := New()
+				l.Units["A"] = UnitApproval{By: "old", Text: "old"}
+				if err := l.WriteV3(filepath.Join(root, File), filepath.Join(root, TextStoreFile), nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want := map[string]string{}
+			err := UpdateApproval(root, "conflict", func(l *Lock) (bool, error) {
+				if err := os.WriteFile(filepath.Join(root, path), []byte("foreign"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				for _, p := range approvalPaths {
+					raw, e := oldBytes(filepath.Join(root, p))
+					if e != nil {
+						t.Fatal(e)
+					}
+					want[p] = fingerprint(raw)
+				}
+				l.Units["A"] = UnitApproval{By: "new", Text: "new"}
+				return true, nil
+			})
+			if err == nil || !strings.Contains(err.Error(), "conflict") || !strings.Contains(err.Error(), path) {
+				t.Errorf("%s first=%t: %v", path, first, err)
+			}
+			for p, hash := range want {
+				raw, e := oldBytes(filepath.Join(root, p))
+				if e != nil || fingerprint(raw) != hash {
+					t.Errorf("%s changed after conflict: %v", p, e)
+				}
+			}
+			if Exists(filepath.Join(root, approvalDir, "pending")) {
+				t.Fatal("unexpected journal before publication")
+			}
+		}
 	}
 }

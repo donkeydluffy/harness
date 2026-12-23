@@ -34,12 +34,16 @@ func UpdateApproval(root, batch string, update func(current *Lock) (changed bool
 			return fmt.Errorf("批准批次 %s 恢复失败：%w", batch, err)
 		}
 		path, textPath := filepath.Join(root, File), filepath.Join(root, TextStoreFile)
-		current, err := Read(path)
+		original, err := readApprovalPair(root)
+		if err != nil {
+			return fmt.Errorf("批准批次 %s 读取基线：%w", batch, err)
+		}
+		current, err := decodeLock(path, original[1])
 		if err != nil {
 			return fmt.Errorf("批准批次 %s 重载主锁：%w", batch, err)
 		}
 		if current.Version >= SlimVersion {
-			texts, err := ReadTexts(textPath)
+			texts, err := decodeTexts(textPath, original[0])
 			if err != nil {
 				return fmt.Errorf("批准批次 %s 重载正文：%w", batch, err)
 			}
@@ -52,6 +56,6 @@ func UpdateApproval(root, batch string, update func(current *Lock) (changed bool
 		if err != nil || !changed {
 			return err
 		}
-		return publishApproval(root, dir, batch, current, os.Rename)
+		return publishApproval(root, dir, batch, current, original, os.Rename)
 	})
 }

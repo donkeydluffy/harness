@@ -61,7 +61,36 @@ func replaceFile(from, to string, rename func(string, string) error) error {
 	return syncPath(filepath.Dir(to), true)
 }
 
-func publishApproval(root, dir, batch string, l *Lock, rename func(string, string) error) error {
+// approvalPair 的顺序与 approvalPaths 及日志一致。nil 表示缺失，空文件仍有摘要。
+type approvalPair [2][]byte
+
+func readApprovalPair(root string) (approvalPair, error) {
+	var pair approvalPair
+	for i, path := range approvalPaths {
+		b, err := oldBytes(filepath.Join(root, path))
+		if err != nil {
+			return pair, err
+		}
+		pair[i] = b
+	}
+	return pair, nil
+}
+
+// verify 同时检查尚未替换的旧文件和本批已经写入的新文件。
+func (j *approvalJournal) verify(root string, replaced int) error {
+	for i, f := range j.Files {
+		want := f.Before
+		if i < replaced {
+			want = f.After
+		}
+		if b, err := oldBytes(filepath.Join(root, f.Path)); err != nil || fingerprint(b) != want {
+			return fmt.Errorf("%s 外部改动或不可读，请核对文件后重试", f.Path)
+		}
+	}
+	return nil
+}
+
+func publishApproval(root, dir, batch string, l *Lock, original approvalPair, rename func(string, string) error) error {
 	next := func(i int) string { return filepath.Join(dir, fmt.Sprintf("next-%d", i)) }
 	pending := filepath.Join(dir, "pending")
 	journal := approvalJournal{Batch: batch}
@@ -73,16 +102,15 @@ func publishApproval(root, dir, batch string, l *Lock, rename func(string, strin
 		for i, path := range approvalPaths {
 			f := &journal.Files[i]
 			f.Path = path
-			data, err := oldBytes(filepath.Join(root, path))
-			if err != nil {
-				return err
-			}
-			f.Backup, f.Before = data, fingerprint(data)
+			f.Backup, f.Before = original[i], fingerprint(original[i])
 			b, err := os.ReadFile(next(i))
 			if err != nil {
 				return err
 			}
 			f.After = fingerprint(b)
+		}
+		if err := journal.verify(root, 0); err != nil {
+			return err
 		}
 		raw, _ := json.Marshal(journal)
 		if err := os.WriteFile(pending+".tmp", raw, 0600); err != nil {
@@ -94,14 +122,17 @@ func publishApproval(root, dir, batch string, l *Lock, rename func(string, strin
 		for i, path := range approvalPaths {
 			step = "替换 " + path
 			p := filepath.Join(root, path)
-			if b, err := oldBytes(p); err != nil || fingerprint(b) != journal.Files[i].Before {
-				return fmt.Errorf("%s 外部改动或不可读", path)
+			if err := journal.verify(root, i); err != nil {
+				return err
 			}
 			if err := replaceFile(next(i), p, rename); err != nil {
 				return err
 			}
 		}
 		step = "完成标记"
+		if err := journal.verify(root, len(approvalPaths)); err != nil {
+			return err
+		}
 		return replaceFile(pending, filepath.Join(dir, "committed"), rename)
 	}
 	err := write()

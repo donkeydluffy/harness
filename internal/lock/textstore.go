@@ -43,10 +43,17 @@ type slimLock struct {
 func ReadTexts(path string) (map[string]string, error) {
 	raw, err := readApprovalFile(filepath.Dir(filepath.Dir(path)), path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]string{}, nil
+		raw, err = nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("读取已批正文快照 %s：%w", path, err)
+	}
+	return decodeTexts(path, raw)
+}
+
+func decodeTexts(path string, raw []byte) (map[string]string, error) {
+	if raw == nil {
+		return map[string]string{}, nil
 	}
 	gr, err := gzip.NewReader(bytes.NewReader(raw))
 	if err != nil {

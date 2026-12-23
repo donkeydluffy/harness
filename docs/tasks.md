@@ -500,7 +500,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现前置 Blocked、下游手改 Done 后移入归档并携源码提交。按编号比较两版活跃及归档任务，保留新增归档的 Depends。覆盖 AC-096-1 的 N1、E1、E2、B1，实跑 pre-commit、commit-msg、check commits 和全量检查。核对纯改名不误报、后续完成不能改变历史结论。
 
 ### T-365 在写入回调前固定事务基线并保护外部修改
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-094-2
 - Design: MOD-06, IF-006, IF-074, IF-098, ADR-058

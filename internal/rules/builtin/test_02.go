@@ -3,7 +3,6 @@ package builtin
 import (
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -16,10 +15,10 @@ type test02 struct{}
 func (test02) Needs() engine.Input { return engine.InputSources | engine.InputTests }
 func (test02) ID() string          { return "test.02" }
 func (test02) Covers() []string {
-	return []string{"AC-020-2", "AC-020-3", "AC-020-4"}
+	return []string{"AC-020-2", "AC-020-3", "AC-020-4", "AC-093-1", "AC-093-2"}
 }
 func (test02) Fix() string {
-	return "为用例编写集成测试（测试名含用例编号，如 TestInit_AC_001_1_N1），运行后把报告写到 harness.json 的 testReports 路径，如 go test -json ./... > .harness/reports/go.jsonl"
+	return "为用例编写集成测试（测试名含用例编号，如 TestInit_AC_001_1_N1），运行 harness check integration"
 }
 
 func (test02) Check(s *workspace.Snapshot) []engine.Violation {
@@ -43,12 +42,13 @@ func (test02) Check(s *workspace.Snapshot) []engine.Violation {
 	if len(scope) == 0 {
 		return nil
 	}
+	out := integrationViolations(s)
 	if len(s.Reports) == 0 {
-		return []engine.Violation{{File: ".", Line: 1, Msg: "输入缺失：没有测试报告（harness.json 的 testReports：" + strings.Join(s.Config.TestReports, ", ") + "）"}}
+		return out
 	}
 	statics := staticTests(s)
 	r := caseResults(s, statics)
-	var out []engine.Violation
+
 	var ids []string
 	for id := range scope {
 		ids = append(ids, id)

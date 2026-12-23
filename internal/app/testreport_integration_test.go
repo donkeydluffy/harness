@@ -97,7 +97,7 @@ func TestCheck_AC_020_2_E2(t *testing.T) {
 	f := covered()
 	delete(f, ".harness/reports/go.jsonl")
 	v := wantViolation(t, checkTests(t, f), "test.02", "没有测试报告")
-	if !strings.Contains(v.Fix, "go test -json") {
+	if !strings.Contains(v.Fix, "harness check integration") {
 		t.Fatalf("修复建议缺少生成报告的命令：%s", v.Fix)
 	}
 }

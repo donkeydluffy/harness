@@ -16,7 +16,7 @@ func (test03) Needs() engine.Input { return engine.InputTests }
 func (test03) ID() string          { return "test.03" }
 func (test03) Covers() []string    { return []string{"AC-039-2"} }
 func (test03) Fix() string {
-	return "修复失败的测试，重新运行测试并把报告写到 harness.json 的 testReports 路径"
+	return "修复失败的测试，运行 harness check integration"
 }
 
 func (test03) Check(s *workspace.Snapshot) []engine.Violation {

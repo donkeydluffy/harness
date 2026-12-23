@@ -16,9 +16,11 @@ type task08 struct{}
 
 func (task08) Needs() engine.Input { return engine.InputSources | engine.InputTests | engine.InputGit }
 func (task08) ID() string          { return "task.08" }
-func (task08) Covers() []string    { return []string{"AC-039-1", "AC-039-2", "AC-024-2"} }
+func (task08) Covers() []string {
+	return []string{"AC-039-1", "AC-039-2", "AC-024-2", "AC-093-1", "AC-093-2"}
+}
 func (task08) Fix() string {
-	return "补齐失败或缺失的集成测试并重新生成测试报告；在 docs/progress.md 追加 \"### <日期> T-n\" 记录，含 - 结论： 与 - 遗留： 两行；修复全量检查的失败项。做不到时把任务改回 InProgress"
+	return "补齐失败或缺失的集成测试并运行 harness check integration；在 docs/progress.md 追加 \"### <日期> T-n\" 记录，含 - 结论： 与 - 遗留： 两行；修复全量检查的失败项。做不到时把任务改回 InProgress"
 }
 
 const progressFile = "docs/progress.md"
@@ -28,22 +30,33 @@ var progressHeadRe = regexp.MustCompile(`^### \d{4}-\d{2}-\d{2} (T-\d+)\b`)
 func (task08) Check(s *workspace.Snapshot) []engine.Violation {
 	var done []string
 	var out []engine.Violation
+	plan := planned(s)
 	needTests := false
 	for _, t := range tasks(s) {
 		if t.Fields["Status"] == "Done" {
 			done = append(done, t.ID)
-			needTests = needTests || len(taskCases(s, t)) > 0
+			if !needTests {
+				for _, id := range taskCases(s, t) {
+					if !casePlanned(plan, id) {
+						needTests = true
+						break
+					}
+				}
+			}
 		}
 	}
 	if len(done) == 0 {
 		return nil
 	}
-	if needTests && len(s.Reports) == 0 {
-		return []engine.Violation{{File: ".", Line: 1, Msg: "输入缺失：没有测试报告（harness.json 的 testReports：" + strings.Join(s.Config.TestReports, ", ") + "）"}}
+	if needTests {
+		out = integrationViolations(s)
+		if len(s.Reports) == 0 {
+			return out
+		}
 	}
 	r := caseResults(s, staticTests(s))
 	records := progressRecords(s)
-	plan := planned(s)
+
 	for _, t := range tasks(s) {
 		if t.Fields["Status"] != "Done" {
 			continue

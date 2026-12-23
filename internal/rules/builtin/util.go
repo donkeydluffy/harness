@@ -1116,3 +1116,16 @@ func inspectTests(s *workspace.Snapshot) (out []inspectedTest, missing []string)
 	sort.Strings(missing)
 	return out, missing
 }
+
+// 仅在有待验收用例时核对全部报告，保留原始测试结果用于逐例诊断。
+func integrationViolations(s *workspace.Snapshot) []engine.Violation {
+	var out []engine.Violation
+	for _, problem := range s.IntegrationProblems {
+		file, _, _ := strings.Cut(problem, "：")
+		out = append(out, engine.Violation{File: file, Line: 1, Msg: problem, Fix: "核对测试输入和报告路径后运行 harness check integration"})
+	}
+	if len(s.Reports) == 0 {
+		out = append(out, engine.Violation{File: ".", Line: 1, Msg: "输入缺失：没有测试报告（harness.json 的 testReports：" + strings.Join(s.Config.TestReports, ", ") + "）", Fix: "配置测试命令与 testReports 后运行 harness check integration"})
+	}
+	return out
+}

@@ -432,7 +432,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 更新 GitHub Actions 与 GitLab 单语言及分片模板，使测试与记录同时上传、汇总验证。无默认命令时说明配置方式，产品模式保持原样。更新语言及两个执行技能的报告指引，使用本仓源码构建的 CLI 同步自举生成文件。以隔离初始化、升级和模板测试核对 AC-093-2/N1 与 cfg.02，实跑本地重跑命令。
 
 ### T-359 迁移依赖裸报告的历史测试夹具
-- Status: Todo
+- Status: Done
 - Covers: AC-093-2
 - Design: MOD-02, MOD-05, IF-022, IF-014, IF-096, IF-097, ADR-057
 - Flow: FLOW-36

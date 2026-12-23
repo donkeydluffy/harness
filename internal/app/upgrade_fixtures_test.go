@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -92,13 +91,9 @@ func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec
 			t.Fatalf("fixture %s snapshot failed: %s%s", spec.Name, r.Stdout, r.Stderr)
 		}
 		// 生成通过的测试、lint 与 unit 报告
-		cmd := exec.Command("go", "test", "-count=1", "-json", "./...")
-		cmd.Dir = dir
-		goJSON, err := cmd.Output()
-		if err != nil {
-			t.Fatalf("fixture %s go test failed: %v", spec.Name, err)
+		if r := r23RunBin(t, bin, dir, "", "check", "integration"); r.Code != 0 {
+			t.Fatalf("fixture %s integration failed: %s%s", spec.Name, r.Stdout, r.Stderr)
 		}
-		writeFile(t, dir, ".harness/reports/go.jsonl", string(goJSON))
 		if r := r23RunBin(t, bin, dir, "", "check", "lint"); r.Code != 0 {
 			t.Fatalf("fixture %s lint failed: %s%s", spec.Name, r.Stdout, r.Stderr)
 		}

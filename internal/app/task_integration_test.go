@@ -3,6 +3,8 @@ package app_test
 import (
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
 )
 
 // task 生成一个任务；extra 为附加字段行（如 "- Flow: FLOW-01\n"）。
@@ -239,7 +241,7 @@ func TestCheck_AC_011_7_N2(t *testing.T) {
 		task("T-002", "Todo", "AC-001-1", "MOD-02", "internal/store/**", "T-001", "")))
 	write(t, dir, "docs/progress.md", record)
 	write(t, dir, "internal/api/api_integration_test.go", goTests("TestX_AC_001_1_N1"))
-	write(t, dir, ".harness/reports/go.jsonl", goReport(allPass("TestX_AC_001_1_N1")...))
+	app.WriteReportFixture(t, dir, "go", ".harness/reports/go.jsonl", goReport(allPass("TestX_AC_001_1_N1")...))
 	r := checkJSON(t, dir, "test.02", "task.08")
 	for _, v := range r.vs {
 		if strings.Contains(v.Msg, "AC-001-1/E1") {

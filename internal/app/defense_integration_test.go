@@ -184,8 +184,8 @@ func TestDefense_AC_068_4_N1(t *testing.T) {
 func TestDefense_AC_068_4_E1(t *testing.T) {
 	dir := defRepo(t)
 	defEdit(t, dir, "docs/tasks.md", "实现需求二。", "实现需求二。\n\n### T-003 再次引用\n- Status: Todo\n- Kind: fix\n- Covers: FR-001\n- Design: MOD-01\n- Scope: internal/api/**\n\n修复。\n")
-	defWrite(t, dir, ".harness/reports/go.jsonl", `{"Action":"pass","Package":"p","Test":"TestDummy"}`+"\n")
-	if rep := runRules(t, dir, CheckOptions{}, "test.02"); len(rep.Violations) == 0 {
+	WriteReportFixture(t, dir, "go", ".harness/reports/go.jsonl", `{"Action":"pass","Package":"p","Test":"TestDummy"}`+"\n")
+	if rep := runRules(t, dir, CheckOptions{}, "test.02"); len(rep.Violations) == 0 || !strings.Contains(rep.Violations[0].Msg, "AC-001-1") {
 		t.Fatal("已被 Done 任务覆盖的 FR-001 用例不应因新 Todo 任务豁免 test.02")
 	}
 }

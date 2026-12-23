@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donkeydluffy/harness/internal/app"
 	"github.com/donkeydluffy/harness/internal/rules/builtin"
 )
 
@@ -43,13 +44,35 @@ func TestMain(m *testing.M) {
 func writeTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
+	// 只为历史验收夹具中声明的输出建记录。裸报告反例在项目创建后单独写入。
+	reports := map[string]string{}
+	if files["docs/PRD.md"] != "" {
+		if files["internal/a_integration_test.go"] != "" {
+			reports[".harness/reports/go.jsonl"] = "go"
+			reports[".harness/reports/rust.xml"] = "rust"
+		}
+		reports[".harness/reports/swift.xml"] = "swift"
+		reports[".harness/reports/csharp.xml"] = "csharp"
+		reports[".harness/reports/playwright.xml"] = "typescript"
+	}
 	for rel, content := range files {
+		if reports[rel] != "" {
+			continue
+		}
+		if rel == "harness.json" && files[".harness/reports/playwright.xml"] != "" {
+			content = strings.Replace(content, "{", `{"tools":{"typescript":{"test":"playwright test"}},`, 1)
+		}
 		p := filepath.Join(dir, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
+		}
+	}
+	for path, language := range reports {
+		if body, ok := files[path]; ok {
+			app.WriteReportFixture(t, dir, language, path, body)
 		}
 	}
 	return dir

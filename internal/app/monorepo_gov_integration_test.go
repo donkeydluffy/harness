@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -198,15 +199,40 @@ func TestMonorepoGov_AC_069_2_B1(t *testing.T) {
 
 // ---- AC-069-3: 语言封装的测试报告匹配与集成测试归类 ----
 
+// WriteReportFixture 只用于合成测试，在创建临时项目时同时生成报告和对应的运行记录。
+func WriteReportFixture(t *testing.T, dir, language, path, body string) {
+	t.Helper()
+	s, err := workspace.Load(dir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run, err := s.IntegrationRun(language)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Complete = true
+	run.ExitCode = new(int)
+	if strings.Contains(body, `"Action":"fail"`) || strings.Contains(body, "<failure") {
+		*run.ExitCode = 1
+	}
+	run.Reports = []workspace.ReportDigest{{Path: path, Hash: workspace.Digest([]byte(body))}}
+	b, err := json.Marshal(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgWrite(t, dir, path, body)
+	mgWrite(t, dir, workspace.IntegrationPath(language), string(b))
+}
+
 func mgTest02Repo(t *testing.T, langName, reportPath, reportContent, testFile, testSrc string) string {
 	t.Helper()
 	dir := t.TempDir()
-	mgWrite(t, dir, "harness.json", fmt.Sprintf(`{"languages":[%q],"testReports":[%q]}`, langName, reportPath))
+	mgWrite(t, dir, "harness.json", fmt.Sprintf(`{"languages":[%q],"testReports":[%q],"tools":{"typescript":{"test":"vitest run"}}}`, langName, reportPath))
 	mgWrite(t, dir, "docs/PRD.md", "# PRD\n\n- Status: Approved\n- Current-Release: 1\n\n### FR-001 需求一\n- Status: Active\n- Release: 1\n- Priority: P0\n\n- AC-001-1: 核心能力。\n  - AC-001-1/N1: 正常\n")
-	mgWrite(t, dir, reportPath, reportContent)
 	if testFile != "" {
 		mgWrite(t, dir, testFile, testSrc)
 	}
+	WriteReportFixture(t, dir, langName, reportPath, reportContent)
 	return dir
 }
 

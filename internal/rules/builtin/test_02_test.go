@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/lang"
@@ -54,5 +55,35 @@ func TestReportKind_VitestAndSwiftTesting_AC_069_3(t *testing.T) {
 	}, goStatics)
 	if !ok || st.Kind != lang.Integration {
 		t.Fatalf("Go 子测试 / 切分应保持向后兼容，实际：%v %+v", ok, st)
+	}
+}
+
+func TestEvidenceFixtures(t *testing.T) {
+	for _, id := range []string{"test.02", "task.08"} {
+		for _, sample := range samplesFor(t, id) {
+			s := sample.Snapshot
+			problems := s.IntegrationProblems
+			if id == "test.02" && sample.WantViolation {
+				if !strings.Contains(strings.Join(problems, " "), "运行未完成或失败") {
+					t.Errorf("失败记录: %v", problems)
+				}
+			} else if len(problems) != 0 {
+				t.Errorf("%s/%s: %v", id, sample.Name, problems)
+			}
+			if !sample.WantViolation {
+				continue
+			}
+			vs, want := (test02{}).Check(s), "AC-001-1/E1"
+			if id == "task.08" {
+				vs, want = (task08{}).Check(s), "缺少：遗留"
+			}
+			found := false
+			for _, v := range vs {
+				found = found || strings.Contains(v.Msg, want)
+			}
+			if !found {
+				t.Errorf("%s 未报告 %s: %v", id, want, vs)
+			}
+		}
 	}
 }

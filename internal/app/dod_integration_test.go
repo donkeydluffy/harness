@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
 )
 
 // approveFiles 在伪终端中由"人"依次批准产物。
@@ -61,7 +63,11 @@ func doneRepo(t *testing.T, prdText, covers string, tests ...string) string {
 		task("T-002", "Todo", rest[covers], "MOD-02", "internal/store/**", "T-001", "")))
 	write(t, dir, "docs/progress.md", record)
 	write(t, dir, "internal/api/api_integration_test.go", goTests(tests...))
-	write(t, dir, ".harness/reports/go.jsonl", goReport(allPass(tests...)...))
+	if len(tests) == 0 {
+		write(t, dir, ".harness/reports/go.jsonl", "")
+	} else {
+		app.WriteReportFixture(t, dir, "go", ".harness/reports/go.jsonl", goReport(allPass(tests...)...))
+	}
 	return dir
 }
 

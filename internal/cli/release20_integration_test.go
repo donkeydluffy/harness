@@ -468,3 +468,41 @@ func TestWait_AC_095_1_N1(t *testing.T) {
 		})
 	}
 }
+
+func TestLoopbackMerge_AC_094_1_N1(t *testing.T) {
+	origTerm, origOpen, origIdle := makeTerminal, serveOpenFunc, serveIdleTimeout
+	t.Cleanup(func() { makeTerminal, serveOpenFunc, serveIdleTimeout = origTerm, origOpen, origIdle })
+	dir := r20Fixture(t, "")
+	r20ApproveAll(t, dir)
+	doc, err := os.ReadFile(filepath.Join(dir, "docs/tasks.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, dir, "docs/tasks.md", strings.ReplaceAll(string(doc), "实现", "交付"))
+	base, tok, pin, exit := startLoopback(t, dir, "--by-unit")
+	c, body := r20HTTP(t, http.MethodPost, base+"/api/unlock", tok, map[string]any{"pin": pin})
+	var st lbState
+	if c != http.StatusOK || json.Unmarshal(body, &st) != nil || len(st.Batches) != 2 {
+		t.Fatal(c, string(body))
+	}
+	other := st.Batches[1].UnitIDs[0]
+	if err := app.Approve(dir, other, &r20Term{interactive: true, choices: []string{"y"}}); err != nil {
+		t.Fatal(err)
+	}
+	for i, b := range st.Batches {
+		code, data := r20HTTP(t, http.MethodPost, base+"/api/approve", tok, map[string]any{"batchIndex": i, "digest": b.Digest})
+		if code != http.StatusOK {
+			t.Fatal(code, string(data))
+		}
+	}
+	if code := <-exit; code != ExitOK {
+		t.Fatal(code)
+	}
+	if p, err := app.PreflightAll(dir, false); err != nil || !p.Nothing {
+		t.Fatal(err, p)
+	}
+	events, err := metrics.Read(dir, time.Time{})
+	if err != nil || len(events) == 0 || events[len(events)-1].Approved != 1 {
+		t.Fatal(err, events)
+	}
+}

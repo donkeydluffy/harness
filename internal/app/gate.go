@@ -2,9 +2,11 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/gate"
+	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -15,9 +17,32 @@ import (
 // harness:IF-025
 func Gate(root string, req gate.Request) gate.Decision {
 	registerRules()
+	if req.Kind == gate.Command || req.Kind == gate.PostWrite && req.Command != "" && !gate.IsReadOnlyWait(req.Command) {
+		var d gate.Decision
+		err := lock.WithSnapshotGuard(root, func() error {
+			current, err := lock.Read(filepath.Join(root, lock.File))
+			if err != nil {
+				if req.Kind != gate.PostWrite {
+					return err
+				}
+				// 命令可能破坏了主锁。仅在后置恢复时按无批准状态核对，禁止用此状态放行新命令。
+				current = lock.New()
+			}
+			d = gateWithLock(root, req, current)
+			return nil
+		})
+		if err != nil {
+			return gate.Unloaded(root, req, err)
+		}
+		return d
+	}
+	return gateWithLock(root, req, nil)
+}
+
+func gateWithLock(root string, req gate.Request, current *lock.Lock) gate.Decision {
 	// 会话开始与结束运行全量检查，需要源码与测试报告；其余请求用轻量快照。
 	full := req.Kind == gate.Stop || req.Kind == gate.SessionStart
-	s, err := workspace.Load(root, workspace.LoadOptions{WithSources: full, WithTests: full})
+	s, err := workspace.Load(root, workspace.LoadOptions{WithSources: full, WithTests: full, Current: current})
 	if err != nil {
 		return gate.Unloaded(root, req, err) // 读取与会话结束按默认配置判定，其余拒绝（ADR-030）
 	}

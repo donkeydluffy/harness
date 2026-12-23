@@ -57,9 +57,9 @@ func approve(root, target string, cascade bool, t Terminal) error {
 		return ErrNotInteractive
 	}
 	registerRules()
-	var accepted time.Time // 人已确认可以忽略的残留快照中最晚的时间
+
 	for {
-		if err := awaitAgent(root, t, &accepted); err != nil {
+		if err := awaitAgent(root, t); err != nil {
 			return err
 		}
 		s, err := workspace.Load(root, workspace.LoadOptions{})
@@ -78,7 +78,7 @@ func approve(root, target string, cascade bool, t Terminal) error {
 			}
 			s.Lock.Version, s.Lock.Units = lock.UnitVersion, map[string]lock.UnitApproval{}
 		}
-		busy := func() bool { since, ok := gate.Running(root); return ok && since.After(accepted) }
+		busy := func() bool { _, ok := gate.Running(root); return ok }
 		err = approveUnits(root, s, target, cascade, t, busy)
 		if !errors.Is(err, errAgentStarted) {
 			return err
@@ -89,11 +89,11 @@ func approve(root, target string, cascade bool, t Terminal) error {
 
 // awaitAgent 等待正在执行的代理命令结束；命令前快照早于 staleAfter 时询问人是否继续，
 // 确认后清理已过期的残留快照再重新检查（避免后续反复提示且不漏等较新的活跃命令），拒绝时返回 ErrDeclined。
-func awaitAgent(root string, t Terminal, accepted *time.Time) error {
+func awaitAgent(root string, t Terminal) error {
 	notified := false
 	for {
 		since, ok := gate.Running(root)
-		if !ok || !since.After(*accepted) {
+		if !ok {
 			return nil
 		}
 		at := since.Local().Format("15:04:05")
@@ -101,8 +101,13 @@ func awaitAgent(root string, t Terminal, accepted *time.Time) error {
 			if !t.Confirm("代理命令的快照始于 " + at + "，可能是代理异常退出后留下的。仍要继续批准？输入 y 确认：") {
 				return ErrDeclined
 			}
-			if !pruneStaleSnaps(root, staleAfter) {
-				*accepted = since
+			if err := lock.WithSnapshotGuard(root, func() error {
+				if !pruneStaleSnaps(root, staleAfter) {
+					return fmt.Errorf("无法清理过期快照，请核对 .harness/snap 后重试")
+				}
+				return nil
+			}); err != nil {
+				return err
 			}
 			continue
 		}

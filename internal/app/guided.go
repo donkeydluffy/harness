@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/gate"
@@ -254,8 +253,8 @@ func (g *GuidedSession) ApproveCurrent(expectedDigest string) (GuidedBatchSummar
 		return GuidedBatchSummary{}, ErrDigestDrift
 	}
 	count, err := b.review.commit(g.root, b.Digest, g.identity, func() bool {
-		since, running := gate.Running(g.root)
-		return running && time.Since(since) < staleAfter
+		_, running := gate.Running(g.root)
+		return running
 	})
 	if err != nil {
 		return GuidedBatchSummary{}, err
@@ -336,8 +335,8 @@ func ApproveGuided(root string, byUnit bool, t Terminal) (ApproveSessionSummary,
 	if !t.IsInteractive() {
 		return ApproveSessionSummary{}, ErrNotInteractive
 	}
-	var accepted time.Time
-	if err := awaitAgent(root, t, &accepted); err != nil {
+
+	if err := awaitAgent(root, t); err != nil {
 		return ApproveSessionSummary{}, err
 	}
 	sess, err := NewGuidedSession(root, byUnit, t.Identity())
@@ -367,7 +366,7 @@ func ApproveGuided(root string, byUnit bool, t Terminal) (ApproveSessionSummary,
 		}
 		switch choice {
 		case "y", "yes":
-			if err := awaitAgent(root, t, &accepted); err != nil {
+			if err := awaitAgent(root, t); err != nil {
 				return sess.Summary(), err
 			}
 			if _, err := sess.ApproveCurrent(bt.Digest); err != nil {

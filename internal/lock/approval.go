@@ -77,3 +77,15 @@ func UpdateArchive(root, batch string, release int, update func(*Lock, map[strin
 		return publishApproval(root, dir, batch, current, original, release, files, os.Rename)
 	})
 }
+
+// WithSnapshotGuard 将一次登记或恢复与批准发布串行化，不接管未决事务。
+func WithSnapshotGuard(root string, action func() error) error {
+	return withApprovalLock(root, "命令快照", func(dir string) error {
+		for _, name := range []string{"pending", "committed"} {
+			if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+				return ErrApprovalBusy
+			}
+		}
+		return action()
+	})
+}

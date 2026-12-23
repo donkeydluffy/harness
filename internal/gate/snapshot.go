@@ -183,6 +183,12 @@ func After(root, sessionID string, allowed func(path string) bool) ([]Change, er
 func scan(root string) (map[string]fileState, error) {
 	out := map[string]fileState{}
 	ign := workspace.LoadIgnore(root)
+	// 正文与主锁同属受保护基线，单独采集，仍跳过 .harness 中的运行数据。
+	if fi, err := os.Lstat(filepath.Join(root, workspace.LockTextsFile)); err == nil && fi.Mode().IsRegular() {
+		out[workspace.LockTextsFile] = fileState{Size: fi.Size(), MTime: fi.ModTime()}
+	} else if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err

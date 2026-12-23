@@ -24,20 +24,26 @@ func (task07) Fix() string {
 
 func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
-	headDone := doneInHead(s)
 	graph := approval.WorkspaceTasks(s, tasks(s), false)
+	headDone := graph.Done
+	if graph.Err != nil {
+		return []engine.Violation{{File: tasksFile, Msg: graph.Err.Error()}}
+	}
 	for _, t := range tasks(s) {
 		status := t.Fields["Status"]
 		if headDone[t.ID] && status != "Done" {
 			out = append(out, at(t, "%s 在 HEAD 中已为 Done，禁止改回 %s；如需后续修正请新建任务（如 Kind: fix）", t.ID, status))
 			continue
 		}
-		newlyDone := status == "Done" && s.Repo != nil && s.Lock.ByUnit() && !headDone[t.ID]
+		newlyDone := status == "Done" && s.Repo != nil && !headDone[t.ID]
 		if status != "InProgress" && !newlyDone {
 			continue
 		}
 		for _, issue := range graph.Issues(t.ID) {
 			out = append(out, at(t, "%s", issue.String()))
+		}
+		if newlyDone && !s.Lock.ByUnit() {
+			continue
 		}
 		if s.Lock.ByUnit() {
 			out = append(out, chainViolations(s, t.ID, status)...)
@@ -81,26 +87,9 @@ func (task07) Check(s *workspace.Snapshot) []engine.Violation {
 	return out
 }
 
-// doneInHead 返回 git HEAD 中 Status 已为 Done 的任务编号集合；无 git 仓库、子目录样本或 HEAD 无任务列表时返回 nil。
+// doneInHead 与任务依赖使用同一项目路径及归档集合。
 func doneInHead(s *workspace.Snapshot) map[string]bool {
-	if !sameRepoRoot(s) {
-		return nil
-	}
-	b, err := s.Repo.FileAt("HEAD", tasksFile)
-	if err != nil {
-		return nil
-	}
-	d := parseAt(tasksFile, b)
-	if d == nil {
-		return nil
-	}
-	out := map[string]bool{}
-	for _, e := range d.Entities {
-		if e.Kind == "T" && e.Fields["Status"] == "Done" {
-			out[e.ID] = true
-		}
-	}
-	return out
+	return approval.WorkspaceTasks(s, nil, false).Done
 }
 
 // chainViolations 在锁文件为第 2 版时要求任务自身与整条上游批准链有效（AC-047-4、AC-065-2）。

@@ -2,7 +2,7 @@ package approval
 
 import (
 	"fmt"
-	"path/filepath"
+
 	"sort"
 	"strings"
 
@@ -47,7 +47,9 @@ func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error) {
 		}
 	}
 
-	states, headDone, pendingSet := Evaluate(s), doneTasksInHead(s), map[string]bool{}
+	// 读取失败时不豁免历史任务。由依赖图阻断开工，等待仍可返回批准队列。
+	headDone, _ := doneTasksInHead(s)
+	states, pendingSet := Evaluate(s), map[string]bool{}
 	for _, u := range units {
 		if st := states[u.ID]; st.State != Approved && !skipHistoricalDoneTask(s, u, st, headDone) {
 			pendingSet[u.ID] = true
@@ -230,34 +232,29 @@ func skipHistoricalDoneTask(s *workspace.Snapshot, u Unit, st Status, headDone m
 	return e != nil && e.Fields["Status"] == "Done" && (s.Repo == nil || headDone[u.ID])
 }
 
-func doneTasksInHead(s *workspace.Snapshot) map[string]bool {
+func doneTasksInHead(s *workspace.Snapshot) (map[string]bool, error) {
 	if s.Repo == nil {
-		return nil
+		return nil, nil
 	}
-	r1, err1 := filepath.EvalSymlinks(s.Root)
-	r2, err2 := filepath.EvalSymlinks(s.Repo.Root())
-	if err1 != nil {
-		r1 = filepath.Clean(s.Root)
+	if s.HeadTasks == nil {
+		return nil, fmt.Errorf("缺少 HEAD 任务快照，请重新加载项目")
 	}
-	if err2 != nil {
-		r2 = filepath.Clean(s.Repo.Root())
-	}
-	if r1 != r2 {
-		return nil
-	}
-	b, err := s.Repo.FileAt("HEAD", "docs/tasks.md")
+	files, err := s.HeadTasks()
 	if err != nil {
-		return nil
-	}
-	d, _ := model.ParseMarkdown("docs/tasks.md", b)
-	if d == nil {
-		return nil
+		return nil, fmt.Errorf("无法核对 HEAD 任务文件，请检查 Git 历史及文件权限后重试：%w", err)
 	}
 	out := map[string]bool{}
-	for _, e := range d.Entities {
-		if e.Kind == "T" && e.Fields["Status"] == "Done" {
-			out[e.ID] = true
+	for path, raw := range files {
+		d, _ := model.ParseMarkdown(path, raw)
+		for _, e := range d.Entities {
+			if e.Kind != "T" {
+				continue
+			}
+			if _, exists := out[e.ID]; exists {
+				return nil, fmt.Errorf("HEAD 中任务 %s 重复，请核对 %s 与归档", e.ID, path)
+			}
+			out[e.ID] = e.Fields["Status"] == "Done"
 		}
 	}
-	return out
+	return out, nil
 }

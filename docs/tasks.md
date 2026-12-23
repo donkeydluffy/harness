@@ -478,15 +478,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现 Git 不在 PATH 时把仓库当作非 Git 的误判。保留探测错误，按项目根解析子目录、工作树及版本路径。覆盖非仓库、空仓库、真实根提交、浅克隆缺父对象和命令不可用，验证只有确证非仓库才允许工作区判定。自举追溯反例使用未占用的需求编号，避免与新增 FR-099 冲突，保留对 trace.01 的精确断言。
 
 ### T-363 统一摘要、写门禁与新完成任务的版本判定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-096-2, AC-092-1, AC-092-2
 - Design: MOD-15, MOD-11, MOD-05, IF-007, IF-009, IF-014, IF-017, IF-028, IF-095, ADR-058
 - Flow: FLOW-39
-- Scope: internal/approval/dependencies*.go, internal/approval/plan*.go, internal/approval/approval.go, internal/approval/approval_test.go, internal/gate/gate.go, internal/gate/gate_test.go, internal/rules/builtin/task_07.go, internal/rules/builtin/util.go, internal/rules/builtin/testdata/task.07/**, internal/app/dependency_git_integration_test.go, internal/app/dependency_integration_test.go
+- Scope: internal/approval/dependencies*.go, internal/approval/plan*.go, internal/approval/approval.go, internal/approval/approval_test.go, internal/gate/gate.go, internal/gate/gate_test.go, internal/gate/stage.go, internal/rules/builtin/task_07.go, internal/rules/builtin/util.go, internal/rules/builtin/testdata/task.07/**, internal/app/dependency_git_integration_test.go, internal/app/dependency_integration_test.go
 - Depends: T-362
 
-修复子目录跳过基准、无锁和 v1 仅凭本地 Done 放行。将读取错误带入依赖图，按各自版本枚举归档。逐例实现 AC-096-2 的 N1、E1、B1、B2，对照 SessionStart、等待 JSON、InProgress、写源码和 task.07，保留规划期引用。
+修复子目录跳过基准、无锁和 v1 仅凭本地 Done 放行。将读取错误带入依赖图，按各自版本枚举归档。逐例实现 AC-096-2 的 N1、E1、B1、B2，对照 SessionStart、等待 JSON、InProgress、写源码和 task.07，保留规划期引用。修正阶段门禁直接读取仓库根任务文件及比对仓库相对路径导致子项目已提交前置仍被拒绝的问题。
 
 ### T-364 拦截新完成即归档及历史提交中的依赖绕过
 - Status: Todo

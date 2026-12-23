@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -64,17 +65,17 @@ func checkStageCommitGate(s *workspace.Snapshot, p string) *Decision {
 	if target <= 1 {
 		return nil
 	}
-	diffs, err := s.Repo.DiffFiles("HEAD")
+	diffs, err := projectChanges(s)
 	if err != nil {
 		return nil
 	}
 	var prdDirty, archDirty []string
-	for _, fc := range diffs {
-		switch stageRank(fc.Path) {
+	for _, p := range diffs {
+		switch stageRank(p) {
 		case 1:
-			prdDirty = append(prdDirty, fc.Path)
+			prdDirty = append(prdDirty, p)
 		case 2:
-			archDirty = append(archDirty, fc.Path)
+			archDirty = append(archDirty, p)
 		}
 	}
 	if len(prdDirty) > 0 && target > 1 {
@@ -112,10 +113,12 @@ func checkTasksWriteGate(s *workspace.Snapshot, content string) *Decision {
 			newTasks = append(newTasks, e)
 		}
 	}
-	var headDone map[string]bool
-	if s.Repo != nil {
-		headDone = headDoneTasks(s)
+	graph := approval.WorkspaceTasks(s, newTasks, false)
+	if graph.Err != nil {
+		d := deny("gate.write", "%s", graph.Err)
+		return &d
 	}
+	headDone := graph.Done
 	for _, t := range newTasks {
 		if headDone[t.ID] && t.Fields["Status"] != "Done" {
 			d := deny("gate.write", "任务 %s 在 HEAD 中已为 Done，禁止改回 %s；如需后续修正请新建任务（如 Kind: fix）", t.ID, t.Fields["Status"])
@@ -139,18 +142,19 @@ func checkTaskCommitGate(s *workspace.Snapshot, curTasks []*model.Entity, target
 	if targetTask == nil {
 		return nil
 	}
-	if issues := approval.WorkspaceTasks(s, curTasks, false).Issues(targetTask.ID); len(issues) > 0 {
+	graph := approval.WorkspaceTasks(s, curTasks, false)
+	if issues := graph.Issues(targetTask.ID); len(issues) > 0 {
 		d := deny("gate.write", "%s", issues[0].String())
 		return &d
 	}
 	if s.Repo == nil {
 		return nil
 	}
-	diffs, err := s.Repo.DiffFiles("HEAD")
+	diffs, err := projectChanges(s)
 	if err != nil {
 		return nil
 	}
-	headDone := headDoneTasks(s)
+	headDone := graph.Done
 	var uncommittedDone []string
 	for _, t := range curTasks {
 		if t.ID != targetTask.ID && t.Fields["Status"] == "Done" && !headDone[t.ID] {
@@ -164,12 +168,12 @@ func checkTaskCommitGate(s *workspace.Snapshot, curTasks []*model.Entity, target
 	}
 	scope := targetTask.List("Scope")
 	var dirtyOut []string
-	for _, fc := range diffs {
-		if isExemptFromTaskGate(fc.Path) {
+	for _, p := range diffs {
+		if isExemptFromTaskGate(p) {
 			continue
 		}
-		if !workspace.MatchAny(scope, fc.Path) {
-			dirtyOut = append(dirtyOut, fc.Path)
+		if !workspace.MatchAny(scope, p) {
+			dirtyOut = append(dirtyOut, p)
 		}
 	}
 	if len(dirtyOut) > 0 {
@@ -180,33 +184,62 @@ func checkTaskCommitGate(s *workspace.Snapshot, curTasks []*model.Entity, target
 	return nil
 }
 
-func headDoneTasks(s *workspace.Snapshot) map[string]bool {
-	out := map[string]bool{}
-	b, err := s.Repo.FileAt("HEAD", "docs/tasks.md")
+// Git 返回仓库相对路径，阶段和 Scope 使用项目相对路径。
+func projectPrefix(s *workspace.Snapshot) (string, error) {
+	root, err := filepath.Abs(s.Root)
 	if err != nil {
-		return out
+		return "", err
 	}
-	d, _ := model.ParseMarkdown("docs/tasks.md", b)
-	if d == nil {
-		return out
+	root, err = filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
 	}
-	for _, e := range d.Entities {
-		if e.Kind == "T" && e.Fields["Status"] == "Done" {
-			out[e.ID] = true
+	top, err := filepath.EvalSymlinks(s.Repo.Root())
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(top, root)
+	if err != nil || rel == "." {
+		return "", err
+	}
+	return filepath.ToSlash(rel) + "/", nil
+}
+
+func projectChanges(s *workspace.Snapshot) ([]string, error) {
+	prefix, err := projectPrefix(s)
+	if err != nil {
+		return nil, err
+	}
+	diffs, err := s.Repo.DiffFiles("HEAD")
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, fc := range diffs {
+		if p, ok := strings.CutPrefix(fc.Path, prefix); ok {
+			paths = append(paths, p)
 		}
 	}
-	return out
+	return paths, nil
 }
 
 func hasNewlyDoneTask(s *workspace.Snapshot) bool {
-	headDone := headDoneTasks(s)
+	graph := approval.WorkspaceTasks(s, nil, false)
+	if graph.Err != nil {
+		return true
+	}
+	headDone := graph.Done
 	for _, t := range tasks(s) {
 		if t.Fields["Status"] == "Done" && !headDone[t.ID] {
 			return true
 		}
 	}
 	if s.Repo != nil {
-		if b, err := s.Repo.FileAt("", "docs/tasks.md"); err == nil {
+		prefix, err := projectPrefix(s)
+		if err != nil {
+			return true
+		}
+		if b, err := s.Repo.FileAt("", prefix+"docs/tasks.md"); err == nil {
 			if d, _ := model.ParseMarkdown("docs/tasks.md", b); d != nil {
 				for _, e := range d.Entities {
 					if e.Kind == "T" && e.Fields["Status"] == "Done" && !headDone[e.ID] {
@@ -278,7 +311,7 @@ func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 	if s.Repo == nil {
 		return engine.FullCheck(), "全量检查"
 	}
-	diffs, err := s.Repo.DiffFiles("HEAD")
+	diffs, err := projectChanges(s)
 	if err != nil {
 		return engine.FullCheck(), "全量检查"
 	}
@@ -291,8 +324,7 @@ func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 	}
 	stage1Dirty := map[string]bool{}
 	stage2Dirty := map[string]bool{}
-	for _, fc := range diffs {
-		p := fc.Path
+	for _, p := range diffs {
 		switch {
 		case workspace.IsPRDPath(p):
 			stage1Dirty[p] = true
@@ -310,8 +342,7 @@ func stopSelector(s *workspace.Snapshot) (engine.Selector, string) {
 	}
 	seen := 0
 	maxStage := 0
-	for _, fc := range diffs {
-		p := fc.Path
+	for _, p := range diffs {
 		if strings.HasPrefix(p, ".harness/") {
 			continue
 		}

@@ -70,9 +70,13 @@ func TaskDependencies(id string, tasks map[string]TaskNode, committedDone map[st
 type TaskGraph struct {
 	Nodes map[string]TaskNode
 	Done  map[string]bool
+	Err   error
 }
 
 func (g TaskGraph) Issues(id string) []DependencyIssue {
+	if g.Err != nil {
+		return []DependencyIssue{{[]string{id}, g.Err.Error()}}
+	}
 	return TaskDependencies(id, g.Nodes, g.Done)
 }
 
@@ -83,15 +87,8 @@ func (i DependencyIssue) String() string {
 // WorkspaceTasks 只读取被当前任务引用的归档。归档中的任务不再递归展开。
 func WorkspaceTasks(s *workspace.Snapshot, tasks []*model.Entity, planning bool) TaskGraph {
 	g := TaskGraph{Nodes: map[string]TaskNode{}}
-	if !planning && s.Repo != nil {
-		a, ea := os.Stat(s.Root)
-		b, eb := os.Stat(s.Repo.Root())
-		if ea != nil || eb != nil || os.SameFile(a, b) {
-			g.Done = doneTasksInHead(s)
-			if g.Done == nil {
-				g.Done = map[string]bool{}
-			}
-		}
+	if !planning {
+		g.Done, g.Err = doneTasksInHead(s)
 	}
 	files := map[string]bool{}
 	for _, e := range tasks {
@@ -117,19 +114,6 @@ func WorkspaceTasks(s *workspace.Snapshot, tasks []*model.Entity, planning bool)
 				if _, live := g.Nodes[e.ID]; !live {
 					g.Nodes[e.ID] = TaskNode{Status: e.Fields["Status"]}
 				}
-			}
-		}
-		if g.Done == nil {
-			continue
-		}
-		raw, err = s.Repo.FileAt("HEAD", file)
-		if err != nil {
-			continue
-		}
-		d, _ = model.ParseMarkdown(file, raw)
-		for _, e := range d.Entities {
-			if e.Kind == "T" && e.Fields["Status"] == "Done" {
-				g.Done[e.ID] = true
 			}
 		}
 	}

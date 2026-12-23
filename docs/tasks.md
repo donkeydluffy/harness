@@ -296,3 +296,166 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Depends:
 
 优化全部 12 个流程技能的选择说明与结果契约，消除只读诊断与自动写入、预检与人工批准、构建与运行验收混淆。保留各技能的检查命令及评审隔离要求。用脚手架测试和隔离初始化核验标准模式、产品模式与代理副本，自举同步本仓库两套生成技能并检查一致性。
+
+## Release 26
+
+本轮仅处理 CHG-085 的四个 P0。按编号优先选择前置均已提交完成的任务，同一时间只执行一项。每项先复现再修复，保留失败与通过证据。新接口各留一个锚点，补同编号单元测试并运行 `harness snapshot`。跨进程测试使用临时仓库和独立进程，禁止触碰真实批准记录。每个提交遵守 400 行上限。
+
+### T-346 区分独立只读等待与普通命令
+- Status: Todo
+- Covers: AC-095-1, AC-095-2
+- Design: MOD-11, MOD-02, IF-017, IF-018, IF-025, ADR-057
+- Flow: FLOW-38
+- Scope: internal/gate/command.go, internal/gate/command_test.go, internal/app/gate.go, internal/app/gate_test.go
+- Depends:
+
+先验证单独等待创建快照的现象。收紧 IsReadOnlyWait 的可执行文件、字面参数与语法判定，在命令前及成功、失败后置事件中对称跳过等待的快照操作。通过表驱动测试核对合法选项、管道、重定向、串联、动态展开和代理代批，确认已有普通命令快照保持不变。
+
+### T-347 验证真实门禁下的等待、人工确认与唤醒
+- Status: Todo
+- Covers: FR-095
+- Design: MOD-02, MOD-01, MOD-12, IF-019, IF-025, IF-086, IF-087, ADR-057
+- Flow: FLOW-38
+- Scope: internal/app/wait_approve_integration_test.go, internal/app/wait_hook_integration_test.go, internal/cli/release20_integration_test.go, internal/app/agents_integration_test.go, internal/app/agy_integration_test.go
+- Depends: T-346
+
+为全部 6 个用例编写带编号的集成测试。真实前置事件之后启动等待进程，分别经测试终端和回环会话确认，等待返回后才派发后置事件。检验空队列、超时、失败出口、同会话已有快照及三个宿主等价输入。用普通越界写回归恢复和找回副本，禁止依靠提前发送后置事件让测试通过。
+
+### T-348 构建任务依赖判定并读取指定版本归档
+- Status: Todo
+- Covers: AC-092-1, AC-092-2
+- Design: MOD-15, MOD-07, IF-095, IF-007, ADR-057
+- Flow: FLOW-35
+- Scope: internal/approval/dependencies.go, internal/approval/dependencies_test.go, internal/vcs/vcs.go, internal/vcs/vcs_test.go
+- Depends:
+
+实现 IF-095 及 IF-007 中的 TaskArchivePaths，保持 Repo 方法集不变。以分叉汇合、传递阻断、缺失、自环、长环、空依赖和归档叶节点验证稳定输出。建立两次提交及不同暂存区内容，确认归档列表来自指定版本，区分非 Git、无父提交、无归档和读取错误。
+
+### T-349 统一可开工摘要、转入进行中和源码写入判定
+- Status: Todo
+- Covers: AC-092-1, AC-092-2
+- Design: MOD-15, MOD-11, MOD-05, MOD-02, IF-028, IF-095, IF-017, IF-014, IF-086, ADR-057
+- Flow: FLOW-35
+- Scope: internal/approval/approval.go, internal/approval/approval_test.go, internal/approval/dependencies.go, internal/approval/dependencies_test.go, internal/gate/stage.go, internal/gate/gate.go, internal/gate/stage_test.go, internal/rules/builtin/task_01.go, internal/rules/builtin/task_07.go, internal/rules/builtin/testdata/task.01/**, internal/rules/builtin/testdata/task.07/**, internal/app/dependency_integration_test.go
+- Depends: T-348
+
+让 Summarize、写门禁、task.01 和 task.07 复用依赖图，规划时只阻断无效引用与环。以已批准但前置 Blocked 的任务复现并覆盖 AC-092-1 全部 4 例和 AC-092-2/E1，检查 SessionStart、等待输出、直接改状态、写源码及新标 Done 的结果。保留原批准链、OQ、范围和单任务限制。
+
+### T-350 在本地提交和 CI 逐提交复核依赖
+- Status: Todo
+- Covers: AC-092-2
+- Design: MOD-05, MOD-02, IF-007, IF-014, IF-095, ADR-057
+- Flow: FLOW-35
+- Scope: internal/rules/builtin/commit_06.go, internal/rules/builtin/util.go, internal/rules/builtin/testdata/commit.06/**, internal/app/commit_approval_integration_test.go, internal/app/dependency_integration_test.go
+- Depends: T-349
+
+对 Task 尾注按暂存区与 HEAD、提交与第一父提交成对取证。补齐 AC-092-2 的正常、同提交抢跑和历史归档边界用例。通过真实 commit-msg 和 `harness check commits` 验证后来补齐的完成记录不能掩盖早先违规，Change 文档提交及历史 Done 上游演进保持兼容。
+
+### T-351 实现跨进程批准写入互斥和最新状态更新
+- Status: Todo
+- Covers: AC-094-1
+- Design: MOD-06, IF-006, IF-074, IF-098, ADR-057
+- Flow: FLOW-37
+- Scope: internal/lock/approval*.go, internal/lock/textstore.go, internal/lock/lock_test.go
+- Depends:
+
+实现 IF-098 的工作区级写锁、持锁重载及内存更新回调。用子进程同步屏障验证同一根目录串行、不同根目录独立、进程退出释放锁、回调报错与无变化均不落盘。检验各目标平台的编译兼容性。成对恢复通过前暂不接入批准入口。
+
+### T-352 保证主锁和正文成对发布及崩溃恢复
+- Status: Todo
+- Covers: AC-094-2
+- Design: MOD-06, MOD-09, MOD-11, IF-006, IF-074, IF-098, IF-009, IF-018, ADR-057
+- Flow: FLOW-37
+- Scope: internal/lock/approval*.go, internal/lock/textstore.go, internal/lock/lock.go, internal/lock/lock_test.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/gate/gate.go, internal/gate/gate_test.go, internal/gate/snapshot.go
+- Depends: T-349, T-351
+
+写入准备记录、备份和完成标记，保护运行时文件并让读者拒绝混合版本。在第二份文件替换失败、两次替换间进程被终止和恢复重复执行时比对前后文件摘要。外部改动或损坏备份必须保留现场并给出批次、失败步骤和恢复结果。验证历史 v3 项目读取无需迁移。
+
+### T-353 统一指定目标、级联和引导批准的确认后复核
+- Status: Todo
+- Covers: AC-094-1, AC-094-2
+- Design: MOD-02, IF-024, IF-086, IF-098, IF-072, IF-029, ADR-057
+- Flow: FLOW-37
+- Scope: internal/app/approve.go, internal/app/approveunit.go, internal/app/guided.go, internal/app/approval_update.go, internal/app/approval_update_test.go, internal/app/guided_integration_test.go, internal/app/unitapprove_integration_test.go
+- Depends: T-352
+
+两类入口共用 IF-098。人工交互在写锁外，回调内重载并复查批次完整内容、上游批准和活动命令。独立更新合并，同内容重复确认不改人名和时间，冲突返回重新预检提示。测试取消、漂移、原批次增删、重复确认以及失败后队列、批准计数和完成钩子均未提前推进。
+
+### T-354 复现两终端交错批准与文件写入中断
+- Status: Todo
+- Covers: FR-094
+- Design: MOD-02, MOD-01, IF-024, IF-086, IF-087, IF-098, ADR-057
+- Flow: FLOW-37
+- Scope: internal/app/approval_concurrency_integration_test.go, internal/app/approval_recovery_integration_test.go, internal/cli/release20_integration_test.go
+- Depends: T-353, T-347
+
+覆盖 FR-094 全部 6 例。让第二进程在第一进程等待确认时先提交，再确认第一批，第三进程核对两条记录和正文。使用同步屏障及故障注入验证第二次替换失败、异常退出、恢复重入及相同批次重复确认。交叉运行普通批准和回环批准，核对错误退出、审计信息和已成功批次。
+
+### T-355 计算集成测试输入摘要与逐报告诊断
+- Status: Todo
+- Covers: AC-093-1, AC-093-2
+- Design: MOD-09, MOD-08, IF-009, IF-062, IF-096, IF-008, ADR-057
+- Flow: FLOW-36
+- Scope: internal/workspace/integration*.go, internal/workspace/sources.go, internal/workspace/workspace.go, internal/workspace/workspace_test.go, internal/testreport/integration*.go, internal/testreport/testreport.go, internal/testreport/testreport_test.go
+- Depends: T-352
+
+按 IF-096 分组计算源码、测试和配置摘要，加载报告时按路径校验记录与原始字节，保留逐文件诊断。用顺序变化、同名测试改体、只改配置、跨语言源码、缺失及损坏输入、报告替换、只改进度等样例验证确定性和失效范围。此步不改变既有规则的放行结论。
+
+### T-356 隔离旧报告并发布本轮测试记录
+- Status: Todo
+- Covers: AC-093-1
+- Design: MOD-16, IF-097, IF-096, IF-062, IF-061, IF-008, ADR-057
+- Flow: FLOW-36
+- Scope: internal/toolrun/integration*.go, internal/toolrun/toolrun.go, internal/toolrun/toolrun_test.go
+- Depends: T-355
+
+实现 IF-097。先使旧成功记录失效，再从空输出位置接收本次报告，复核两次独立加载的输入摘要后发布记录。用真实子进程分别生成 Go JSONL 和 JUnit XML。验证退出非零、进程中断、执行中改源码、无输出、报告残缺和分片路径冲突均不能复用旧成功结果。
+
+### T-357 接入本地集成测试重跑入口
+- Status: Todo
+- Covers: AC-093-1, AC-093-2
+- Design: MOD-01, MOD-02, IF-038, IF-097, ADR-057
+- Flow: FLOW-36
+- Scope: internal/cli/cli.go, internal/cli/cli_test.go, internal/app/run.go, internal/app/run_test.go, internal/app/integration_run_integration_test.go
+- Depends: T-356
+
+实现 `harness check integration` 与单语言分片入口。用真实 CLI 验证子工程工作目录、命令覆盖、损坏旧报告仍能重跑、缺少配置时给出指引。分片只检查自身输出，普通检查不隐式执行外部工具。用 Go 和 JUnit 两类项目核对新记录能够被重新加载。
+
+### T-358 同步 CI 模板、本地测试指引与自举入口
+- Status: Todo
+- Covers: AC-093-2
+- Design: MOD-13, MOD-02, IF-020, IF-021, IF-038, ADR-057
+- Flow: FLOW-36
+- Scope: internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/ci/**, internal/scaffold/templates/langs/*/files/docs/lang/*.md, internal/scaffold/templates/skills/test/SKILL.md, internal/scaffold/templates/skills/implement/SKILL.md, internal/scaffold/skills_integration_test.go, internal/app/ci_integration_test.go, internal/app/initci_integration_test.go, internal/app/multilang_integration_test.go, internal/app/monorepo_gov_integration_test.go, internal/app/init_integration_test.go, internal/app/rust_integration_test.go, internal/app/swift_integration_test.go, internal/app/csharp_integration_test.go
+- Depends: T-357
+
+更新 GitHub Actions 与 GitLab 单语言及分片模板，使测试与记录同时上传、汇总验证。无默认命令时说明配置方式，产品模式保持原样。更新语言及两个执行技能的报告指引，使用本仓源码构建的 CLI 同步自举生成文件。以隔离初始化、升级和模板测试核对 AC-093-2/N1 与 cfg.02，实跑本地重跑命令。
+
+### T-359 迁移依赖裸报告的历史测试夹具
+- Status: Todo
+- Covers: AC-093-2
+- Design: MOD-02, MOD-05, IF-022, IF-014, IF-096, IF-097, ADR-057
+- Flow: FLOW-36
+- Scope: internal/app/testreport_integration_test.go, internal/app/dod_integration_test.go, internal/app/defense_integration_test.go, internal/app/ext_integration_test.go, internal/app/prd_integration_test.go, internal/app/task_integration_test.go, internal/app/unit_integration_test.go, internal/app/stage_gate_integration_test.go, internal/app/upgrade_fixtures_test.go, internal/app/multilang_integration_test.go, internal/app/monorepo_gov_integration_test.go, internal/rules/builtin/reportview_test.go, internal/rules/builtin/test_02_test.go, internal/rules/builtin/testdata/test.02/**, internal/rules/builtin/testdata/task.08/**
+- Depends: T-358
+
+逐个识别以测试通过为前提的夹具，在夹具生成时构造同一输入的报告与记录。保留专门验证裸报告、失败、跳过和缺失用例的反例。运行内置规则正反样本、集成测试和历史升级夹具，断言仍命中原目标规则，不能把无关的缺证错误当成预期失败。
+
+### T-360 在验收和完成定义中强制校验集成测试证据
+- Status: Todo
+- Covers: FR-093
+- Design: MOD-05, MOD-02, IF-014, IF-022, IF-096, IF-097, ADR-057
+- Flow: FLOW-36
+- Scope: internal/rules/builtin/test_02.go, internal/rules/builtin/test_03.go, internal/rules/builtin/task_08.go, internal/rules/builtin/util.go, internal/rules/builtin/test_02_test.go, internal/rules/builtin/testdata/test.02/**, internal/rules/builtin/testdata/task.08/**, internal/app/evidence_integration_test.go, internal/app/testreport_integration_test.go, internal/app/dod_integration_test.go
+- Depends: T-350, T-359
+
+让 test.02 和 task.08 共用诊断，拒绝任一缺失、损坏、不匹配或过期的报告。补齐 FR-093 全部 9 例。先生成通过报告，再保持用例名不变改成失败，独立实跑确认测试变红，保留旧报告验证两条规则均失败。复原后重跑，验证严格校验通过、test.03 仍报告真实失败，纯需求预检不依赖报告。
+
+### T-361 验证 Release 26 四条流程的端到端一致性
+- Status: Todo
+- Covers: FR-092, FR-093, FR-094, FR-095
+- Design: MOD-02, FLOW-35, FLOW-36, FLOW-37, FLOW-38, IF-095, IF-096, IF-097, IF-098, ADR-057
+- Scope: internal/app/release26_integration_test.go
+- Depends: T-350, T-354, T-360
+
+在隔离 Git 项目中串联后台等待、交错批准、前置提交、下游开工、旧报告阻断、重跑验收和任务提交。用真实 CLI、门禁事件及 Git 钩子核对最终批准记录与提交范围。核对 8 条验收标准、29 个用例逐项有通过记录，运行全量 Go 测试、并发相关包竞态测试和 integration、lint、unit、smoke、全量检查。仅在全部通过后按需求变更流程另行办理 Current-Release 切换，未获批准保持 25。

@@ -67,3 +67,19 @@ func TestStrictFailures_IF_008(t *testing.T) {
 		t.Fatal("legacy", err)
 	}
 }
+
+func TestRepeatedRun_IF_008(t *testing.T) {
+	for _, tc := range []struct {
+		first, final string
+		want         Status
+	}{{"pass", "pass", Passed}, {"fail", "fail", Failed}, {"skip", "pass", Skipped}} {
+		raw := events("start:p run:p:x " + tc.first + ":p:x run:p:x pass:p:x " + tc.final + ":p")
+		out, err := ParseIntegration("go.jsonl", strings.NewReader(raw))
+		if err != nil || len(out) != 2 || out[0].Status != tc.want || out[1].Status != Passed {
+			t.Fatal(out, err)
+		}
+	}
+	if _, err := ParseIntegration("go.jsonl", strings.NewReader(events("start:p run:p:x fail:p:x run:p:x pass:p:x pass:p"))); err == nil {
+		t.Fatal("masked earlier failure")
+	}
+}

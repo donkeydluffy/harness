@@ -1,13 +1,10 @@
 package toolrun
 
 import (
-	"bufio"
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
-	"encoding/xml"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -189,7 +186,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 			return fmt.Errorf("报告路径冲突 %s", p)
 		}
 		if err := completeReport(p, b); err != nil {
-			return fmt.Errorf("%s：%w", p, err)
+			return err
 		}
 		r.Reports = append(r.Reports, workspace.ReportDigest{Path: p, Hash: hash})
 	}
@@ -204,66 +201,17 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 }
 
 func completeReport(p string, b []byte) error {
-	cases, err := testreport.ParseReport(p, bytes.NewReader(b))
+	cases, err := testreport.ParseIntegration(p, bytes.NewReader(b))
 	if err != nil {
 		return err
 	}
 	if len(cases) == 0 {
-		return fmt.Errorf("报告为空")
+		return fmt.Errorf("%s：报告为空", p)
 	}
 	for _, c := range cases {
 		if c.Status == testreport.Failed || c.Name == "" {
-			return fmt.Errorf("测试失败或缺少名称 %s", c.Name)
+			return fmt.Errorf("%s：测试失败或缺少名称 %s", p, c.Name)
 		}
 	}
-	if strings.EqualFold(path.Ext(p), ".xml") {
-		// 普通解析器只消费首个元素，执行器还需拒绝截断、尾随内容及缺失的用例。
-		dec := xml.NewDecoder(bytes.NewReader(b))
-		var suite struct {
-			Tests *int `xml:"tests,attr"`
-		}
-		if err := dec.Decode(&suite); err != nil {
-			return err
-		}
-		if suite.Tests != nil && *suite.Tests != len(cases) {
-			return fmt.Errorf("JUnit 用例数不匹配")
-		}
-		for {
-			token, err := dec.Token()
-			if err == io.EOF {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			if data, ok := token.(xml.CharData); ok && len(bytes.TrimSpace(data)) == 0 {
-				continue
-			}
-			if _, ok := token.(xml.Comment); !ok {
-				return fmt.Errorf("JUnit 存在多余内容")
-			}
-		}
-	}
-	pending := map[string]bool{}
-	sc := bufio.NewScanner(bytes.NewReader(b))
-	sc.Buffer(nil, 16<<20)
-	for sc.Scan() {
-		var e struct{ Action, Package, Test string }
-		if err := json.Unmarshal(sc.Bytes(), &e); err != nil {
-			return err
-		}
-		key := e.Package + "\x00" + e.Test
-		switch e.Action {
-		case "start", "run":
-			pending[key] = true
-		case "pass", "skip":
-			delete(pending, key)
-		case "fail":
-			return fmt.Errorf("报告含失败结果")
-		}
-	}
-	if len(pending) > 0 {
-		return fmt.Errorf("报告不完整")
-	}
-	return sc.Err()
+	return nil
 }

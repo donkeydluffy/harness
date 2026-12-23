@@ -166,13 +166,25 @@ func (s *Snapshot) loadReports() {
 		} else if hash != Digest(raw) {
 			problem(p, "报告内容已变化")
 		}
-		cases, err := testreport.ParseReport(p, bytes.NewReader(raw))
+		cases, err := testreport.ParseIntegration(p, bytes.NewReader(raw))
+		if err != nil && !ok {
+			// 无成功记录的历史或失败报告仅保留诊断，仍由缺证和完整性错误阻断验收。
+			problem(p, err.Error())
+			cases, err = testreport.ParseReport(p, bytes.NewReader(raw))
+		}
 		if err != nil {
 			problem(p, err.Error())
 			continue
 		}
 		if len(cases) == 0 {
 			problem(p, "测试报告为空")
+		}
+		if ok {
+			for _, tc := range cases {
+				if tc.Status == testreport.Failed {
+					problem(p, "测试失败 "+tc.Name)
+				}
+			}
 		}
 		s.Reports = append(s.Reports, p)
 		s.Tests = append(s.Tests, cases...)

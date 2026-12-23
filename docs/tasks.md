@@ -691,15 +691,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 替换仅含 pass 的历史正例，集中构造含包和测试起止的合成数据，保留故意截断的反例。核查历史用例与升级样本，禁止对真实旧报告补写当前摘要。运行受影响包测试并比较迁移前后的业务断言。
 
 ### T-383 在报告发布与读取端使用同一完整性判定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-100-1, AC-093-2
 - Design: MOD-02, MOD-08, MOD-09, MOD-16, IF-008, IF-096, IF-097, ADR-058
 - Flow: FLOW-40
-- Scope: internal/toolrun/integration*.go, internal/workspace/integration*.go, internal/app/integration_run_integration_test.go, internal/app/testreport_integration_test.go, internal/app/report_integrity_integration_test.go, internal/rules/builtin/test_03.go, internal/rules/builtin/test_02_test.go
+- Scope: internal/testreport/integration_strict.go, internal/testreport/integration_test.go, internal/toolrun/integration*.go, internal/workspace/integration*.go, internal/app/integration_run_integration_test.go, internal/app/testreport_integration_test.go, internal/app/report_integrity_integration_test.go, internal/rules/builtin/test_03.go, internal/rules/builtin/test_02_test.go
 - Depends: T-382
 
-覆盖 AC-100-1 的 N1、E1、E2。发布与验收均校验已核对摘要的字节，拒绝内层声明三个测试一个失败却只有两个通过的 XML 和不闭合的 JSONL。验证 test.03 仍能定位真实失败，保留计划中和跳过语义。
+覆盖 AC-100-1 的 N1、E1、E2。发布与验收均校验已核对摘要的字节，拒绝内层声明三个测试一个失败却只有两个通过的 XML 和不闭合的 JSONL。验证 test.03 仍能定位真实失败，保留计划中和跳过语义。修复真实 go test -count=2 首轮结束后同名测试再次启动被误拒的问题，保留各轮结果，拒绝未结束即重复启动与孤立终态。
 
 ### T-384 在移动文件前确定报告输出的唯一归属
 - Status: Todo

@@ -181,10 +181,8 @@ func strictGo(r io.Reader) ([]TestCase, error) {
 				if p.failed && e.Action != "fail" {
 					return nil, invalid()
 				}
-				for test, status := range p.active {
-					if status != "done" {
-						return nil, fmt.Errorf("包 %s 的测试 %s 缺少终态", e.Package, test)
-					}
+				for test := range p.active {
+					return nil, fmt.Errorf("包 %s 的测试 %s 缺少终态", e.Package, test)
 				}
 				if e.Action == "fail" && !p.failed {
 					out = append(out, TestCase{Suite: e.Package, Name: PackageFailure, Status: Failed})
@@ -195,7 +193,8 @@ func strictGo(r io.Reader) ([]TestCase, error) {
 			if state != "run" {
 				return nil, invalid()
 			}
-			p.active[e.Test] = "done"
+			// -count 会在同一包内重新运行已结束的测试，保留各轮结果和累计失败。
+			delete(p.active, e.Test)
 			status := map[string]Status{"pass": Passed, "fail": Failed, "skip": Skipped}[e.Action]
 			p.failed = p.failed || status == Failed
 			out = append(out, TestCase{Suite: e.Package, Name: e.Test, Status: status})

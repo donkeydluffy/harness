@@ -29,8 +29,8 @@ const usage = `用法：harness <命令> [参数]
 
 命令：
   check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]
-  check lint|unit|smoke|mutation|perf [--lang <语言>] [--json]
-                                   运行外部工具写报告后检查；--lang 只对 lint、unit 有效，只运行该语言并写分语言报告；
+  check lint|unit|smoke|mutation|perf|integration [--lang <语言>] [--json]
+                                   运行外部工具写报告后检查；--lang 只对 lint、unit、integration 有效，只运行该语言并写分语言报告；
                                    mutation 只对相对基线改动的源文件运行，结果为告警；
                                    perf 对声明了 Measure 的非功能需求运行测量命令 3 次，取中位数与 Threshold 比较
                                    运行检查；无参数时运行全部规则。
@@ -184,6 +184,9 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		switch {
 		case a == "--json":
 			opt.JSON = true
+		case a == "--lang=" || a == "--lang" && i+1 < len(args) && args[i+1] == "":
+			fmt.Fprintln(stderr, "harness check: --lang 需要语言名")
+			return ExitInternal
 		case a == "--lang":
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, "harness check: %s 需要参数\n", a)
@@ -231,7 +234,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		return printReport(rep, opt.JSON, stdout, stderr)
 	}
 	if onlyLang != "" {
-		fmt.Fprintln(stderr, "harness check: --lang 只对 lint、unit 有效")
+		fmt.Fprintln(stderr, "harness check: --lang 只对 lint、unit、integration 有效")
 		return ExitInternal
 	}
 	rep, err := app.Check(root, opt)

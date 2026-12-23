@@ -14,20 +14,20 @@ import (
 type MissingTool = toolrun.MissingTool
 
 // ToolKinds 是会运行外部工具的检查（IF-038）。
-var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf"}
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration"}
 
 // Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
 // 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。
-// lang 非空时只对该语言运行（只对 lint、unit 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
+// lang 非空时只对该语言运行（只对 lint、unit、integration 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
 // 工具未安装时返回 *toolrun.MissingTool。
 //
 // harness:IF-038
 func Run(root, kind, lang string) (engine.Report, error) {
 	registerRules()
-	if lang != "" && kind != "lint" && kind != "unit" {
-		return engine.Report{}, fmt.Errorf("--lang 只对 lint、unit 有效，%s 不支持 --lang", kind)
+	if lang != "" && kind != "lint" && kind != "unit" && kind != "integration" {
+		return engine.Report{}, fmt.Errorf("--lang 只对 lint、unit、integration 有效，%s 不支持 --lang", kind)
 	}
-	opt := workspace.LoadOptions{WithSources: true, WithTests: true}
+	opt := workspace.LoadOptions{WithSources: true, WithTests: kind != "integration"}
 	s, err := workspace.Load(root, opt)
 	if err != nil {
 		return engine.Report{}, err
@@ -37,6 +37,15 @@ func Run(root, kind, lang string) (engine.Report, error) {
 	}
 	var extra []engine.Violation
 	switch kind {
+	case "integration":
+		if err := toolrun.Integration(s, lang); err != nil {
+			return engine.Report{Violations: []engine.Violation{{Rule: kind, File: workspace.ConfigFile, Line: 1, Msg: err.Error(), Fix: "检查测试命令及报告路径，重新运行 harness check integration"}}}, nil
+		}
+		// IF-097 已核对本轮分片的产物。只有全语言执行才复核合并后的报告。
+		if lang != "" {
+			return engine.Report{}, nil
+		}
+		opt.WithTests = true
 	case "lint":
 		_, err = toolrun.Lint(s, lang)
 	case "unit":
@@ -65,6 +74,13 @@ func Run(root, kind, lang string) (engine.Report, error) {
 	}
 	if s, err = workspace.Load(root, opt); err != nil {
 		return engine.Report{}, err
+	}
+	if kind == "integration" {
+		var report engine.Report
+		for _, msg := range s.IntegrationProblems {
+			report.Violations = append(report.Violations, engine.Violation{Rule: kind, File: workspace.ConfigFile, Line: 1, Msg: msg, Fix: "重新运行 harness check integration"})
+		}
+		return report, nil
 	}
 	s.OnlyLang = lang
 	rep := engine.Run(s, engine.Selector{Prefixes: []string{kind}})

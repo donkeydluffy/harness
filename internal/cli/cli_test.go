@@ -124,3 +124,12 @@ func TestTraceCmd_Quality(t *testing.T) {
 		t.Fatalf("help 应包含 --quality：code=%d", code)
 	}
 }
+
+func TestCheckIntegrationLanguage(t *testing.T) {
+	for _, args := range [][]string{{"integration", "--lang="}, {"integration", "--lang", ""}} {
+		var out, errs bytes.Buffer
+		if code := check(t.TempDir(), args, &out, &errs); code != ExitInternal || !strings.Contains(errs.String(), "--lang") {
+			t.Fatal(code, errs.String())
+		}
+	}
+}

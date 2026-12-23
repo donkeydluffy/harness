@@ -412,7 +412,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 实现 IF-097。先使旧成功记录失效，再从空输出位置接收本次报告，复核两次独立加载的输入摘要后发布记录。用真实子进程分别生成 Go JSONL 和 JUnit XML。验证退出非零、进程中断、执行中改源码、无输出、报告残缺和分片路径冲突均不能复用旧成功结果。
 
 ### T-357 接入本地集成测试重跑入口
-- Status: Todo
+- Status: Done
 - Covers: AC-093-1, AC-093-2
 - Design: MOD-01, MOD-02, IF-038, IF-097, ADR-057
 - Flow: FLOW-36

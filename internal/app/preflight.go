@@ -69,16 +69,10 @@ func Preflight(root, target string, cascade bool) (PreflightReport, error) {
 		s = &cp
 	}
 
-	var pending []approval.Pending
-	if cascade {
-		pending, err = approval.CascadePendingIn(s, target)
-	} else {
-		pending, err = approval.PendingIn(s, target)
-	}
+	pending, degraded, err := pendingWithTexts(s, target, cascade)
 	if err != nil {
 		return PreflightReport{}, err
 	}
-	pending, degraded := approval.HydratePending(s, pending)
 
 	cmd := "harness approve " + target
 	if cascade {

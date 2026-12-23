@@ -59,16 +59,16 @@ func resolvePending(s *workspace.Snapshot, target string, cascade bool) ([]appro
 				out = append(out, approval.Pending{Unit: u, Before: s.Lock.Units[u.ID].Text})
 			}
 		}
-		out, _ = approval.HydratePending(s, out)
-		return out, nil
+		out, _, err := approval.HydratePending(s, out)
+		return out, err
 	}
 	if cascade {
 		out, err := approval.CascadePendingIn(s, target)
 		if err != nil {
 			return nil, err
 		}
-		out, _ = approval.HydratePending(s, out)
-		return out, nil
+		out, _, err = approval.HydratePending(s, out)
+		return out, err
 	}
 	return approval.PendingIn(s, target)
 }

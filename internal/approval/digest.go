@@ -3,7 +3,7 @@ package approval
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"path/filepath"
+	"reflect"
 	"sort"
 
 	"github.com/donkeydluffy/harness/internal/lock"
@@ -45,30 +45,39 @@ func BatchDigest(s *workspace.Snapshot, pending []Pending) string {
 	return hex.EncodeToString(h.Sum(nil))[:8]
 }
 
-// HydratePending 在锁文件为 v3 时按需读取 .harness/approved-texts.json.gz 回填 Pending.Before（ADR-047）。
-// 当快照损坏或缺少已批准单位的旧正文时返回 degraded=true 且不失败，保证降级展示而不崩溃（AC-075-2/B1）。
-func HydratePending(s *workspace.Snapshot, pending []Pending) ([]Pending, bool) {
+// HydratePending 对比原始元数据与只读视图，禁止把不同版本的正文用于确认。
+func HydratePending(s *workspace.Snapshot, pending []Pending) ([]Pending, bool, error) {
 	if s == nil || s.Lock == nil || s.Lock.Version < lock.SlimVersion || len(pending) == 0 {
-		return pending, false
+		return pending, false, nil
 	}
-	texts, err := lock.ReadTexts(filepath.Join(s.Root, filepath.FromSlash(lock.TextStoreFile)))
-	if err != nil {
-		return pending, true
-	}
-	out := append([]Pending(nil), pending...)
-	degraded := false
-	for i := range out {
-		id := out[i].Unit.ID
-		if out[i].Before != "" {
-			continue
+	current := s.Lock
+	if !s.ApprovalTextsLoaded {
+		view, err := lock.ReadApprovalView(s.Root, true)
+		if err != nil {
+			return nil, false, err
 		}
-		if rec, ok := s.Lock.Units[id]; ok && rec.Hash != "" {
-			if txt, found := texts[id]; found {
-				out[i].Before = txt
-			} else {
-				degraded = true
+		current = view.Current
+		if current.Version != s.Lock.Version || len(current.Units) != len(s.Lock.Units) {
+			return nil, false, lock.ErrApprovalBusy
+		}
+		for id, u := range current.Units {
+			u.Text = ""
+			if prev, ok := s.Lock.Units[id]; !ok || !reflect.DeepEqual(prev, u) {
+				return nil, false, lock.ErrApprovalBusy
 			}
 		}
 	}
-	return out, degraded
+	out := append([]Pending(nil), pending...)
+	degraded := false
+	for i, p := range out {
+		if rec, ok := current.Units[p.Unit.ID]; ok && rec.Hash != "" {
+			if rec.Text != "" && lock.Hash(rec.Text) != rec.Hash {
+				return nil, false, lock.ErrApprovalBusy
+			}
+			out[i].Before = rec.Text
+			out[i].TextMissing = rec.Text == "" && rec.Hash != lock.Hash("")
+			degraded = degraded || out[i].TextMissing
+		}
+	}
+	return out, degraded, nil
 }

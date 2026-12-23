@@ -89,6 +89,9 @@ func buildTaskView(s *workspace.Snapshot, states map[string]approval.Status, pen
 		var diff []string
 		if p, ok := pending[t.ID]; ok {
 			diff = simpleDiff(p.Before, p.Unit.Text)
+			if p.TextMissing {
+				diff = append([]string{"缺少旧文本基线，以下差异仅作参考"}, diff...)
+			}
 		}
 		deps := t.List("Depends")
 		kind := t.Fields["Kind"]
@@ -184,6 +187,9 @@ func buildPRDView(s *workspace.Snapshot, states map[string]approval.Status, pend
 			var diff []string
 			if p, ok := pending[req.ID]; ok {
 				diff = simpleDiff(p.Before, p.Unit.Text)
+				if p.TextMissing {
+					diff = append([]string{"缺少旧文本基线，以下差异仅作参考"}, diff...)
+				}
 			}
 			v.Items = append(v.Items, prdItem{
 				ID: req.ID, Kind: req.Kind, Title: req.Title,

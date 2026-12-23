@@ -24,22 +24,14 @@ var downstreamRules = []string{"trace.01", "task.02", "if.03", "task.07"}
 // 运行这些单位自身的检查并要求上游已批准，确认后写入批准记录。不修改产物文件。
 // 确认之后 busy 报告有代理命令开始执行时不写锁文件，返回 errAgentStarted。
 func approveUnits(root string, s *workspace.Snapshot, target string, cascade bool, t Terminal, busy func() bool) error {
-	var (
-		pending []approval.Pending
-		err     error
-	)
-	if cascade {
-		pending, err = approval.CascadePendingIn(s, target)
-	} else {
-		pending, err = approval.PendingIn(s, target)
-	}
+	pending, degraded, err := pendingWithTexts(s, target, cascade)
 	if err != nil {
 		return err
 	}
 	if len(pending) == 0 {
 		return ErrNothingPending
 	}
-	pending, degraded := approval.HydratePending(s, pending)
+
 	if rep := unitViolations(s, pending); len(rep.Violations) > 0 {
 		return &ViolationsError{Report: rep}
 	}
@@ -293,4 +285,21 @@ func reusedCoversHint(s *workspace.Snapshot, u approval.Unit) string {
 	}
 	sort.Strings(doneIDs)
 	return fmt.Sprintf("提示：Covers 中的 %s 已被已完成任务（%s）覆盖", strings.Join(dupRefs, ", "), strings.Join(doneIDs, ", "))
+}
+
+func pendingWithTexts(s *workspace.Snapshot, target string, cascade bool) ([]approval.Pending, bool, error) {
+	if cascade {
+		pending, err := approval.CascadePendingIn(s, target)
+		if err != nil {
+			return nil, false, err
+		}
+		return approval.HydratePending(s, pending)
+	}
+	pending, err := approval.PendingIn(s, target)
+	for _, p := range pending {
+		if p.TextMissing {
+			return pending, true, err
+		}
+	}
+	return pending, false, err
 }

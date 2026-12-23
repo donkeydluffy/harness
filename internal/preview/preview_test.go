@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/donkeydluffy/harness/internal/approval"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -255,5 +256,37 @@ func TestBuild_BatchDigestSingleAndCascade(t *testing.T) {
 	raw2, _ := os.ReadFile(res2.Path)
 	if !strings.Contains(string(raw2), `id="batch-digest">`+wantCasc+`</code>`) || wantCasc == wantSingle {
 		t.Fatalf("级联评审页应展示不同的级联批次校验码 %s (single=%s)", wantCasc, wantSingle)
+	}
+}
+
+func TestApprovalView_IF_068(t *testing.T) {
+	dir := t.TempDir()
+	path := "docs/PRD.md"
+	doc := "# PRD\n- Status: Draft\n- Current-Release: 1\n\n### FR-001 原始需求\n- Status: Active\n- Release: 1\n- Priority: P0\n"
+	writeFiles(t, dir, map[string]string{path: doc})
+	s, e := workspace.Load(dir, workspace.LoadOptions{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	s.Lock.Units = approval.Record(s, approval.Units(s), "review", time.Now())
+	text := filepath.Join(dir, ".harness/approved-texts.json.gz")
+	if e := s.Lock.WriteV3(filepath.Join(dir, "harness.lock"), text, nil); e != nil {
+		t.Fatal(e)
+	}
+	writeFiles(t, dir, map[string]string{path: strings.Replace(doc, "原始需求", "修改需求", 1)})
+	for _, want := range []string{"原始需求", "缺少旧文本基线"} {
+		r, e := Build(dir, Options{Target: "FR-001"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		b, e := os.ReadFile(r.Path)
+		if e != nil || !strings.Contains(string(b), want) || !strings.Contains(string(b), "修改需求") {
+			t.Fatal(want, e)
+		}
+		if want == "原始需求" {
+			if e := os.Remove(text); e != nil {
+				t.Fatal(e)
+			}
+		}
 	}
 }

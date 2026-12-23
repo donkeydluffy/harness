@@ -142,7 +142,10 @@ func Plan(s *workspace.Snapshot, byUnit bool) (ApprovalPlan, error) {
 	for _, id := range sorted {
 		all = append(all, Pending{Unit: byID[id], Before: s.Lock.Units[id].Text})
 	}
-	all, degraded := HydratePending(s, all)
+	all, degraded, err := HydratePending(s, all)
+	if err != nil {
+		return ApprovalPlan{}, err
+	}
 	byPending := make(map[string]Pending, len(all))
 	for _, p := range all {
 		byPending[p.Unit.ID] = p

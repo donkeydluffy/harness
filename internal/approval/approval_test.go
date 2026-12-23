@@ -472,14 +472,14 @@ func TestPendingIn_V3TextHydration_IF_072(t *testing.T) {
 	if err := os.WriteFile(textPath, []byte("corrupt-gz"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	hyd, degraded := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
-	if !degraded || hyd[0].Before != "" {
+	hyd, degraded, err := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
+	if err != nil || !degraded || hyd[0].Before != "" {
 		t.Fatalf("损坏快照应降级返回 degraded=true 且 Before 为空：degraded=%v before=%q", degraded, hyd[0].Before)
 	}
 	// 删除 .gz 时对已批准单位同样降级返回 degraded=true
 	_ = os.Remove(textPath)
-	_, degradedMissing := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
-	if !degradedMissing {
+	_, degradedMissing, err := HydratePending(s2, []Pending{{Unit: pend[0].Unit}})
+	if err != nil || !degradedMissing {
 		t.Fatal("缺少正文快照文件时应标记 degraded=true")
 	}
 }

@@ -122,6 +122,9 @@ func PreflightAll(root string, byUnit bool) (GuidedPreflightReport, error) {
 			DependsOn: append([]string(nil), b.DependsOn...), Status: "pending",
 			Units: make([]PreflightUnit, 0, len(b.Units)), Diffs: map[string][]string{},
 		}
+		if plan.Degraded {
+			gb.Hints = append(gb.Hints, "缺少旧文本基线，差异展示将降级")
+		}
 		gb.review = review(s, b.Units)
 		gb.review.byUnit = byUnit
 		for _, p := range b.Units {

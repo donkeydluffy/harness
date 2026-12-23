@@ -325,8 +325,9 @@ func Chain(s *workspace.Snapshot, id string) []Status {
 
 // Pending 是待批准的单位；Before 为上次批准时的内容，新增单位为空。
 type Pending struct {
-	Unit   Unit
-	Before string
+	Unit        Unit
+	Before      string
+	TextMissing bool
 }
 
 // PendingIn 返回 target 范围内新增、修改、批准失效的单位（IF-029）。target 为产物路径、prd 或单位编号。
@@ -359,8 +360,8 @@ func PendingIn(s *workspace.Snapshot, target string) ([]Pending, error) {
 		}
 		out = append(out, Pending{Unit: u, Before: s.Lock.Units[u.ID].Text})
 	}
-	out, _ = HydratePending(s, out)
-	return out, nil
+	out, _, err := HydratePending(s, out)
+	return out, err
 }
 
 // Record 为确认批准的单位生成批准记录，记录各上游单位当前的哈希（IF-029）。

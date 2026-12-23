@@ -21,6 +21,7 @@ import (
 
 // Snapshot 是一次检查的只读输入。规则只读快照，不自行读文件。
 type Snapshot struct {
+	ApprovalTextsLoaded bool     // 写入回调内的记录含同一事务读取的正文
 	IntegrationProblems []string // 按报告路径记录运行证据问题
 
 	Root      string
@@ -103,7 +104,7 @@ func Load(root string, opt LoadOptions) (*Snapshot, error) {
 	if err := CheckManifestCompat(mf, version.Current()); err != nil {
 		return nil, err
 	}
-	s := &Snapshot{Root: root, Config: cfg, Lock: lk, Baseline: bl, Manifest: mf, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
+	s := &Snapshot{Root: root, Config: cfg, Lock: lk, ApprovalTextsLoaded: opt.Current != nil, Baseline: bl, Manifest: mf, Ignore: LoadIgnore(root), CommitRange: opt.CommitRange, Message: opt.Message}
 	r, repoErr := vcs.Open(root)
 	if repoErr == nil {
 		s.Repo = r

@@ -30,6 +30,9 @@ func withApprovalLock(root, batch string, fn func(string) error) error {
 // harness:IF-098
 func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error {
 	return withApprovalLock(root, batch, func(dir string) error {
+		if err := recoverApproval(root, dir); err != nil {
+			return fmt.Errorf("批准批次 %s 恢复失败：%w", batch, err)
+		}
 		path, textPath := filepath.Join(root, File), filepath.Join(root, TextStoreFile)
 		current, err := Read(path)
 		if err != nil {
@@ -49,6 +52,6 @@ func UpdateApproval(root, batch string, update func(current *Lock) (changed bool
 		if err != nil || !changed {
 			return err
 		}
-		return current.WriteV3(path, textPath, nil)
+		return publishApproval(root, dir, batch, current, os.Rename)
 	})
 }

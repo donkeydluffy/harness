@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -110,7 +111,7 @@ func New() *Lock {
 //
 // harness:IF-006
 func Read(path string) (*Lock, error) {
-	src, err := os.ReadFile(path)
+	src, err := readApprovalFile(filepath.Dir(path), path)
 	if errors.Is(err, fs.ErrNotExist) {
 		l := New()
 		l.Version = 1 // 尚未锁定：没有批准记录可比对，按 Release 1 的规则只检查文件头

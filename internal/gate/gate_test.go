@@ -324,3 +324,12 @@ func TestGateProtectManifestAndVersionSkew(t *testing.T) {
 		t.Fatalf("B == P SessionStart 不应输出冗余升级提示，实际：%+v", dSame)
 	}
 }
+
+func TestApprovalFiles_IF_018(t *testing.T) {
+	s := load(t, project(t, nil))
+	for _, name := range []string{"writer.lock", "pending", "committed", "next-0", "restore"} {
+		if d := Decide(s, Request{Kind: Write, Paths: []string{".harness/session/approval/" + name}}); d.Allow || d.Rule != "gate.protect" {
+			t.Fatal(name, d)
+		}
+	}
+}

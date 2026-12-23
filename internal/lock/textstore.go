@@ -41,7 +41,7 @@ type slimLock struct {
 //
 // harness:IF-074
 func ReadTexts(path string) (map[string]string, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := readApprovalFile(filepath.Dir(filepath.Dir(path)), path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return map[string]string{}, nil
 	}

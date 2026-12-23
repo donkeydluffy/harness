@@ -619,7 +619,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现其他仓库同名 go run 入口写受保护文件却未恢复。分离语法筛选与程序身份判断，核对受信二进制、源码根与执行上下文，身份不明走普通门禁。补 AC-099-1 的 E1、E2，检查找回副本、PATH 遮蔽、复合命令和代理代批拒绝。
 
 ### T-376 端到端验证可信等待、超时与唤醒
-- Status: Todo
+- Status: Done
 - Covers: AC-099-1, AC-095-1
 - Design: MOD-02, MOD-01, IF-019, IF-025, IF-086, IF-087, ADR-058
 - Flow: FLOW-42

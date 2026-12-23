@@ -404,7 +404,48 @@ func TestRelease20_AllAcceptanceCasesCovered(t *testing.T) {
 	}
 }
 
-func TestWait_AC_095_1_N1(t *testing.T) {
+func waitEvent(t *testing.T, dir, bin, host, kind, command string) {
+	t.Helper()
+	input := map[string]any{"session_id": "wait", "tool_use_id": "await", "cwd": dir, "tool_name": "Bash", "tool_input": map[string]string{"command": command}}
+	if host == "agy" {
+		input = map[string]any{"conversationId": "wait", "toolCall": map[string]any{"id": "await", "name": "run_command", "args": map[string]string{"Cwd": dir, "CommandLine": command}}}
+	}
+	in, _ := json.Marshal(input)
+	var stderr bytes.Buffer
+	hook := exec.Command(bin, "gate", host, kind)
+	hook.Dir, hook.Stdin, hook.Stderr = dir, bytes.NewReader(in), &stderr
+	if err := hook.Run(); err != nil || stderr.Len() != 0 {
+		t.Fatal(err, stderr.String())
+	}
+}
+
+func waitSource(t *testing.T, dir string) string {
+	t.Helper()
+	for _, name := range []string{"cmd", "internal", "design"} {
+		if err := os.CopyFS(filepath.Join(dir, name), os.DirFS(filepath.Join("../..", name))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"go.mod", "go.sum"} {
+		b, err := os.ReadFile(filepath.Join("../..", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		putFile(t, dir, name, string(b))
+	}
+	cliGit(t, dir, "init", "-q")
+	cliGit(t, dir, "add", ".")
+	cliGit(t, dir, "commit", "-qm", "bootstrap fixture")
+	bin := filepath.Join(t.TempDir(), "harness")
+	build := exec.Command("go", "build", "-buildvcs=true", "-o", bin, "./cmd/harness")
+	build.Dir = dir
+	if b, err := build.CombinedOutput(); err != nil {
+		t.Fatal(err, string(b))
+	}
+	return bin
+}
+
+func TestWait_AC_095_1_N1_AC_099_1_N1(t *testing.T) {
 	origTerm, origOpen, origIdle := makeTerminal, serveOpenFunc, serveIdleTimeout
 	t.Cleanup(func() { makeTerminal, serveOpenFunc, serveIdleTimeout = origTerm, origOpen, origIdle })
 	bin := filepath.Join(t.TempDir(), "harness")
@@ -412,67 +453,75 @@ func TestWait_AC_095_1_N1(t *testing.T) {
 		t.Fatal(err, string(out))
 	}
 	t.Setenv("PATH", filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("PATH"))
-	for _, mode := range []string{"terminal", "loopback"} {
-		t.Run(mode, func(t *testing.T) {
-			dir := r20Fixture(t, "")
-			event := func(kind string) {
-				in, _ := json.Marshal(map[string]any{"session_id": "wait", "cwd": dir, "tool_name": "Bash", "tool_input": map[string]string{"command": "harness wait-approve --timeout 10s --json"}})
-				var stderr bytes.Buffer
-				hook := exec.Command(bin, "gate", "claudecode", kind)
-				hook.Dir, hook.Stdin, hook.Stderr = dir, bytes.NewReader(in), &stderr
-				if err := hook.Run(); err != nil || stderr.Len() != 0 {
-					t.Fatal(stderr.String())
-				}
-			}
-			event("PreToolUse")
-			if _, ok := gate.Running(dir); ok {
-				t.Fatal("wait blocked approval")
-			}
-			cmd := exec.Command(bin, "wait-approve", "--timeout", "10s", "--json")
-			var out bytes.Buffer
-			cmd.Dir, cmd.Stdout = dir, &out
-			if err := cmd.Start(); err != nil {
-				t.Fatal(err)
-			}
-			done := make(chan error, 1)
-			go func() { done <- cmd.Wait() }()
-			select {
-			case err := <-done:
-				t.Fatal("premature exit", err)
-			case <-time.After(150 * time.Millisecond):
-			}
-			if mode == "terminal" {
-				r20ApproveAll(t, dir)
-			} else {
-				base, tok, pin, exit := startLoopback(t, dir)
-				c, body := r20HTTP(t, http.MethodPost, base+"/api/unlock", tok, map[string]any{"pin": pin})
-				for {
-					var st lbState
-					if c != http.StatusOK || json.Unmarshal(body, &st) != nil {
-						t.Fatal(c, string(body))
+
+	for _, host := range []string{"claudecode", "codex", "agy"} {
+		for _, entry := range []string{"installed", "source"} {
+			for _, mode := range []string{"terminal", "loopback"} {
+				t.Run(host+"/"+entry+"/"+mode, func(t *testing.T) {
+					dir := r20Fixture(t, "")
+					program := bin
+					args := []string{"harness", "wait-approve", "--timeout", "10s", "--json"}
+					if entry == "source" {
+						t.Setenv("GOROOT", "")
+						t.Setenv("GOWORK", "off")
+						t.Setenv("GOFLAGS", "")
+						t.Setenv("GOENV", "off")
+						program = waitSource(t, dir)
+						args = append([]string{"go", "run", "./cmd/harness"}, args[1:]...)
 					}
-					if st.Done {
-						break
+					event := func(kind string) { waitEvent(t, dir, program, host, kind, strings.Join(args, " ")) }
+					event("PreToolUse")
+					if _, ok := gate.Running(dir); ok {
+						t.Fatal("wait blocked approval")
 					}
-					c, body = r20HTTP(t, http.MethodPost, base+"/api/approve", tok, map[string]any{"batchIndex": st.CurrentIndex, "digest": st.Batches[st.CurrentIndex].Digest})
-				}
-				if <-exit != ExitOK {
-					t.Fatal("loopback failed")
-				}
+					cmd := exec.Command(args[0], args[1:]...)
+					var out bytes.Buffer
+					cmd.Dir, cmd.Stdout = dir, &out
+					if err := cmd.Start(); err != nil {
+						t.Fatal(err)
+					}
+					done := make(chan error, 1)
+					go func() { done <- cmd.Wait() }()
+					select {
+					case err := <-done:
+						t.Fatal("premature exit", err)
+					case <-time.After(150 * time.Millisecond):
+					}
+					if mode == "terminal" {
+						r20ApproveAll(t, dir)
+					} else {
+						base, tok, pin, exit := startLoopback(t, dir)
+						c, body := r20HTTP(t, http.MethodPost, base+"/api/unlock", tok, map[string]any{"pin": pin})
+						for {
+							var st lbState
+							if c != http.StatusOK || json.Unmarshal(body, &st) != nil {
+								t.Fatal(c, string(body))
+							}
+							if st.Done {
+								break
+							}
+							c, body = r20HTTP(t, http.MethodPost, base+"/api/approve", tok, map[string]any{"batchIndex": st.CurrentIndex, "digest": st.Batches[st.CurrentIndex].Digest})
+						}
+						if <-exit != ExitOK {
+							t.Fatal("loopback failed")
+						}
+					}
+					var rep app.WaitApproveReport
+					if err := <-done; err != nil || json.Unmarshal(out.Bytes(), &rep) != nil || !rep.Completed || len(rep.Ready) != 2 {
+						t.Fatal(err, out.String())
+					}
+					event("PostToolUse")
+					// 首次读取也消耗时间预算，过期不能借历史完成事件报告成功。
+					if out, diag, code := runIn(t, dir, "wait-approve", "--timeout", "1ns", "--json"); code != ExitViolated || !strings.Contains(out, `"completed": false`) || !strings.Contains(diag, "状态不可读") {
+						t.Fatalf("expired: %d %s %s", code, out, diag)
+					}
+					if out, _, code := runIn(t, dir, "wait-approve", "--timeout", "2s", "--json"); code != ExitOK || !strings.Contains(out, `"completed": true`) {
+						t.Fatal(out)
+					}
+
+				})
 			}
-			var rep app.WaitApproveReport
-			if err := <-done; err != nil || json.Unmarshal(out.Bytes(), &rep) != nil || !rep.Completed || len(rep.Ready) != 2 {
-				t.Fatal(err, out.String())
-			}
-			event("PostToolUse")
-			// 首次读取也消耗时间预算，过期不能借历史完成事件报告成功。
-			if out, diag, code := runIn(t, dir, "wait-approve", "--timeout", "1ns", "--json"); code != ExitViolated || !strings.Contains(out, `"completed": false`) || !strings.Contains(diag, "状态不可读") {
-				t.Fatalf("expired: %d %s %s", code, out, diag)
-			}
-			if out, _, code := runIn(t, dir, "wait-approve", "--timeout", "2s", "--json"); code != ExitOK || !strings.Contains(out, `"completed": true`) {
-				t.Fatal(out)
-			}
-		})
+		}
 	}
 }
 
@@ -511,5 +560,57 @@ func TestLoopbackMerge_AC_094_1_N1(t *testing.T) {
 	events, err := metrics.Read(dir, time.Time{})
 	if err != nil || len(events) == 0 || events[len(events)-1].Approved != 1 {
 		t.Fatal(err, events)
+	}
+}
+
+func TestWaitFailure_AC_099_1_B1(t *testing.T) {
+	dir := r20Fixture(t, "")
+	t.Setenv("GOROOT", "")
+	t.Setenv("GOENV", "off")
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOWORK", "off")
+	bin := waitSource(t, dir)
+	t.Setenv("PATH", filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if err := gate.Before(dir, "wait"); err != nil {
+		t.Fatal(err)
+	}
+	since, ok := gate.Running(dir)
+	if !ok {
+		t.Fatal("no original snapshot")
+	}
+	for _, host := range []string{"claudecode", "codex", "agy"} {
+		for _, prefix := range []string{"harness", "go run ./cmd/harness"} {
+			command := prefix + " wait-approve --timeout=500ms --json"
+			waitEvent(t, dir, bin, host, "PreToolUse", command)
+			check := func() {
+				entries, err := os.ReadDir(filepath.Join(dir, ".harness", "snap"))
+				if err != nil || len(entries) != 1 {
+					t.Fatal("unexpected registration", host, prefix, entries, err)
+				}
+				if ts, running := gate.Running(dir); !running || !ts.Equal(since) {
+					t.Fatal("lost original", host, prefix)
+				}
+			}
+			check()
+			args := strings.Fields(command)
+			cmd := exec.Command(args[0], args[1:]...)
+			cmd.Dir = dir
+			b, err := cmd.Output()
+			var report app.WaitApproveReport
+			if err == nil || json.Unmarshal(b, &report) != nil || report.Completed || report.Remaining <= 0 || len(report.PendingIDs) == 0 {
+				t.Fatal(err, string(b))
+			}
+			waitEvent(t, dir, bin, host, "PostToolUseFailure", command)
+			check()
+		}
+	}
+	if _, err := gate.After(dir, "wait", func(string) bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+	// 检出根相同但源码已变，必须退回普通保护。
+	putFile(t, dir, "cmd/harness/untracked.go", "package main\n")
+	waitEvent(t, dir, bin, "codex", "PreToolUse", "go run ./cmd/harness wait-approve")
+	if _, ok := gate.Running(dir); !ok {
+		t.Fatal("untracked source trusted")
 	}
 }

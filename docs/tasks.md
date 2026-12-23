@@ -564,7 +564,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现锁定与归档整份写回过期副本。分别处理 Items 变更、旧格式迁移、已归档正文裁剪，先核验再修改。注入归档写入失败，核对任务、进度与两份批准文件一致，验证旧版与空锁行为。
 
 ### T-371 保护规格同步和跨仓契约更新中的并发批准
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-094-1, AC-094-2
 - Design: MOD-02, IF-083, IF-084, IF-098, IF-099, ADR-058

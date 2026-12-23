@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -125,5 +126,95 @@ func TestSpecBundle_IF_083(t *testing.T) {
 	}
 	if _, err := SyncSpec(eng, out3, false); err == nil {
 		t.Fatalf("篡改文件哈希不匹配应拒绝同步")
+	}
+}
+
+func TestSpecPublishFailure_IF_083(t *testing.T) {
+	prod := makeProductRepo(t, "incoming", "")
+	approveAllUnitsForTest(t, prod, "pm")
+	bundle := t.TempDir()
+	if _, e := ExportSpec(prod, bundle); e != nil {
+		t.Fatal(e)
+	}
+	root := concurrentRoot(t)
+	path := filepath.Join(root, "docs/PRD.md")
+	original, _ := os.ReadFile(path)
+	if _, e := SyncSpec(root, bundle, true); e != nil || lock.Exists(filepath.Join(root, ".harness/session/approval")) {
+		t.Fatal("dry run", e)
+	}
+	if e := os.MkdirAll(filepath.Join(root, ".harness/session/approval/next-1"), 0700); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := SyncSpec(root, bundle, false); e == nil {
+		t.Error("missed write failure")
+	}
+	if after, _ := os.ReadFile(path); !bytes.Equal(original, after) {
+		t.Error("partial sync")
+	}
+}
+
+func TestConcurrentApprovalSync_IF_083_IF_084(t *testing.T) {
+	prod := makeProductRepo(t, "incoming", "")
+	approveAllUnitsForTest(t, prod, "pm")
+	bundle := t.TempDir()
+	if _, e := ExportSpec(prod, bundle); e != nil {
+		t.Fatal(e)
+	}
+	for _, kind := range []string{"spec", "contracts"} {
+		for _, conflict := range []bool{false, true} {
+			root := concurrentRoot(t)
+			if kind == "contracts" {
+				setupSyncContracts(t, root)
+			}
+			path := filepath.Join(root, "docs/PRD.md")
+			before, _ := os.ReadFile(path)
+			commit := participant(t, root, "T-002")
+			var approved lock.UnitApproval
+			write := func(r, b string, update func(*lock.Lock) (bool, error)) error {
+				commit(true)
+				if conflict {
+					e := lock.UpdateApproval(r, "parallel", func(l *lock.Lock) (bool, error) {
+						if kind == "spec" {
+							rec := l.Units["FR-001"]
+							rec.By = "parallel"
+							l.Units["FR-001"] = rec
+						} else {
+							l.Contracts = map[string]lock.ContractLock{"core": {Repo: "parallel"}}
+						}
+						return true, nil
+					})
+					if e != nil {
+						t.Fatal(e)
+					}
+				}
+				v, e := lock.ReadApprovalView(r, true)
+				if e != nil {
+					t.Fatal(e)
+				}
+				approved = v.Current.Units["T-002"]
+				return lock.UpdateApproval(r, b, update)
+			}
+			var err error
+			if kind == "spec" {
+				_, err = syncSpec(root, bundle, false, write)
+			} else {
+				_, err = syncContracts(root, write)
+			}
+			if conflict != (err != nil) {
+				t.Fatal(kind, conflict, err)
+			}
+			v, e := lock.ReadApprovalView(root, true)
+			if e != nil || approved.By != "T-002" || approved.Text == "" || !reflect.DeepEqual(v.Current.Units["T-002"], approved) {
+				t.Fatal(kind, e)
+			}
+			if conflict {
+				after, _ := os.ReadFile(path)
+				if !bytes.Equal(before, after) || kind == "spec" && v.Current.Units["FR-001"].By != "parallel" || kind == "contracts" && v.Current.Contracts["core"].Repo != "parallel" {
+					t.Fatal("overwrote concurrent update")
+				}
+			} else if kind == "spec" && v.Current.Units["FR-001"].By != "pm" || kind == "contracts" && v.Current.Contracts["core"].Repo == "" {
+				t.Fatal("missing update")
+			}
+		}
 	}
 }

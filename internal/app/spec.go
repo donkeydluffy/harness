@@ -5,9 +5,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -55,7 +58,7 @@ func ExportSpec(root, outDir string) (SpecManifest, error) {
 		return SpecManifest{}, fmt.Errorf("导出目录不能为空")
 	}
 	registerRules()
-	s, err := workspace.Load(root, workspace.LoadOptions{})
+	s, err := maintenanceView(root, false)
 	if err != nil {
 		return SpecManifest{}, err
 	}
@@ -96,7 +99,7 @@ func ExportSpec(root, outDir string) (SpecManifest, error) {
 	}
 
 	// 4. 提取全部有效已批准的产品层单位（含按需解压的正文基线）
-	texts, _ := lock.ReadTexts(filepath.Join(root, filepath.FromSlash(lock.TextStoreFile)))
+
 	states := approval.Evaluate(s)
 	units := map[string]SpecUnit{}
 	for id, st := range states {
@@ -108,8 +111,8 @@ func ExportSpec(root, outDir string) (SpecManifest, error) {
 			continue
 		}
 		txt := rec.Text
-		if txt == "" {
-			txt = texts[id]
+		if txt != "" && lock.Hash(txt) != rec.Hash {
+			return SpecManifest{}, lock.ErrApprovalBusy
 		}
 		if txt == "" {
 			txt = st.Unit.Text
@@ -162,6 +165,10 @@ func ExportSpec(root, outDir string) (SpecManifest, error) {
 
 // SyncSpec 校验规格包完整性后同步文件并合并产品层批准单位（附带 source 出处），保留本地工程层批准并报告受影响下游单位（IF-083）。
 func SyncSpec(root, bundleDir string, dryRun bool) (SpecSyncResult, error) {
+	return syncSpec(root, bundleDir, dryRun, lock.UpdateApproval)
+}
+
+func syncSpec(root, bundleDir string, dryRun bool, write approvalWriter) (SpecSyncResult, error) {
 	if strings.TrimSpace(bundleDir) == "" {
 		return SpecSyncResult{}, fmt.Errorf("规格包目录不能为空")
 	}
@@ -187,7 +194,7 @@ func SyncSpec(root, bundleDir string, dryRun bool) (SpecSyncResult, error) {
 	bundleBytes := make(map[string][]byte, len(rels))
 	for _, rel := range rels {
 		clean := filepath.ToSlash(filepath.Clean(rel))
-		if filepath.IsAbs(rel) || strings.HasPrefix(clean, "../") || clean == ".." {
+		if clean != rel || (!workspace.IsPRDPath(clean) && clean != "docs/ui.md" && clean != "design/tokens.json") {
 			return SpecSyncResult{}, fmt.Errorf("规格包包含非法文件路径：%q", rel)
 		}
 		b, err := os.ReadFile(filepath.Join(bundleDir, filepath.FromSlash(clean)))
@@ -201,13 +208,18 @@ func SyncSpec(root, bundleDir string, dryRun bool) (SpecSyncResult, error) {
 	}
 
 	// 2. 加载本地快照并计算拟变更文件与受波及下游工程单位
-	s, err := workspace.Load(root, workspace.LoadOptions{})
+	s, err := maintenanceView(root, !dryRun)
 	if err != nil {
 		return SpecSyncResult{}, err
 	}
+	before := map[string][]byte{}
 	var changedFiles []string
 	for _, rel := range rels {
 		cur, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+		if err != nil && !os.IsNotExist(err) {
+			return SpecSyncResult{}, err
+		}
+		before[rel] = cur
 		if err != nil || !bytes.Equal(cur, bundleBytes[rel]) {
 			changedFiles = append(changedFiles, rel)
 		}
@@ -230,46 +242,72 @@ func SyncSpec(root, bundleDir string, dryRun bool) (SpecSyncResult, error) {
 		return res, nil
 	}
 
-	// 3. 写入同步文件并合并产品层批准单位（保留本地工程层批准）
-	for _, rel := range rels {
-		dst := filepath.Join(root, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return SpecSyncResult{}, err
-		}
-		if err := os.WriteFile(dst, bundleBytes[rel], 0o644); err != nil {
-			return SpecSyncResult{}, err
-		}
-	}
-	l := s.Lock
-	if l.Version < lock.UnitVersion {
-		l.Version = lock.SlimVersion
-	}
-	if l.Units == nil {
-		l.Units = map[string]lock.UnitApproval{}
-	}
 	source := m.Source
 	if source == "" {
 		source = filepath.Base(bundleDir)
 	}
-	for _, id := range syncedUnits {
-		su := m.Units[id]
-		ups := map[string]string{}
-		for k, v := range su.Upstream {
-			ups[k] = v
+	var written []string
+	err = write(root, "sync spec", func(l *lock.Lock) (bool, error) {
+		conflict := func(id string) error {
+			return fmt.Errorf("sync spec 复核冲突：%s 已变化，请重新同步", id)
 		}
-		l.Units[id] = lock.UnitApproval{
-			Hash:     su.Hash,
-			Text:     su.Text,
-			By:       su.By,
-			At:       su.At,
-			Upstream: ups,
-			Source:   source,
+		if !maps.Equal(l.Items, s.Lock.Items) || len(l.Legacy) > 0 {
+			return false, conflict("harness.lock")
 		}
-	}
-	if after, err := workspace.Load(root, workspace.LoadOptions{}); err == nil {
+		for _, id := range syncedUnits {
+			if !reflect.DeepEqual(l.Units[id], s.Lock.Units[id]) {
+				return false, conflict(id)
+			}
+		}
+		for _, rel := range rels {
+			cur, e := os.ReadFile(filepath.Join(root, rel))
+			if (e != nil && !os.IsNotExist(e)) || (cur == nil) != (before[rel] == nil) || !bytes.Equal(cur, before[rel]) {
+				return false, conflict(rel)
+			}
+		}
+		res.AffectedUnits = computeAffectedDownstream(l, m.Units)
+		for _, rel := range changedFiles {
+			dst := filepath.Join(root, rel)
+			if e := os.MkdirAll(filepath.Dir(dst), 0755); e != nil {
+				return false, e
+			}
+			if e := replaceSpec(dst, bundleBytes[rel]); e != nil {
+				return false, e
+			}
+			written = append(written, rel)
+		}
+		after, e := workspace.Load(root, workspace.LoadOptions{Current: l})
+		if e != nil {
+			return false, e
+		}
+		valid := map[string]string{}
+		for _, u := range approval.Units(after) {
+			if isProductUnit(u) {
+				valid[u.ID] = u.Hash
+			}
+		}
+		for _, id := range syncedUnits {
+			su := m.Units[id]
+			if su.Hash == "" || valid[id] != su.Hash || lock.Hash(su.Text) != su.Hash {
+				return false, conflict(id)
+			}
+			l.Units[id] = lock.UnitApproval{Hash: su.Hash, Text: su.Text, By: su.By, At: su.At, Upstream: su.Upstream, Source: source}
+		}
+		l.Version = lock.SlimVersion
 		l.Items = after.LockItems()
-	}
-	if err := writeSlimLock(root, l, nil); err != nil {
+		return true, nil
+	})
+	if err != nil {
+		for _, rel := range written {
+			p := filepath.Join(root, rel)
+			if cur, e := os.ReadFile(p); e != nil || !bytes.Equal(cur, bundleBytes[rel]) {
+				err = errors.Join(err, fmt.Errorf("%s 已变化，保留现场，请核对", rel))
+			} else if before[rel] == nil {
+				err = errors.Join(err, os.Remove(p))
+			} else {
+				err = errors.Join(err, replaceSpec(p, before[rel]))
+			}
+		}
 		return SpecSyncResult{}, err
 	}
 	return res, nil
@@ -373,4 +411,19 @@ func marshalDeterministicJSON(v any) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+func replaceSpec(path string, b []byte) error {
+	f, e := os.CreateTemp(filepath.Dir(path), ".sync-*")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(f.Name())
+	if e = f.Chmod(0644); e == nil {
+		_, e = f.Write(b)
+	}
+	if err := errors.Join(e, f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }

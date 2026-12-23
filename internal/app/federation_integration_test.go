@@ -101,3 +101,23 @@ func TestFederation_IF_084(t *testing.T) {
 		t.Fatalf("missing harness.work.json should return error")
 	}
 }
+
+func TestContractsInterrupted_IF_084(t *testing.T) {
+	root := interruptedApproval(t)
+	setupSyncContracts(t, root)
+	if _, e := SyncContracts(root); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func setupSyncContracts(t *testing.T, root string) {
+	t.Helper()
+	provider := t.TempDir()
+	setupProviderRepo(t, provider, "func Run() error", false)
+	if _, e := ExportContracts(provider, filepath.Join(root, "bundle.json")); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.WriteFile(filepath.Join(root, "harness.json"), []byte(`{"upstreamContracts":[{"alias":"core","path":"bundle.json"}]}`), 0644); e != nil {
+		t.Fatal(e)
+	}
+}

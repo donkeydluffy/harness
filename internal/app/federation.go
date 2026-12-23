@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -180,17 +181,18 @@ func extractDesignSig(raw, id string) string {
 
 // SyncContracts 校验 harness.json 声明的全部 upstreamContracts 契约包并锁入本地 harness.lock 的 contracts 段，输出破坏性差异（IF-084）。
 func SyncContracts(root string) (ContractSyncResult, error) {
-	s, err := workspace.Load(root, workspace.LoadOptions{})
+	return syncContracts(root, lock.UpdateApproval)
+}
+
+func syncContracts(root string, write approvalWriter) (ContractSyncResult, error) {
+	s, err := maintenanceView(root, true)
 	if err != nil {
 		return ContractSyncResult{}, err
 	}
 	if len(s.Config.UpstreamContracts) == 0 {
 		return ContractSyncResult{Aliases: []string{}}, nil
 	}
-	next := make(map[string]lock.ContractLock, len(s.Lock.Contracts)+len(s.Config.UpstreamContracts))
-	for k, v := range s.Lock.Contracts {
-		next[k] = v
-	}
+	next := map[string]lock.ContractLock{}
 	var aliases []string
 	var breaking []ContractDiff
 	for _, uc := range s.Config.UpstreamContracts {
@@ -219,15 +221,28 @@ func SyncContracts(root string) (ContractSyncResult, error) {
 	sort.Slice(breaking, func(i, j int) bool {
 		return breaking[i].Alias+":"+breaking[i].ID < breaking[j].Alias+":"+breaking[j].ID
 	})
-	s.Lock.Contracts = next
-	if s.Lock.Version >= lock.SlimVersion || len(s.Lock.Units) > 0 {
-		err = writeSlimLock(root, s.Lock, nil)
-	} else {
-		if s.Lock.Version < lock.UnitVersion {
-			s.Lock.Version = lock.UnitVersion
+	err = write(root, "sync contracts", func(l *lock.Lock) (bool, error) {
+		cfg, err := workspace.LoadConfig(filepath.Join(root, workspace.ConfigFile))
+		if err != nil {
+			return false, err
 		}
-		err = s.Lock.Write(filepath.Join(root, lock.File))
-	}
+		if !reflect.DeepEqual(cfg.UpstreamContracts, s.Config.UpstreamContracts) {
+			return false, fmt.Errorf("sync contracts 复核配置冲突，请重新同步")
+		}
+		if l.Contracts == nil {
+			l.Contracts = map[string]lock.ContractLock{}
+		}
+		for _, alias := range aliases {
+			if !reflect.DeepEqual(l.Contracts[alias], s.Lock.Contracts[alias]) {
+				return false, fmt.Errorf("sync contracts 复核冲突：%s 已变化，请重新同步", alias)
+			}
+			l.Contracts[alias] = next[alias]
+		}
+		if l.Version < lock.UnitVersion && len(l.Legacy) == 0 {
+			l.Version = lock.UnitVersion
+		}
+		return true, nil
+	})
 	if err != nil {
 		return ContractSyncResult{}, err
 	}

@@ -40,7 +40,7 @@ func TestCSharp_AC_063_1_N2(t *testing.T) {
 
 func TestCSharp_AC_063_1_B1(t *testing.T) {
 	dir := writeTree(t, map[string]string{".editorconfig": "# custom\nroot = true\n"})
-	runHarness(t, dir, "init", "--lang", "csharp", "--ci-version", "v0.9.0")
+	runHarness(t, dir, "init", "--lang", "csharp", "--ci-version", "v0.2.900")
 	if got := readFile(t, dir, ".editorconfig"); got != "# custom\nroot = true\n" {
 		t.Fatalf("已有 .editorconfig 不应被改动：%q", got)
 	}

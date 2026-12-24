@@ -50,7 +50,7 @@ func TestLock_IF_023(t *testing.T) {
 		t.Fatal("拒绝锁定时不应写锁文件")
 	}
 	dir = t.TempDir()
-	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.0"}); err != nil {
+	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := Lock(dir); err != nil {
@@ -76,14 +76,14 @@ func TestApprove_IF_024(t *testing.T) {
 
 func TestInit_IF_026(t *testing.T) {
 	dir := t.TempDir()
-	res, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.0"})
+	res, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.900"})
 	if err != nil || len(res.Written) == 0 {
 		t.Fatalf("init：%v %+v", err, res)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "harness.json")); err != nil {
 		t.Fatal("应生成 harness.json")
 	}
-	if _, err := Init(t.TempDir(), scaffold.InitOptions{Languages: []string{"cobol"}, Version: "0.2.0"}); err == nil {
+	if _, err := Init(t.TempDir(), scaffold.InitOptions{Languages: []string{"cobol"}, Version: "0.2.900"}); err == nil {
 		t.Fatal("不支持的语言应返回错误")
 	}
 }
@@ -115,7 +115,7 @@ const approveOverview = "# 架构总览\n\n- Status: Draft\n\n### MOD-01 a\n- St
 func approvedRepo(t *testing.T, sig, code string, tasks string) string {
 	t.Helper()
 	dir := t.TempDir()
-	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.0"}); err != nil {
+	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := Lock(dir); err != nil {
@@ -205,7 +205,7 @@ func (a *agentTTY) Confirm(string) bool {
 // 人确认后、写入锁文件前有代理命令开始执行：不写锁文件，等命令结束后重新列出并再次确认。
 func TestApprove_IF_024_AgentStarted(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.0"}); err != nil {
+	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Version: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := Lock(dir); err != nil {
@@ -221,4 +221,9 @@ func TestApprove_IF_024_AgentStarted(t *testing.T) {
 	if _, ok := gate.Running(dir); ok {
 		t.Fatal("命令应已结束")
 	}
+}
+
+// 固定版本样本与历史迁移测试只使用当前源码构建，登记仅对本包测试有效。
+func init() {
+	scaffold.VerifiedCIBuilds = "0.2.900:2,0.22.0:2,0.23.0:2,0.24.0:2,0.25.0:2"
 }

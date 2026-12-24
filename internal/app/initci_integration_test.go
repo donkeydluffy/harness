@@ -26,7 +26,7 @@ func before(s, a, b string) bool {
 
 func TestInit_AC_014_1_N1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go,python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go,python", "--ci-version", "0.2.900")
 	var cfg struct{ Tools map[string]map[string]string }
 	json.Unmarshal([]byte(readFile(t, dir, "harness.json")), &cfg)
 	if cfg.Tools["go"]["format"] != "gofmt -l ." || cfg.Tools["go"]["lint"] != "go vet ./..." ||
@@ -37,7 +37,7 @@ func TestInit_AC_014_1_N1(t *testing.T) {
 
 func TestInit_AC_014_1_E1(t *testing.T) {
 	dir := t.TempDir()
-	r := runHarness(t, dir, "init", "--lang", "cobol", "--ci-version", "0.2.0")
+	r := runHarness(t, dir, "init", "--lang", "cobol", "--ci-version", "0.2.900")
 	if r.Code == 0 || !strings.Contains(r.Stderr, "go") || !strings.Contains(r.Stderr, "python") {
 		t.Fatalf("不支持的语言应失败并列出支持的语言：%d %s", r.Code, r.Stderr)
 	}
@@ -47,7 +47,7 @@ func TestInit_AC_014_1_E1(t *testing.T) {
 
 func TestInit_AC_014_6_N1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.900")
 	if !strings.Contains(readFile(t, dir, "ruff.toml"), "[lint]") {
 		t.Fatal("应生成 ruff.toml")
 	}
@@ -55,7 +55,7 @@ func TestInit_AC_014_6_N1(t *testing.T) {
 
 func TestInit_AC_014_6_B1(t *testing.T) {
 	dir := writeTree(t, map[string]string{"ruff.toml": "line-length = 79\n"})
-	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.900")
 	if got := readFile(t, dir, "ruff.toml"); got != "line-length = 79\n" {
 		t.Fatalf("已有的 ruff.toml 不应改动：%q", got)
 	}
@@ -63,7 +63,7 @@ func TestInit_AC_014_6_B1(t *testing.T) {
 
 func TestInit_AC_014_6_B2(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.900")
 	editFile(t, dir, "ruff.toml", "line-length = 100", "line-length = 120")
 	wantPass(t, checkJSON(t, dir, "cfg.02"))
 }
@@ -72,7 +72,7 @@ func TestInit_AC_014_6_B2(t *testing.T) {
 
 func TestInit_AC_014_7_N1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	if ci := readFile(t, dir, ".github/workflows/harness.yml"); !before(ci, "run: harness check lint\n", "run: harness check\n") {
 		t.Fatalf("lint 步骤应位于 harness check 之前：\n%s", ci)
 	}
@@ -80,7 +80,7 @@ func TestInit_AC_014_7_N1(t *testing.T) {
 
 func TestInit_AC_014_7_B1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci", "gitlab", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci", "gitlab", "--ci-version", "0.2.900")
 	if ci := readFile(t, dir, ".gitlab-ci.yml"); !before(ci, "- harness check lint\n", "- harness check\n") {
 		t.Fatalf("GitLab CI 应包含 lint 步骤：\n%s", ci)
 	}
@@ -105,7 +105,7 @@ func TestCheck_AC_027_4_E1(t *testing.T) {
 
 func TestInit_AC_027_4_B1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	if ci := readFile(t, dir, ".github/workflows/harness.yml"); !before(ci, "run: harness check smoke\n", "run: harness check\n") {
 		t.Fatalf("冒烟测试步骤应位于 harness check 之前：\n%s", ci)
 	}
@@ -115,9 +115,9 @@ func TestInit_AC_027_4_B1(t *testing.T) {
 
 func TestInit_AC_051_1_N1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "python", "--ci-version", "0.2.900")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
-	for _, want := range []string{"releases/download/v0.2.0/harness_0.2.0_linux_amd64.tar.gz", "releases/download/v0.2.0/checksums.txt", "sha256sum -c"} {
+	for _, want := range []string{"releases/download/v0.2.900/harness_0.2.900_linux_amd64.tar.gz", "releases/download/v0.2.900/checksums.txt", "sha256sum -c"} {
 		if !strings.Contains(ci, want) {
 			t.Errorf("应包含 %q：\n%s", want, ci)
 		}
@@ -129,10 +129,10 @@ func TestInit_AC_051_1_N1(t *testing.T) {
 
 func TestInit_AC_051_1_N2(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "python", "--ci", "gitlab", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "python", "--ci", "gitlab", "--ci-version", "0.2.900")
 	ci := readFile(t, dir, ".gitlab-ci.yml")
-	if !strings.Contains(ci, "harness_0.2.0_linux_amd64.tar.gz") || !strings.Contains(ci, "sha256sum -c") || strings.Contains(ci, "golang") {
-		t.Fatalf("GitLab CI 应固定为 0.2.0 并校验：\n%s", ci)
+	if !strings.Contains(ci, "harness_0.2.900_linux_amd64.tar.gz") || !strings.Contains(ci, "sha256sum -c") || strings.Contains(ci, "golang") {
+		t.Fatalf("GitLab CI 应固定为 0.2.900 并校验：\n%s", ci)
 	}
 }
 
@@ -159,12 +159,12 @@ func TestInit_AC_051_1_E1(t *testing.T) {
 		t.Skip("没有 sha256sum")
 	}
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	script := installScript(t, readFile(t, dir, ".github/workflows/harness.yml"))
 	// 假 curl：checksums.txt 记的是另一份内容的哈希，下载的归档与之不符。
 	bin, work := t.TempDir(), t.TempDir()
 	fake := "#!/bin/sh\nfor a; do u=$a; done\nf=$(basename \"$u\")\n" +
-		"if [ \"$f\" = checksums.txt ]; then printf 'good' | sha256sum | sed 's/-$/harness_0.2.0_linux_amd64.tar.gz/' > \"$f\"; else printf 'bad' > \"$f\"; fi\n"
+		"if [ \"$f\" = checksums.txt ]; then printf 'good' | sha256sum | sed 's/-$/harness_0.2.900_linux_amd64.tar.gz/' > \"$f\"; else printf 'bad' > \"$f\"; fi\n"
 	os.WriteFile(filepath.Join(bin, "curl"), []byte(fake), 0o755)
 	cmd := exec.Command("bash", "-eo", "pipefail", "-c", script+"\ntouch checks-ran")
 	cmd.Dir, cmd.Env = work, append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -184,9 +184,9 @@ func TestInit_AC_051_1_E1(t *testing.T) {
 
 func TestInit_AC_051_2_N1(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
-	if !strings.Contains(readFile(t, dir, ".github/workflows/harness.yml"), "安装 harness 0.2.0") {
-		t.Fatal("CI 应固定为 0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
+	if !strings.Contains(readFile(t, dir, ".github/workflows/harness.yml"), "安装 harness 0.2.900") {
+		t.Fatal("CI 应固定为 0.2.900")
 	}
 }
 
@@ -207,7 +207,7 @@ func TestInit_AC_051_2_B2(t *testing.T) {
 		wantPass(t, checkJSON(t, self, "cfg.02"))
 	}
 	other := t.TempDir()
-	initOK(t, other, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, other, "--lang", "go", "--ci-version", "0.2.900")
 	if strings.Contains(readFile(t, other, ".github/workflows/harness.yml"), "git tag") {
 		t.Fatal("用户项目的 CI 安装发布版本，不打临时 tag")
 	}
@@ -250,7 +250,7 @@ func TestInit_AC_051_2_B1(t *testing.T) {
 func versioned(t *testing.T, v string) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "harness")
-	cmd := exec.Command("go", "build", "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected="+v, "-o", bin, "./cmd/harness")
+	cmd := exec.Command("go", "build", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected="+v, "-o", bin, "./cmd/harness")
 	cmd.Dir = repoRoot
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("构建 %s：%v\n%s", v, err, out)
@@ -272,19 +272,19 @@ func cfg02With(t *testing.T, bin, dir string) (string, int) {
 func pinnedRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	return dir
 }
 
 func TestCheck_AC_051_3_N1(t *testing.T) {
-	if out, code := cfg02With(t, versioned(t, "0.2.0"), pinnedRepo(t)); code != 0 {
-		t.Fatalf("本地与 CI 都是 0.2.0 时应通过：%d %s", code, out)
+	if out, code := cfg02With(t, versioned(t, "0.2.900"), pinnedRepo(t)); code != 0 {
+		t.Fatalf("本地与 CI 都是 0.2.900 时应通过：%d %s", code, out)
 	}
 }
 
 func TestCheck_AC_051_3_E1(t *testing.T) {
 	out, code := cfg02With(t, versioned(t, "0.3.0"), pinnedRepo(t))
-	if code != 1 || !strings.Contains(out, "CI 固定 0.2.0，本地 0.3.0") || !strings.Contains(out, "harness init") {
+	if code != 1 || !strings.Contains(out, "CI 固定 0.2.900，本地 0.3.0") || !strings.Contains(out, "harness init") {
 		t.Fatalf("应报告两个版本并提示重新生成：%d %s", code, out)
 	}
 }

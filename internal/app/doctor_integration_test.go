@@ -23,7 +23,7 @@ func initHealthyRepoForDoctor(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	doctorRunGit(t, dir, "init", "-q", "-b", "main")
-	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CIVersion: "0.17.0"}); err != nil {
+	if _, err := Init(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CIVersion: "0.2.900"}); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 	// 补上 start/smoke 避免 warn

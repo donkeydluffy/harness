@@ -13,7 +13,7 @@ import (
 func initGit(t *testing.T) string {
 	t.Helper()
 	dir := gitRepo(t, map[string]string{"README.md": "x\n"})
-	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init：%s%s", r.Stdout, r.Stderr)
 	}
 	return dir
@@ -83,7 +83,7 @@ func TestInit_AC_013_3_B2(t *testing.T) {
 	dir := initGit(t)
 	old := "#!/bin/sh\n# 由 harness init 生成：提交前检查产物文档。\nexec harness check prd term arch.01 arch.02 arch.03 arch.04 trace adr debt task approve phase\n"
 	writeFile(t, dir, ".git/hooks/pre-commit", old)
-	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0")
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "写入 .git/hooks/pre-commit") {
 		t.Fatalf("旧版钩子应被替换并列为写入：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}
@@ -100,7 +100,7 @@ func TestInit_AC_013_3_B3(t *testing.T) {
 	dir := initGit(t)
 	mine := "#!/bin/sh\n# 自己维护的钩子\nexec harness check prd\n"
 	writeFile(t, dir, ".git/hooks/pre-commit", mine)
-	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0")
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "跳过 .git/hooks/pre-commit") {
 		t.Fatalf("人改过的钩子应列为跳过：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}
@@ -129,7 +129,7 @@ func TestCheck_AC_013_3_E1(t *testing.T) {
 
 func TestInit_AC_013_3_B1(t *testing.T) {
 	dir := t.TempDir()
-	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0")
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900")
 	if r.Code != 0 || !strings.Contains(r.Stdout, "跳过 git hook 安装") {
 		t.Fatalf("%d %s", r.Code, r.Stdout)
 	}
@@ -149,7 +149,7 @@ func TestInit_AC_043_1_N1(t *testing.T) {
 
 func TestInit_AC_043_1_N2(t *testing.T) {
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0", "--ci", "gitlab"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900", "--ci", "gitlab"); r.Code != 0 {
 		t.Fatal(r.Stderr)
 	}
 	b, err := os.ReadFile(filepath.Join(dir, ".gitlab-ci.yml"))
@@ -164,7 +164,7 @@ func TestInit_AC_043_1_N2(t *testing.T) {
 
 func TestInit_AC_043_1_E1(t *testing.T) {
 	dir := t.TempDir()
-	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0", "--ci", "jenkins")
+	r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900", "--ci", "jenkins")
 	if r.Code == 0 || !strings.Contains(r.Stderr, "github, gitlab") || len(listFiles(t, dir)) != 0 {
 		t.Fatalf("%d %s", r.Code, r.Stderr)
 	}
@@ -208,7 +208,7 @@ func TestInit_CIRunsTests(t *testing.T) {
 		t.Fatalf("Python 没有通用测试命令，应给出配置提示并保留验证步骤：\n%s", s)
 	}
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0", "--ci", "gitlab"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900", "--ci", "gitlab"); r.Code != 0 {
 		t.Fatal(r.Stderr)
 	}
 	gl, _ := os.ReadFile(filepath.Join(dir, ".gitlab-ci.yml"))
@@ -231,11 +231,11 @@ func TestInit_CISelfHostedBuildsFromSource(t *testing.T) {
 	wantPass(t, checkJSON(t, self, "cfg.02"))
 	other := t.TempDir()
 	os.WriteFile(filepath.Join(other, "go.mod"), []byte("module example.com/app\n"), 0o644)
-	if r := runHarness(t, other, "init", "--lang", "go", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, other, "init", "--lang", "go", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatal(r.Stderr)
 	}
 	b, _ = os.ReadFile(filepath.Join(other, ".github/workflows/harness.yml"))
-	if !strings.Contains(string(b), "releases/download/v0.2.0/harness_0.2.0_linux_amd64.tar.gz") || strings.Contains(string(b), "go install") {
+	if !strings.Contains(string(b), "releases/download/v0.2.900/harness_0.2.900_linux_amd64.tar.gz") || strings.Contains(string(b), "go install") {
 		t.Fatalf("其他项目应安装发布版本：\n%s", b)
 	}
 	wantPass(t, checkJSON(t, other, "cfg.02"))
@@ -248,7 +248,7 @@ func TestIntegrationTemplates_AC_093_2_N1(t *testing.T) {
 	for ci, file := range map[string]string{"github": ".github/workflows/harness.yml", "gitlab": ".gitlab-ci.yml"} {
 		for _, langs := range []string{"go", "go,python"} {
 			dir := t.TempDir()
-			initOK(t, dir, "--lang", langs, "--ci", ci, "--ci-version", "0.2.0")
+			initOK(t, dir, "--lang", langs, "--ci", ci, "--ci-version", "0.2.900")
 			yaml := readFile(t, dir, file)
 			cmd := "harness check integration"
 			if langs != "go" {

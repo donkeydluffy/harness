@@ -170,7 +170,7 @@ func TestRelease19_AC_080_1_N1_AC_080_1_E1_AC_080_1_B1(t *testing.T) {
 		t.Fatalf("invalid --mode must write 0 files: %v", ents)
 	}
 	std := t.TempDir()
-	r19OK(t, std, "init", "--lang", "go", "--ci-version", "0.2.0")
+	r19OK(t, std, "init", "--lang", "go", "--ci-version", "0.2.900")
 	if _, err := os.Stat(filepath.Join(std, ".claude/skills/migrate/SKILL.md")); err != nil {
 		t.Fatalf("standard init missing migrate skill: %v", err)
 	}

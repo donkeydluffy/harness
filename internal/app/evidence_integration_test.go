@@ -17,7 +17,7 @@ const pingTests = "internal/core/core_integration_test.go"
 
 func evidenceProject(t *testing.T) string {
 	t.Helper()
-	dir, _ := materializeUpgradeFixture(t, harnessBin, upgradeFixtureSpec{Name: "evidence", Agents: []string{"claudecode"}, CIVersion: "0.25.2", LockVersion: 3})
+	dir, _ := materializeUpgradeFixture(t, harnessBin, upgradeFixtureSpec{Name: "evidence", Agents: []string{"claudecode"}, CIVersion: "0.2.900", LockVersion: 3})
 	wantPass(t, checkJSON(t, dir, "test.02", "task.08"))
 	return dir
 }

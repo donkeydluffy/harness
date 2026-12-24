@@ -64,7 +64,7 @@ func TestInit_AC_059_1_N2(t *testing.T) {
 
 func TestInit_AC_059_1_N3(t *testing.T) {
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.0", "--ci", "gitlab"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.900", "--ci", "gitlab"); r.Code != 0 {
 		t.Fatalf("init：%d %s", r.Code, r.Stderr)
 	}
 	ci := readFile(t, dir, ".gitlab-ci.yml")
@@ -89,7 +89,7 @@ func TestInit_AC_059_1_B1(t *testing.T) {
 	dir := t.TempDir()
 	own := "# 项目自己的配置\nmax_width = 80\nhard_tabs = true\n"
 	writeFile(t, dir, "rustfmt.toml", own)
-	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init：%d %s", r.Code, r.Stderr)
 	}
 	if got := readFile(t, dir, "rustfmt.toml"); got != own {

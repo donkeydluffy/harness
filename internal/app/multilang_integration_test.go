@@ -64,7 +64,7 @@ exit 0
 func TestMultiLang_AC_061_1_N2(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "harness.json", `{"languages":["go"],"tools":{"go":{"test":"go test -race -json ./... > .harness/reports/go.jsonl"}}}`)
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
 	if ciTestCommand(t, dir, ci, "go") != "go test -race -json ./... > .harness/reports/go.jsonl" || strings.Contains(ci, "go test -race") {
 		t.Fatalf("CI 测试步骤应运行 tools.go.test：\n%s", ci)
@@ -211,7 +211,7 @@ func TestMultiLang_AC_061_4_N1(t *testing.T) {
     "python": {"runner": "windows-latest"}
   }
 }`)
-	initOK(t, dir, "--lang", "rust,go,python", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "rust,go,python", "--ci-version", "0.2.900")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
 	for _, want := range []string{
 		"  rust:\n    runs-on: ubuntu-latest\n",
@@ -230,7 +230,7 @@ func TestMultiLang_AC_061_4_N1(t *testing.T) {
 
 func TestMultiLang_AC_061_4_N2(t *testing.T) {
 	dir := t.TempDir()
-	initOK(t, dir, "--lang", "rust,go", "--ci", "gitlab", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "rust,go", "--ci", "gitlab", "--ci-version", "0.2.900")
 	ci := readFile(t, dir, ".gitlab-ci.yml")
 	for _, want := range []string{"harness-rust:\n", "harness-go:\n", "needs: [harness-rust, harness-go]", "- harness check\n"} {
 		if !strings.Contains(ci, want) {

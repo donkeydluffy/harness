@@ -235,7 +235,7 @@ func runUpgradeFixtureRegression(t *testing.T, bin string, spec upgradeFixtureSp
 }
 
 func TestUpgradeFixtures_GoldenRegression(t *testing.T) {
-	bin25 := buildIn(t, repoRoot, "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected=v0.25.0")
+	bin25 := buildIn(t, repoRoot, "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v0.25.0")
 	for _, spec := range loadUpgradeFixtures(t) {
 		t.Run(spec.Name, func(t *testing.T) {
 			if err := runUpgradeFixtureRegression(t, bin25, spec, "0.25.0", nil); err != nil {

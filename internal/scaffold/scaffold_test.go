@@ -15,7 +15,7 @@ import (
 
 func TestGenerate_IF_020(t *testing.T) {
 	dir := t.TempDir()
-	opt := scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.0"}
+	opt := scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}
 	r, err := scaffold.Generate(dir, opt)
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +47,7 @@ func TestGenerate_IF_020(t *testing.T) {
 
 func TestExpected_IF_021(t *testing.T) {
 	dir := t.TempDir()
-	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.0"}); err != nil {
+	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	s, err := workspace.Load(dir, workspace.LoadOptions{})
@@ -71,7 +71,7 @@ func TestExpected_IF_021(t *testing.T) {
 
 // 每个启用的代理写入 hook 配置、skill 目录（同一目录只写一次）与代理说明（AC-044-3、AC-044-4）。
 func TestGenerate_Agents_IF_020(t *testing.T) {
-	files, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode", "codex"}, CIVersion: "0.2.0"})
+	files, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode", "codex"}, CIVersion: "0.2.900"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestGenerate_Agents_IF_020(t *testing.T) {
 	if !bytes.Equal(files[".claude/skills/plan/SKILL.md"], files[".agents/skills/plan/SKILL.md"]) {
 		t.Error("各代理的 skill 内容应相同")
 	}
-	only, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"codex"}, CIVersion: "0.2.0"})
+	only, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"codex"}, CIVersion: "0.2.900"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestExpected_Agents_IF_021(t *testing.T) {
 	expected := func(agents ...string) (string, map[string][]byte) {
 		dir := t.TempDir()
 		if len(agents) > 0 {
-			if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: agents, CIVersion: "0.2.0"}); err != nil {
+			if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, Agents: agents, CIVersion: "0.2.900"}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -145,7 +145,7 @@ func runGit(t *testing.T, dir string, args ...string) {
 }
 
 func TestGenerate_Baseline_IF_020(t *testing.T) {
-	opt := scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.0"}
+	opt := scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}
 
 	// 非 git 目录：baseline 为 origin/main
 	nonGit := t.TempDir()

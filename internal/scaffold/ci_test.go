@@ -17,7 +17,7 @@ func TestCI_SingleLangCustomTestAndCwd(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "harness.json"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.0"}); err != nil {
+	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	ghBytes, err := os.ReadFile(filepath.Join(dir, ".github/workflows/harness.yml"))
@@ -39,7 +39,7 @@ func TestCI_SingleLangCustomTestAndCwd(t *testing.T) {
 	}
 
 	// GitLab 单语言 cwd
-	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "gitlab", CIVersion: "0.2.0"}); err != nil {
+	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"go"}, CI: "gitlab", CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	glBytes, err := os.ReadFile(filepath.Join(dir, ".gitlab-ci.yml"))
@@ -66,7 +66,7 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "harness.json"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"rust", "go", "python"}, CI: "github", CIVersion: "0.2.0"}); err != nil {
+	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"rust", "go", "python"}, CI: "github", CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	ghBytes, err := os.ReadFile(filepath.Join(dir, ".github/workflows/harness.yml"))
@@ -80,11 +80,11 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 		"  python:\n    runs-on: windows-latest\n",
 		"shell: bash\n",
 		"reports/python.xml", "harness check integration --lang rust\n", "include-hidden-files: true", "harness check integration --lang python",
-		"harness_0.2.0_linux_amd64.tar.gz",
-		"harness_0.2.0_darwin_arm64.tar.gz",
+		"harness_0.2.900_linux_amd64.tar.gz",
+		"harness_0.2.900_darwin_arm64.tar.gz",
 		"shasum -a 256 -c -",
-		"harness_0.2.0_windows_amd64.zip",
-		"unzip -o harness_0.2.0_windows_amd64.zip harness.exe",
+		"harness_0.2.900_windows_amd64.zip",
+		"unzip -o harness_0.2.900_windows_amd64.zip harness.exe",
 		"harness check lint --lang rust",
 		"harness check unit --lang rust",
 		"harness check lint --lang go",
@@ -112,7 +112,7 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 	}
 
 	// GitLab 多语言
-	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"rust", "go", "python"}, CI: "gitlab", CIVersion: "0.2.0"}); err != nil {
+	if _, err := scaffold.Generate(dir, scaffold.InitOptions{Languages: []string{"rust", "go", "python"}, CI: "gitlab", CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	glBytes, err := os.ReadFile(filepath.Join(dir, ".gitlab-ci.yml"))
@@ -144,4 +144,9 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 	if err != nil || !bytes.Equal(want[".gitlab-ci.yml"], glBytes) {
 		t.Fatalf("multi-lang GitLab Expected mismatch: %v", err)
 	}
+}
+
+// 固定版本样本与历史迁移测试只使用当前源码构建，登记仅对本包测试有效。
+func init() {
+	scaffold.VerifiedCIBuilds = "0.2.900:2,0.22.0:2,0.23.0:2,0.24.0:2,0.25.0:2"
 }

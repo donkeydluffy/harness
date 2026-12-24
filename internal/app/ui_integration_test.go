@@ -172,7 +172,7 @@ func TestUI_AC_015_3_B1(t *testing.T) {
 
 func TestInit_AC_015_4_N1(t *testing.T) {
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "typescript", "--ui", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "typescript", "--ui", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init --ui：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}
 	for _, p := range []string{"design/tokens.json", "design/tokens.css", "design/tailwind.theme.js", ".claude/skills/ui/SKILL.md"} {

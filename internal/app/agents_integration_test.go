@@ -54,7 +54,7 @@ func codexDeny(m map[string]any) string {
 func initAgents(t *testing.T, agents string) string {
 	t.Helper()
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "go", "--agent", agents, "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "go", "--agent", agents, "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}
 	return dir

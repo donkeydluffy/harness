@@ -14,7 +14,7 @@ import (
 // cfg.02 要求生成文件一致，ci.01 要求有 CI 配置。
 func addGenerated(t *testing.T, files map[string]string) {
 	t.Helper()
-	gen, err := scaffold.Files(scaffold.InitOptions{Languages: []string{"go"}})
+	gen, err := scaffold.Files(scaffold.InitOptions{CIVersion: "0.2.900", Languages: []string{"go"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func addGenerated(t *testing.T, files map[string]string) {
 	// CI 配置的测试步骤随 harness.json 的 languages 变化，按夹具声明的语言生成。
 	var cfg struct{ Languages []string }
 	json.Unmarshal([]byte(files["harness.json"]), &cfg)
-	ci, err := scaffold.CIConfig("github", cfg.Languages, "0.2.0")
+	ci, err := scaffold.CIConfig("github", cfg.Languages, "0.2.900")
 	if err != nil {
 		t.Fatal(err)
 	}

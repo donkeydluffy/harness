@@ -118,7 +118,7 @@ func r23FindAction(t *testing.T, actions []r23Action, path string) r23Action {
 func TestRelease23_AC_089_1_N1(t *testing.T) {
 	dir := initDir(t, "go")
 	mf := r23ReadManifest(t, dir)
-	if mf.HarnessVersion != "0.2.0" || len(mf.Managed) < 10 {
+	if mf.HarnessVersion != "0.2.900" || len(mf.Managed) < 10 {
 		t.Fatalf("unexpected manifest content: %+v", mf)
 	}
 	for rel, entry := range mf.Managed {
@@ -344,7 +344,7 @@ func TestRelease23_AC_089_3_B1(t *testing.T) {
 func TestRelease23_AC_089_4_N1(t *testing.T) {
 	dir := r23InitCommittedRepo(t, "0.22.0")
 	writeFile(t, dir, r23Plan, "drifted\n")
-	bin23 := buildIn(t, repoRoot, "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected=v0.23.0")
+	bin23 := buildIn(t, repoRoot, "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v0.23.0")
 	for _, args := range [][]string{{"check", "cfg.02"}, {"doctor"}} {
 		if r := r23RunBin(t, bin23, dir, "", args...); r.Code == 0 || !strings.Contains(r.Stdout, "harness upgrade --dry-run") {
 			t.Fatalf("%v should guide harness upgrade: code=%d out=%s", args, r.Code, r.Stdout)
@@ -354,7 +354,7 @@ func TestRelease23_AC_089_4_N1(t *testing.T) {
 
 func TestRelease23_AC_089_4_E1(t *testing.T) {
 	dir := r23InitCommittedRepo(t, "0.23.0")
-	bin22 := buildIn(t, repoRoot, "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected=v0.22.0")
+	bin22 := buildIn(t, repoRoot, "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v0.22.0")
 	for _, args := range [][]string{{"check"}, {"lock"}, {"approve", "--dry-run", "prd"}, {"upgrade"}} {
 		r := r23RunBin(t, bin22, dir, "", args...)
 		if combined := r.Stdout + r.Stderr; r.Code == 0 || !strings.Contains(combined, "0.23.0") || !strings.Contains(combined, "升级") {

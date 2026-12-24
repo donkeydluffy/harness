@@ -19,7 +19,7 @@ func r25BuildHarnessInPath(t *testing.T, ver string) (bin string, binDir string)
 		name = "harness.exe"
 	}
 	bin = filepath.Join(binDir, name)
-	cmd := exec.Command("go", "build", "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected=v"+ver, "-o", bin, "./cmd/harness")
+	cmd := exec.Command("go", "build", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v"+ver, "-o", bin, "./cmd/harness")
 	cmd.Dir = repoRoot
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build harness v%s: %v\n%s", ver, err, out)

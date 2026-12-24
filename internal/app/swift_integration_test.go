@@ -46,7 +46,7 @@ func TestSwift_AC_062_1_B1(t *testing.T) {
 	dir := t.TempDir()
 	own := "# project custom\ndisabled_rules:\n  - line_length\n"
 	writeFile(t, dir, ".swiftlint.yml", own)
-	if r := runHarness(t, dir, "init", "--lang", "swift", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "swift", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init：%d %s", r.Code, r.Stderr)
 	}
 	if got := readFile(t, dir, ".swiftlint.yml"); got != own {

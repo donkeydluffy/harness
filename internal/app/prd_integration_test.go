@@ -25,7 +25,7 @@ func TestMain(m *testing.M) {
 	harnessBin = filepath.Join(dir, "harness")
 	// -buildvcs=false：二进制版本固定为 dev。提交被 tag 指向时 Go 会取 tag 为模块版本，
 	// 用 --ci-version 生成 CI 的测试随之触发 cfg.02 的版本不一致（AC-051-3）。
-	args := []string{"build", "-buildvcs=false", "-o", harnessBin}
+	args := []string{"build", "-buildvcs=false", "-ldflags", ciFixtureFlags, "-o", harnessBin}
 	if d := os.Getenv("HARNESS_COVERDIR"); d != "" {
 		// harness check unit 采集覆盖率：子进程的覆盖率写入该目录，计入模块覆盖率（ADR-014）
 		args = append(args, "-cover", "-coverpkg=github.com/donkeydluffy/harness/...")
@@ -505,3 +505,7 @@ func TestCheck_AC_003_6_E3(t *testing.T) {
 	src := strings.Replace(replacedPRD(t, "1"), "- Replaces: FR-002", "- Replaces: FR-002, FR-099", 1)
 	wantViolation(t, checkPRD(t, traced(t, src)), "prd.12", "引用了不存在的 FR-099")
 }
+
+// 0.2.900 是固定版本测试样本，其余编号用于历史升级夹具。
+// 能力只注入测试二进制，不能据此推断历史发布包实际支持这些命令。
+const ciFixtureFlags = "-X github.com/donkeydluffy/harness/internal/scaffold.VerifiedCIBuilds=0.2.900:2,0.21.0:2,0.22.0:2,0.23.0:2,0.24.0:2,0.25.0:2"

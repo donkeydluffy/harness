@@ -212,7 +212,7 @@ func TestGatePostToolUseFailure(t *testing.T) {
 // 生成的 hook 配置包含 PostToolUseFailure，匹配 Bash 与写文件工具（T-083）。
 func TestInitHookPostToolUseFailure(t *testing.T) {
 	dir := t.TempDir()
-	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.0"); r.Code != 0 {
+	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init 失败：%d %s%s", r.Code, r.Stdout, r.Stderr)
 	}
 	var cfg struct {

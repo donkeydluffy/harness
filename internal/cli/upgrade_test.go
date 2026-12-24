@@ -115,3 +115,8 @@ func TestUpgradeCmd_ArgsAndFlow(t *testing.T) {
 		t.Fatalf("dirty --commit expected ExitViolated, got %d err=%s", code, errBuf.String())
 	}
 }
+
+// 固定版本样本与历史迁移测试只使用当前源码构建，登记仅对本包测试有效。
+func init() {
+	scaffold.VerifiedCIBuilds = "0.2.900:2,0.22.0:2,0.23.0:2,0.24.0:2,0.25.0:2"
+}

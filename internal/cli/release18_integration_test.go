@@ -130,7 +130,7 @@ func TestRelease18_AC_077_1_N1_AC_077_1_E1_AC_077_1_B1(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
-	if _, err := app.Init(healthy, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CIVersion: "0.17.0"}); err != nil {
+	if _, err := app.Init(healthy, scaffold.InitOptions{Languages: []string{"go"}, Agents: []string{"claudecode"}, CIVersion: "0.2.900"}); err != nil {
 		t.Fatal(err)
 	}
 	cfgPath := filepath.Join(healthy, "harness.json")

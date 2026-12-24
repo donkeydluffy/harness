@@ -28,7 +28,7 @@ func gitRun(t *testing.T, dir string, args ...string) {
 func TestBaseline_AC_060_1_N1(t *testing.T) {
 	dir := t.TempDir()
 	gitRun(t, dir, "init", "-q", "-b", "main")
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 	r := runHarness(t, dir, "check", "pkg.01", "test.06", "--json")
 	var rep struct{ Violations, Warnings []violation }
 	if err := json.Unmarshal([]byte(r.Stdout), &rep); err != nil || r.Code != 0 || len(rep.Violations) != 0 {
@@ -75,7 +75,7 @@ func TestBaseline_AC_060_2_N1(t *testing.T) {
 
 	dir := filepath.Join(t.TempDir(), "clone")
 	gitRun(t, t.TempDir(), "clone", "-q", upstream, dir)
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 
 	var cfg struct{ Baseline string }
 	if err := json.Unmarshal([]byte(readFile(t, dir, "harness.json")), &cfg); err != nil {
@@ -92,7 +92,7 @@ func TestBaseline_AC_060_2_N2(t *testing.T) {
 	writeFile(t, dir, "go.mod", "module demo\n\ngo 1.21\n")
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-q", "-m", "init")
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 
 	var cfg struct{ Baseline string }
 	if err := json.Unmarshal([]byte(readFile(t, dir, "harness.json")), &cfg); err != nil {
@@ -113,7 +113,7 @@ func TestBaseline_AC_060_2_B1(t *testing.T) {
 	dir := t.TempDir()
 	gitRun(t, dir, "init", "-q", "-b", "main")
 	writeFile(t, dir, "harness.json", `{"languages":["go"],"baseline":"origin/develop"}`)
-	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.0")
+	initOK(t, dir, "--lang", "go", "--ci-version", "0.2.900")
 
 	var cfg struct{ Baseline string }
 	if err := json.Unmarshal([]byte(readFile(t, dir, "harness.json")), &cfg); err != nil {

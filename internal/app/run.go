@@ -13,10 +13,11 @@ import (
 // MissingTool 是工具未安装时 Run 返回的错误，供 cli 给出安装提示（AC-014-2）。
 type MissingTool = toolrun.MissingTool
 
-// ToolKinds 是会运行外部工具的检查（IF-038）。
+// ToolKinds 是由 Run 分派的工具检查和分片汇总（IF-038）。
 var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration", "collect"}
 
-// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
+// Run 按检查种类分派。collect 只验证并还原分片，不启动语言工具。
+// 常规工具检查写入本次报告（IF-030 ~ IF-032、IF-043、IF-048），
 // 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。
 // lang 非空时只对该语言运行（只对 lint、unit、integration 有效，其他 kind 给出 lang 时返回错误），规则按 IF-063 只检查该语言（AC-061-3）。
 // 工具未安装时返回 *toolrun.MissingTool。

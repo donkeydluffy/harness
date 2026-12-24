@@ -29,14 +29,21 @@ const usage = `用法：harness <命令> [参数]
 
 命令：
   check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]
-  check lint|unit|smoke|mutation|perf|integration [--lang <语言>] [--json]
-                                   运行外部工具写报告后检查；--lang 只对 lint、unit、integration 有效，只运行该语言并写分语言报告；
-                                   mutation 只对相对基线改动的源文件运行，结果为告警；
-                                   perf 对声明了 Measure 的非功能需求运行测量命令 3 次，取中位数与 Threshold 比较
-                                   运行检查；无参数时运行全部规则。
-                                   commit 规则默认检查暂存区；--commits 检查范围内每个提交，
-                                   也可写作 check commits origin/main..HEAD；
-                                   --msg-file 传入即将提交的信息（commit-msg hook 使用）
+                                   不指定规则时运行全部检查。commit 默认检查暂存区。
+                                   --commits 逐提交检查，等价于 check commits origin/main..HEAD 等范围用法。
+                                   --msg-file 指定提交信息文件，供 commit-msg 钩子使用。
+  check integration|lint|unit [--lang <语言>] [--json]
+                                   运行工具并核对本次报告。--lang 仅运行指定语言。
+  check smoke|mutation|perf [--json]
+                                   执行冒烟、变异或性能测试。mutation 检查相对基线的改动并给出告警。
+                                   perf 对声明了 Measure 的非功能需求测量 3 次并取中位数。
+  check collect [--json]           整体汇总多语言 CI 分片，不支持 --lang，不重跑测试。
+    各作业共用同一流水线标识 HARNESS_SHARD_ID。可选 HARNESS_SHARD_ROOT 仅限定暂存的检出根目录。
+    每种语言依次执行 integration、lint、unit，使用 --lang <语言>。全部完成后，
+    将分片下载到同一提交的干净检出，保留目录 .harness/session/shards/harness-reports-<语言>/。
+    执行 harness check collect 或 harness check collect --json，再执行 harness check smoke 和 harness check。
+    缺片、标识不符或目标冲突时，核对流水线标识，重跑分片并在新检出重试，保留已有文件。
+    单语言 CI 在同一作业完成检查。普通本地运行无须设置分片变量。
   lock                             产物文档检查通过后更新 harness.lock
   snapshot                         从接口锚点提取签名，写入 docs/architecture/interfaces.txt
   codeowners                       按模块 Owner 生成 .github/CODEOWNERS；已有文件不是 harness 生成的不覆盖

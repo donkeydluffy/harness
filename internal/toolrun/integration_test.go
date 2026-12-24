@@ -109,3 +109,37 @@ func TestReportPlan_IF_097(t *testing.T) {
 		}
 	}
 }
+
+func TestRunGuard_IF_097(t *testing.T) {
+	s := runFixture(t, goResult)
+	root, err := os.OpenRoot(s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	blocked := func() error { t.Fatal("unexpected entry"); return nil }
+	if err := withRunLock(root, "../go", blocked); err == nil {
+		t.Fatal("invalid language")
+	}
+	err = withRunLock(root, "go", func() error {
+		if e := withRunLock(root, "go", blocked); e == nil || !strings.Contains(e.Error(), "忙") {
+			t.Fatal(e)
+		}
+		return withRunLock(root, "python", func() error { return nil })
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile(runMarker("go"), []byte("starting"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := withRunLock(root, "go", blocked); err == nil || !strings.Contains(err.Error(), runMarker("go")) {
+		t.Fatal(err)
+	}
+	if err := root.Remove(runMarker("go")); err != nil {
+		t.Fatal(err)
+	}
+	if err := Integration(s, "go"); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -32,7 +32,16 @@ func Integration(s *workspace.Snapshot, only string) error {
 			continue
 		}
 		ran = true
-		if err := integrate(root, s, name); err != nil {
+		if err := withRunLock(root, name, func() error {
+			fresh, e := workspace.Load(s.Root, workspace.LoadOptions{WithSources: true})
+			if e != nil {
+				return e
+			}
+			if !slices.Contains(fresh.Config.Languages, name) {
+				return fmt.Errorf("%s 语言配置已变化", name)
+			}
+			return integrate(root, fresh, name)
+		}); err != nil {
 			return fmt.Errorf("%s 集成测试失败：%w，请运行 harness check integration --lang %s", name, err, name)
 		}
 	}
@@ -80,24 +89,10 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	if err != nil {
 		return err
 	}
-	keep := map[string]string{}
 	backup := path.Join(".harness/session", "reports-"+rand.Text())
 	var move []string
 	for _, p := range paths {
-		l := owners[p]
-		if l == "" {
-			return fmt.Errorf("无法确定报告归属 %s", p)
-		}
-		fi, err := root.Lstat(p)
-		if err != nil || !fi.Mode().IsRegular() {
-			return fmt.Errorf("非法报告路径 %s", p)
-		}
-		if l != name {
-			b, err := root.ReadFile(p)
-			if err != nil {
-				return err
-			}
-			keep[p] = workspace.Digest(b)
+		if owners[p] != name {
 			continue
 		}
 		move = append(move, p)
@@ -118,7 +113,10 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 			return fmt.Errorf("隔离 %s 至 %s：%w", p, dst, err)
 		}
 	}
-	_, exit := run(dir, s.Config.Lang(name).Test)
+	exit, err := executeIntegration(root, name, dir, s.Config.Lang(name).Test)
+	if err != nil {
+		return err
+	}
 	r.ExitCode = &exit
 	if exit != 0 {
 		if err := publishRun(root, r); err != nil {
@@ -143,6 +141,9 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 		return err
 	}
 	for _, p := range paths {
+		if owners[p] != name {
+			continue
+		}
 		if fi, e := root.Lstat(p); e != nil || !fi.Mode().IsRegular() {
 			return fmt.Errorf("非法报告路径 %s", p)
 		}
@@ -151,20 +152,10 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 			return err
 		}
 		hash := workspace.Digest(b)
-		if old, ok := keep[p]; ok && old == hash {
-			delete(keep, p)
-			continue
-		}
-		if owners[p] != name {
-			return fmt.Errorf("报告路径冲突 %s", p)
-		}
 		if err := completeReport(p, b); err != nil {
 			return err
 		}
 		r.Reports = append(r.Reports, workspace.ReportDigest{Path: p, Hash: hash})
-	}
-	for p := range keep {
-		return fmt.Errorf("其他分片报告被移除 %s", p)
 	}
 	if len(r.Reports) == 0 {
 		return fmt.Errorf("未生成新报告，请检查 testReports 和 %s", backup)

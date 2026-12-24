@@ -713,7 +713,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现 mvn -f pom.xml 搭配 *.xml 将项目文件移走，以及 C++ 输出前缀误判。先检查整份清单再隔离。覆盖 AC-100-2 的 N1、E1、B1，实测 Go 与 C++、XML 与 JSON 输入、末项冲突、越界路径及失败找回。
 
 ### T-385 隔离同语言的跨进程运行与中断恢复
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-1
 - Design: MOD-16, MOD-02, IF-061, IF-097, ADR-058

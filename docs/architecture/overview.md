@@ -1,7 +1,7 @@
 # 架构总览：harness
 
 - Status: Approved
-- Updated: 2026-12-23
+- Updated: 2026-12-24
 - PRD: 1.0-rc3
 
 本文件是概要设计：模块划分、依赖、扩展点。每个模块的接口签名和内部设计见 `docs/architecture/modules/`，跨模块调用流程见 `docs/architecture/flows.md`，产物格式见 `docs/architecture/formats.md`，架构决策见 `docs/adr/`。
@@ -14,6 +14,7 @@
 
 - **C4-1 系统上下文**：开发者与 AI 编程代理（Claude Code、Codex、Antigravity）通过终端命令与 hook 协议调用 `harness` 单二进制；`harness` 读取本机 Git 仓库产物文档、源码、测试报告与锁文件，仅在 `harness audit deps` 时访问外部包仓库 HTTP 接口（Release 20 起人工交互终端执行无参 `harness approve` 时可临时监听本机 `127.0.0.1` 回环审批会话，零外发网络请求）。
 - **C4-2 容器边界**：`harness` 为单一无状态 CLI 二进制进程（`ADR-001`），全部检查规则、模板、设计 token 与预览页面内嵌于二进制中；运行态状态仅落盘在仓库 `.harness/` 目录（快照、会话计数、测试报告与只读预览 HTML）及根目录 `harness.lock`。
+- **测试与 CI 边界**（ADR-059）开发者与 GitHub Actions、GitLab CI 分别调用同一 CLI。每次调用只信任当前检出重新核对的证据。语言工具及其后代是独立进程，MOD-16 在交还输出路径前确认其退出。作业间仅通过分语言文件传输，无常驻协调服务。MOD-09 负责只读输入与路径判定，MOD-16 负责隔离、发布和还原，MOD-02 选择执行、汇总或验收，MOD-01 与 MOD-13 分别呈现命令帮助与生成指引。
 - **C4-2 / C4-3 架构分层与可衡量准入标准（`Tier 4` → `Tier 0`）**：
 
 | 架构分层 | 英文定位 | 职责范围 | 可衡量准入标准（硬约束） |
@@ -64,7 +65,7 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Public: cmd/harness/main.go
 - Depends: MOD-02, MOD-04, MOD-11, MOD-12, MOD-13, MOD-18, MOD-19, MOD-20, MOD-23, MOD-24
 - Interfaces:
-- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090, FR-091, FR-101
+- Covers: FR-001, FR-007, FR-012, FR-037, FR-048, FR-049, NFR-002, FR-009, FR-023, FR-026, FR-028, FR-032, FR-015, FR-061, FR-068, FR-070, FR-071, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090, FR-091, FR-101, FR-106
 - Core: false
 - Coverage: 60
 
@@ -76,7 +77,7 @@ Tier 0 基础层   MOD-03 model · MOD-06 lock · MOD-07 vcs · MOD-08 testrepor
 - Public: internal/app/app.go
 - Depends: MOD-04, MOD-05, MOD-06, MOD-09, MOD-11, MOD-13, MOD-15, MOD-16, MOD-17, MOD-21, MOD-22
 - Interfaces: IF-022, IF-023, IF-024, IF-025, IF-026, IF-038, IF-039, IF-042, IF-049, IF-057, IF-069, IF-073, IF-075, IF-076, IF-077, IF-079, IF-082, IF-083, IF-084, IF-086, IF-092
-- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090, FR-091, FR-098, FR-099, FR-101
+- Covers: FR-001, FR-004, FR-007, FR-012, FR-014, FR-017, FR-021, FR-037, FR-047, FR-018, FR-046, FR-027, FR-056, FR-009, FR-023, FR-026, FR-027, FR-015, FR-061, FR-068, FR-069, FR-071, FR-072, FR-074, FR-075, FR-077, FR-079, FR-080, FR-081, FR-082, FR-083, FR-089, FR-090, FR-091, FR-098, FR-099, FR-101, FR-103, FR-104, FR-105, FR-106
 - Core: true
 - Coverage: 80
 
@@ -161,7 +162,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/workspace/workspace.go
 - Depends: MOD-03, MOD-06, MOD-07, MOD-08, MOD-14, MOD-18
 - Interfaces: IF-009, IF-010, IF-052, IF-062, IF-063, IF-067, IF-090, IF-096
-- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081, FR-083, FR-089, FR-091, FR-093, FR-096, FR-097, FR-100, FR-101, FR-102
+- Covers: FR-003, FR-014, FR-030, FR-041, FR-027, FR-026, FR-027, FR-044, FR-061, FR-068, FR-069, FR-071, FR-072, FR-073, FR-075, FR-079, FR-080, FR-081, FR-083, FR-089, FR-091, FR-093, FR-096, FR-097, FR-100, FR-101, FR-102, FR-103, FR-105
 - Core: false
 - Coverage: 80
 
@@ -210,7 +211,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-06, MOD-07, MOD-09, MOD-12, MOD-14, MOD-18
 - Interfaces: IF-020, IF-021, IF-058, IF-091, IF-094
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089, FR-090, FR-100, FR-102
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089, FR-090, FR-100, FR-102, FR-105, FR-106
 - Core: false
 - Coverage: 80
 
@@ -246,7 +247,7 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/toolrun/toolrun.go
 - Depends: MOD-08, MOD-09, MOD-14, MOD-07, MOD-06, MOD-23
 - Interfaces: IF-030, IF-031, IF-032, IF-043, IF-047, IF-048, IF-097
-- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061, FR-063, FR-069, FR-093, FR-097, FR-098, FR-100, FR-102
+- Covers: FR-014, FR-021, FR-027, FR-023, FR-026, FR-027, FR-059, FR-061, FR-063, FR-069, FR-093, FR-097, FR-098, FR-100, FR-102, FR-103, FR-104, FR-105, FR-106
 - Core: false
 - Coverage: 75
 

@@ -10,7 +10,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102, FR-105, FR-106
 
 ```go
 // IF-020
@@ -30,7 +30,7 @@ type Result struct{ Written, Skipped []string }
 func Generate(root string, opt InitOptions) (Result, error)
 ```
 
-按 FLOW-44 生成平台工具准备、测试和传输步骤。生成前根据实际模板所需能力校验目标固定版本，校验失败不写文件。Rust 安装只在 CI 准备阶段按运行平台选择，禁止把 Linux 安装脚本拼入本地命令。
+按 FLOW-44 生成平台工具准备、测试和传输步骤。初始化与 IF-091 升级共用相同的模式选择。项目指引应区分本地、单语言、多语言和产品模式，说明检查参数、传输目录和失败恢复。将生成内容与 IF-038 及 CLI 帮助配对测试，缺少汇总、误加 --lang 或顺序颠倒均须定位平台和步骤。生成前根据实际模板所需能力校验目标固定版本，校验失败不写文件。Rust 安装只在 CI 准备阶段按运行平台选择，禁止把 Linux 安装脚本拼入本地命令。
 
 ### IF-058 TokenSkeleton
 - Module: MOD-13
@@ -58,7 +58,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 
 ### IF-091 PlanManaged
 - Module: MOD-13
-- Covers: FR-089, FR-090, FR-102
+- Covers: FR-089, FR-090, FR-102, FR-105, FR-106
 
 基于内嵌模板、当前项目配置与现有升级清单（.harness/manifest.json），纯只读计算托管资产升级计划（CREATE / UPDATE / MERGE / SYNC / CONFLICT / PRUNE / ORPHAN）、冷启动推断上下文、代理 hook 键控合并（经 `IF-093`）、离线 Git 三方合并（经 `IF-007` 与 `IF-094`）、统一差异与下一版升级清单（ADR-054、ADR-055）。
 
@@ -156,7 +156,7 @@ func Merge3(base, ours, theirs []byte) MergeResult
 - `artifacts/`：PRD、架构总览、formats、ADR、tasks、debt、progress 骨架。
 - `skills/<名称>/SKILL.md`：clarify（需求）、change（需求变更）、architect（设计）、plan（任务）、implement（实现）、test（测试）、review（评审，FR-029：新上下文、只读、问题清单只输出到对话；implement 在标为 Done 前建议运行）。每个 skill 的 frontmatter 声明结束前运行的 `harness check` 子命令；正文不再提阶段（FR-048）。
 - `agents/<代理>/README.md`：该代理四个门禁事件的支持方式与需要人手动完成的设置，init 写到 `docs/agents/<代理>.md`（AC-044-2、ADR-027）。hook 配置由适配器的 HookConfig 生成。
-- `ci/`：GitHub Actions、GitLab CI。用户项目下载固定版本的发布归档并用 checksums.txt 校验（AC-051-1，ADR-012），依次运行 `harness check lint`、`harness check smoke`、`harness check`、`harness check commits`（AC-014-7、AC-027-4）；harness 自身仓库仍从源码构建，构建前在 CI 工作区给当前提交打一个临时的发布版本 tag，不推送（AC-051-2）。
+- `ci/`：GitHub Actions、GitLab CI。用户项目下载固定版本的发布归档并用 checksums.txt 校验（AC-051-1，ADR-012），按 FLOW-44 完成 integration、lint、unit 和多语言汇总，再执行 smoke、全量及提交范围检查。产品模式省略测试和汇总（AC-014-7、AC-027-4）；harness 自身仓库仍从源码构建，构建前在 CI 工作区给当前提交打一个临时的发布版本 tag，不推送（AC-051-2）。
 - `langs/<语言>/files/`：工具配置文件（如 `ruff.toml`、`.prettierrc`、`.clang-format`）。
 - `githooks/`：commit-msg、pre-commit，只调用不带规则列表的子命令（AC-013-3）。Generate 写 git hook 时，已有文件第二行以 `# 由 harness init 生成` 开头而内容不同的视为旧版生成文件，直接替换并列入写入；没有该标记的跳过。
 

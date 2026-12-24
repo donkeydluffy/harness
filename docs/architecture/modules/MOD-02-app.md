@@ -111,19 +111,24 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106
+
+按检查种类选择本地执行、分语言产出或整体汇总。IF-009 为 integration 和 collect 加载当前源码与配置，避免旧报告阻止重跑。
 
 ```go
 // IF-038
 // MissingTool 是工具未安装时 Run 返回的错误，cli 据此给出安装提示（AC-014-2）。
 type MissingTool = toolrun.MissingTool
-var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration"}
-// Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
-// 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果。
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration", "collect"}
+// 常规工具调用 IF-030 ~ IF-032、IF-043、IF-048，随后重载并运行同名规则。
 // lang 非空只允许 lint、unit 和 integration。lint 与 unit 按 IF-063 选择报告（AC-061-3）。
-// integration 调用 IF-097，按 FLOW-36 验证本次输出。跨语言覆盖留给汇总检查。
+// integration 调用 IF-097，collect 只调用 toolrun.Collect 还原已核对的产物。
 func Run(root, kind, lang string) (engine.Report, error)
 ```
+
+integration 按 FLOW-40、FLOW-45、FLOW-46 校验本轮输出。指定语言时只返回本片结果，未指定时重载全部报告并报告快照诊断。collect 按 FLOW-44 对所有配置语言一次汇总，成功返回空违规列表，不执行测试或代替 IF-022 全量验收。
+
+替换实现须保持分支的副作用和错误通道。非法参数在调用工具前返回错误，工具缺失保留 MissingTool 约定。集成或汇总校验失败返回对应种类的违规及恢复指引，文本和 JSON 均以非零退出。例行验收不调用 Run。
 
 ### IF-039 Snapshot
 - Module: MOD-02

@@ -1,7 +1,7 @@
 # 产物格式规范
 
 - Status: Approved
-- Updated: 2026-11-26
+- Updated: 2026-12-24
 - Relates: ADR-002, MOD-03
 
 所有产物都是 Markdown，由 MOD-03 的同一个解析器读取。机器只读取本文件定义的结构，其余文字自由书写。
@@ -240,7 +240,15 @@ Release 16 领域事件锚点与快照（FR-072，ADR-044）：在 8 种已注�
 
 集成记录位于 `.harness/reports/integration-<语言>.json`。Release 26.1 使用 version 2，记录非空 runId、language、cwd、commandHash、sourceHash、testHash、configHash、exitCode、complete 与按仓库相对路径排序的 reports（path、hash）。命令只存摘要。只有本次完整成功且每个路径唯一、实际字节与摘要相符才可验收。旧版、裸报告或未完成记录提示按语言重跑。
 
-分片以语言为独立目录，按原相对路径携带本次原始文件、运行记录及对应 lint、unit 结果。清单和路径只在本次作业范围内有效，禁止嵌套收集分片目录。汇总规则见 FLOW-44。
+**脚本与摘要**（FLOW-45）沿用 version 2。对新增识别的包装或动态调用，在 configHash 的输入中增加带版本标识且有明确长度边界的脚本选择信息，按命令位置绑定规范化的所选相对路径，文件内容仍按唯一路径计入一次。变量改选即使两脚本内容相同也失效。只保存摘要，不落盘命令原文或变量值。旧记录缺少该绑定时运行 `harness check integration --lang <语言>` 重新生成，禁止补填。未使用包装或动态选择的普通命令保持原计算方式。
+
+**报告路径** 以仓库根为基准，保留子工程 cwd 下的 `.harness/reports/` 默认路径。独立路径段 `**` 可跨零至多层目录，`*` 仅在一段内匹配。规范化为以 / 分隔的仓库相对路径，去重排序。显式路径与模式重合只记一次。排除 Git 元数据、批准数据、锁文件、运行记录、工具自身的 lint 和 unit 报告及 `.harness/session/` 下的备份、锁和分片。受版本控制的旧文件不能单凭匹配进入本轮。拒绝越界、链接绕行、输入重合及无唯一归属的候选。
+
+**传输与汇总**（FLOW-44）两种 CI 的分语言作业使用同一非空 `HARNESS_SHARD_ID` 标识本次流水线。可选 `HARNESS_SHARD_ROOT` 限定允许暂存的检出根目录，与实际根不同或无法核实时不暂存。它不替代流水线标识，也不改变下载路径。普通本地运行无须设置两者。
+
+- 每个作业依次执行 `harness check integration --lang <语言>`、`harness check lint --lang <语言>`、`harness check unit --lang <语言>`。仅传输本次新建的 `.harness/session/shards/harness-reports-<语言>/`。单语言单作业省略 --lang，无须另行汇总。
+- 每片含 `integration.manifest`、`lint.manifest`、`unit.manifest` 三份 JSON，字段为 Job、Language、RunID、Files。Job 等于流水线标识，RunID 与本片记录的 runId 一致且跨片唯一。Files 逐项给出 path 和 hash。集成清单依次列出已排序的原始报告及运行记录，另两份分别列出本轮 lint 和 unit 文件。各文件保留仓库相对路径。
+- 多语言作业完成后，在同一提交的干净检出下载至上述独立目录，执行 `harness check collect [--json]`。它拒绝 --lang，不运行语言工具。核对配置语言全集、输入、来源、清单、归属、路径和字节，再排他创建文件。缺片、多片、编号不符、额外文件或目标已存在均非零退出。保留现场，核对标识，重跑分片后在新检出重试。汇总成功再执行 `harness check smoke` 和 `harness check`。
 
 非功能需求可声明测量（AC-027-2）：
 

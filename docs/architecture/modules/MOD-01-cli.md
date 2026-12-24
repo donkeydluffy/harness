@@ -14,6 +14,7 @@ CLI 解析参数、转换退出码、展示摘要并投递会话事件和钩子�
 | `harness check [规则或前缀...] [--commits <范围>] [--msg-file <文件>] [--json]`；`check commits <范围>` 与 `--commits` 等价 | IF-022 |
 | `harness trace [--quality] [--format md|json]` | 无 `--quality` 调用 IF-022 Trace；带 `--quality` 调用 IF-069 QualityTree（ADR-043） |
 | `harness lock` | IF-023 |
+| `harness check collect [--json]` | IF-038 整体还原分片，拒绝 `--lang`。帮助须给出 FLOW-44 的目录、流水线标识、干净检出、失败恢复及后续 `harness check` 示例 |
 | `harness check integration [--lang <语言>]` | IF-038 调用 IF-097，按 FLOW-40 生成报告与关联记录 |
 | `harness check lint` / `check unit` / `check smoke` / `check mutation` / `check perf`；lint、unit 可带 `--lang <语言>` | IF-038：先运行外部工具写报告，再运行同名区域的规则；`--lang` 只运行该语言、写分语言报告（AC-061-3） |
 | `harness audit deps` | IF-049：联网审计依赖白名单，结果写入锁文件 |

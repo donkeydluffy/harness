@@ -238,10 +238,41 @@ func githubDownloadLines(runner, pin string) []string {
 	}
 }
 
+func rustSetup(ci string) string {
+	if ci == "github" {
+		return `      - name: Rust 工具链
+        uses: taiki-e/install-action@v2
+        with:
+          tool: rust+rustfmt+clippy+llvm-tools-preview,cargo-nextest,cargo-llvm-cov
+          fallback: none
+`
+	}
+	return `    - |
+      if ! command -v cargo >/dev/null 2>&1; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt,llvm-tools-preview
+        . "$HOME/.cargo/env"
+      elif command -v rustup >/dev/null 2>&1; then
+        rustup component add llvm-tools-preview
+      fi
+      if [ "$(uname -sm)" = "Linux x86_64" ]; then
+        bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+        mkdir -p "$bin"
+        curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C "$bin"
+        curl -LsSf https://github.com/taiki-e/cargo-llvm-cov/releases/latest/download/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz | tar zxf - -C "$bin"
+        export PATH="$bin:$PATH"
+      else
+        cargo install --locked cargo-nextest cargo-llvm-cov
+      fi
+`
+}
+
 // 由仓库根的 harness 解析运行目录与测试命令，避免把命令或凭据复制到 CI。
 func testSteps(ci string, items []ciLang, shard bool) string {
 	var b strings.Builder
 	for _, it := range items {
+		if it.name == "rust" {
+			b.WriteString(rustSetup(ci))
+		}
 		cmd := "harness check integration"
 		if shard {
 			cmd += " --lang " + it.name

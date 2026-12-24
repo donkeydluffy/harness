@@ -33,7 +33,7 @@ harness 按以下约定识别测试、依赖与注释。
 
 ## CI
 
-CI 的测试步骤自行准备工具：环境中没有 cargo 时（如 GitLab CI 的镜像）用 rustup 安装 stable 最小工具链（含 clippy、rustfmt、llvm-tools-preview），已有 rustup 时（如 GitHub Actions）补装 llvm-tools-preview；再下载 cargo-nextest 与 cargo-llvm-cov 的 x86_64 Linux 预编译包，之后的 lint、unit 步骤使用这些工具。GitLab CI 每次运行都要安装工具链，耗时会增加几十秒。本机需自行安装上述工具；Homebrew 安装的 Rust 没有 llvm-tools-preview，可安装 Homebrew 的 llvm，并把 `LLVM_COV`、`LLVM_PROFDATA` 环境变量指向与 rustc 的 LLVM 主版本一致的 llvm-cov、llvm-profdata。
+本地集成测试只执行已安装的 nextest。GitHub Actions 通过 taiki-e/install-action 按平台准备 Rust、cargo-nextest 和 cargo-llvm-cov。GitLab CI 在缺少 cargo 时用 rustup 安装工具链，Linux x86_64 使用预编译包，其他平台通过 cargo 安装工具。本机需自行安装上述工具；Homebrew 安装的 Rust 没有 llvm-tools-preview，可安装 Homebrew 的 llvm，并把 `LLVM_COV`、`LLVM_PROFDATA` 环境变量指向与 rustc 的 LLVM 主版本一致的 llvm-cov、llvm-profdata。
 
 ## 注释
 

@@ -135,6 +135,9 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 		if err := publish(r); err != nil {
 			return err
 		}
+		if name == "rust" && s.Config.Lang(name).Test == "cargo nextest run --profile ci" {
+			return fmt.Errorf("tools.rust.test 退出码 %d，请检查测试输出和 Rust 工具链，缺少 nextest 时运行 cargo install --locked cargo-nextest", exit)
+		}
 		return fmt.Errorf("tools.%s.test 退出码 %d，请检查工具是否已安装及测试输出", name, exit)
 	}
 	after, err := workspace.Load(s.Root, workspace.LoadOptions{WithSources: true})

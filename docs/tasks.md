@@ -746,15 +746,15 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现去掉 Python 后旧 integration-python.json 持续阻断 Go。逐语言取得互斥，复查配置、记录内容与归属后隔离旧记录并列出找回位置。覆盖 AC-100-3 的 N1、E1，验证重复执行、用户文件、当前失效记录与未知冲突。
 
 ### T-388 分开 Rust 本地测试命令和 CI 工具准备
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-100-4, AC-093-2
-- Design: MOD-14, MOD-13, MOD-02, IF-020, IF-034, IF-097, ADR-058
+- Design: MOD-14, MOD-13, MOD-02, MOD-16, IF-020, IF-034, IF-097, ADR-058
 - Flow: FLOW-44
-- Scope: internal/lang/rust/rust.go, internal/lang/rust/rust_test.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/langs/rust/**, internal/app/rust_integration_test.go, internal/app/rust_tooling_integration_test.go
-- Depends:
+- Scope: internal/toolrun/integration.go, internal/lang/rust/rust.go, internal/lang/rust/rust_test.go, internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/scaffold/templates/langs/rust/**, internal/app/rust_integration_test.go, internal/app/rust_tooling_integration_test.go
+- Depends: T-387
 
-复现本地集成测试启动 Linux 下载器。默认仅调用 cargo nextest run --profile ci，按 CI 平台显式准备工具。覆盖 AC-100-4 的 N1、E1，使用记录调用的工具替身与空用户目录，断言缺工具时不联网、不安装、保留修复提示。
+复现本地集成测试启动 Linux 下载器。默认仅调用 cargo nextest run --profile ci，按 CI 平台显式准备工具。覆盖 AC-100-4 的 N1、E1，使用记录调用的工具替身与空用户目录，断言缺工具时不联网、不安装、由集成执行器在默认命令失败时给出安装与重跑指引。
 
 ### T-389 为 CI 模板和升级计划建立离线版本能力判定
 - Status: Todo
@@ -795,7 +795,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Design: MOD-16, MOD-09, MOD-02, IF-030, IF-031, IF-096, IF-097, ADR-058
 - Flow: FLOW-44
 - Scope: internal/toolrun/integration*.go, internal/toolrun/toolrun.go, internal/toolrun/unit.go, internal/workspace/integration*.go, internal/workspace/lang*.go, internal/app/run.go, internal/app/run_test.go, internal/app/shard_reports_integration_test.go
-- Depends: T-387
+- Depends: T-387, T-388
 
 修复作业扫描共享报告目录导致混入旧文件。仅暂存本次语言的原始报告、记录及 lint、unit 输出，保留相对路径。验证缺片、重复路径、未知语言、受版本控制的旧文件和嵌套目录，汇总前拒绝冲突。
 

@@ -1,0 +1,215 @@
+package app_test
+
+import (
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/donkeydluffy/harness/internal/app"
+)
+
+// 只读每份契约对应的章节，避免别处对 collect 的引用掩盖入口缺失。
+func contractSection(t *testing.T, file, heading string) string {
+	t.Helper()
+	_, section, ok := strings.Cut(readFile(t, "../..", file), "\n"+heading)
+	if !ok {
+		t.Fatalf("%s 缺少 %s", file, heading)
+	}
+	body, _, _ := strings.Cut(section, "\n"+strings.Fields(heading)[0]+" ")
+	return body
+}
+
+var (
+	helpKinds   = regexp.MustCompile(`(?m)^\s*check ([a-z|]+)((?: \[[^\]\n]+\])+)`)
+	langCollect = regexp.MustCompile(`(?i)\bcollect\b(?:[ \t]+\[?--json\]?)?[ \t]+\[?--lang\b`)
+)
+
+func contractIssue(source, body string, perLang map[string]bool) string {
+	if langCollect.MatchString(body) {
+		return source + " 不支持 collect --lang"
+	}
+	var required []string
+	switch {
+	case source == "help", strings.Contains(source, "IF-038"):
+		kinds := map[string]bool{}
+		if source == "help" {
+			for _, m := range helpKinds.FindAllStringSubmatch(body, -1) {
+				for _, kind := range strings.Split(m[1], "|") {
+					if !strings.Contains(m[2], "--json") {
+						return source + " 缺少 " + kind + " --json"
+					}
+					kinds[kind] = strings.Contains(m[2], "--lang")
+				}
+			}
+		} else {
+			_, decl, _ := strings.Cut(body, "var ToolKinds")
+			decl, _, _ = strings.Cut(decl, "}")
+			_, langs, _ := strings.Cut(body, "// lang ")
+			langs, _, _ = strings.Cut(langs, "。")
+			for _, m := range regexp.MustCompile(`"([a-z]+)"`).FindAllStringSubmatch(decl, -1) {
+				kinds[m[1]] = strings.Contains(langs, m[1])
+			}
+			required = []string{"toolrun.Collect", "FLOW-44"}
+		}
+		for _, kind := range app.ToolKinds {
+			lang, ok := kinds[kind]
+			if !ok {
+				return source + " 缺少 " + kind
+			}
+			if lang != perLang[kind] {
+				return source + " 参数不一致 " + kind + " --lang"
+			}
+		}
+		if len(kinds) != len(app.ToolKinds) {
+			return source + " 检查种类不一致"
+		}
+	case strings.Contains(source, "FLOW-44"):
+		required = []string{"Collect", "干净检出", "重新生成分片", "smoke", "IF-022", "单语言", "产品模式", "本地"}
+	case strings.HasSuffix(source, ".yml"):
+		var steps []string
+		for _, m := range transportCommands.FindAllStringSubmatch(body, -1) {
+			steps = append(steps, m[1])
+		}
+		var want []string
+		for _, lang := range []string{"go", "python"} {
+			for _, kind := range []string{"integration", "lint", "unit"} {
+				want = append(want, "check "+kind+" --lang "+lang)
+			}
+		}
+		want = append(want, "check collect", "check smoke", "check")
+		if !slices.Equal(steps, want) {
+			return fmt.Sprintf("%s 步骤不符，预期 %v，实际 %v", source, want, steps)
+		}
+		needs := "needs: [go, python]"
+		if strings.Contains(source, "gitlab") {
+			needs = "needs: [harness-go, harness-python]"
+		}
+		if !before(body, needs, "harness check collect") {
+			return source + " 汇总缺少 " + needs
+		}
+		required = []string{shardRoot}
+		id, root := "github.run_id", "github.workspace"
+		if strings.Contains(source, "gitlab") {
+			id, root = "CI_PIPELINE_ID", "CI_PROJECT_DIR"
+		}
+		for name, value := range map[string]string{"HARNESS_SHARD_ID": id, "HARNESS_SHARD_ROOT": root} {
+			_, rest, _ := strings.Cut(body, name+":")
+			line, _, _ := strings.Cut(rest, "\n")
+			if !strings.Contains(line, value) {
+				return source + " 错误绑定 " + name
+			}
+		}
+	default:
+		for _, kind := range []string{"integration", "lint", "unit"} {
+			required = append(required, "check "+kind+" --lang", kind+".manifest")
+		}
+		required = append(required, "单语言", "本地")
+	}
+	if source == "help" || strings.Contains(source, "formats.md") || strings.HasSuffix(source, "/SKILL.md") || strings.Contains(source, "docs/lang/") {
+		var id, root bool
+		for _, clause := range strings.FieldsFunc(body, func(r rune) bool { return r == '。' || r == '\n' }) {
+			id = id || strings.Contains(clause, "HARNESS_SHARD_ID") && strings.Contains(clause, "流水线")
+			root = root || strings.Contains(clause, "HARNESS_SHARD_ROOT") && strings.Contains(clause, "暂存") && strings.Contains(clause, "检出根目录")
+		}
+		if !id || !root {
+			return source + " 未区分 HARNESS_SHARD_ID 和 HARNESS_SHARD_ROOT"
+		}
+		required = append(required, shardRoot+"harness-reports-<语言>/", "干净检出", "check collect", "--json", "重跑分片")
+		if !strings.Contains(body, "check collect --json") && !strings.Contains(body, "check collect [--json]") {
+			return source + " 缺少 collect --json"
+		}
+		if !before(body, "check collect", "harness check smoke") {
+			return source + " 缺少 collect 后的 smoke"
+		}
+		_, tail, _ := strings.Cut(body, "harness check smoke")
+		if !strings.Contains(tail, "harness check") {
+			return source + " 缺少最终 harness check"
+		}
+	}
+	for _, token := range required {
+		if !strings.Contains(body, token) {
+			return source + " 缺少 " + token
+		}
+	}
+	return ""
+}
+
+func collectSources(t *testing.T) (map[string]string, map[string]bool) {
+	t.Helper()
+	const mod = "docs/architecture/modules/MOD-02-app.md"
+	const flow = "docs/architecture/flows.md"
+	const formats = "docs/architecture/formats.md"
+	sources := map[string]string{
+		"help":            r23MustRun(t, t.TempDir(), "help").Stdout,
+		mod + "#IF-038":   contractSection(t, mod, "### IF-038 "),
+		flow + "#FLOW-44": contractSection(t, flow, "### FLOW-44 "),
+		formats + "#9":    contractSection(t, formats, "## 9. "),
+	}
+	perLang := map[string]bool{}
+	for _, kind := range app.ToolKinds {
+		r := runHarness(t, t.TempDir(), "check", kind, "--lang", "undeclared", "--json")
+		switch {
+		case r.Code == 2 && strings.Contains(r.Stderr, "undeclared 未在"):
+			perLang[kind] = true
+		case r.Code == 2 && strings.Contains(r.Stderr, kind+" 不支持 --lang"):
+			perLang[kind] = false
+		default:
+			t.Fatalf("%s 参数探测失败 %+v", kind, r)
+		}
+	}
+	for ci, path := range map[string]string{"github": r23CI, "gitlab": ".gitlab-ci.yml"} {
+		dir := t.TempDir()
+		r23Git(t, dir, "init", "-q", "-b", "main")
+		initOK(t, dir, "--ci", ci, "--lang", "go,python", "--ci-version", "0.2.900")
+		r23CommitAll(t, dir, "init")
+		for _, stage := range []string{"init", "upgrade"} {
+			if stage == "upgrade" {
+				r23MustRun(t, dir, "upgrade", "--ci-version", "0.23.0")
+			}
+			for _, file := range []string{path, ".claude/skills/implement/SKILL.md", ".claude/skills/test/SKILL.md", "docs/lang/go.md", "docs/lang/python.md"} {
+				sources[stage+"/"+ci+"/"+file] = readFile(t, dir, file)
+			}
+		}
+	}
+	files, err := filepath.Glob("../scaffold/templates/langs/*/files/docs/lang/*.md")
+	if err != nil || len(files) == 0 {
+		t.Fatal("语言模板缺失", err)
+	}
+	for _, file := range files {
+		sources[filepath.ToSlash(file)] = readFile(t, ".", file)
+	}
+	return sources, perLang
+}
+
+func TestCollectContract_AC_106_2_N1(t *testing.T) {
+	sources, langs := collectSources(t)
+	for source, body := range sources {
+		if issue := contractIssue(source, body, langs); issue != "" {
+			t.Error(issue)
+		}
+	}
+}
+
+func TestCollectContract_AC_106_2_E1(t *testing.T) {
+	sources, langs := collectSources(t)
+	for source, body := range sources {
+		// 每次仅改变一份内存副本，其他入口的正确说明不能抵消该错误。
+		collect := regexp.MustCompile(`(?i)\bcollect\b`)
+		changes := map[string]string{
+			"collect": collect.ReplaceAllString(body, "removed"),
+			"--lang":  collect.ReplaceAllString(body, "collect --lang go"),
+		}
+		if strings.Contains(body, "HARNESS_SHARD_ID") {
+			changes["harness_shard_"] = strings.NewReplacer("HARNESS_SHARD_ID", "HARNESS_SHARD_ROOT", "HARNESS_SHARD_ROOT", "HARNESS_SHARD_ID").Replace(body)
+		}
+		for key, mutated := range changes {
+			issue := contractIssue(source, mutated, langs)
+			if !strings.HasPrefix(issue, source+" ") || !strings.Contains(strings.ToLower(strings.TrimPrefix(issue, source)), key) {
+				t.Errorf("%s 未定位 %s，实际 %q", source, key, issue)
+			}
+		}
+	}
+}

@@ -974,7 +974,7 @@ AC-106-2 的完整验收需等待 T-408 同步项目指引，由 T-409 负责。
 本项提供 AC-106-2 所需的生成指引与模式回归，跨入口一致性由 T-409 验收。修复项目指引缺少完整汇总步骤。按实际帮助说明 HARNESS_SHARD_ID 与 HARNESS_SHARD_ROOT、清单目录、干净检出、恢复和最终检查。核对两平台多语言作业后汇总、单语言单作业、产品模式无测试与汇总。对标准及产品项目做 init 和 upgrade 冒烟验证，保留定制内容。用仓库构建的 CLI 同步受管副本，核对 docs/lang/go.md 和 cfg.02。
 
 ### T-409 阻止帮助、接口说明与生成指引再次分歧
-- Status: Todo
+- Status: Done
 - Covers: AC-106-2
 - Design: MOD-01, MOD-02, MOD-13, IF-020, IF-038, IF-091, ADR-059
 - Flow: FLOW-44

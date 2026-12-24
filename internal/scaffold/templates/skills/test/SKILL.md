@@ -39,7 +39,16 @@ PRD 中每个当前 Release 的用例都要有一个状态为 passed 的集成�
 
 ## 验证环境与 CI
 
-先准备语言工具，Rust 缺少 nextest 时手动运行 `cargo install --locked cargo-nextest`。脚本读取的额外项目输入声明在 `integrationInputs.<语言>`。旧记录、裸报告或运行编号缺失时重跑 `harness check integration`。生成和升级 CI 只选已验证支持集成命令和当前证据格式的固定版本。按模板使用独立分片，汇总前在干净检出运行 `harness check collect`，不要直接合并共享报告目录。
+先准备语言工具，Rust 缺少 nextest 时手动运行 `cargo install --locked cargo-nextest`。脚本读取的额外项目输入声明在 `integrationInputs.<语言>`。旧记录、裸报告或运行编号缺失时重跑 `harness check integration`。生成和升级 CI 只选已验证支持集成命令和当前证据格式的固定版本。
+
+### 多语言 CI 汇总
+
+本地检查无须分片变量。单语言 CI 在同一作业完成检查，产品模式不运行测试或汇总。
+
+1. 所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。
+2. 各语言依次运行 `harness check integration --lang <语言>`、`harness check lint --lang <语言>`、`harness check unit --lang <语言>`。上传整个 `.harness/session/shards/harness-reports-<语言>/`，保留报告、运行记录及 `integration.manifest`、`lint.manifest`、`unit.manifest`。
+3. 全部作业成功后，在同一提交的干净检出按原目录还原分片。执行 `harness check collect` 或 `harness check collect --json`，整体汇总不支持 `--lang`，不重跑测试。成功后依次运行 `harness check smoke` 和 `harness check`。
+4. 缺片、标识不符或目标冲突时保留已有文件，核对流水线标识，重跑分片并在新检出重试。
 
 ## 诊断与验证
 

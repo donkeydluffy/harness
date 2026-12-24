@@ -292,3 +292,63 @@ func TestCheck_AC_051_3_E1(t *testing.T) {
 func TestCheck_AC_051_3_B1(t *testing.T) {
 	wantPass(t, checkJSON(t, pinnedRepo(t), "cfg.02"))
 }
+
+func TestShardGuidance_AC_106_1_B1(t *testing.T) {
+	for ci, path := range map[string]string{"github": r23CI, "gitlab": ".gitlab-ci.yml"} {
+		for _, mode := range []string{"single", "multi", "product"} {
+			t.Run(ci+"/"+mode, func(t *testing.T) {
+				dir := t.TempDir()
+				r23Git(t, dir, "init", "-q", "-b", "main")
+				args := []string{"--ci", ci, "--ci-version", "0.2.900"}
+				switch mode {
+				case "product":
+					args = append(args, "--mode", "product")
+				case "single":
+					args = append(args, "--lang", "go")
+				case "multi":
+					args = append(args, "--lang", "go,python")
+				}
+				initOK(t, dir, args...)
+				custom := "docs/lang/go.md"
+				if mode == "product" {
+					custom = "docs/PRD.md"
+				}
+				want := readFile(t, dir, custom) + "\n保留项目自定义说明\n"
+				writeFile(t, dir, custom, want)
+				r23CommitAll(t, dir, "init")
+				for _, phase := range []string{"init", "upgrade"} {
+					if phase == "upgrade" {
+						r23MustRun(t, dir, "upgrade", "--ci-version", "0.23.0")
+					}
+					wantPass(t, checkJSON(t, dir, "cfg.02"))
+					if readFile(t, dir, custom) != want {
+						t.Fatalf("%s 丢失自定义内容", phase)
+					}
+					yaml := readFile(t, dir, path)
+					if mode == "product" {
+						if !strings.Contains(yaml, "check prd term ui approve") || transportCommands.MatchString(yaml) {
+							t.Fatalf("%s 产品模式 CI 异常\n%s", phase, yaml)
+						}
+						continue
+					}
+					if mode == "single" {
+						if strings.Contains(yaml, "check collect") || strings.Contains(yaml, "needs:") || !before(yaml, "check integration", "check smoke") {
+							t.Fatalf("%s 单语言 CI 异常\n%s", phase, yaml)
+						}
+					} else if !before(yaml, "needs:", "check collect") || !before(yaml, "check collect", "check smoke") {
+						t.Fatalf("%s 多语言 CI 汇总顺序异常\n%s", phase, yaml)
+					}
+					for _, file := range []string{".claude/skills/implement/SKILL.md", ".claude/skills/test/SKILL.md", "docs/lang/go.md"} {
+						body := readFile(t, dir, file)
+						for _, term := range []string{"HARNESS_SHARD_ID", "HARNESS_SHARD_ROOT", "integration.manifest", "lint.manifest", "unit.manifest", "harness check collect --json", "干净检出", "重跑分片", "harness check smoke"} {
+							if !strings.Contains(body, term) {
+								t.Errorf("%s %s 缺少 %s", phase, file, term)
+								break
+							}
+						}
+					}
+				}
+			})
+		}
+	}
+}

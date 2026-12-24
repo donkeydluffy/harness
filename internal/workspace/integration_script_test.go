@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -64,6 +65,47 @@ func TestWrappedScriptsFailClosed_IF_096(t *testing.T) {
 		}
 		if _, e := os.Stat(filepath.Join(d, "sub/marker")); !os.IsNotExist(e) {
 			t.Fatal("executed substitution")
+		}
+	}
+}
+
+func TestScriptChoice_IF_096(t *testing.T) {
+	for _, cmd := range []string{`env sh "$SCRIPT"`, `env sh -c 'sh "${SCRIPT}"'`, `env SCRIPT=b.sh sh "$SCRIPT"`, `bash "$SCRIPT"`} {
+		d, inputs := scriptProject(t, cmd, "sub/*.sh")
+		for _, p := range []string{"a.sh", "b.sh"} {
+			write(t, d, "sub/"+p, "exit 0")
+		}
+		t.Setenv("SCRIPT", "a.sh")
+		a, e := inputs()
+		if e != nil {
+			t.Fatal(cmd, e)
+		}
+		t.Setenv("UNRELATED", "changed")
+		if b, e := inputs(); e != nil || a != b {
+			t.Fatal(cmd, e)
+		}
+		t.Setenv("SCRIPT", "b.sh")
+		if b, e := inputs(); e != nil || a == b {
+			t.Error("choice missed", cmd, e)
+		}
+	}
+}
+
+func TestScriptDeclaration_IF_096(t *testing.T) {
+	t.Setenv("SCRIPT", "secret.sh")
+	for _, cmd := range []string{`env sh "$SCRIPT"`, `env -i sh -c 'sh "$SCRIPT"'`, `env sh "${SCRIPT:-fallback}"`, `env sh "$(echo secret.sh)"`, `env sh -c 'sh "$SCRIPT"'`} {
+		d, inputs := scriptProject(t, cmd, "sub/a.sh")
+		write(t, d, "sub/a.sh", "exit 0")
+		write(t, d, "sub/secret.sh", "exit 0")
+		if _, e := inputs(); e == nil || strings.Contains(e.Error(), "secret") {
+			t.Error(cmd, e)
+		}
+	}
+	for _, cmd := range []string{`env SCRIPT=a.sh sh -c 'sh "$SCRIPT"'`, `SCRIPT=a.sh sh -c 'sh "$SCRIPT"'`} {
+		d, inputs := scriptProject(t, cmd, "sub/a.sh")
+		write(t, d, "sub/a.sh", "exit 0")
+		if _, e := inputs(); e != nil {
+			t.Fatal(cmd, e)
 		}
 	}
 }

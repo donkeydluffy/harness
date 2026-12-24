@@ -117,8 +117,14 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 			return "", fmt.Errorf("integrationInputs.%s 未匹配到文件 %q", language, g)
 		}
 	}
-	if err := runnerInputs(root, language, set, len(patterns) > 0, files); err != nil {
+	var selections []string
+	if err := runnerInputs(root, language, set, patterns, files, &selections); err != nil {
 		return "", fmt.Errorf("请核对 integrationInputs.%s: %w", language, err)
+	}
+	if len(selections) > 0 {
+		data, _ := json.Marshal(selections)
+		fmt.Fprintf(h, "\x00scripts-v1\x00%d\x00", len(data))
+		h.Write(data)
 	}
 	for _, rel := range slices.Sorted(maps.Keys(files)) {
 		local, _ := filepath.Rel(set.Cwd, rel)

@@ -100,11 +100,11 @@ func inputPath(root, cwd, name string) (string, error) {
 	return filepath.ToSlash(rel), nil
 }
 
-func runnerInputs(root *os.Root, language string, set LangSetting, declared bool, files map[string]bool) error {
+func runnerInputs(root *os.Root, language string, set LangSetting, patterns []string, files map[string]bool, selections *[]string) error {
 	resolve := func(name string) (string, error) { return inputPath(root.Name(), set.Cwd, name) }
 	add := func(name string, overlay bool) error {
 		if name == "" {
-			if declared {
+			if len(patterns) > 0 {
 				return nil
 			}
 			return fmt.Errorf("动态输入须显式声明")
@@ -153,10 +153,88 @@ func runnerInputs(root *os.Root, language string, set LangSetting, declared bool
 	if language == "go" && os.Getenv("GOFLAGS") != "" {
 		cmd += "\ngo " + os.Getenv("GOFLAGS")
 	}
-	return scanRunner(cmd, language, 0, add)
+	script := func(name string, dynamic, wrapped bool) error {
+		if !dynamic && !wrapped {
+			return add(name, false)
+		}
+		p, e := resolve(name)
+		if e != nil || name == "" || strings.HasPrefix(name, "-") || dynamic && (!files[p] || !MatchAny(patterns, p)) {
+			return errScript
+		}
+		info, e := root.Lstat(p)
+		if e != nil || !info.Mode().IsRegular() {
+			return errScript
+		}
+		files[p] = true
+		*selections = append(*selections, p)
+		return nil
+	}
+	return scanRunner(cmd, language, 0, add, script, os.Getenv)
 }
 
-func scanRunner(cmd, language string, depth int, add func(string, bool) error) error {
+var errScript = fmt.Errorf("无法确认脚本选择，请改用明确调用并在本语言声明所选文件后重跑")
+
+// 只解析单个变量选择，不尝试模拟 shell 的分词、替换或通配展开。
+func chosenScript(w *syntax.Word, get func(string) string) string {
+	if len(w.Parts) != 1 {
+		return ""
+	}
+	part := w.Parts[0]
+	q, quoted := part.(*syntax.DblQuoted)
+	if quoted {
+		if q.Dollar || len(q.Parts) != 1 {
+			return ""
+		}
+		part = q.Parts[0]
+	}
+	v, ok := part.(*syntax.ParamExp)
+	if !ok || v.Param == nil || !syntax.ValidName(v.Param.Value) {
+		return ""
+	}
+	size := 1 + len(v.Param.Value)
+	if !v.Short {
+		size += 2
+	}
+	if int(v.End().Offset()-v.Pos().Offset()) != size {
+		return ""
+	}
+	val := get(v.Param.Value)
+	if !quoted && strings.ContainsAny(val, " \t\r\n*?[") {
+		return ""
+	}
+	return val
+}
+
+func runnerWords(args []*syntax.Word) []string {
+	words := make([]string, len(args))
+	for i, w := range args {
+		var b strings.Builder
+		dynamic := false
+		syntax.Walk(w, func(n syntax.Node) bool {
+			switch v := n.(type) {
+			case *syntax.SglQuoted:
+				b.WriteString(v.Value)
+			case *syntax.Lit:
+				b.WriteString(v.Value)
+			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
+				dynamic = true
+				return false
+			}
+			return true
+		})
+		words[i] = b.String()
+		if dynamic {
+			words[i] = ""
+			if k, _, ok := strings.Cut(b.String(), "="); ok && strings.HasPrefix(k, "-") {
+				words[i] = k + "="
+			}
+		}
+	}
+
+	return words
+}
+
+func scanRunner(cmd, language string, depth int, add func(string, bool) error, script func(string, bool, bool) error, get func(string) string) error {
 	if depth > 16 {
 		return fmt.Errorf("包装命令嵌套过深")
 	}
@@ -166,40 +244,47 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error) e
 	}
 	syntax.Walk(tree, func(n syntax.Node) bool {
 		call, ok := n.(*syntax.CallExpr)
+		if _, decl := n.(*syntax.DeclClause); decl || ok && len(call.Args) == 0 && len(call.Assigns) > 0 {
+			err = errScript
+			return false
+		}
 		if err != nil || !ok || len(call.Args) == 0 {
 			return err == nil
 		}
-		words := make([]string, len(call.Args))
-		for i, w := range call.Args {
-			var b strings.Builder
-			dynamic := false
-			syntax.Walk(w, func(n syntax.Node) bool {
-				switch v := n.(type) {
-				case *syntax.SglQuoted:
-					b.WriteString(v.Value)
-				case *syntax.Lit:
-					b.WriteString(v.Value)
-				case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
-					dynamic = true
-					return false
-				}
-				return true
-			})
-			words[i] = b.String()
-			if dynamic {
-				words[i] = ""
-				if k, _, ok := strings.Cut(b.String(), "="); ok && strings.HasPrefix(k, "-") {
-					words[i] = k + "="
-				}
+		words := runnerWords(call.Args)
+		// 外层先展开命令行参数，前置赋值只影响子 shell。
+		overrides := map[string]string{}
+		for _, a := range call.Assigns {
+			if a.Name == nil || a.Append || a.Index != nil || a.Value == nil {
+				err = errScript
+				return false
 			}
+			overrides[a.Name.Value] = runnerWords([]*syntax.Word{a.Value})[0]
 		}
+		inherit := true
+		child := func(k string) string {
+			if v, ok := overrides[k]; ok || !inherit {
+				return v
+			}
+			return get(k)
+		}
+		wrapped := depth > 0
 		for len(words) > 0 && path.Base(words[0]) == "env" {
+			wrapped = true
 			words = words[1:]
 			for len(words) > 0 {
 				a := words[0]
 				if a == "-u" && len(words) > 1 {
+					overrides[words[1]] = ""
 					words = words[2:]
 					continue
+				}
+				if a == "-i" || a == "-" {
+					clear(overrides)
+					inherit = false
+				}
+				if k, v, ok := strings.Cut(a, "="); ok && syntax.ValidName(k) {
+					overrides[k] = v
 				}
 				if a == "--" || a == "-i" || a == "-" || strings.Contains(a, "=") && !strings.HasPrefix(a, "-") {
 					words = words[1:]
@@ -217,12 +302,20 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error) e
 		}
 		bin := words[0]
 		base := path.Base(bin)
+		if base == "export" || base == "unset" || base == "eval" || base == "source" || base == "." {
+			err = errScript
+			return false
+		}
 		if base == "cd" || base == "pushd" || base == "popd" {
 			err = fmt.Errorf("请通过 cwd 指明工作目录")
 			return false
 		}
-		if strings.Contains(bin, "/") || bin == "" {
-			err = add(bin, false)
+		if bin == "" {
+			err = errScript
+			return false
+		}
+		if strings.Contains(bin, "/") {
+			err = script(bin, false, wrapped)
 			if err != nil {
 				return false
 			}
@@ -236,7 +329,7 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error) e
 							err = fmt.Errorf("无法确认命令字符串")
 							return false
 						}
-						err = scanRunner(words[i+2], language, depth+1, add)
+						err = scanRunner(words[i+2], language, depth+1, add, script, child)
 						return err == nil
 					}
 					if arg == "-s" {
@@ -246,7 +339,11 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error) e
 					break
 				}
 				if !strings.HasPrefix(arg, "-") {
-					err = add(arg, false)
+					dynamic := arg == ""
+					if dynamic {
+						arg = chosenScript(call.Args[len(call.Args)-len(words)+i+1], get)
+					}
+					err = script(arg, dynamic, wrapped)
 					break
 				}
 			}

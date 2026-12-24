@@ -757,7 +757,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现本地集成测试启动 Linux 下载器。默认仅调用 cargo nextest run --profile ci，按 CI 平台显式准备工具。覆盖 AC-100-4 的 N1、E1，使用记录调用的工具替身与空用户目录，断言缺工具时不联网、不安装、由集成执行器在默认命令失败时给出安装与重跑指引。
 
 ### T-389 为 CI 模板和升级计划建立离线版本能力判定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-051-1, AC-051-2, AC-093-2
 - Design: MOD-13, IF-020, IF-021, IF-037, IF-091, ADR-058

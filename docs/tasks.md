@@ -735,7 +735,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 为每次执行分配 runId，建立未完成标记，核对输入及输出后原子发布。读端拒绝旧格式、空标识和过期记录，给出逐语言重跑命令。补 AC-097-2/N1，连同 E1、B1 实跑两进程回归，检查隔离工作区、互不覆盖的分片和历史合成记录。
 
 ### T-387 移除语言后仅清理可确认的过期受管记录
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-100-3, AC-093-2
 - Design: MOD-09, MOD-16, MOD-02, IF-096, IF-097, ADR-058

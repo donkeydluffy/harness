@@ -128,7 +128,12 @@ func (s *Snapshot) loadReports() {
 	expected := map[string]string{}
 	languages := map[string]string{}
 	runs := map[string]bool{}
-	rerun := func(language string) string { return "，请运行 harness check integration --lang " + language }
+	rerun := func(language string) string {
+		if len(s.Config.Languages) > 0 && !slices.Contains(s.Config.Languages, language) {
+			return "，请核对已移除语言的记录并运行 harness check integration"
+		}
+		return "，请运行 harness check integration --lang " + language
+	}
 	records, _ := fs.Glob(root.FS(), IntegrationPath("*"))
 	for _, p := range records {
 		var r IntegrationRun

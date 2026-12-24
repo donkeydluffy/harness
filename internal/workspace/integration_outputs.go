@@ -104,6 +104,10 @@ func safeOutput(root, p string) error {
 
 // ReportOwners 校验整份清单后才返回可供隔离的路径与所属语言。
 func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
+	return s.reportOwners(paths, "")
+}
+
+func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]string, error) {
 	owners := map[string]string{}
 	inputs := map[string]bool{}
 	for _, name := range s.Config.Languages {
@@ -166,6 +170,9 @@ func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
 				}
 			}
 
+		}
+		if owners[p] == "" && retired != "" && slices.Contains(paths, p) {
+			owners[p] = retired
 		}
 		if owners[p] == "" {
 			return nil, fmt.Errorf("无法确定报告归属 %s，请配置独立输出参数并收窄 testReports", p)

@@ -26,6 +26,9 @@ func Integration(s *workspace.Snapshot, only string) error {
 		return err
 	}
 	defer root.Close()
+	if err := retireRemoved(root, s); err != nil {
+		return err
+	}
 	ran := false
 	for _, name := range langs {
 		if !slices.ContainsFunc(s.Sources, func(f *workspace.SourceFile) bool { return f.Lang.Name() == name }) {

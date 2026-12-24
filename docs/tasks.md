@@ -953,7 +953,7 @@ AC-105-2 的完整验收由 T-405 汇合本项反例和两平台正例。修复�
 实现 AC-106-1 的帮助与参数契约，T-407 用真实分片验收。复现 ToolKinds 已含 collect 而帮助漏列。列出 harness check collect、--json、流水线标识、下载目录、干净检出、失败重试和最终验收命令。检查实际帮助和分派，验证 --lang 仅适用于 integration、lint、unit，汇总拒绝它。保持普通本地项目不依赖分片变量，文本与 JSON 的退出状态一致。
 
 ### T-407 按帮助在干净检出实测汇总与失败恢复
-- Status: Todo
+- Status: Done
 - Covers: AC-106-1
 - Design: MOD-01, MOD-02, MOD-16, IF-038, IF-097, ADR-059
 - Flow: FLOW-44

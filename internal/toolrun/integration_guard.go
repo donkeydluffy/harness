@@ -49,29 +49,18 @@ func runMarker(name string) string { return path.Join(runDir, name+".active") }
 
 func executeIntegration(root *os.Root, name, dir, command string) (int, error) {
 	cmd := shell.Command(context.Background(), dir, command)
-	prepareGroup(cmd)
 	marker := runMarker(name)
 	if e := root.WriteFile(marker, []byte("starting"), 0600); e != nil {
 		return -1, e
 	}
-	if err := cmd.Start(); err != nil {
-		root.Remove(marker)
-		return -1, err
-	}
-	pid := cmd.Process.Pid
-	saved := root.WriteFile(marker, []byte(strconv.Itoa(pid)), 0600)
-	err := cmd.Wait()
-	if !groupReaped(pid) {
-		return -1, fmt.Errorf("运行忙，子进程仍在执行，请确认退出后重试 %s", marker)
+	code, safe, err := runGroup(cmd, func(pid int) error {
+		return root.WriteFile(marker, []byte(strconv.Itoa(pid)), 0600)
+	})
+	if !safe {
+		return -1, fmt.Errorf("运行忙，无法确认子进程退出，请核查 %s 后重试：%w", marker, err)
 	}
 	if e := root.Remove(marker); e != nil {
 		return -1, e
 	}
-	if saved != nil {
-		return -1, saved
-	}
-	if err != nil && cmd.ProcessState == nil {
-		return -1, err
-	}
-	return cmd.ProcessState.ExitCode(), nil
+	return code, err
 }

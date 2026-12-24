@@ -1,0 +1,140 @@
+package toolrun
+
+import (
+	"fmt"
+	"os/exec"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
+	"unsafe"
+)
+
+var kernelJob = syscall.NewLazyDLL("kernel32.dll")
+
+// 只使用非继承的控制句柄。关闭最后一个句柄时回收本作业及嵌套作业。
+func createRunJob() (syscall.Handle, error) {
+	h, _, e := kernelJob.NewProc("CreateJobObjectW").Call(0, 0)
+	if h == 0 {
+		return 0, e
+	}
+	job := syscall.Handle(h)
+	// JOBOBJECT_EXTENDED_LIMIT_INFORMATION，LimitFlags 在两个 LARGE_INTEGER 后。
+	var limits [18]uint64
+	size := uintptr(144)
+	if unsafe.Sizeof(h) == 4 {
+		size = 112
+	}
+	limits[2] = 0x2000 // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+	ok, _, e := kernelJob.NewProc("SetInformationJobObject").Call(h, 9, uintptr(unsafe.Pointer(&limits[0])), size)
+	if ok == 0 {
+		syscall.CloseHandle(job)
+		return 0, e
+	}
+	return job, nil
+}
+
+// STARTUPINFOEX 的作业列表由系统在创建时关联，避免先启动再登记的时间窗口。
+func startInJob(c *exec.Cmd, job syscall.Handle) (syscall.ProcessInformation, error) {
+	var pi syscall.ProcessInformation
+	if c.Err != nil {
+		return pi, c.Err
+	}
+	app, e := syscall.UTF16PtrFromString(c.Path)
+	if e != nil {
+		return pi, e
+	}
+	cwd, e := syscall.UTF16PtrFromString(c.Dir)
+	if e != nil {
+		return pi, e
+	}
+	args := make([]string, len(c.Args))
+	for i, arg := range c.Args {
+		args[i] = syscall.EscapeArg(arg)
+	}
+	if len(args) == 3 && c.Args[1] == "/C" {
+		// cmd.exe 以整段命令解释 /C 的余下内容，保留内部引号和重定向。
+		args[2] = `"` + c.Args[2] + `"`
+	}
+	line, e := syscall.UTF16PtrFromString(strings.Join(args, " "))
+	if e != nil {
+		return pi, e
+	}
+	initList := kernelJob.NewProc("InitializeProcThreadAttributeList")
+	var size uintptr
+	_, _, e = initList.Call(0, 1, 0, uintptr(unsafe.Pointer(&size)))
+	if size == 0 {
+		return pi, e
+	}
+	buf := make([]uintptr, (size+unsafe.Sizeof(size)-1)/unsafe.Sizeof(size))
+	var si struct {
+		syscall.StartupInfo
+		attrs *uintptr
+	}
+	si.Cb = uint32(unsafe.Sizeof(si))
+	si.attrs = &buf[0]
+	ok, _, e := initList.Call(uintptr(unsafe.Pointer(si.attrs)), 1, 0, uintptr(unsafe.Pointer(&size)))
+	if ok == 0 {
+		return pi, e
+	}
+	// 属性列表保存句柄地址，删除属性列表之前保持两段内存有效。
+	var pins runtime.Pinner
+	pins.Pin(&job)
+	pins.Pin(si.attrs)
+	defer pins.Unpin()
+	defer func() { kernelJob.NewProc("DeleteProcThreadAttributeList").Call(uintptr(unsafe.Pointer(si.attrs))) }()
+	const jobList = 0x2000d
+	ok, _, e = kernelJob.NewProc("UpdateProcThreadAttribute").Call(uintptr(unsafe.Pointer(si.attrs)), 0, jobList, uintptr(unsafe.Pointer(&job)), unsafe.Sizeof(job), 0, 0)
+	if ok == 0 {
+		return pi, e
+	}
+	const extendedStartupInfoPresent = 0x80000
+	e = syscall.CreateProcess(app, line, nil, nil, false, extendedStartupInfoPresent, nil, cwd, &si.StartupInfo, &pi)
+	return pi, e
+}
+
+func jobEmpty(job syscall.Handle) (bool, error) {
+	var info struct {
+		Times                             [4]int64
+		Faults, Total, Active, Terminated uint32
+	}
+	ok, _, e := kernelJob.NewProc("QueryInformationJobObject").Call(uintptr(job), 1, uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info), 0)
+	if ok == 0 {
+		return false, e
+	}
+	return info.Active == 0, nil
+}
+
+func runGroup(c *exec.Cmd, started func(int) error) (int, bool, error) {
+	job, e := createRunJob()
+	if e != nil {
+		return -1, true, fmt.Errorf("无法创建隔离作业：%w", e)
+	}
+	defer syscall.CloseHandle(job)
+	pi, e := startInJob(c, job)
+	if e != nil {
+		return -1, true, fmt.Errorf("无法将测试加入隔离作业：%w", e)
+	}
+	syscall.CloseHandle(pi.Thread)
+	defer syscall.CloseHandle(pi.Process)
+	if e = started(int(pi.ProcessId)); e != nil {
+		return -1, false, e
+	}
+	if state, e := syscall.WaitForSingleObject(pi.Process, syscall.INFINITE); e != nil || state != syscall.WAIT_OBJECT_0 {
+		return -1, false, fmt.Errorf("等待测试进程失败 (%d)：%v", state, e)
+	}
+	var code uint32
+	if e = syscall.GetExitCodeProcess(pi.Process, &code); e != nil {
+		return -1, false, e
+	}
+	for {
+		empty, e := jobEmpty(job)
+		if e != nil {
+			return -1, false, e
+		}
+		if empty {
+			return int(code), true, nil
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+}

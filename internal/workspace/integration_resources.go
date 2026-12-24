@@ -242,11 +242,47 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 	if err != nil {
 		return fmt.Errorf("无法解析测试命令，请改用明确的脚本调用")
 	}
+	// 声明、循环和读入会改变当前 shell 的变量。只在实际选择脚本时拒绝
+	// 无法确定的值，普通工具前的 export 不影响其余静态输入。
+	shadow := map[string]bool{}
+	lookup := func(k string) string {
+		if shadow[k] || shadow[""] {
+			return ""
+		}
+		return get(k)
+	}
+	invalidate := func(assigns []*syntax.Assign) {
+		for _, a := range assigns {
+			if a.Name == nil {
+				shadow[""] = true
+			} else {
+				shadow[a.Name.Value] = true
+			}
+		}
+	}
 	syntax.Walk(tree, func(n syntax.Node) bool {
-		call, ok := n.(*syntax.CallExpr)
-		if _, decl := n.(*syntax.DeclClause); decl || ok && len(call.Args) == 0 && len(call.Assigns) > 0 {
-			err = errScript
+		if err != nil {
 			return false
+		}
+		switch v := n.(type) {
+		case *syntax.DeclClause:
+			invalidate(v.Args)
+		case *syntax.ForClause:
+			if it, ok := v.Loop.(*syntax.WordIter); ok {
+				shadow[it.Name.Value] = true
+			} else {
+				shadow[""] = true
+			}
+		case *syntax.ArithmCmd, *syntax.ArithmExp:
+			shadow[""] = true
+		case *syntax.ParamExp:
+			if v.Exp != nil && v.Param != nil {
+				shadow[v.Param.Value] = true
+			}
+		}
+		call, ok := n.(*syntax.CallExpr)
+		if ok && len(call.Args) == 0 {
+			invalidate(call.Assigns)
 		}
 		if err != nil || !ok || len(call.Args) == 0 {
 			return err == nil
@@ -266,10 +302,36 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			if v, ok := overrides[k]; ok || !inherit {
 				return v
 			}
-			return get(k)
+			return lookup(k)
 		}
 		wrapped := depth > 0
-		for len(words) > 0 && path.Base(words[0]) == "env" {
+	forward:
+		for len(words) > 0 {
+			switch path.Base(words[0]) {
+			case "command", "exec", "builtin":
+				wrapped = true
+				name := words[0]
+				words = words[1:]
+				for len(words) > 0 && strings.HasPrefix(words[0], "-") {
+					opt := words[0]
+					words = words[1:]
+					if opt == "--" {
+						break
+					}
+					if name == "command" && (opt == "-v" || opt == "-V") {
+						return true
+					}
+					if name == "command" && opt == "-p" || name == "exec" && opt == "-l" {
+						continue
+					}
+					err = errScript
+					return false
+				}
+				continue
+			case "env":
+			default:
+				break forward
+			}
 			wrapped = true
 			words = words[1:]
 			for len(words) > 0 {
@@ -302,7 +364,10 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		}
 		bin := words[0]
 		base := path.Base(bin)
-		if base == "export" || base == "unset" || base == "eval" || base == "source" || base == "." {
+		if base == "read" || base == "unset" || base == "export" || base == "let" || base == "readarray" {
+			shadow[""] = true
+		}
+		if base == "eval" || base == "source" || base == "." {
 			err = errScript
 			return false
 		}
@@ -341,7 +406,7 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				if !strings.HasPrefix(arg, "-") {
 					dynamic := arg == ""
 					if dynamic {
-						arg = chosenScript(call.Args[len(call.Args)-len(words)+i+1], get)
+						arg = chosenScript(call.Args[len(call.Args)-len(words)+i+1], lookup)
 					}
 					err = script(arg, dynamic, wrapped)
 					break

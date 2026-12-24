@@ -76,14 +76,6 @@ func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) e
 	if err := shardPath(root, dir); err != nil {
 		return err
 	}
-	if kind == "integration" {
-		if err := root.MkdirAll(shardDir, 0700); err != nil {
-			return err
-		}
-		if err := root.Mkdir(dir, 0700); err != nil {
-			return fmt.Errorf("分片目录必须为空且未使用 %s: %w", dir, err)
-		}
-	}
 	rec := workspace.IntegrationPath(name)
 	data, err := root.ReadFile(rec)
 	var r workspace.IntegrationRun
@@ -92,9 +84,27 @@ func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) e
 	}
 	m := shipment{Job: id, Language: name, RunID: r.RunID}
 	if kind == "integration" {
-		files = append(files, workspace.ReportDigest{Path: rec, Hash: workspace.Digest(data)})
+		s, e := workspace.Load(root.Name(), workspace.LoadOptions{WithSources: true})
+		if e != nil {
+			return e
+		}
+		if !slices.Equal(files, r.Reports) {
+			return fmt.Errorf("分片文件与运行记录不一致 %s", rec)
+		}
+		paths := make([]string, len(files))
+		for i, f := range files {
+			paths[i] = f.Path
+		}
+		if e := validateReportOwners(s, name, paths); e != nil {
+			return e
+		}
+		files = append(slices.Clone(files), workspace.ReportDigest{Path: rec, Hash: workspace.Digest(data)})
 	}
-	for _, f := range files {
+	contents := make([][]byte, len(files))
+	for i, f := range files {
+		if err := shardPath(root, f.Path); err != nil {
+			return err
+		}
 		p := path.Join(dir, f.Path)
 		if err := shardPath(root, p); err != nil {
 			return err
@@ -103,10 +113,21 @@ func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) e
 		if e != nil || f.Hash != "" && workspace.Digest(b) != f.Hash {
 			return fmt.Errorf("分片文件变化 %s", f.Path)
 		}
-		if e = freshFile(root, p, b); e != nil {
+		contents[i] = b
+		m.Files = append(m.Files, workspace.ReportDigest{Path: f.Path, Hash: workspace.Digest(b)})
+	}
+	if kind == "integration" {
+		if err := root.MkdirAll(shardDir, 0700); err != nil {
+			return err
+		}
+		if err := root.Mkdir(dir, 0700); err != nil {
+			return fmt.Errorf("分片目录必须为空且未使用 %s: %w", dir, err)
+		}
+	}
+	for i, f := range files {
+		if e := freshFile(root, path.Join(dir, f.Path), contents[i]); e != nil {
 			return e
 		}
-		m.Files = append(m.Files, workspace.ReportDigest{Path: f.Path, Hash: workspace.Digest(b)})
 	}
 	raw, _ := json.Marshal(m)
 	if err := freshFile(root, path.Join(dir, kind+".manifest"), raw); err != nil {
@@ -141,6 +162,20 @@ func stageTool(s *workspace.Snapshot, only, kind, p string) error {
 	return stageCI(root, only, kind, []workspace.ReportDigest{{Path: filepath.ToSlash(p)}})
 }
 
+// 使用还原后的仓库路径核对，避免分片目录或工作目录扩大报告范围。
+func validateReportOwners(s *workspace.Snapshot, name string, paths []string) error {
+	owners, e := s.ReportOwners(paths)
+	if e != nil {
+		return e
+	}
+	for _, p := range paths {
+		if owners[p] != name {
+			return fmt.Errorf("分片归属错误 %s", p)
+		}
+	}
+	return nil
+}
+
 func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[string][]byte) (string, error) {
 	dir := path.Join(shardDir, shardPrefix+name)
 	if e := shardPath(root, dir); e != nil {
@@ -173,20 +208,14 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 	prev := ""
 	for _, f := range r.Reports {
 		p := f.Path
-		if p <= prev || !workspace.MatchAny(s.Config.TestReports, p) && !workspace.MatchAny(s.Config.TestReports, strings.TrimPrefix(p, r.Cwd+"/")) || workspace.Digest(files[p]) != f.Hash || completeReport(p, files[p]) != nil {
+		if p <= prev || workspace.Digest(files[p]) != f.Hash || completeReport(p, files[p]) != nil {
 			return "", fmt.Errorf("分片报告不匹配 %s", p)
 		}
 		paths = append(paths, p)
 		prev = p
 	}
-	owners, e := s.ReportOwners(paths)
-	if e != nil {
+	if e := validateReportOwners(s, name, paths); e != nil {
 		return "", e
-	}
-	for _, p := range paths {
-		if owners[p] != name {
-			return "", fmt.Errorf("分片归属错误 %s", p)
-		}
 	}
 	only, hash := name, s.LangSourceHash(name)
 	if len(s.Config.Languages) == 1 {
@@ -260,6 +289,16 @@ func Collect(s *workspace.Snapshot) error {
 			return fmt.Errorf("重复运行 %s", name)
 		}
 		seen[id] = true
+	}
+	// 即使与分片没有同名冲突，干净检出也不能残留额外的匹配报告。
+	existing, e := s.ReportPaths()
+	if e != nil {
+		return e
+	}
+	for _, p := range existing {
+		if _, ok := out[p]; !ok {
+			return fmt.Errorf("检出含额外报告 %s，请换干净检出", p)
+		}
 	}
 	if len(s.Config.Languages) > 1 {
 		for _, p := range []string{".harness/reports/lint.json", ".harness/reports/unit.json"} {

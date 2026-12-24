@@ -18,7 +18,7 @@ func reportArguments(cmd string, add func(string, bool) error) error {
 			return nil
 		} // 动态脚本由 integrationInputs 的实际选择校验。
 		return add(name, false)
-	}, os.Getenv, func(tree *syntax.File) error {
+	}, os.Getenv, func(tree *syntax.File, bodies map[*syntax.Word]bool) error {
 		var err error
 		word := func(w *syntax.Word) string { return runnerWords([]*syntax.Word{w})[0] }
 		syntax.Walk(tree, func(n syntax.Node) bool {
@@ -39,6 +39,10 @@ func reportArguments(cmd string, add func(string, bool) error) error {
 			case *syntax.CallExpr:
 				args := v.Args
 				for i := 1; i < len(args) && err == nil; i++ {
+					// -c 正文在内层语法树单独处理，不能再次按普通文件参数拆分。
+					if bodies[args[i]] {
+						continue
+					}
 					raw := word(args[i])
 					k, p, eq := strings.Cut(raw, "=")
 					output := false

@@ -234,7 +234,7 @@ func runnerWords(args []*syntax.Word) []string {
 	return words
 }
 
-func scanRunner(cmd, language string, depth int, add func(string, bool) error, script func(string, bool, bool) error, get func(string) string, reports func(*syntax.File) error) error {
+func scanRunner(cmd, language string, depth int, add func(string, bool) error, script func(string, bool, bool) error, get func(string) string, reports func(*syntax.File, map[*syntax.Word]bool) error) error {
 	if depth > 16 {
 		return fmt.Errorf("包装命令嵌套过深")
 	}
@@ -242,10 +242,9 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 	if err != nil {
 		return fmt.Errorf("无法解析测试命令，请改用明确的脚本调用")
 	}
+	var bodies map[*syntax.Word]bool
 	if reports != nil {
-		if err := reports(tree); err != nil {
-			return err
-		}
+		bodies = make(map[*syntax.Word]bool)
 	}
 	// 声明、循环和读入会改变当前 shell 的变量。只在实际选择脚本时拒绝
 	// 无法确定的值，普通工具前的 export 不影响其余静态输入。
@@ -399,6 +398,9 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 							err = fmt.Errorf("无法确认命令字符串")
 							return false
 						}
+						if reports != nil {
+							bodies[call.Args[len(call.Args)-len(words)+i+2]] = true
+						}
 						err = scanRunner(words[i+2], language, depth+1, add, script, child, reports)
 						return err == nil
 					}
@@ -436,5 +438,8 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		}
 		return err == nil
 	})
+	if err == nil && reports != nil {
+		return reports(tree, bodies)
+	}
 	return err
 }

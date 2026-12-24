@@ -385,3 +385,7 @@
 ### 2026-12-24 T-400
 - 结论：Done。阻断活动标记被替换后误清与重复恢复，核对语言、未完成记录、运行编号和进程树。中断、互斥、换代与并行定向竞态测试两轮通过。Windows 两架构交叉编译通过。集成、lint、单元、smoke、test 与全量检查通过。
 - 遗留：旧标记或身份不明时保留现场待核查。Windows 原生恢复由 T-401 验收。
+
+### 2026-12-24 T-401
+- 结论：Blocked。为 AC-104-1、AC-104-2 六例增加父进程、孙进程和中断恢复测试，Windows amd64 和 arm64 应用测试及辅助进程交叉编译通过。仅本机集成、lint、单元、smoke、test 与全量检查通过。
+- 遗留：本机无原生 Windows。需在原生 Windows 执行 go test -count=1 ./internal/toolrun ./internal/app -run "TestJob|TestWindows" 验证实际结果，未通过前阻断 T-410 和版本切换。

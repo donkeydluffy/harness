@@ -37,6 +37,10 @@ PRD 中每个当前 Release 的用例都要有一个状态为 passed 的集成�
 - **扩展点测试**：每个扩展点至少有一个示例扩展测试，测试名写扩展点编号（如 `TestExample_EXT_01`）。
 - **核心模块**：满足 `docs/architecture/overview.md` 中声明的 `Coverage` 覆盖率阈值。
 
+## 验证环境与 CI
+
+先准备语言工具，Rust 缺少 nextest 时手动运行 `cargo install --locked cargo-nextest`。脚本读取的额外项目输入声明在 `integrationInputs.<语言>`。旧记录、裸报告或运行编号缺失时重跑 `harness check integration`。生成和升级 CI 只选已验证支持集成命令和当前证据格式的固定版本。按模板使用独立分片，汇总前在干净检出运行 `harness check collect`，不要直接合并共享报告目录。
+
 ## 诊断与验证
 
 1. 测试通过但缺少覆盖时依次查文件是否属于集成测试、测试名能否提取有效编号、报告中的实际名称和状态、报告是否来自当前源码。不要为凑数给无关测试追加编号。

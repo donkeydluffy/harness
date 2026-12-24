@@ -800,7 +800,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复作业扫描共享报告目录导致混入旧文件。仅暂存本次语言的原始报告、记录及 lint、unit 输出，保留相对路径。验证缺片、重复路径、未知语言、受版本控制的旧文件和嵌套目录，汇总前拒绝冲突。
 
 ### T-393 让两种 CI 只传输本作业的报告并同步指引
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-2, AC-061-4
 - Design: MOD-13, MOD-02, IF-020, IF-021, IF-091, IF-097, ADR-058

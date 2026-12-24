@@ -1,9 +1,15 @@
 # 由 harness init 生成。修改后 harness check（规则 cfg.02）会失败；需要调整时删除本文件并重新运行 harness init。
 name: harness
 on: [push, pull_request]
+env:
+  HARNESS_SHARD_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+  HARNESS_SHARD_ROOT: ${{ github.workspace }}
 jobs:
   harness:
     runs-on: {{runner}}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -16,13 +22,7 @@ jobs:
         run: harness check smoke
       - name: harness check
         run: harness check
-      - uses: actions/upload-artifact@v4
-        with:
-          name: harness-reports
-          path: '**/.harness/reports/**'
-          include-hidden-files: true
-          if-no-files-found: error
-      - name: harness check commits
+{{upload}}      - name: harness check commits
         env:
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}

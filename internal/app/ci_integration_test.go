@@ -254,8 +254,11 @@ func TestIntegrationTemplates_AC_093_2_N1(t *testing.T) {
 			if langs != "go" {
 				cmd += " --lang go"
 			}
-			if !before(yaml, cmd+"\n", "harness check lint") || !strings.Contains(yaml, ".harness/reports/") || strings.Contains(yaml, "go test -json") {
+			if !before(yaml, cmd+"\n", "harness check lint") || !strings.Contains(yaml, goShard) || strings.Contains(yaml, ".harness/reports/") || !strings.Contains(yaml, "HARNESS_SHARD_ID") || strings.Contains(yaml, "go test -json") {
 				t.Fatalf("%s %s missing bound reports", ci, langs)
+			}
+			if langs != "go" && (!before(yaml, "harness check collect", "harness check smoke") || strings.Contains(yaml, "merge-multiple: true")) {
+				t.Fatal(yaml)
 			}
 			if ci == "github" && !strings.Contains(yaml, "include-hidden-files: true") {
 				t.Fatal("missing hidden reports")
@@ -281,4 +284,10 @@ func ciTestCommand(t *testing.T, dir, ci, language string) string {
 		t.Fatal(err)
 	}
 	return cfg.Lang(language).Test
+}
+
+// 自举 CI 运行本包时，子测试只使用各自隔离检出的流水线标识。
+func init() {
+	os.Unsetenv("HARNESS_SHARD_ID")
+	os.Unsetenv("HARNESS_SHARD_ROOT")
 }

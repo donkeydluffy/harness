@@ -23,6 +23,10 @@ check: harness check
 - 为接口唯一主入口保留 `// harness:IF-n` 锚点，补接口和扩展点测试。暂缓问题登记到 `docs/debt.md`，TODO、FIXME 同行引用 Open 的 `DEBT-n` 或未完成的 `T-n`。
 - 接口签名改变时运行 `harness snapshot`，token 改变时运行 `harness ui build`。新增白名单依赖时在允许联网的范围内运行 `harness audit deps`。涉及界面时实际运行并观察目标交互。
 
+## 验证环境与 CI
+
+先准备语言工具，Rust 缺少 nextest 时手动运行 `cargo install --locked cargo-nextest`。脚本读取的额外项目输入声明在 `integrationInputs.<语言>`。旧记录、裸报告或运行编号缺失时重跑 `harness check integration`。生成和升级 CI 只选已验证支持集成命令和当前证据格式的固定版本。按模板使用独立分片，汇总前在干净检出运行 `harness check collect`，不要直接合并共享报告目录。
+
 ## 完成判定
 
 运行 `harness check integration` 生成报告和本次运行记录。缺证、报告损坏或输入变化时按提示重跑，禁止为旧报告补写记录。运行适用的 `harness check lint`、`harness check unit`、`harness check smoke`，再运行 `harness check`。核对每条相关验收用例的真实通过记录，区分既有失败和本轮回归。

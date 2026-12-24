@@ -74,12 +74,15 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 		t.Fatal(err)
 	}
 	gh := string(ghBytes)
+	if strings.Contains(gh, "reports/python.xml") || strings.Contains(gh, "merge-multiple: true") {
+		t.Fatal(gh)
+	}
 	for _, sub := range []string{
 		"  rust:\n    runs-on: ubuntu-latest\n",
 		"  go:\n    runs-on: macos-latest\n",
 		"  python:\n    runs-on: windows-latest\n",
 		"shell: bash\n",
-		"reports/python.xml", "harness check integration --lang rust\n", "include-hidden-files: true", "harness check integration --lang python",
+		"path: .harness/session/shards/harness-reports-python/", "harness check integration --lang rust\n", "include-hidden-files: true", "harness check integration --lang python",
 		"harness_0.2.900_linux_amd64.tar.gz",
 		"harness_0.2.900_darwin_arm64.tar.gz",
 		"shasum -a 256 -c -",
@@ -120,15 +123,18 @@ func TestCI_MultiLangGitHubAndGitLab(t *testing.T) {
 		t.Fatal(err)
 	}
 	gl := string(glBytes)
+	if strings.Contains(gl, "reports/python.xml") || strings.Contains(gl, ".harness/reports/") {
+		t.Fatal(gl)
+	}
 	for _, sub := range []string{
 		"stages:\n  - lang\n  - check\n",
 		"harness-rust:\n",
 		"harness-go:\n",
 		"harness-python:\n",
-		"reports/python.xml", "- harness check integration --lang rust",
+		"- .harness/session/shards/harness-reports-python/", "- harness check integration --lang rust",
 		"- harness check lint --lang rust\n",
 		"- harness check unit --lang rust\n",
-		"artifacts:\n    paths:\n      - .harness/reports/\n",
+		"artifacts:\n    paths:\n      - .harness/session/shards/harness-reports-rust/\n",
 		"needs: [harness-rust, harness-go, harness-python]",
 		"- harness check\n",
 	} {

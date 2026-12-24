@@ -2,8 +2,6 @@ package scaffold
 
 import (
 	"fmt"
-	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -70,11 +68,7 @@ func renderCI(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error)
 	}
 	items := ciLangs(cfg)
 	if len(items) > 1 {
-		b, err := ciMulti(ci, items, opt)
-		if err != nil {
-			return nil, err
-		}
-		return reportPaths(ci, cfg, string(b)), nil
+		return ciMulti(ci, items, opt)
 	}
 	tmpl, err := templates.ReadFile("templates/ci/" + ci + ".yml")
 	if err != nil {
@@ -91,37 +85,19 @@ func renderCI(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error)
 	out = strings.ReplaceAll(out, "{{testSteps}}", testSteps(ci, items, false))
 	out = strings.ReplaceAll(out, "{{install}}", installSteps(ci, runner, langs, opt))
 	image := gitlabImage(opt.SelfHosted, langs)
-	return reportPaths(ci, cfg, strings.ReplaceAll(out, "{{image}}", image)), nil
+	out = strings.ReplaceAll(out, "{{image}}", image)
+	var upload string
+	if len(items) == 1 {
+		upload = shardUpload(ci, items[0].name)
+	}
+	return []byte(strings.ReplaceAll(out, "{{upload}}", upload)), nil
 }
 
-// 分片上传保留仓库相对路径，汇总作业可逐个核对记录中的路径。
-func reportPaths(ci string, cfg *workspace.Config, body string) []byte {
-	var extra []string
-	if cfg != nil {
-		for _, g := range cfg.TestReports {
-			if strings.Contains(g, ".harness/reports/") || !filepath.IsLocal(g) || strings.ContainsAny(g, "\r\n$!") {
-				continue
-			}
-			switch filepath.Ext(g) {
-			case ".xml", ".jsonl", ".json":
-				extra = append(extra, g)
-			}
-		}
-	}
-	if len(extra) == 0 {
-		return []byte(body)
-	}
+func shardUpload(ci, name string) string {
 	if ci == "github" {
-		const indent = "            "
-		patterns := append([]string{"**/.harness/reports/**"}, extra...)
-		return []byte(strings.ReplaceAll(body, "path: '**/.harness/reports/**'", "path: |\n"+indent+strings.Join(patterns, "\n"+indent)))
+		return fmt.Sprintf("      - uses: actions/upload-artifact@v4\n        with:\n          name: harness-reports-%s\n          path: .harness/session/shards/harness-reports-%s/\n          include-hidden-files: true\n          if-no-files-found: error\n", name, name)
 	}
-	const marker = "- '**/.harness/reports/'"
-	paths := marker
-	for _, p := range extra {
-		paths += "\n      - " + strconv.Quote(p)
-	}
-	return []byte(strings.ReplaceAll(body, marker, paths))
+	return fmt.Sprintf("  artifacts:\n    paths:\n      - .harness/session/shards/harness-reports-%s/\n", name)
 }
 
 func ciMulti(ci string, items []ciLang, opt InitOptions) ([]byte, error) {
@@ -164,7 +140,7 @@ func writeGitHubLangJob(b *strings.Builder, it ciLang, opt InitOptions) {
 	b.WriteString(testSteps("github", []ciLang{it}, true))
 	fmt.Fprintf(b, "      - name: harness check lint (%s)\n        run: harness check lint --lang %s\n", it.name, it.name)
 	fmt.Fprintf(b, "      - name: harness check unit (%s)\n        run: harness check unit --lang %s\n", it.name, it.name)
-	fmt.Fprintf(b, "      - uses: actions/upload-artifact@v4\n        with:\n          name: harness-reports-%s\n          path: '**/.harness/reports/**'\n          include-hidden-files: true\n          if-no-files-found: error\n", it.name)
+	b.WriteString(shardUpload("github", it.name))
 }
 
 func writeGitLabLangJob(b *strings.Builder, jobName string, it ciLang, opt InitOptions) {
@@ -177,7 +153,7 @@ func writeGitLabLangJob(b *strings.Builder, jobName string, it ciLang, opt InitO
 	b.WriteString(testSteps("gitlab", []ciLang{it}, true))
 	fmt.Fprintf(b, "    - harness check lint --lang %s\n", it.name)
 	fmt.Fprintf(b, "    - harness check unit --lang %s\n", it.name)
-	b.WriteString("  artifacts:\n    paths:\n      - .harness/reports/\n      - '**/.harness/reports/'\n\n")
+	b.WriteString(shardUpload("gitlab", it.name) + "\n")
 }
 
 func gitlabImage(selfHosted bool, langs []string) string {

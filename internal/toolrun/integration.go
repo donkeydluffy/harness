@@ -7,10 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
-	"regexp"
 	"slices"
-	"strings"
 
 	"github.com/donkeydluffy/harness/internal/testreport"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -59,55 +56,12 @@ func publishRun(root *os.Root, r workspace.IntegrationRun) error {
 	return root.Rename(tmp, p)
 }
 
-// 多语言共用目录时，显式输出或按语言命名的文件必须有唯一归属。
-var reportArg = regexp.MustCompile(`(?:^|[\s=>"'();])([^\s"'<>;|()=]+\.(?:jsonl|xml|json))\b`)
-
-func outputs(s *workspace.Snapshot, name string) (map[string]string, error) {
-	owners := map[string]string{}
-	for _, l := range s.Config.Languages {
-		cwd, _ := langCwd(s, l)
-		if !filepath.IsLocal(cwd) {
-			return nil, fmt.Errorf("tools.%s.cwd 越界 %s", l, cwd)
-		}
-		for _, m := range reportArg.FindAllStringSubmatch(s.Config.Lang(l).Test, -1) {
-			p := path.Join(cwd, m[1])
-			if path.IsAbs(m[1]) || !filepath.IsLocal(p) || strings.HasPrefix(p, ".git/") || p == "harness.json" {
-				return nil, fmt.Errorf("报告路径越界 %s", m[1])
-			}
-			if other := owners[p]; other != "" && other != l && (other == name || l == name) {
-				return nil, fmt.Errorf("报告路径冲突 %s", p)
-			}
-			owners[p] = l
-		}
-	}
-	return owners, nil
-}
-
-func owner(s *workspace.Snapshot, explicit map[string]string, p string) string {
-	if v := explicit[p]; v != "" {
-		return v
-	}
-	for _, l := range s.Config.Languages {
-		if strings.TrimSuffix(path.Base(p), path.Ext(p)) == l {
-			return l
-		}
-	}
-	if len(s.Config.Languages) == 1 && (strings.Contains("/"+p, "/.harness/reports/") || slices.Contains(s.Config.TestReports, p)) {
-		return s.Config.Languages[0]
-	}
-	return ""
-}
-
-func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
+func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error) {
 	r := workspace.IntegrationRun{Version: 1, Language: name}
 	if err := publishRun(root, r); err != nil {
 		return err
 	}
 	r, err := s.IntegrationRun(name)
-	if err != nil {
-		return err
-	}
-	explicit, err := outputs(s, name)
 	if err != nil {
 		return err
 	}
@@ -122,10 +76,15 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 	if err != nil {
 		return err
 	}
+	owners, err := s.ReportOwners(paths)
+	if err != nil {
+		return err
+	}
 	keep := map[string]string{}
 	backup := path.Join(".harness/session", "reports-"+rand.Text())
+	var move []string
 	for _, p := range paths {
-		l := owner(s, explicit, p)
+		l := owners[p]
 		if l == "" {
 			return fmt.Errorf("无法确定报告归属 %s", p)
 		}
@@ -141,6 +100,16 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 			keep[p] = workspace.Digest(b)
 			continue
 		}
+		move = append(move, p)
+	}
+	if len(move) > 0 {
+		defer func() {
+			if result != nil {
+				result = fmt.Errorf("%w，旧报告找回目录 %s", result, backup)
+			}
+		}()
+	}
+	for _, p := range move {
 		dst := path.Join(backup, p)
 		if err := root.MkdirAll(path.Dir(dst), 0700); err != nil {
 			return err
@@ -169,6 +138,10 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 	if err != nil {
 		return err
 	}
+	owners, err = after.ReportOwners(paths)
+	if err != nil {
+		return err
+	}
 	for _, p := range paths {
 		if fi, e := root.Lstat(p); e != nil || !fi.Mode().IsRegular() {
 			return fmt.Errorf("非法报告路径 %s", p)
@@ -182,7 +155,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
 			delete(keep, p)
 			continue
 		}
-		if owner(s, explicit, p) != name {
+		if owners[p] != name {
 			return fmt.Errorf("报告路径冲突 %s", p)
 		}
 		if err := completeReport(p, b); err != nil {

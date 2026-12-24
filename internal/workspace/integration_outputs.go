@@ -1,0 +1,175 @@
+package workspace
+
+import (
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"mvdan.cc/sh/v3/syntax"
+)
+
+// 命令中的普通文件参数只可能是输入。只有输出重定向与已知输出选项能声明报告。
+func reportArguments(cmd string, add func(string, bool) error) error {
+	tree, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
+	if err != nil {
+		return err
+	}
+	word := func(w *syntax.Word) string {
+		var b strings.Builder
+		dynamic := false
+		syntax.Walk(w, func(n syntax.Node) bool {
+			switch v := n.(type) {
+			case *syntax.Lit:
+				b.WriteString(v.Value)
+			case *syntax.SglQuoted:
+				b.WriteString(v.Value)
+			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
+				dynamic = true
+			}
+			return !dynamic
+		})
+		if dynamic {
+			return ""
+		}
+		return b.String()
+	}
+	syntax.Walk(tree, func(n syntax.Node) bool {
+		if err != nil {
+			return false
+		}
+		switch v := n.(type) {
+		case *syntax.Redirect:
+			if v.Word != nil {
+				p := word(v.Word)
+				output := v.Op == syntax.RdrOut || v.Op == syntax.AppOut || v.Op == syntax.RdrAll || v.Op == syntax.AppAll
+				if output && p == "" {
+					err = fmt.Errorf("无法确认动态输出，请显式配置报告路径")
+				} else {
+					err = add(p, output)
+				}
+			}
+		case *syntax.CallExpr:
+			args := v.Args
+			for i := 1; i < len(args) && err == nil; i++ {
+				raw := word(args[i])
+				k, p, eq := strings.Cut(raw, "=")
+				output := false
+				switch k {
+				case "--gtest_output", "--junitxml", "--junit-xml", "--xunit-output", "--outputFile", "--output-file", "--report-file", "junit;LogFilePath":
+					output = true
+					if !eq && i+1 < len(args) {
+						i++
+						p = word(args[i])
+					}
+					if k == "--gtest_output" {
+						p = strings.TrimPrefix(p, "xml:")
+					}
+					if p == "" {
+						err = fmt.Errorf("无法确认 %s 报告路径", k)
+						break
+					}
+				default:
+					if !eq {
+						p = raw
+					}
+				}
+				if err == nil {
+					err = add(p, output)
+				}
+			}
+		}
+		return err == nil
+	})
+	return err
+}
+
+func safeOutput(root, p string) error {
+	if !filepath.IsLocal(p) || strings.HasPrefix(p, ".git/") || p == ConfigFile || strings.HasPrefix(p, ".harness/session/") {
+		return fmt.Errorf("报告路径越界或受保护 %s", p)
+	}
+	for part := p; part != "."; part = path.Dir(part) {
+		st, e := os.Lstat(filepath.Join(root, part))
+		if os.IsNotExist(e) {
+			continue
+		}
+		if e != nil || st.Mode()&os.ModeSymlink != 0 || part == p && !st.Mode().IsRegular() {
+			return fmt.Errorf("非法报告路径 %s", p)
+		}
+	}
+	return nil
+}
+
+// ReportOwners 校验整份清单后才返回可供隔离的路径与所属语言。
+func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
+	owners := map[string]string{}
+	inputs := map[string]bool{}
+	for _, name := range s.Config.Languages {
+		set := s.Config.Lang(name)
+		cwd := path.Clean(filepath.ToSlash(set.Cwd))
+		if !filepath.IsLocal(cwd) {
+			return nil, fmt.Errorf("tools.%s.cwd 越界 %s", name, cwd)
+		}
+		err := reportArguments(set.Test, func(arg string, output bool) error {
+			if !slices.Contains([]string{".json", ".jsonl", ".xml"}, strings.ToLower(path.Ext(arg))) {
+				return nil
+			}
+			p := path.Join(cwd, arg)
+			if !output {
+				inputs[p] = true
+				return nil
+			}
+			if filepath.IsAbs(arg) || !filepath.IsLocal(p) {
+				return fmt.Errorf("报告路径越界 %s", arg)
+			}
+			if reserved, _ := path.Match(IntegrationPath("*"), p); reserved || !MatchAny(s.Config.TestReports, p) && !(strings.HasPrefix(arg, ".harness/reports/") && MatchAny(s.Config.TestReports, arg)) {
+				return fmt.Errorf("报告输出 %s 是保留路径或不在 testReports 中", p)
+			}
+			if err := safeOutput(s.Root, p); err != nil {
+				return err
+			}
+			if other := owners[p]; other != "" && other != name {
+				return fmt.Errorf("报告路径冲突 %s", p)
+			}
+			owners[p] = name
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	candidates := slices.Clone(paths)
+	for p := range owners {
+		candidates = append(candidates, p)
+	}
+	for _, p := range candidates {
+		if e := safeOutput(s.Root, p); e != nil {
+			return nil, e
+		}
+		for _, l := range s.Config.Languages {
+			if MatchAny(s.Config.IntegrationInputs[l], p) || MatchAny(languageConfigs(l), path.Base(p)) {
+				inputs[p] = true
+			}
+		}
+		if inputs[p] {
+			return nil, fmt.Errorf("报告与输入重合 %s，请收窄 testReports", p)
+		}
+		if owners[p] != "" {
+			continue
+		}
+		if strings.Contains("/"+p, "/.harness/reports/") {
+			for _, l := range s.Config.Languages {
+				if strings.TrimSuffix(path.Base(p), path.Ext(p)) == l {
+					owners[p] = l
+				}
+			}
+
+		}
+		if owners[p] == "" {
+			return nil, fmt.Errorf("无法确定报告归属 %s，请配置独立输出参数并收窄 testReports", p)
+		}
+	}
+	return owners, nil
+}

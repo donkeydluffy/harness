@@ -702,7 +702,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 覆盖 AC-100-1 的 N1、E1、E2。发布与验收均校验已核对摘要的字节，拒绝内层声明三个测试一个失败却只有两个通过的 XML 和不闭合的 JSONL。验证 test.03 仍能定位真实失败，保留计划中和跳过语义。修复真实 go test -count=2 首轮结束后同名测试再次启动被误拒的问题，保留各轮结果，拒绝未结束即重复启动与孤立终态。
 
 ### T-384 在移动文件前确定报告输出的唯一归属
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-100-2, AC-093-1
 - Design: MOD-16, MOD-09, IF-062, IF-096, IF-097, ADR-058

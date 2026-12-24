@@ -93,3 +93,19 @@ func TestIntegrationIsolation_IF_097(t *testing.T) {
 		}
 	}
 }
+
+func TestReportPlan_IF_097(t *testing.T) {
+	for _, command := range []string{"echo x > .harness/reports/integration-go.json", "echo x > .harness/reports/unmatched.json", "echo x > .harness/reports/python.xml", "echo x > ../a.jsonl", "echo x > $REPORT", "echo x > .harness/reports/linked/file.xml"} {
+		s := runFixture(t, command)
+		dir := filepath.Join(s.Root, ".harness/reports")
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(t.TempDir(), filepath.Join(dir, "linked")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.ReportOwners(nil); err == nil {
+			t.Errorf("invalid report plan accepted: %s", command)
+		}
+	}
+}

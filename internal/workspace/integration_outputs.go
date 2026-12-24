@@ -13,77 +13,63 @@ import (
 
 // 命令中的普通文件参数只可能是输入。只有输出重定向与已知输出选项能声明报告。
 func reportArguments(cmd string, add func(string, bool) error) error {
-	tree, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
-	if err != nil {
-		return err
-	}
-	word := func(w *syntax.Word) string {
-		var b strings.Builder
-		dynamic := false
-		syntax.Walk(w, func(n syntax.Node) bool {
+	return scanRunner(cmd, "", 0, func(string, bool) error { return nil }, func(name string, dynamic, wrapped bool) error {
+		if name == "" || dynamic {
+			return nil
+		} // 动态脚本由 integrationInputs 的实际选择校验。
+		return add(name, false)
+	}, os.Getenv, func(tree *syntax.File) error {
+		var err error
+		word := func(w *syntax.Word) string { return runnerWords([]*syntax.Word{w})[0] }
+		syntax.Walk(tree, func(n syntax.Node) bool {
+			if err != nil {
+				return false
+			}
 			switch v := n.(type) {
-			case *syntax.Lit:
-				b.WriteString(v.Value)
-			case *syntax.SglQuoted:
-				b.WriteString(v.Value)
-			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
-				dynamic = true
+			case *syntax.Redirect:
+				if v.Word != nil {
+					p := word(v.Word)
+					output := v.Op == syntax.RdrOut || v.Op == syntax.AppOut || v.Op == syntax.RdrAll || v.Op == syntax.AppAll
+					if output && p == "" {
+						err = fmt.Errorf("无法确认动态输出，请显式配置报告路径")
+					} else {
+						err = add(p, output)
+					}
+				}
+			case *syntax.CallExpr:
+				args := v.Args
+				for i := 1; i < len(args) && err == nil; i++ {
+					raw := word(args[i])
+					k, p, eq := strings.Cut(raw, "=")
+					output := false
+					switch k {
+					case "--gtest_output", "--junitxml", "--junit-xml", "--xunit-output", "--outputFile", "--output-file", "--report-file", "junit;LogFilePath":
+						output = true
+						if !eq && i+1 < len(args) {
+							i++
+							p = word(args[i])
+						}
+						if k == "--gtest_output" {
+							p = strings.TrimPrefix(p, "xml:")
+						}
+						if p == "" {
+							err = fmt.Errorf("无法确认 %s 报告路径", k)
+							break
+						}
+					default:
+						if !eq {
+							p = raw
+						}
+					}
+					if err == nil {
+						err = add(p, output)
+					}
+				}
 			}
-			return !dynamic
+			return err == nil
 		})
-		if dynamic {
-			return ""
-		}
-		return b.String()
-	}
-	syntax.Walk(tree, func(n syntax.Node) bool {
-		if err != nil {
-			return false
-		}
-		switch v := n.(type) {
-		case *syntax.Redirect:
-			if v.Word != nil {
-				p := word(v.Word)
-				output := v.Op == syntax.RdrOut || v.Op == syntax.AppOut || v.Op == syntax.RdrAll || v.Op == syntax.AppAll
-				if output && p == "" {
-					err = fmt.Errorf("无法确认动态输出，请显式配置报告路径")
-				} else {
-					err = add(p, output)
-				}
-			}
-		case *syntax.CallExpr:
-			args := v.Args
-			for i := 1; i < len(args) && err == nil; i++ {
-				raw := word(args[i])
-				k, p, eq := strings.Cut(raw, "=")
-				output := false
-				switch k {
-				case "--gtest_output", "--junitxml", "--junit-xml", "--xunit-output", "--outputFile", "--output-file", "--report-file", "junit;LogFilePath":
-					output = true
-					if !eq && i+1 < len(args) {
-						i++
-						p = word(args[i])
-					}
-					if k == "--gtest_output" {
-						p = strings.TrimPrefix(p, "xml:")
-					}
-					if p == "" {
-						err = fmt.Errorf("无法确认 %s 报告路径", k)
-						break
-					}
-				default:
-					if !eq {
-						p = raw
-					}
-				}
-				if err == nil {
-					err = add(p, output)
-				}
-			}
-		}
-		return err == nil
+		return err
 	})
-	return err
 }
 
 func safeOutput(root, p string) error {

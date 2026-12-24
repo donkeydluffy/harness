@@ -169,7 +169,7 @@ func runnerInputs(root *os.Root, language string, set LangSetting, patterns []st
 		*selections = append(*selections, p)
 		return nil
 	}
-	return scanRunner(cmd, language, 0, add, script, os.Getenv)
+	return scanRunner(cmd, language, 0, add, script, os.Getenv, nil)
 }
 
 var errScript = fmt.Errorf("无法确认脚本选择，请改用明确调用并在本语言声明所选文件后重跑")
@@ -234,13 +234,18 @@ func runnerWords(args []*syntax.Word) []string {
 	return words
 }
 
-func scanRunner(cmd, language string, depth int, add func(string, bool) error, script func(string, bool, bool) error, get func(string) string) error {
+func scanRunner(cmd, language string, depth int, add func(string, bool) error, script func(string, bool, bool) error, get func(string) string, reports func(*syntax.File) error) error {
 	if depth > 16 {
 		return fmt.Errorf("包装命令嵌套过深")
 	}
 	tree, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
 	if err != nil {
 		return fmt.Errorf("无法解析测试命令，请改用明确的脚本调用")
+	}
+	if reports != nil {
+		if err := reports(tree); err != nil {
+			return err
+		}
 	}
 	// 声明、循环和读入会改变当前 shell 的变量。只在实际选择脚本时拒绝
 	// 无法确定的值，普通工具前的 export 不影响其余静态输入。
@@ -394,7 +399,7 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 							err = fmt.Errorf("无法确认命令字符串")
 							return false
 						}
-						err = scanRunner(words[i+2], language, depth+1, add, script, child)
+						err = scanRunner(words[i+2], language, depth+1, add, script, child, reports)
 						return err == nil
 					}
 					if arg == "-s" {

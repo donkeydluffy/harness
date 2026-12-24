@@ -153,9 +153,16 @@ func runnerInputs(root *os.Root, language string, set LangSetting, declared bool
 	if language == "go" && os.Getenv("GOFLAGS") != "" {
 		cmd += "\ngo " + os.Getenv("GOFLAGS")
 	}
+	return scanRunner(cmd, language, 0, add)
+}
+
+func scanRunner(cmd, language string, depth int, add func(string, bool) error) error {
+	if depth > 16 {
+		return fmt.Errorf("包装命令嵌套过深")
+	}
 	tree, err := syntax.NewParser().Parse(strings.NewReader(cmd), "")
 	if err != nil {
-		return err
+		return fmt.Errorf("无法解析测试命令，请改用明确的脚本调用")
 	}
 	syntax.Walk(tree, func(n syntax.Node) bool {
 		call, ok := n.(*syntax.CallExpr)
@@ -186,17 +193,56 @@ func runnerInputs(root *os.Root, language string, set LangSetting, declared bool
 				}
 			}
 		}
-		bin := words[0]
-		if strings.Contains(bin, "/") || bin == "" {
-			err = add(bin, false)
+		for len(words) > 0 && path.Base(words[0]) == "env" {
+			words = words[1:]
+			for len(words) > 0 {
+				a := words[0]
+				if a == "-u" && len(words) > 1 {
+					words = words[2:]
+					continue
+				}
+				if a == "--" || a == "-i" || a == "-" || strings.Contains(a, "=") && !strings.HasPrefix(a, "-") {
+					words = words[1:]
+					continue
+				}
+				if strings.HasPrefix(a, "-") || a == "" {
+					err = fmt.Errorf("无法确定 env 启动的命令")
+					return false
+				}
+				break
+			}
 		}
-		if err != nil {
+		if len(words) == 0 {
+			return true
+		}
+		bin := words[0]
+		base := path.Base(bin)
+		if base == "cd" || base == "pushd" || base == "popd" {
+			err = fmt.Errorf("请通过 cwd 指明工作目录")
 			return false
 		}
-		switch path.Base(bin) {
+		if strings.Contains(bin, "/") || bin == "" {
+			err = add(bin, false)
+			if err != nil {
+				return false
+			}
+		}
+		switch base {
 		case "sh", "bash", "python", "python3", "node", "ruby", "pwsh":
-			for _, arg := range words[1:] {
-				if arg == "-m" || arg == "-c" || arg == "-s" || arg == "-e" {
+			for i, arg := range words[1:] {
+				if base == "sh" || base == "bash" {
+					if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && strings.Contains(arg, "c") {
+						if i+2 >= len(words) || words[i+2] == "" {
+							err = fmt.Errorf("无法确认命令字符串")
+							return false
+						}
+						err = scanRunner(words[i+2], language, depth+1, add)
+						return err == nil
+					}
+					if arg == "-s" {
+						break
+					}
+				} else if arg == "-m" || arg == "-c" || arg == "-s" || arg == "-e" {
 					break
 				}
 				if !strings.HasPrefix(arg, "-") {

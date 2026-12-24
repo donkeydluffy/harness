@@ -18,7 +18,7 @@ const selfTag = "git tag -f v0.0.0"
 
 // CIConfig 返回 harness init 为语言列表 langs 生成、固定 harness 版本 pin 的 CI 配置（ci 为 github 或 gitlab）。
 func CIConfig(ci string, langs []string, pin string) ([]byte, error) {
-	return ciConfig(ci, &workspace.Config{Languages: langs}, InitOptions{CIVersion: pin})
+	return targetCI(ci, &workspace.Config{Languages: langs}, InitOptions{CIVersion: pin})
 }
 
 // ciLang 是一种语言在 CI 中的配置。
@@ -45,9 +45,26 @@ func ciLangs(cfg *workspace.Config) []ciLang {
 	return out
 }
 
-// ciConfig 按 Config.Lang 渲染 CI 配置：产品模式仅运行 prd/term/ui/approve 检查；
-// 单一语言保持单任务，多种语言按语言生成任务并由汇总任务收集报告（AC-061-4、AC-080-1，ADR-033、ADR-049）。
+// ciConfig 为 Expected 生成比较基准。检出中缺少固定版本时保留模板占位符，
+// 使 cfg.02 同时报告 CI 差异及独立的 hook 问题。生成和升级始终走 targetCI。
 func ciConfig(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error) {
+	if !opt.SelfHosted && opt.pin() == "" {
+		opt.CIVersion = "{{version}}"
+		return renderCI(ci, cfg, opt)
+	}
+	return targetCI(ci, cfg, opt)
+}
+
+func targetCI(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error) {
+	if err := validateCITarget(cfg, opt, VerifiedCIBuilds); err != nil {
+		return nil, err
+	}
+	return renderCI(ci, cfg, opt)
+}
+
+// renderCI 按 Config.Lang 渲染 CI 配置：产品模式仅运行 prd/term/ui/approve 检查；
+// 单一语言保持单任务，多种语言按语言生成任务并由汇总任务收集报告（AC-061-4、AC-080-1，ADR-033、ADR-049）。
+func renderCI(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error) {
 	if opt.Mode == "product" || (cfg != nil && cfg.IsProductMode()) {
 		return ciProductConfig(ci, opt), nil
 	}

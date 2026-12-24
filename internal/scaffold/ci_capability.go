@@ -50,5 +50,5 @@ func validateCITarget(cfg *workspace.Config, opt InitOptions, builds string) err
 	if len(compatible) > 0 {
 		hint = "请用 --ci-version 指定已验证的版本 " + strings.Join(compatible, "、")
 	}
-	return fmt.Errorf("CI 目标 %s %s（需要证据 v%d），%s", pin, reason, workspace.IntegrationVersion, hint)
+	return &VersionError{Version: pin, detail: fmt.Sprintf("CI 目标 %s %s（需要证据 v%d），%s", pin, reason, workspace.IntegrationVersion, hint)}
 }

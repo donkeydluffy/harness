@@ -49,10 +49,16 @@ func (o InitOptions) pin() string {
 }
 
 // VersionError 表示 CI 要固定的版本不是发布版本号（AC-051-2）。
-type VersionError struct{ Version string }
+type VersionError struct {
+	Version string
+	detail  string
+}
 
 func (e *VersionError) Error() string {
-	return fmt.Sprintf("当前 harness 版本 %q 不是发布版本号，生成的 CI 无法固定 harness 版本；改用发布版的 harness，或用 --ci-version <版本> 指定（如 --ci-version 0.2.0）", e.Version)
+	if e.detail != "" {
+		return e.detail
+	}
+	return fmt.Sprintf("当前 harness 版本 %q 不是发布版本号，生成的 CI 无法固定 harness 版本；改用发布版的 harness，或用 --ci-version <版本> 指定支持所需模板的固定版本", e.Version)
 }
 
 // gateIgnoreFile 是忽略门禁运行时目录的 .gitignore。
@@ -219,7 +225,7 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 		}
 		out["docs/PRD.md"] = prdBytes
 		out[workspace.ConfigFile] = []byte("{\n  \"mode\": \"product\"\n}\n")
-		b, err := ciConfig(ci, &workspace.Config{Mode: "product"}, opt)
+		b, err := targetCI(ci, &workspace.Config{Mode: "product"}, opt)
 		if err != nil {
 			return nil, err
 		}
@@ -296,7 +302,7 @@ func filesFor(root string, opt InitOptions) (map[string][]byte, error) {
 			}
 		}
 	}
-	b, err := ciConfig(ci, ciCfg, opt)
+	b, err := targetCI(ci, ciCfg, opt)
 	if err != nil {
 		return nil, err
 	}

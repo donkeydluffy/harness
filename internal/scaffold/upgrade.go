@@ -282,7 +282,7 @@ func collectManagedFiles(out map[string][]byte, cfg *workspace.Config, opt InitO
 		if !ok {
 			return &UnsupportedError{"CI", ci, []string{"github", "gitlab"}}
 		}
-		b, err := ciConfig(ci, cfg, opt)
+		b, err := targetCI(ci, cfg, opt)
 		if err != nil {
 			return err
 		}

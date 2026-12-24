@@ -16,6 +16,11 @@ const pyOutput = "out/nested/tests.xml"
 
 func transportRepo(t *testing.T, ci string, multi bool) (string, string) {
 	t.Helper()
+	return transportProject(t, ci, multi, false)
+}
+
+func transportProject(t *testing.T, ci string, multi, recursive bool) (string, string) {
+	t.Helper()
 	dir := t.TempDir()
 	r23Git(t, dir, "init", "-q", "-b", "main")
 	langs := []string{"go"}
@@ -24,9 +29,17 @@ func transportRepo(t *testing.T, ci string, multi bool) (string, string) {
 		langs = append(langs, "python")
 		tools["python"] = map[string]string{"format": "true", "lint": "true", "test": "mkdir -p out/nested && " + strings.ReplaceAll(emitXML, removedReport, pyOutput)}
 	}
+	patterns := []string{"out/nested/*.jsonl", "out/nested/*.xml"}
+	if recursive {
+		patterns = []string{"out/**/*.jsonl", "out/**/*.xml"}
+		tools["go"]["test"] = "mkdir -p out/nested/deep && go test -json ./... > out/results.jsonl && go test -json ./... > " + customOutput + " && go test -json ./... > " + deepGoOutput
+		if multi {
+			tools["python"]["test"] = "mkdir -p out/nested/deep && " + strings.Replace(emitXML, removedReport, deepPyOutput, 1)
+		}
+	}
 	cfg, _ := json.Marshal(map[string]any{
 		"languages": langs, "sourcePaths": []string{"internal/**"}, "start": "none: CI fixture",
-		"testReports": []string{"out/nested/*.jsonl", "out/nested/*.xml"},
+		"testReports": patterns,
 		"tools":       tools,
 	})
 	writeFile(t, dir, "harness.json", string(cfg))

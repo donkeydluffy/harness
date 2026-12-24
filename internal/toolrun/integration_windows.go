@@ -14,5 +14,3 @@ func tryRunLock(f *os.File) error {
 	}
 	return nil
 }
-
-func groupExited(pid int) bool { return false }

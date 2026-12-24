@@ -11,7 +11,9 @@ import (
 func tryRunLock(f *os.File) error { return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) }
 func groupExited(pid int) bool    { return syscall.Kill(-pid, 0) == syscall.ESRCH }
 
-func runGroup(c *exec.Cmd, started func(int) error) (int, bool, error) {
+func previousExited(_ string, pid int) bool { return groupExited(pid) }
+
+func runGroup(c *exec.Cmd, _ string, started func(int) error) (int, bool, error) {
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if e := c.Start(); e != nil {
 		return -1, true, e

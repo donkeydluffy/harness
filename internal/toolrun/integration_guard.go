@@ -2,6 +2,7 @@ package toolrun
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/shell"
+	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
 const runDir = ".harness/session/integration"
@@ -32,11 +34,14 @@ func withRunLock(root *os.Root, name string, fn func() error) error {
 	marker := runMarker(name)
 	b, err := root.ReadFile(marker)
 	if err == nil {
-		pid, e := strconv.Atoi(string(b))
-		if e != nil || pid <= 0 || !groupExited(pid) {
-			return fmt.Errorf("%s 运行忙，确认遗留进程树退出后再清理 %s", name, marker)
+		id, rawPID, ok := strings.Cut(string(b), ":pid=")
+		pid, e := strconv.Atoi(rawPID)
+		var rec workspace.IntegrationRun
+		data, readErr := root.ReadFile(workspace.IntegrationPath(name))
+		if !ok || e != nil || pid <= 0 || readErr != nil || json.Unmarshal(data, &rec) != nil || rec.RunID != id || id == "" || rec.Language != name || rec.Complete || !previousExited(id, pid) {
+			return fmt.Errorf("%s 运行忙，请核查遗留进程树和备份，确认退出后再清理 %s 或换独立检出重跑", name, marker)
 		}
-		if e := root.Remove(marker); e != nil {
+		if e := releaseMarker(root, marker, string(b)); e != nil {
 			return e
 		}
 	} else if !os.IsNotExist(err) {
@@ -47,19 +52,55 @@ func withRunLock(root *os.Root, name string, fn func() error) error {
 
 func runMarker(name string) string { return path.Join(runDir, name+".active") }
 
-func executeIntegration(root *os.Root, name, dir, command string) (int, error) {
+// 调用方始终持有本语言的文件锁。记录被替换或丢失时保留现场。
+func checkMarker(root *os.Root, marker, expected string) error {
+	st, e := root.Lstat(marker)
+	if e == nil && st.Mode().IsRegular() {
+		b, err := root.ReadFile(marker)
+		if err == nil && string(b) == expected {
+			return nil
+		}
+	}
+	return fmt.Errorf("运行标记已变化，请核查 %s", marker)
+}
+
+func releaseMarker(root *os.Root, marker, expected string) error {
+	if e := checkMarker(root, marker, expected); e != nil {
+		return e
+	}
+	return root.Remove(marker)
+}
+
+func executeIntegration(root *os.Root, name, id, dir, command string) (int, error) {
 	cmd := shell.Command(context.Background(), dir, command)
 	marker := runMarker(name)
-	if e := root.WriteFile(marker, []byte("starting"), 0600); e != nil {
+	expected := id + ":pid="
+	f, e := root.OpenFile(marker, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if e != nil {
 		return -1, e
 	}
-	code, safe, err := runGroup(cmd, func(pid int) error {
-		return root.WriteFile(marker, []byte(strconv.Itoa(pid)), 0600)
-	})
-	if !safe {
-		return -1, fmt.Errorf("运行忙，无法确认子进程退出，请核查 %s 后重试：%w", marker, err)
+	if _, e = f.WriteString(expected); e != nil {
+		f.Close()
+		return -1, e
 	}
-	if e := root.Remove(marker); e != nil {
+	code, safe, err := runGroup(cmd, id, func(pid int) error {
+		if e := checkMarker(root, marker, expected); e != nil {
+			return e
+		}
+		suffix := strconv.Itoa(pid)
+		if _, e := f.WriteString(suffix); e != nil {
+			return e
+		}
+		expected += suffix
+		return nil
+	})
+	if closeErr := f.Close(); closeErr != nil {
+		return -1, closeErr
+	}
+	if !safe {
+		return -1, fmt.Errorf("运行忙，无法确认子进程退出，请核查 %s 和备份后重跑：%w", marker, err)
+	}
+	if e := releaseMarker(root, marker, expected); e != nil {
 		return -1, e
 	}
 	return code, err

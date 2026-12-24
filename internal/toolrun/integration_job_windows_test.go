@@ -1,6 +1,7 @@
 package toolrun
 
 import (
+	"crypto/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,7 +27,7 @@ func TestJobExit_IF_097(t *testing.T) {
 		d := t.TempDir()
 		c := exec.Command("cmd.exe", "/D", "/C", "exit", string(rune('0'+status)))
 		c.Dir = d
-		code, safe, e := runGroup(c, func(pid int) error {
+		code, safe, e := runGroup(c, rand.Text(), func(pid int) error {
 			if pid <= 0 {
 				t.Fatal(pid)
 			}
@@ -39,7 +40,8 @@ func TestJobExit_IF_097(t *testing.T) {
 }
 
 func TestJobLifetime_IF_097(t *testing.T) {
-	job, e := createRunJob()
+	id := rand.Text()
+	job, e := createRunJob(id)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -63,6 +65,9 @@ func TestJobLifetime_IF_097(t *testing.T) {
 	if state, e := syscall.WaitForSingleObject(pi.Process, 10000); state != syscall.WAIT_OBJECT_0 || e != nil {
 		t.Fatal(state, e)
 	}
+	if previousExited(id, 1) {
+		t.Fatal("premature recovery")
+	}
 	if empty, e := jobEmpty(job); empty || e != nil {
 		t.Fatal("lost child after parent exit", e)
 	}
@@ -83,4 +88,7 @@ func TestJobLifetime_IF_097(t *testing.T) {
 		t.Fatal(e)
 	}
 	job = 0
+	if !previousExited(id, 1) {
+		t.Fatal("stale job")
+	}
 }

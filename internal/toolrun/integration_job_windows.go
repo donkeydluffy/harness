@@ -12,13 +12,45 @@ import (
 
 var kernelJob = syscall.NewLazyDLL("kernel32.dll")
 
+func jobName(id string) (*uint16, error) {
+	if id == "" || strings.ContainsAny(id, "\\/") {
+		return nil, fmt.Errorf("无效的运行编号")
+	}
+	return syscall.UTF16PtrFromString(`Global\Harness.Integration.` + id)
+}
+
+// 只查询本轮专用作业。访问被拒绝、未知错误和仍有活动成员都不允许交接。
+func previousExited(id string, _ int) bool {
+	name, e := jobName(id)
+	if e != nil {
+		return false
+	}
+	const query = 4
+	h, _, e := kernelJob.NewProc("OpenJobObjectW").Call(query, 0, uintptr(unsafe.Pointer(name)))
+	if h == 0 {
+		return e == syscall.ERROR_FILE_NOT_FOUND
+	}
+	job := syscall.Handle(h)
+	defer syscall.CloseHandle(job)
+	empty, e := jobEmpty(job)
+	return e == nil && empty
+}
+
 // 只使用非继承的控制句柄。关闭最后一个句柄时回收本作业及嵌套作业。
-func createRunJob() (syscall.Handle, error) {
-	h, _, e := kernelJob.NewProc("CreateJobObjectW").Call(0, 0)
+func createRunJob(id string) (syscall.Handle, error) {
+	name, e := jobName(id)
+	if e != nil {
+		return 0, e
+	}
+	h, _, e := kernelJob.NewProc("CreateJobObjectW").Call(0, uintptr(unsafe.Pointer(name)))
 	if h == 0 {
 		return 0, e
 	}
 	job := syscall.Handle(h)
+	if e == syscall.ERROR_ALREADY_EXISTS {
+		syscall.CloseHandle(job)
+		return 0, e
+	}
 	// JOBOBJECT_EXTENDED_LIMIT_INFORMATION，LimitFlags 在两个 LARGE_INTEGER 后。
 	var limits [18]uint64
 	size := uintptr(144)
@@ -105,8 +137,8 @@ func jobEmpty(job syscall.Handle) (bool, error) {
 	return info.Active == 0, nil
 }
 
-func runGroup(c *exec.Cmd, started func(int) error) (int, bool, error) {
-	job, e := createRunJob()
+func runGroup(c *exec.Cmd, id string, started func(int) error) (int, bool, error) {
+	job, e := createRunJob(id)
 	if e != nil {
 		return -1, true, fmt.Errorf("无法创建隔离作业：%w", e)
 	}

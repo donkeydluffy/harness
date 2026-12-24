@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -186,4 +187,25 @@ func TestEvidence_AC_093_2_B1(t *testing.T) {
 	if exists(dir, goOutput) || exists(dir, workspace.IntegrationPath("go")) {
 		t.Fatal("纯需求流程不运行测试")
 	}
+}
+
+func TestRunVersion_AC_093_2_E1(t *testing.T) {
+	dir := reportProject(t, goJSONCommand)
+	p := workspace.IntegrationPath("go")
+	raw := readFile(t, dir, p)
+	for _, key := range []string{"version", "runId"} {
+		var rec map[string]any
+		if err := json.Unmarshal([]byte(raw), &rec); err != nil {
+			t.Fatal(err)
+		}
+		if key == "version" {
+			rec[key] = 1
+		} else {
+			rec[key] = ""
+		}
+		data, _ := json.Marshal(rec)
+		writeFile(t, dir, p, string(data))
+		wantViolation(t, checkJSON(t, dir, "test.02"), "test.02", "harness check integration --lang go")
+	}
+	runReport(t, dir)
 }

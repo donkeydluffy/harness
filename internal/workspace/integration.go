@@ -27,7 +27,10 @@ type ReportDigest struct {
 	Hash string `json:"hash"`
 }
 
+const IntegrationVersion = 2
+
 type IntegrationRun struct {
+	RunID       string `json:"runId"`
 	Version     int    `json:"version"`
 	Language    string `json:"language"`
 	Cwd         string `json:"cwd"`
@@ -77,7 +80,7 @@ func (s *Snapshot) IntegrationRun(name string) (IntegrationRun, error) {
 	if err == nil && set.Test == "" {
 		err = fmt.Errorf("请配置 tools.%s.test 和 testReports", name)
 	}
-	return IntegrationRun{Version: 1, Language: name, Cwd: path.Clean(strings.ReplaceAll(set.Cwd, "\\", "/")), CommandHash: Digest([]byte(set.Test)), IntegrationInputs: inputs}, err
+	return IntegrationRun{Version: IntegrationVersion, Language: name, Cwd: path.Clean(strings.ReplaceAll(set.Cwd, "\\", "/")), CommandHash: Digest([]byte(set.Test)), IntegrationInputs: inputs}, err
 }
 
 // ReportPaths 返回去重后的项目相对路径，排除证据记录本身。
@@ -123,28 +126,39 @@ func (s *Snapshot) loadReports() {
 	}
 	defer root.Close()
 	expected := map[string]string{}
+	languages := map[string]string{}
+	runs := map[string]bool{}
+	rerun := func(language string) string { return "，请运行 harness check integration --lang " + language }
 	records, _ := fs.Glob(root.FS(), IntegrationPath("*"))
 	for _, p := range records {
 		var r IntegrationRun
 		data, err := root.ReadFile(p)
-		if err != nil || json.Unmarshal(data, &r) != nil || r.Version != 1 || p != IntegrationPath(r.Language) {
-			problem(p, "运行记录损坏")
+		language := strings.TrimSuffix(strings.TrimPrefix(path.Base(p), "integration-"), ".json")
+		if err != nil || json.Unmarshal(data, &r) != nil || r.Language != language || language == "" || r.Version != IntegrationVersion || strings.TrimSpace(r.RunID) == "" || runs[r.RunID] {
+			problem(p, "运行记录损坏、版本过旧或运行标识无效"+rerun(language))
 			continue
 		}
+		runs[r.RunID] = true
 		if !r.Complete || r.ExitCode == nil || *r.ExitCode != 0 || len(r.Reports) == 0 {
-			problem(p, "运行未完成或失败")
+			problem(p, "运行未完成或失败"+rerun(language))
 			continue
 		}
 		current, err := s.IntegrationRun(r.Language)
+		var previous string
 		for _, f := range r.Reports {
+			if f.Path <= previous || !fs.ValidPath(f.Path) || f.Hash == "" {
+				problem(p, "报告路径或顺序无效 "+f.Path+rerun(language))
+			}
+			previous = f.Path
+			languages[f.Path] = language
 			if _, ok := expected[f.Path]; ok {
 				problem(f.Path, "报告归属冲突")
 			}
 			expected[f.Path] = f.Hash
 			if err != nil {
-				problem(f.Path, "测试输入或命令已变化："+err.Error())
+				problem(f.Path, "测试输入或命令已变化："+err.Error()+rerun(language))
 			} else if current.Cwd != r.Cwd || current.CommandHash != r.CommandHash || current.IntegrationInputs != r.IntegrationInputs {
-				problem(f.Path, "测试输入或命令已变化")
+				problem(f.Path, "测试输入或命令已变化"+rerun(language))
 			}
 		}
 	}
@@ -153,6 +167,7 @@ func (s *Snapshot) loadReports() {
 		problem("testReports", err.Error())
 		return
 	}
+	owners, ownerErr := s.ReportOwners(paths)
 	for _, p := range paths {
 		raw, err := root.ReadFile(filepath.FromSlash(p))
 		hash, ok := expected[p]
@@ -162,9 +177,15 @@ func (s *Snapshot) loadReports() {
 			continue
 		}
 		if !ok {
-			problem(p, "缺失运行记录")
+			language := owners[p]
+			if language == "" {
+				language = strings.TrimSuffix(path.Base(p), path.Ext(p))
+			}
+			problem(p, "缺失运行记录"+rerun(language))
 		} else if hash != Digest(raw) {
-			problem(p, "报告内容已变化")
+			problem(p, "报告内容已变化"+rerun(languages[p]))
+		} else if len(s.Config.Languages) > 0 && (ownerErr != nil || owners[p] != languages[p]) {
+			problem(p, "报告归属冲突"+rerun(languages[p]))
 		}
 		cases, err := testreport.ParseIntegration(p, bytes.NewReader(raw))
 		if err != nil && !ok {

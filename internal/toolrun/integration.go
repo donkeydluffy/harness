@@ -66,11 +66,21 @@ func publishRun(root *os.Root, r workspace.IntegrationRun) error {
 }
 
 func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error) {
-	r := workspace.IntegrationRun{Version: 1, Language: name}
+	id := rand.Text()
+	r := workspace.IntegrationRun{Version: workspace.IntegrationVersion, Language: name, RunID: id}
 	if err := publishRun(root, r); err != nil {
 		return err
 	}
+	publish := func(rec workspace.IntegrationRun) error {
+		raw, err := root.ReadFile(workspace.IntegrationPath(name))
+		var current workspace.IntegrationRun
+		if err != nil || json.Unmarshal(raw, &current) != nil || current.RunID != id || current.Complete || current.Language != name || current.Version != workspace.IntegrationVersion {
+			return fmt.Errorf("运行标识不符，保留现场")
+		}
+		return publishRun(root, rec)
+	}
 	r, err := s.IntegrationRun(name)
+	r.RunID = id
 	if err != nil {
 		return err
 	}
@@ -119,7 +129,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	}
 	r.ExitCode = &exit
 	if exit != 0 {
-		if err := publishRun(root, r); err != nil {
+		if err := publish(r); err != nil {
 			return err
 		}
 		return fmt.Errorf("tools.%s.test 退出码 %d，请检查工具是否已安装及测试输出", name, exit)
@@ -161,7 +171,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 		return fmt.Errorf("未生成新报告，请检查 testReports 和 %s", backup)
 	}
 	r.Complete = true
-	return publishRun(root, r)
+	return publish(r)
 }
 
 func completeReport(p string, b []byte) error {

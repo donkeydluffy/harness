@@ -724,7 +724,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 复现甲进程留下通过的 XML 后退出 7，乙进程未生成报告却退出 0 并复用甲的输出。按真实工作区和语言串行化从准备至发布的全过程，验证进程退出后旧子进程不能污染新一轮。补 AC-097-2 的 E1、B1，测试不同语言并行。
 
 ### T-386 发布第 2 版运行记录并拒绝跨次报告
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-097-2, AC-093-2
 - Design: MOD-09, MOD-16, MOD-02, IF-096, IF-097, ADR-058

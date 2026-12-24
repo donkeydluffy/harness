@@ -161,7 +161,7 @@ func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
 		}
 		if strings.Contains("/"+p, "/.harness/reports/") {
 			for _, l := range s.Config.Languages {
-				if strings.TrimSuffix(path.Base(p), path.Ext(p)) == l {
+				if strings.TrimSuffix(path.Base(p), path.Ext(p)) == l || l == "typescript" && (path.Base(p) == "ts.xml" || path.Base(p) == "playwright.xml") {
 					owners[p] = l
 				}
 			}

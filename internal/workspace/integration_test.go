@@ -74,6 +74,7 @@ func TestIntegrationInputs_IF_096(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.RunID = "fixture-" + r.Language
 	r.Complete = true
 	r.ExitCode = new(int)
 	r.Reports = []ReportDigest{{file, Digest([]byte(body))}}

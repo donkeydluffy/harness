@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
+  "runId": "fixture-test.02-violation",
   "language": "go",
   "cwd": ".",
   "commandHash": "sha256:735822b73a6267617e8b421223586af3927b3e91d497239d12bfff308c97c29c",

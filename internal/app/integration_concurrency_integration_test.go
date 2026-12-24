@@ -126,3 +126,52 @@ func TestParallelLanguages_IF_097(t *testing.T) {
 		}
 	}
 }
+
+func TestSeparateRuns_AC_097_2_N1(t *testing.T) {
+	a, b := concurrentProject(t), concurrentProject(t)
+	for _, dir := range []string{a, b} {
+		editFile(t, dir, "run.sh", "exit 7", "exit 0")
+	}
+	first, firstOut := holdRunner(t, a)
+	second, secondOut := holdRunner(t, b)
+	readID := func(dir string, complete bool) string {
+		var rec struct {
+			Version  int
+			RunID    string
+			Complete bool
+		}
+		if e := json.Unmarshal([]byte(readFile(t, dir, workspace.IntegrationPath("python"))), &rec); e != nil || rec.Version != 2 || rec.RunID == "" || rec.Complete != complete {
+			t.Errorf("run identity: %+v %v", rec, e)
+		}
+		return rec.RunID
+	}
+	x, y := readID(a, false), readID(b, false)
+	writeFile(t, a, "release", "")
+	writeFile(t, b, "release", "")
+	if e := first.Wait(); e != nil {
+		t.Fatal(e, firstOut.String())
+	}
+	if e := second.Wait(); e != nil {
+		t.Fatal(e, secondOut.String())
+	}
+	if x == y || x != readID(a, true) || y != readID(b, true) {
+		t.Fatal("reused or changed id")
+	}
+	if r := runHarness(t, a, "check", "integration", "--lang", "python"); r.Code != 0 || readID(a, true) == x {
+		t.Fatal(r)
+	}
+}
+
+func TestReplacedMarker_AC_097_2_B1(t *testing.T) {
+	dir := concurrentProject(t)
+	editFile(t, dir, "run.sh", "exit 7", "exit 0")
+	first, b := holdRunner(t, dir)
+	writeFile(t, dir, workspace.IntegrationPath("python"), "{}")
+	writeFile(t, dir, "release", "")
+	if e := first.Wait(); e == nil || !strings.Contains(b.String(), "运行标识") {
+		t.Fatal(e, b.String())
+	}
+	if readFile(t, dir, workspace.IntegrationPath("python")) != "{}" {
+		t.Fatal("foreign marker overwritten")
+	}
+}

@@ -227,6 +227,7 @@ func WriteReportFixture(t *testing.T, dir, language, path, body string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	run.RunID = "fixture-" + run.Language
 	run.Complete = true
 	run.ExitCode = new(int)
 	if strings.Contains(body, `"Action":"fail"`) || strings.Contains(body, "<failure") {

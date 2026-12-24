@@ -108,6 +108,10 @@ func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
 }
 
 func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]string, error) {
+	globs, e := s.reportPatterns()
+	if e != nil {
+		return nil, e
+	}
 	owners := map[string]string{}
 	inputs := map[string]bool{}
 	for _, name := range s.Config.Languages {
@@ -128,7 +132,7 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			if filepath.IsAbs(arg) || !filepath.IsLocal(p) {
 				return fmt.Errorf("报告路径越界 %s", arg)
 			}
-			if reserved, _ := path.Match(IntegrationPath("*"), p); reserved || !MatchAny(s.Config.TestReports, p) && !(strings.HasPrefix(arg, ".harness/reports/") && MatchAny(s.Config.TestReports, arg)) {
+			if !rawReport(globs, p) {
 				return fmt.Errorf("报告输出 %s 是保留路径或不在 testReports 中", p)
 			}
 			if err := safeOutput(s.Root, p); err != nil {
@@ -149,6 +153,9 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 		candidates = append(candidates, p)
 	}
 	for _, p := range candidates {
+		if retired == "" && !rawReport(globs, p) {
+			return nil, fmt.Errorf("报告 %s 不在有效 testReports 范围", p)
+		}
 		if e := safeOutput(s.Root, p); e != nil {
 			return nil, e
 		}

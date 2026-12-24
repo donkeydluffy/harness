@@ -83,40 +83,6 @@ func (s *Snapshot) IntegrationRun(name string) (IntegrationRun, error) {
 	return IntegrationRun{Version: IntegrationVersion, Language: name, Cwd: path.Clean(strings.ReplaceAll(set.Cwd, "\\", "/")), CommandHash: Digest([]byte(set.Test)), IntegrationInputs: inputs}, err
 }
 
-// ReportPaths 返回去重后的项目相对路径，排除证据记录本身。
-func (s *Snapshot) ReportPaths() ([]string, error) {
-	globs := slices.Clone(s.Config.TestReports)
-	for _, name := range s.Config.Languages {
-		cwd := s.Config.Lang(name).Cwd
-		if cwd != "." {
-			for _, g := range s.Config.TestReports {
-				if strings.HasPrefix(g, ".harness/reports/") {
-					globs = append(globs, path.Join(cwd, g))
-				}
-			}
-		}
-	}
-	var paths []string
-	for _, g := range globs {
-		if !filepath.IsLocal(g) {
-			return nil, fmt.Errorf("报告路径越界 %s", g)
-		}
-		matches, err := filepath.Glob(filepath.Join(s.Root, filepath.FromSlash(g)))
-		if err != nil {
-			return nil, err
-		}
-		for _, m := range matches {
-			rel, _ := filepath.Rel(s.Root, m)
-			rel = filepath.ToSlash(rel)
-			if ok, _ := path.Match(IntegrationPath("*"), rel); !ok {
-				paths = append(paths, rel)
-			}
-		}
-	}
-	slices.Sort(paths)
-	return slices.Compact(paths), nil
-}
-
 func (s *Snapshot) loadReports() {
 	problem := func(p, reason string) { s.IntegrationProblems = append(s.IntegrationProblems, p+"："+reason) }
 	root, err := os.OpenRoot(s.Root)

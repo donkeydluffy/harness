@@ -389,3 +389,7 @@
 ### 2026-12-24 T-401
 - 结论：Blocked。为 AC-104-1、AC-104-2 六例增加父进程、孙进程和中断恢复测试，Windows amd64 和 arm64 应用测试及辅助进程交叉编译通过。仅本机集成、lint、单元、smoke、test 与全量检查通过。
 - 遗留：本机无原生 Windows。需在原生 Windows 执行 go test -count=1 ./internal/toolrun ./internal/app -run "TestJob|TestWindows" 验证实际结果，未通过前阻断 T-410 和版本切换。
+
+### 2026-12-24 T-402
+- 结论：Done。复现并修正双星号只发现一层、受管文件混入与越界链接未拒绝的问题。测试覆盖零层、多层、单星号、路径重合、子工程默认位置和受保护目录。集成、lint、单元、smoke、test 与全量检查通过。
+- 遗留：实际移动、验收和分片复核由 T-403 至 T-405 完成。

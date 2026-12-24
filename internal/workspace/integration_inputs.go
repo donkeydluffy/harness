@@ -126,9 +126,12 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 		fmt.Fprintf(h, "\x00scripts-v1\x00%d\x00", len(data))
 		h.Write(data)
 	}
+	patternsOut, e := s.reportPatterns()
+	if e != nil {
+		return "", e
+	}
 	for _, rel := range slices.Sorted(maps.Keys(files)) {
-		local, _ := filepath.Rel(set.Cwd, rel)
-		if MatchAny(s.Config.TestReports, rel) || MatchAny(s.Config.TestReports, filepath.ToSlash(local)) {
+		if rawReport(patternsOut, rel) {
 			return "", fmt.Errorf("integrationInputs.%s 与报告重合 %s", language, rel)
 		}
 		info, err := root.Stat(rel)

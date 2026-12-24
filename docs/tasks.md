@@ -811,7 +811,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 修复 GitHub Actions 和 GitLab CI 上传整个共享目录及先合并后校验的行为。生成独立语言目录、上传清单与汇总步骤，覆盖单语言和产品模式。同步旧记录重跑、额外输入、工具安装和版本指引。用仓库构建的 CLI 自举受管副本，运行 cfg.02 并核对 init、upgrade。
 
 ### T-394 用独立检出实测分片传输和两种合并顺序
-- Status: Todo
+- Status: Done
 - Covers: AC-102-1
 - Design: MOD-02, MOD-13, IF-020, IF-021, IF-096, IF-097, ADR-058
 - Flow: FLOW-44

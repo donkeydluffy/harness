@@ -821,7 +821,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 覆盖 AC-102-1 的 N1、E1、B1。在独立目录执行两种模板的命令并按产物声明打包与还原，自定义报告路径下分别正序、逆序汇总，校验结果及文件清单相同。植入旧记录、漏传和路径冲突，断言拒绝。记录本地模拟与实际远端 CI 的验证边界。
 
 ### T-395 串联验证 Release 26.1 并复查告警
-- Status: Todo
+- Status: Done
 - Covers: AC-096-1, AC-096-2, AC-097-1, AC-097-2, AC-098-1, AC-098-2, AC-099-1, AC-100-1, AC-100-2, AC-100-3, AC-100-4, AC-101-1, AC-101-2, AC-101-3, AC-102-1, AC-102-2
 - Design: MOD-02, IF-095, IF-096, IF-097, IF-098, IF-099, FLOW-39, FLOW-40, FLOW-41, FLOW-42, FLOW-43, FLOW-44, ADR-058
 - Scope: internal/app/release261_integration_test.go

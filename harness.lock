@@ -6632,6 +6632,234 @@
         "MOD-02": "sha256:a3e3ec96186bae4aad780699819b9b7157f0e6c8d0d186c4234b2d469135959f"
       }
     },
+    "T-396": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:1a3d998c23d7a059a369570a67f01606430d4c70b2660ace2099a5d4b0df6972",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
+        "FR-103": "sha256:bd5a1d1ce527cf53b5fb3a4649c600fdf7864a56ae983f3ce33b0e5f5f917ba9",
+        "IF-062": "sha256:8ccf2a10cb3c434753d92c0b877d955f82361ff508e7a152388df85f72633e25",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3"
+      }
+    },
+    "T-397": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:103f22a727cdccfe8a7e677dbdcb0d49e388566ce9b586cdad8ea913c9d68d33",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
+        "FR-103": "sha256:bd5a1d1ce527cf53b5fb3a4649c600fdf7864a56ae983f3ce33b0e5f5f917ba9",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3"
+      }
+    },
+    "T-398": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:9ea2ce03e2d1ab12ca3a02565d869504967e6a9e023dff4141b6f7ebff703103",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FR-093": "sha256:591fe3a4ea1a6c7dc9544771c8ef39057fdabdf5f039342e19be4cbdcc8a2e35",
+        "FR-103": "sha256:bd5a1d1ce527cf53b5fb3a4649c600fdf7864a56ae983f3ce33b0e5f5f917ba9",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-399": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:ac955bcf46a251cd9027f763cc947dd9ac58cbdf5ab5c1448ddf63896da7195b",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-46": "sha256:d4090b567b916ae6f6cd1bc13683f404f5d0fc36c0af7387038ec71d3c8b6ee8",
+        "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
+        "FR-104": "sha256:c27265b2d430d728bc3c374cbbe4937f345242b7eb152e6d570d04d84d062547",
+        "IF-061": "sha256:bb8ac72c2ce1823db953936f017f6c9d2c4684da28f1e2acf1f4509817e456fe",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-400": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:c9447318de4c84300ad9e7fcdd0f54366f1450a5c79b00ab3ce08ddaf238b083",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-46": "sha256:d4090b567b916ae6f6cd1bc13683f404f5d0fc36c0af7387038ec71d3c8b6ee8",
+        "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
+        "FR-104": "sha256:c27265b2d430d728bc3c374cbbe4937f345242b7eb152e6d570d04d84d062547",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-401": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:1b7e5945802e7cef666a7de6e4471e261411761e2cbb323727771b183fc18b5d",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-46": "sha256:d4090b567b916ae6f6cd1bc13683f404f5d0fc36c0af7387038ec71d3c8b6ee8",
+        "FR-104": "sha256:c27265b2d430d728bc3c374cbbe4937f345242b7eb152e6d570d04d84d062547",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-402": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:fce38ca8aa358bb9c2f320c672fa0befc70f709d8e4d07b084c77cf0351818c7",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FR-100": "sha256:174d8e6b5452209ca0b99b6e2edc59c162934c03379d6b115059a6e365875690",
+        "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
+        "IF-009": "sha256:97b5650017e604b676468d1bdd1a3038a6e54cd699cb2cc917e377b8cc599a6b",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3"
+      }
+    },
+    "T-403": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:5cdc5918c628fb2b318d712e243fbcb2440c85dd68d6bb596d52f8ec57554c24",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FR-100": "sha256:174d8e6b5452209ca0b99b6e2edc59c162934c03379d6b115059a6e365875690",
+        "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-404": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:0c4df7c4fb1aef0c7e7e72930dec58a5c9ecbcdc7de128a18182030abcd37181",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-102": "sha256:a4834b92eb30501033303472026fdf97d548e3fe797d53e828c8904c751e8d2b",
+        "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-09": "sha256:3540cedd70b1447e54cdd54e4ae8b4ccdec4d2a372f5801d20596fc488ea34c3",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-405": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:7cc06e9947b4c15bfee82a2b1953110aa98570355341d3e6aacabd2e750695ec",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-102": "sha256:a4834b92eb30501033303472026fdf97d548e3fe797d53e828c8904c751e8d2b",
+        "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
+        "IF-020": "sha256:cea0b408c7f0cffb751b679e45a42b87799990f338c75ea5cdd789d0f939e047",
+        "IF-091": "sha256:c0e6b3ab3fc1862e10b4f5078f2fb7503d3bfed663826220b177103b8799d852",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-13": "sha256:9147636751e247b984289c63a3601f07efe4b0b68f7dcefdcea7a6102a473c9a"
+      }
+    },
+    "T-406": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e3cb89bc13886d0558149f6560b9b8c4a22be0b184133a88a4f93fbb9afdab9e",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-102": "sha256:a4834b92eb30501033303472026fdf97d548e3fe797d53e828c8904c751e8d2b",
+        "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "MOD-01": "sha256:52bc60f30abcb5fbfcd82690fb0cf911a4d018ac765819d6582dffc424fe3b5d",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64"
+      }
+    },
+    "T-407": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:93aebd3e177d5fde004c057125e55fbcc639b7a98660d9716298edc6850719b7",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-01": "sha256:52bc60f30abcb5fbfcd82690fb0cf911a4d018ac765819d6582dffc424fe3b5d",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-16": "sha256:858242551ea1b6595debab2d4f69834cd7179f8d858fe3cc2bdd0a07c85a4c9e"
+      }
+    },
+    "T-408": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:d139408092143b89857d79bdb46ce23c8185c447925db659b24deb2258488f10",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-061": "sha256:d4853f735e2fa1121192e111b90a54d2f074bc0aec634276989566c4dbdd0b23",
+        "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
+        "IF-020": "sha256:cea0b408c7f0cffb751b679e45a42b87799990f338c75ea5cdd789d0f939e047",
+        "IF-021": "sha256:e086045fc03d8720a071e3cc3e5b4a2d7efca786eb08445fbf5c11b55deac4e7",
+        "IF-091": "sha256:c0e6b3ab3fc1862e10b4f5078f2fb7503d3bfed663826220b177103b8799d852",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-13": "sha256:9147636751e247b984289c63a3601f07efe4b0b68f7dcefdcea7a6102a473c9a"
+      }
+    },
+    "T-409": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e5f9c7c0d1a72445b395297fb041bb88d3cfb3f842be432cce1ca2a04de8c169",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
+        "IF-020": "sha256:cea0b408c7f0cffb751b679e45a42b87799990f338c75ea5cdd789d0f939e047",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "IF-091": "sha256:c0e6b3ab3fc1862e10b4f5078f2fb7503d3bfed663826220b177103b8799d852",
+        "MOD-01": "sha256:52bc60f30abcb5fbfcd82690fb0cf911a4d018ac765819d6582dffc424fe3b5d",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64",
+        "MOD-13": "sha256:9147636751e247b984289c63a3601f07efe4b0b68f7dcefdcea7a6102a473c9a"
+      }
+    },
+    "T-410": {
+      "at": "2026-12-24T05:30:48Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:faabc8c72d7df73af1017cb09cc81ec304a2266ea5fbc0db55ac8da459f722b6",
+      "upstream": {
+        "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FLOW-45": "sha256:2ca05424fdd8fd8437a9041af7b97140cdb33440c08e398950f0486260f79a1b",
+        "FLOW-46": "sha256:d4090b567b916ae6f6cd1bc13683f404f5d0fc36c0af7387038ec71d3c8b6ee8",
+        "FR-103": "sha256:bd5a1d1ce527cf53b5fb3a4649c600fdf7864a56ae983f3ce33b0e5f5f917ba9",
+        "FR-104": "sha256:c27265b2d430d728bc3c374cbbe4937f345242b7eb152e6d570d04d84d062547",
+        "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
+        "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
+        "IF-038": "sha256:229107ddf161c09c434a5113dd1474832f5d426e8106bfa547a91a502103ec23",
+        "IF-096": "sha256:6dc2127975c8c995a7fe8eca130fb5fa38746bd416fd79ecfda0d61d35720cb3",
+        "IF-097": "sha256:d663816ccae8715d2bb3ee469a550f412eefdf86e86048b626614e9cc3778a60",
+        "MOD-02": "sha256:6d59f4de7edf6a44265b444b183b2077c4393fe05871508e83c0a232a313de64"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
@@ -7101,9 +7329,9 @@
       "upstream": {}
     },
     "docs/tasks.md#正文": {
-      "at": "2026-12-23T06:52:49Z",
+      "at": "2026-12-24T05:30:48Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:697421638c32cb681210ddaf787a78acb93b502c70158b4557ac84d812503e95",
+      "hash": "sha256:f33b98ab8e328d2873ba10ae59d45eeff117000ebebed0ea43197df890b84113",
       "upstream": {}
     }
   },

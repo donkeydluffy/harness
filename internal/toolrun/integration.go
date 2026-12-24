@@ -177,7 +177,10 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 		return fmt.Errorf("未生成新报告，请检查 testReports 和 %s", backup)
 	}
 	r.Complete = true
-	return publish(r)
+	if err := publish(r); err != nil {
+		return err
+	}
+	return stageCI(root, name, "integration", r.Reports)
 }
 
 func completeReport(p string, b []byte) error {

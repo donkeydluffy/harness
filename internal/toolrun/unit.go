@@ -109,7 +109,10 @@ func Unit(s *workspace.Snapshot, only string) (*testreport.UnitReport, error) {
 			rep.Modules[id] = math.Floor(float64(hit[id])*1000/float64(n)) / 10 // 保留一位小数，向下取整
 		}
 	}
-	return rep, rep.Write(testreport.UnitPath(s.Root, only))
+	if e := rep.Write(testreport.UnitPath(s.Root, only)); e != nil {
+		return rep, e
+	}
+	return rep, stageTool(s, only, "unit", testreport.UnitPath("", only))
 }
 
 func prefixMap(cwdRel string, in map[string][]int) map[string][]int {

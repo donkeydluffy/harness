@@ -61,7 +61,10 @@ func Lint(s *workspace.Snapshot, only string) (*testreport.LintReport, error) {
 			rep.Issues = append(rep.Issues, parse(s.Root, cwdRel, t, out, code)...)
 		}
 	}
-	return rep, rep.Write(testreport.LintPath(s.Root, only))
+	if e := rep.Write(testreport.LintPath(s.Root, only)); e != nil {
+		return rep, e
+	}
+	return rep, stageTool(s, only, "lint", testreport.LintPath("", only))
 }
 
 func selectLangs(s *workspace.Snapshot, only string) ([]string, error) {

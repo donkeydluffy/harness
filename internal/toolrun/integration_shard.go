@@ -1,0 +1,287 @@
+package toolrun
+
+import (
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/donkeydluffy/harness/internal/lang"
+	"github.com/donkeydluffy/harness/internal/testreport"
+	"github.com/donkeydluffy/harness/internal/workspace"
+)
+
+const shardDir = ".harness/session/shards"
+const shardPrefix = "harness-reports-"
+
+type shipment struct {
+	Job, Language, RunID string
+	Files                []workspace.ReportDigest
+}
+
+func freshFile(root *os.Root, p string, b []byte) error {
+	if err := root.MkdirAll(path.Dir(p), 0755); err != nil {
+		return err
+	}
+	f, err := root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(b); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+func shardPath(root *os.Root, p string) error {
+	if !fs.ValidPath(p) || !filepath.IsLocal(p) || strings.ContainsAny(p, "\\:") {
+		return fmt.Errorf("非法分片路径 %s", p)
+	}
+	for part := p; part != "."; part = path.Dir(part) {
+		st, e := root.Lstat(part)
+		if os.IsNotExist(e) {
+			continue
+		}
+		if e != nil || st.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("非法分片路径 %s", part)
+		}
+	}
+	return nil
+}
+
+// CI 启动的子项目测试可能再次执行 harness，只允许指定检出写分片。
+func shardJob(dir string) string {
+	if expected := os.Getenv("HARNESS_SHARD_ROOT"); expected != "" {
+		a, e := os.Stat(dir)
+		b, f := os.Stat(expected)
+		if e != nil || f != nil || !os.SameFile(a, b) {
+			return ""
+		}
+	}
+	return os.Getenv("HARNESS_SHARD_ID")
+}
+
+// 每步只暂存刚刚成功写入的文件。没有流水线编号时不产生传输副本。
+func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) error {
+	id := shardJob(root.Name())
+	if id == "" {
+		return nil
+	}
+	dir := path.Join(shardDir, shardPrefix+name)
+	if err := shardPath(root, dir); err != nil {
+		return err
+	}
+	if kind == "integration" {
+		if err := root.MkdirAll(shardDir, 0700); err != nil {
+			return err
+		}
+		if err := root.Mkdir(dir, 0700); err != nil {
+			return fmt.Errorf("分片目录必须为空且未使用 %s: %w", dir, err)
+		}
+	}
+	rec := workspace.IntegrationPath(name)
+	data, err := root.ReadFile(rec)
+	var r workspace.IntegrationRun
+	if err != nil || json.Unmarshal(data, &r) != nil || !r.Complete || r.Language != name || r.RunID == "" {
+		return fmt.Errorf("无有效集成记录 %s", rec)
+	}
+	m := shipment{Job: id, Language: name, RunID: r.RunID}
+	if kind == "integration" {
+		files = append(files, workspace.ReportDigest{Path: rec, Hash: workspace.Digest(data)})
+	}
+	for _, f := range files {
+		p := path.Join(dir, f.Path)
+		if err := shardPath(root, p); err != nil {
+			return err
+		}
+		b, e := root.ReadFile(f.Path)
+		if e != nil || f.Hash != "" && workspace.Digest(b) != f.Hash {
+			return fmt.Errorf("分片文件变化 %s", f.Path)
+		}
+		if e = freshFile(root, p, b); e != nil {
+			return e
+		}
+		m.Files = append(m.Files, workspace.ReportDigest{Path: f.Path, Hash: workspace.Digest(b)})
+	}
+	raw, _ := json.Marshal(m)
+	if err := freshFile(root, path.Join(dir, kind+".manifest"), raw); err != nil {
+		return err
+	}
+	if kind == "unit" {
+		s, e := workspace.Load(root.Name(), workspace.LoadOptions{WithSources: true})
+		if e != nil {
+			return e
+		}
+		_, e = verifyShard(root, s, name, map[string][]byte{})
+		return e
+	}
+	return nil
+}
+
+func stageTool(s *workspace.Snapshot, only, kind, p string) error {
+	if shardJob(s.Root) == "" {
+		return nil
+	}
+	if only == "" {
+		if len(s.Config.Languages) != 1 {
+			return fmt.Errorf("分片需要 --lang")
+		}
+		only = s.Config.Languages[0]
+	}
+	root, e := os.OpenRoot(s.Root)
+	if e != nil {
+		return e
+	}
+	defer root.Close()
+	return stageCI(root, only, kind, []workspace.ReportDigest{{Path: filepath.ToSlash(p)}})
+}
+
+func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[string][]byte) (string, error) {
+	dir := path.Join(shardDir, shardPrefix+name)
+	if e := shardPath(root, dir); e != nil {
+		return "", e
+	}
+	files := map[string][]byte{}
+	err := fs.WalkDir(root.FS(), dir, func(p string, d fs.DirEntry, e error) error {
+		if e != nil || !d.IsDir() && !d.Type().IsRegular() {
+			return fmt.Errorf("缺片或非法文件 %s", p)
+		}
+		if !d.IsDir() {
+			rel := strings.TrimPrefix(p, dir+"/")
+			if e := shardPath(root, rel); e != nil {
+				return e
+			}
+			files[rel], e = root.ReadFile(p)
+		}
+		return e
+	})
+	if err != nil {
+		return "", err
+	}
+	rec := workspace.IntegrationPath(name)
+	current, e := s.IntegrationRun(name)
+	var r workspace.IntegrationRun
+	if e != nil || json.Unmarshal(files[rec], &r) != nil || r.Language != name || r.Version != current.Version || r.CommandHash != current.CommandHash || r.Cwd != current.Cwd || r.IntegrationInputs != current.IntegrationInputs || strings.TrimSpace(r.RunID) == "" || !r.Complete || r.ExitCode == nil || *r.ExitCode != 0 || len(r.Reports) == 0 {
+		return "", fmt.Errorf("分片运行记录失效 %s", rec)
+	}
+	var paths []string
+	prev := ""
+	for _, f := range r.Reports {
+		p := f.Path
+		if p <= prev || !workspace.MatchAny(s.Config.TestReports, p) && !workspace.MatchAny(s.Config.TestReports, strings.TrimPrefix(p, r.Cwd+"/")) || workspace.Digest(files[p]) != f.Hash || completeReport(p, files[p]) != nil {
+			return "", fmt.Errorf("分片报告不匹配 %s", p)
+		}
+		paths = append(paths, p)
+		prev = p
+	}
+	owners, e := s.ReportOwners(paths)
+	if e != nil {
+		return "", e
+	}
+	for _, p := range paths {
+		if owners[p] != name {
+			return "", fmt.Errorf("分片归属错误 %s", p)
+		}
+	}
+	only, hash := name, s.LangSourceHash(name)
+	if len(s.Config.Languages) == 1 {
+		only, hash = "", s.SourceHash()
+	}
+	for _, kind := range []string{"integration", "lint", "unit"} {
+		want := append(slices.Clone(paths), rec)
+		if kind != "integration" {
+			p := testreport.LintPath("", only)
+			if kind == "unit" {
+				p = testreport.UnitPath("", only)
+			}
+			p = filepath.ToSlash(p)
+			var header struct{ SourceHash string }
+			if json.Unmarshal(files[p], &header) != nil || header.SourceHash != hash {
+				return "", fmt.Errorf("分片过期 %s", p)
+			}
+			want = []string{p}
+		}
+		key := kind + ".manifest"
+		var m shipment
+		if json.Unmarshal(files[key], &m) != nil || m.Job != os.Getenv("HARNESS_SHARD_ID") || m.Language != name || m.RunID != r.RunID || len(m.Files) != len(want) {
+			return "", fmt.Errorf("分片清单不匹配 %s/%s", name, key)
+		}
+		delete(files, key)
+		for i, p := range want {
+			b, ok := files[p]
+			if !ok || out[p] != nil || p != m.Files[i].Path || workspace.Digest(b) != m.Files[i].Hash {
+				return "", fmt.Errorf("缺失、重复或损坏的分片文件 %s", p)
+			}
+			out[p] = b
+			delete(files, p)
+		}
+	}
+	if len(files) != 0 {
+		return "", fmt.Errorf("%s 含未声明的分片文件", dir)
+	}
+	return r.RunID, nil
+}
+
+// Collect 在所有分片通过检查后才向干净检出写入，拒绝覆盖已有路径。
+func Collect(s *workspace.Snapshot) error {
+	if os.Getenv("HARNESS_SHARD_ID") == "" || len(s.Config.Languages) == 0 {
+		return fmt.Errorf("缺少 HARNESS_SHARD_ID 或 languages")
+	}
+	root, e := os.OpenRoot(s.Root)
+	if e != nil {
+		return e
+	}
+	defer root.Close()
+	entries, e := fs.ReadDir(root.FS(), shardDir)
+	if e != nil {
+		return e
+	}
+	for _, d := range entries {
+		if !d.IsDir() || !strings.HasPrefix(d.Name(), shardPrefix) || !slices.Contains(s.Config.Languages, strings.TrimPrefix(d.Name(), shardPrefix)) {
+			return fmt.Errorf("未知分片 %s", d.Name())
+		}
+	}
+	out := map[string][]byte{}
+	seen := map[string]bool{}
+	for _, name := range s.Config.Languages {
+		if _, ok := lang.PackFor(name); !ok {
+			return fmt.Errorf("未知语言 %s", name)
+		}
+		id, err := verifyShard(root, s, name, out)
+		if err != nil {
+			return err
+		}
+		if seen[id] {
+			return fmt.Errorf("重复运行 %s", name)
+		}
+		seen[id] = true
+	}
+	if len(s.Config.Languages) > 1 {
+		for _, p := range []string{".harness/reports/lint.json", ".harness/reports/unit.json"} {
+			if _, e := root.Lstat(p); !os.IsNotExist(e) {
+				return fmt.Errorf("已有全量报告 %s", p)
+			}
+		}
+	}
+	for p := range out {
+		for parent := path.Dir(p); parent != "."; parent = path.Dir(parent) {
+			if out[parent] != nil {
+				return fmt.Errorf("分片路径冲突 %s", p)
+			}
+		}
+		if _, err := root.Lstat(p); !os.IsNotExist(err) {
+			return fmt.Errorf("分片目标冲突 %s", p)
+		}
+	}
+	for p, b := range out {
+		if err := freshFile(root, p, b); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -789,7 +789,7 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 覆盖 AC-102-2 的 N1、E1、B1。令生成、预演、升级与 cfg.02 复用离线能力判断，旧 pin 允许作为迁移来源。隔离执行生成的命令，确认不兼容目标写入前失败，升级保留批准和本地改动。明确区分测试构建与真实发布包。
 
 ### T-392 按运行清单收集和核对分片产物
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-093-2, AC-061-4
 - Design: MOD-16, MOD-09, MOD-02, IF-030, IF-031, IF-096, IF-097, ADR-058

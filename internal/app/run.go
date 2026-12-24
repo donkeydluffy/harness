@@ -14,7 +14,7 @@ import (
 type MissingTool = toolrun.MissingTool
 
 // ToolKinds 是会运行外部工具的检查（IF-038）。
-var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration"}
+var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integration", "collect"}
 
 // Run 运行外部工具并写报告（kind 取 ToolKinds，调用 IF-030 ~ IF-032、IF-043、IF-048），
 // 然后重新加载快照、运行同名区域的规则（lint.*、unit.*、smoke.*、mutation.*、perf.*）并返回结果（IF-038）。
@@ -27,7 +27,7 @@ func Run(root, kind, lang string) (engine.Report, error) {
 	if lang != "" && kind != "lint" && kind != "unit" && kind != "integration" {
 		return engine.Report{}, fmt.Errorf("--lang 只对 lint、unit、integration 有效，%s 不支持 --lang", kind)
 	}
-	opt := workspace.LoadOptions{WithSources: true, WithTests: kind != "integration"}
+	opt := workspace.LoadOptions{WithSources: true, WithTests: kind != "integration" && kind != "collect"}
 	s, err := workspace.Load(root, opt)
 	if err != nil {
 		return engine.Report{}, err
@@ -37,6 +37,11 @@ func Run(root, kind, lang string) (engine.Report, error) {
 	}
 	var extra []engine.Violation
 	switch kind {
+	case "collect":
+		if e := toolrun.Collect(s); e != nil {
+			return engine.Report{Violations: []engine.Violation{{Rule: kind, File: workspace.ConfigFile, Line: 1, Msg: e.Error(), Fix: "在干净检出重新运行各语言分片后执行 harness check collect"}}}, nil
+		}
+		return engine.Report{}, nil
 	case "integration":
 		if err := toolrun.Integration(s, lang); err != nil {
 			return engine.Report{Violations: []engine.Violation{{Rule: kind, File: workspace.ConfigFile, Line: 1, Msg: err.Error(), Fix: "检查测试命令及报告路径，重新运行 harness check integration"}}}, nil

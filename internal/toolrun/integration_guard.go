@@ -34,11 +34,10 @@ func withRunLock(root *os.Root, name string, fn func() error) error {
 	marker := runMarker(name)
 	b, err := root.ReadFile(marker)
 	if err == nil {
-		id, rawPID, ok := strings.Cut(string(b), ":pid=")
-		pid, e := strconv.Atoi(rawPID)
+		checkout, env := origin(root)
 		var rec workspace.IntegrationRun
 		data, readErr := root.ReadFile(workspace.IntegrationPath(name))
-		if !ok || e != nil || pid <= 0 || readErr != nil || json.Unmarshal(data, &rec) != nil || rec.RunID != id || id == "" || rec.Language != name || rec.Complete || !previousExited(id, pid) {
+		if readErr != nil || json.Unmarshal(data, &rec) != nil || rec.Language != name || rec.Complete || !canRecover(string(b), name, rec.RunID, checkout, env, previousExited) {
 			return fmt.Errorf("%s 运行忙，请核查遗留进程树和备份，确认退出后再清理 %s 或换独立检出重跑", name, marker)
 		}
 		if e := releaseMarker(root, marker, string(b)); e != nil {
@@ -74,7 +73,8 @@ func releaseMarker(root *os.Root, marker, expected string) error {
 func executeIntegration(root *os.Root, name, id, dir, command string) (int, error) {
 	cmd := shell.Command(context.Background(), dir, command)
 	marker := runMarker(name)
-	expected := id + ":pid="
+	checkout, env := origin(root)
+	expected := markerPrefix(name, id, checkout, env)
 	f, e := root.OpenFile(marker, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if e != nil {
 		return -1, e
@@ -87,7 +87,7 @@ func executeIntegration(root *os.Root, name, id, dir, command string) (int, erro
 		if e := checkMarker(root, marker, expected); e != nil {
 			return e
 		}
-		suffix := strconv.Itoa(pid)
+		suffix := strconv.Itoa(pid) + ":started"
 		if _, e := f.WriteString(suffix); e != nil {
 			return e
 		}

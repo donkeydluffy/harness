@@ -457,3 +457,7 @@
 ### 2026-12-25 T-419
 - 结论：Done。普通文件链接不再误拒，候选链接、目录及失效链接拒绝，macOS 真实冒号文件名完成暂存与还原，校验平台别名。集成运行 ZUUWZ4MQ7OIZPE7H5FJ7G3KR2T，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：Windows 只交叉编译，原生阻断保留。
+
+### 2026-12-25 T-420
+- 结论：Done。旧 PID 标记不再放行，验证主机、命名空间、检出、编号和不完整身份，macOS 真实恢复与 Windows 双架构交叉构建通过。集成运行 CCMHWBP2LDI34ZXECVOS72KWGI，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：T-401、T-431 保留原生阻断。

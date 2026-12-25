@@ -210,12 +210,23 @@ func runnerWords(args []*syntax.Word) []string {
 	for i, w := range args {
 		var b strings.Builder
 		dynamic := false
+
 		syntax.Walk(w, func(n syntax.Node) bool {
 			switch v := n.(type) {
+			case *syntax.DblQuoted:
+
+				for _, part := range v.Parts {
+					if lit, ok := part.(*syntax.Lit); ok {
+						b.WriteString(lit.Value)
+					} else {
+						dynamic = true
+					}
+				}
+				return false
 			case *syntax.SglQuoted:
 				b.WriteString(v.Value)
 			case *syntax.Lit:
-				b.WriteString(v.Value)
+				b.WriteString(strings.ReplaceAll(v.Value, `\ `, " "))
 			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
 				dynamic = true
 				return false
@@ -300,11 +311,15 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		// 外层先展开命令行参数，前置赋值只影响子 shell。
 		overrides := map[string]string{}
 		for _, a := range call.Assigns {
-			if a.Name == nil || a.Append || a.Index != nil || a.Value == nil {
+			if a.Name == nil || a.Append || a.Index != nil {
 				err = errScript
 				return false
 			}
-			overrides[a.Name.Value] = runnerWords([]*syntax.Word{a.Value})[0]
+			value := ""
+			if a.Value != nil {
+				value = runnerWords([]*syntax.Word{a.Value})[0]
+			}
+			overrides[a.Name.Value] = value
 		}
 		inherit := true
 		child := func(k string) string {
@@ -345,6 +360,15 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			words = words[1:]
 			for len(words) > 0 {
 				a := words[0]
+				if a == "" {
+					w := call.Args[len(call.Args)-len(words)]
+					if lit, ok := w.Parts[0].(*syntax.Lit); ok {
+						if k, _, eq := strings.Cut(lit.Value, "="); eq && syntax.ValidName(k) {
+							// 只保留赋值名，未知值不能用来证明脚本选择。
+							a = k + "="
+						}
+					}
+				}
 				if a == "-u" && len(words) > 1 {
 					overrides[words[1]] = ""
 					words = words[2:]

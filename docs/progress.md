@@ -425,3 +425,7 @@
 ### 2026-12-25 T-411
 - 结论：Done。复现并修正标准输入、Python -s、shell -o 和 -O 漏验，核对嵌套调用、同名文件和不可判定重定向。集成运行 6W5S3AWAH23B4ZSZD6MBJYXF4A，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：真实进程与历史证据由 T-414、T-415 复验。
+
+### 2026-12-25 T-412
+- 结论：Done。三类旧版误拒已复现，核对 CLI 空值、非空值、引号、转义及未声明选择的安全诊断。集成运行 SSPCF5SBUE44UZMOURSS4FR2LN，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：变量重绑见 T-413。

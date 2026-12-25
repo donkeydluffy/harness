@@ -50,6 +50,12 @@ func (task08) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	if needTests {
 		out = integrationViolations(s)
+		for i := range out {
+			out[i].Cause = "task_evidence"
+			if len(done) == 1 {
+				out[i].Task = done[0]
+			}
+		}
 		if len(s.Reports) == 0 {
 			return out
 		}
@@ -69,10 +75,12 @@ func (task08) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 		if len(bad) > 0 {
 			out = append(out, at(t, "%s 为 Done，但这些用例没有通过的集成测试：%s", t.ID, strings.Join(bad, ", ")))
+			out[len(out)-1].Cause, out[len(out)-1].Task = "task_evidence", t.ID
 		}
 		switch rec, ok := records[t.ID]; {
 		case !ok:
 			out = append(out, at(t, "%s 为 Done，但 %s 中没有该任务的记录", t.ID, progressFile))
+			out[len(out)-1].Cause, out[len(out)-1].Task = "task_progress", t.ID
 		case !rec.conclusion || !rec.leftover:
 			var miss []string
 			if !rec.conclusion {
@@ -81,13 +89,13 @@ func (task08) Check(s *workspace.Snapshot) []engine.Violation {
 			if !rec.leftover {
 				miss = append(miss, "遗留")
 			}
-			out = append(out, engine.Violation{File: progressFile, Line: rec.line,
+			out = append(out, engine.Violation{Cause: "task_progress", Task: t.ID, File: progressFile, Line: rec.line,
 				Msg: fmt.Sprintf("%s 的进度记录缺少：%s", t.ID, strings.Join(miss, "、"))})
 		}
 	}
 	excluded := append(append([]string{}, engine.CoverageRules...), "task.08")
 	if rep := engine.Run(s, engine.FullCheck("task.08")); len(rep.Violations) > 0 {
-		out = append(out, engine.Violation{File: tasksFile, Line: 1,
+		out = append(out, engine.Violation{Cause: "task_linked", Task: strings.Join(done, ","), File: tasksFile, Line: 1,
 			Msg: fmt.Sprintf("全量检查（不含 %s）有 %d 条失败项，Done 的任务不满足完成定义：%s", strings.Join(excluded, "、"), len(rep.Violations), strings.Join(done, ", "))})
 	}
 	return out

@@ -489,3 +489,7 @@
 ### 2026-12-25 T-427
 - 结论：Done。多路径只关联实际拒绝目标，核对未开工、范围外、批准失效及允许写入，未评估项保留未知。集成运行 JAUTRQDDQOMQH6GYGG5ML5CD4M，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：真实 hook 日志串联见 T-429。
+
+### 2026-12-25 T-428
+- 结论：Done。复现 lint 缺报无分类，按实际分支区分过期、损坏、违规以及任务证据、进度和联动问题，保留原判定和输出。集成运行 ZE2LXIBXLBPAZICWEE3HZUSYDE，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：联合事件历史回查见 T-429。

@@ -22,7 +22,7 @@ func (lint01) Fix() string {
 func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 	var out []engine.Violation
 	if s.LintErr != nil {
-		out = append(out, engine.Violation{File: testreport.LintFile, Line: 1, Msg: "lint 报告无法读取：" + s.LintErr.Error()})
+		out = append(out, engine.Violation{Cause: "lint_invalid", File: testreport.LintFile, Line: 1, Msg: "lint 报告无法读取：" + s.LintErr.Error()})
 	}
 	if len(s.LangLintErr) > 0 {
 		var names []string
@@ -33,7 +33,7 @@ func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 		sort.Strings(names)
 		for _, name := range names {
-			out = append(out, engine.Violation{File: testreport.LintFile, Line: 1,
+			out = append(out, engine.Violation{Cause: "lint_invalid", File: testreport.LintFile, Line: 1,
 				Msg: "lint 报告无法读取（" + name + "）：" + s.LangLintErr[name].Error()})
 		}
 	}
@@ -42,7 +42,12 @@ func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 	}
 	rep, gaps := s.LintView()
 	for _, g := range gaps {
-		out = append(out, gapViolation(g))
+		v := gapViolation(g)
+		v.Cause = "lint_missing"
+		if g.Stale {
+			v.Cause = "lint_stale"
+		}
+		out = append(out, v)
 	}
 	if rep != nil {
 		for _, is := range rep.Issues {
@@ -50,7 +55,7 @@ func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 			if file == "" {
 				file, line = testreport.LintFile, 1
 			}
-			out = append(out, engine.Violation{File: file, Line: line, Msg: "[" + is.Tool + "] " + is.Msg})
+			out = append(out, engine.Violation{Cause: "lint_violation", File: file, Line: line, Msg: "[" + is.Tool + "] " + is.Msg})
 		}
 	}
 	return out

@@ -10,7 +10,7 @@ import (
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-func TestCollectGuide_AC_106_1_N1_AC_106_1_B1_AC_106_1_E1(t *testing.T) {
+func TestCollectGuide_AC_112_1_N1_AC_106_1_N1_AC_106_1_B1_AC_106_1_E1(t *testing.T) {
 	help := r23MustRun(t, t.TempDir(), "help").Stdout
 	for _, token := range []string{"harness check collect --json", "HARNESS_SHARD_ID", "HARNESS_SHARD_ROOT", shardRoot, "干净检出", "harness check smoke", "和 harness check"} {
 		if !strings.Contains(help, token) {

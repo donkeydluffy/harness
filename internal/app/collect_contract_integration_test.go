@@ -31,6 +31,22 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 	if langCollect.MatchString(body) {
 		return source + " 不支持 collect --lang"
 	}
+	// 限定每个汇总语句，先移除有明确否定关系的谓词，再检查正向声明。
+	neg := regexp.MustCompile(`(?:不会|无需|不允许|不|禁止|拒绝)(?:使用|支持|重新|再|会)? *(?:--lang|(?:执行|重跑|运行)(?:测试|语言工具))`)
+	runs := regexp.MustCompile(`(?:执行|重跑|运行)(?:测试|语言工具)`)
+	for _, clause := range strings.FieldsFunc(body, func(r rune) bool { return r == '。' || r == '\n' }) {
+		clean := strings.ReplaceAll(clause, "`", "")
+		if !strings.Contains(strings.ToLower(clean), "collect") && !strings.HasPrefix(clean, "汇总") && !strings.Contains(clean, "整体汇总") && !strings.Contains(clean, "它拒绝") && !strings.Contains(clean, "它支持") {
+			continue
+		}
+		clean = neg.ReplaceAllString(clean, "")
+		if strings.Contains(clean, "--lang") {
+			return source + " 汇总选项与 --lang 冲突"
+		}
+		if runs.MatchString(clean) {
+			return source + " 汇总不得执行测试或语言工具"
+		}
+	}
 	var required []string
 	switch {
 	case source == "help", strings.Contains(source, "IF-038"):
@@ -210,6 +226,35 @@ func TestCollectContract_AC_106_2_E1(t *testing.T) {
 			if !strings.HasPrefix(issue, source+" ") || !strings.Contains(strings.ToLower(strings.TrimPrefix(issue, source)), key) {
 				t.Errorf("%s 未定位 %s，实际 %q", source, key, issue)
 			}
+		}
+	}
+}
+
+func TestCollectPolarity_AC_112_1_E1_AC_112_1_B1(t *testing.T) {
+	sources, langs := collectSources(t)
+	for file, doc := range sources {
+		check := func(changed, issue string) {
+			t.Helper()
+			got := contractIssue(file, changed, langs)
+			if changed == doc || !strings.HasPrefix(got, file+" ") || !strings.Contains(got, issue) {
+				t.Fatalf("%s %s: %q", file, issue, got)
+			}
+		}
+		if strings.HasSuffix(file, ".yml") {
+			check(strings.Replace(doc, "check collect", "check smoke", 1), "步骤")
+			continue
+		}
+		for _, example := range []string{"harness check --lang go collect", "harness check collect --json --lang=go", "harness --lang=go check collect", "harness check collect 支持 --lang"} {
+			check(doc+"\n"+example, "--lang")
+		}
+		for _, pair := range [][3]string{{"不支持", "支持", "--lang"}, {"拒绝 --lang", "支持 --lang", "--lang"}, {"不重跑测试", "会重跑测试", "测试"}, {"不运行语言工具", "运行语言工具", "测试"}, {"不执行测试", "执行测试", "测试"}, {"仅检查并还原文件", "同时执行测试并还原文件", "测试"}} {
+			if strings.Contains(doc, pair[0]) {
+				check(strings.Replace(doc, pair[0], pair[1], 1), pair[2])
+			}
+		}
+		alt := strings.NewReplacer("不支持", "禁止使用", "不重跑测试", "不会重新执行测试", "不运行语言工具", "无需运行语言工具").Replace(doc)
+		if issue := contractIssue(file, alt, langs); issue != "" {
+			t.Error(issue)
 		}
 	}
 }

@@ -469,3 +469,7 @@
 ### 2026-12-25 T-422
 - 结论：Done。旧辅助程序未发出接管信号，补足空跑同步及新旧字节对照，macOS 实跑子孙进程与退出 0、7，交叉编译 Windows 测试和辅助程序。集成运行 ERNMVZKQBZC3IFCRY4G5WMXHQ5，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：原生验收 T-401、T-431 仍阻断。
+
+### 2026-12-25 T-423
+- 结论：Done。单处否定反转及参数移位都定位到来源，对照等义表述、实际 CLI 工具探针、两平台作业和模式边界。集成运行 QOSRFRPS2FUCODHKBDOSA6LGRT，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：本地重放不代表远端 CI 已运行。

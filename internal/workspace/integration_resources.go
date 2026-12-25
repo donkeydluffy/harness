@@ -8,7 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
-	"path/filepath"
+
 	"strconv"
 	"strings"
 
@@ -88,20 +88,11 @@ func embedFiles(root fs.FS, name string, files map[string]bool) error {
 	return nil
 }
 
-func inputPath(root, cwd, name string) (string, error) {
-	p := filepath.FromSlash(name)
-	if !filepath.IsAbs(p) {
-		p = filepath.Join(root, cwd, p)
-	}
-	rel, err := filepath.Rel(root, p)
-	if name == "" || err != nil || !filepath.IsLocal(rel) {
-		return "", fmt.Errorf("输入路径缺失或越界 %q", name)
-	}
-	return filepath.ToSlash(rel), nil
-}
-
 func runnerInputs(root *os.Root, language string, set LangSetting, patterns []string, files map[string]bool, selections *[]string) error {
-	resolve := func(name string) (string, error) { return inputPath(root.Name(), set.Cwd, name) }
+	resolve := func(name string) (string, error) { return checkedPath(root, set.Cwd, name, false) }
+	if _, e := resolve("."); e != nil {
+		return e
+	}
 	add := func(name string, overlay bool) error {
 		if name == "" {
 			if len(patterns) > 0 {
@@ -141,7 +132,7 @@ func runnerInputs(root *os.Root, language string, set LangSetting, patterns []st
 		return nil
 	}
 	if language == "rust" {
-		p, e := resolve(".config/nextest.toml")
+		p, e := checkedPath(root, set.Cwd, ".config/nextest.toml", true)
 		if e != nil {
 			return e
 		}

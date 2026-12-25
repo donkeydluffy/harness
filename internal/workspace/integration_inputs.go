@@ -134,7 +134,10 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 		if rawReport(patternsOut, rel) {
 			return "", fmt.Errorf("integrationInputs.%s 与报告重合 %s", language, rel)
 		}
-		info, err := root.Stat(rel)
+		if _, err := checkedPath(root, ".", rel, false); err != nil {
+			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
+		}
+		info, err := root.Lstat(rel)
 		if err != nil || !info.Mode().IsRegular() {
 			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
 		}

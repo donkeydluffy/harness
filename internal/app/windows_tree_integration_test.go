@@ -25,9 +25,15 @@ func wait(p string){for n:=0;n<3000;n++{if exists(p){return};time.Sleep(10*time.
 func main(){
   mode:=os.Args[1]
   switch mode{
-  case "empty":return
+  case "empty":if exists("handoff"){signal("attempt","");wait("resume")};return
   case "python":signal(".harness/reports/python.xml","<testsuite><testcase name='python'/></testsuite>");return
-  case "leaf":signal("started","");wait("release");signal(".harness/reports/go.xml","<testsuite><testcase name='go'/></testsuite>");return
+  case "leaf":
+    name,done:="old","leaf-done"
+    if exists("new-round"){name,done="new","new-done"}
+    signal("started",strconv.Itoa(os.Getpid()))
+    wait("release")
+    signal(".harness/reports/go.xml","<testsuite><testcase name='"+name+"'/></testsuite>")
+    signal(done,name);return
   }
   child:="leaf"
   if mode!="middle"&&exists("deep"){child="middle"}
@@ -37,6 +43,7 @@ func main(){
   wait("started")
   signal("pid.tmp",strconv.Itoa(os.Getpid()))
   if e:=os.Rename("pid.tmp","parent");e!=nil{panic(e)}
+  if exists("new-round"){wait("new-done");if mode=="fail"{os.Exit(7)};return}
   if mode=="hold"{wait("stop")}else if exists("barrier"){wait("depart")}
   if mode=="fail"{os.Exit(7)}
 }`
@@ -136,7 +143,7 @@ func TestWindowsLate_AC_104_1_N1_AC_104_1_E1_AC_104_1_B1(t *testing.T) {
 			writeFile(t, other, "release", "")
 			r23MustRun(t, other, "check", "integration", "--lang", "go")
 			r23MustRun(t, d, "check", "integration", "--lang", "python")
-			writeFile(t, d, "release", "")
+			attemptHandoff(t, d)
 			e = c.Wait()
 			if (e == nil) != (mode == "ok") || mode == "fail" && !strings.Contains(out.String(), "退出码 7") {
 				t.Fatal(e, out)
@@ -146,9 +153,10 @@ func TestWindowsLate_AC_104_1_N1_AC_104_1_E1_AC_104_1_B1(t *testing.T) {
 			}
 			editFile(t, d, "harness.json", "writer.exe "+mode, "writer.exe empty")
 			noBorrow(t, d)
+			writeFile(t, d, "new-round", "")
 			editFile(t, d, "harness.json", "writer.exe empty", "writer.exe ok")
 			r23MustRun(t, d, "check", "integration", "--lang", "go")
-			if winRecord(t, d, true) == id {
+			if !currentTreeOutput(readFile(t, d, treeOutput)) || winRecord(t, d, true) == id {
 				t.Fatal("reused id")
 			}
 		})
@@ -182,16 +190,16 @@ func TestWindowsInterrupted_AC_104_2_N1_AC_104_2_E1_AC_104_2_B1(t *testing.T) {
 			}
 			editFile(t, d, "harness.json", "writer.exe hold", "writer.exe empty")
 			if target == "parent" {
-				for n := 0; n < 2; n++ {
-					r := runHarness(t, d, "check", "integration", "--lang", "go")
-					if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "忙") || winRecord(t, d, false) != id {
-						t.Fatal(r)
-					}
+				attemptHandoff(t, d)
+				if winRecord(t, d, false) != id {
+					t.Fatal("premature replacement")
 				}
-				writeFile(t, d, "release", "")
 			}
 			if e := c.Wait(); e == nil {
 				t.Fatal("interruption passed", out)
+			}
+			if target == "harness" {
+				attemptHandoff(t, d)
 			}
 			waitUntil := time.Now().Add(12 * time.Second)
 			for {
@@ -225,9 +233,10 @@ func TestWindowsInterrupted_AC_104_2_N1_AC_104_2_E1_AC_104_2_B1(t *testing.T) {
 				t.Fatal("lost original")
 			}
 			writeFile(t, d, "release", "")
+			writeFile(t, d, "new-round", "")
 			editFile(t, d, "harness.json", "writer.exe empty", "writer.exe ok")
 			r23MustRun(t, d, "check", "integration", "--lang", "go")
-			if winRecord(t, d, true) == id {
+			if !currentTreeOutput(readFile(t, d, treeOutput)) || winRecord(t, d, true) == id {
 				t.Fatal("reused interrupted run")
 			}
 		})

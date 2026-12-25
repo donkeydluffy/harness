@@ -465,3 +465,7 @@
 ### 2026-12-25 T-421
 - 结论：Done。复现同路径换检出后误认标记，加入目录对象身份；验证启动、关联、等待、查询、标记中断及换代，竞态与双架构构建通过。集成运行 PD5VIDSROCNJYUTLQDKRHUBXFT，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：Job Object 原生行为留给 T-431。
+
+### 2026-12-25 T-422
+- 结论：Done。旧辅助程序未发出接管信号，补足空跑同步及新旧字节对照，macOS 实跑子孙进程与退出 0、7，交叉编译 Windows 测试和辅助程序。集成运行 ERNMVZKQBZC3IFCRY4G5WMXHQ5，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：原生验收 T-401、T-431 仍阻断。

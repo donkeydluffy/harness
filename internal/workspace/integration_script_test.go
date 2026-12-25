@@ -109,3 +109,36 @@ func TestScriptDeclaration_IF_096(t *testing.T) {
 		}
 	}
 }
+
+func TestInterpreterInputs_IF_096(t *testing.T) {
+	for _, cmd := range []string{"env sh -s < run.sh", "env sh -c 'sh < run.sh'", "env python3 -s run.sh", "sh -o errexit run.sh", "env bash -O extglob run.sh", "sh -c 'bash -o errexit run.sh && sh < run.sh'"} {
+		t.Run(cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd)
+			write(t, d, "sub/run.sh", "exit 0")
+			a, e := inputs()
+			if e != nil {
+				t.Fatal(e)
+			}
+			for _, p := range []string{"sub/errexit", "sub/extglob", "run.sh"} {
+				write(t, d, p, "exit 0")
+			}
+			if b, e := inputs(); e != nil || a != b {
+				t.Fatal("decoy", e)
+			}
+			write(t, d, "sub/run.sh", "exit 7")
+			if b, e := inputs(); e != nil || a == b {
+				t.Fatal("missing input", e)
+			}
+		})
+	}
+	for _, cmd := range []string{"sh < one < two", "sh -s < $(touch sentinel)", "bash -O", "sh -s <&3", "sh -o $FLAGS run.sh"} {
+		d, inputs := scriptProject(t, cmd)
+		write(t, d, "sub/run.sh", "exit 0")
+		if _, e := inputs(); e == nil {
+			t.Error(cmd)
+		}
+		if _, e := os.Stat(filepath.Join(d, "sub/sentinel")); !os.IsNotExist(e) {
+			t.Fatal("executed input")
+		}
+	}
+}

@@ -248,6 +248,7 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 	}
 	// 声明、循环和读入会改变当前 shell 的变量。只在实际选择脚本时拒绝
 	// 无法确定的值，普通工具前的 export 不影响其余静态输入。
+	redirects := map[*syntax.CallExpr][]*syntax.Redirect{}
 	shadow := map[string]bool{}
 	lookup := func(k string) string {
 		if shadow[k] || shadow[""] {
@@ -269,6 +270,10 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			return false
 		}
 		switch v := n.(type) {
+		case *syntax.Stmt:
+			if c, ok := v.Cmd.(*syntax.CallExpr); ok {
+				redirects[c] = v.Redirs
+			}
 		case *syntax.DeclClause:
 			invalidate(v.Args)
 		case *syntax.ForClause:
@@ -391,33 +396,45 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		}
 		switch base {
 		case "sh", "bash", "python", "python3", "node", "ruby", "pwsh":
-			for i, arg := range words[1:] {
-				if base == "sh" || base == "bash" {
-					if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && strings.Contains(arg, "c") {
-						if i+2 >= len(words) || words[i+2] == "" {
-							err = fmt.Errorf("无法确认命令字符串")
-							return false
-						}
-						if reports != nil {
-							bodies[call.Args[len(call.Args)-len(words)+i+2]] = true
-						}
-						err = scanRunner(words[i+2], language, depth+1, add, script, child, reports)
-						return err == nil
-					}
-					if arg == "-s" {
-						break
-					}
-				} else if arg == "-m" || arg == "-c" || arg == "-s" || arg == "-e" {
-					break
+			i, body, e := interpreterArg(base, words)
+			if e != nil {
+				err = e
+				return false
+			}
+			input, e := redirectedInput(redirects[call])
+			if e != nil {
+				err = e
+				return false
+			}
+			if input != "" {
+				err = script(input, false, true)
+				if err != nil {
+					return false
 				}
-				if !strings.HasPrefix(arg, "-") {
-					dynamic := arg == ""
-					if dynamic {
-						arg = chosenScript(call.Args[len(call.Args)-len(words)+i+1], lookup)
+			}
+			if i == 0 && input == "" {
+				err = errScript
+				return false
+			}
+			if i > 0 {
+				arg := words[i]
+				w := call.Args[len(call.Args)-len(words)+i]
+				if body {
+					if arg == "" {
+						err = errScript
+						return false
 					}
-					err = script(arg, dynamic, wrapped)
-					break
+					if reports != nil {
+						bodies[w] = true
+					}
+					err = scanRunner(arg, language, depth+1, add, script, child, reports)
+					return err == nil
 				}
+				dynamic := arg == ""
+				if dynamic {
+					arg = chosenScript(w, lookup)
+				}
+				err = script(arg, dynamic, wrapped || i > 1)
 			}
 		}
 		for i := 1; err == nil && i < len(words); i++ {

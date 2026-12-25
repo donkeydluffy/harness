@@ -121,6 +121,11 @@ func (s *Snapshot) ReportPaths() ([]string, error) {
 			return nil
 		}
 		if d.Type()&fs.ModeSymlink != 0 && reportPrefix(globs, p) {
+			if !rawReport(globs, p) {
+				if st, err := root.Stat(p); err == nil && st.Mode().IsRegular() {
+					return nil
+				}
+			}
 			return fmt.Errorf("非法报告路径 %s", p)
 		}
 		if rawReport(globs, p) {

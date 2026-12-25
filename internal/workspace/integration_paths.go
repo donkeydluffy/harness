@@ -5,6 +5,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -50,4 +51,22 @@ func checkedPath(root *os.Root, cwd, name string, output bool) (string, error) {
 		}
 	}
 	return p, nil
+}
+
+func checkReportNames(paths []string) error {
+	seen := map[string]string{}
+	for _, p := range paths {
+		if _, e := filepath.Localize(p); e != nil {
+			return fmt.Errorf("请使用可移植的报告名称 %s", p)
+		}
+		key := p
+		if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+			key = strings.ToLower(p)
+		}
+		if other, ok := seen[key]; ok && other != p {
+			return fmt.Errorf("报告路径冲突 %s 与 %s", p, other)
+		}
+		seen[key] = p
+	}
+	return nil
 }

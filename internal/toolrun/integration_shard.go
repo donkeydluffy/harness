@@ -39,8 +39,8 @@ func freshFile(root *os.Root, p string, b []byte) error {
 }
 
 func shardPath(root *os.Root, p string) error {
-	if !fs.ValidPath(p) || !filepath.IsLocal(p) || strings.ContainsAny(p, "\\:") {
-		return fmt.Errorf("非法分片路径 %s", p)
+	if _, err := filepath.Localize(p); err != nil || !filepath.IsLocal(p) || strings.Contains(p, "\\") {
+		return fmt.Errorf("非法分片路径 %s，请使用可移植名称", p)
 	}
 	for part := p; part != "."; part = path.Dir(part) {
 		st, e := root.Lstat(part)
@@ -48,7 +48,7 @@ func shardPath(root *os.Root, p string) error {
 			continue
 		}
 		if e != nil || st.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("非法分片路径 %s", part)
+			return fmt.Errorf("非法分片路径 %s，请使用可移植名称", part)
 		}
 	}
 	return nil
@@ -289,6 +289,15 @@ func Collect(s *workspace.Snapshot) error {
 			return fmt.Errorf("重复运行 %s", name)
 		}
 		seen[id] = true
+	}
+	var reports []string
+	for p := range out {
+		if !strings.HasPrefix(p, ".harness/reports/") {
+			reports = append(reports, p)
+		}
+	}
+	if _, err := s.ReportOwners(reports); err != nil {
+		return err
 	}
 	// 即使与分片没有同名冲突，干净检出也不能残留额外的匹配报告。
 	existing, e := s.ReportPaths()

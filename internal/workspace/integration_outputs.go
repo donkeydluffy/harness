@@ -190,5 +190,8 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			return nil, fmt.Errorf("无法确定报告归属 %s，请配置独立输出参数并收窄 testReports", p)
 		}
 	}
+	if e := checkReportNames(candidates); e != nil {
+		return nil, e
+	}
 	return owners, nil
 }

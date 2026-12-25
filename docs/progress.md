@@ -493,3 +493,7 @@
 ### 2026-12-25 T-428
 - 结论：Done。复现 lint 缺报无分类，按实际分支区分过期、损坏、违规以及任务证据、进度和联动问题，保留原判定和输出。集成运行 ZE2LXIBXLBPAZICWEE3HZUSYDE，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：联合事件历史回查见 T-429。
+
+### 2026-12-25 T-429
+- 结论：Done。验证 Codex hook 多路径归属、事后改范围和批准、CLI 四种 lint 与任务联动、隐私及历史计数，复跑日志轮转和失败对照。集成运行 IUHM6NI3V2HZPZPA24BPBEHCMH，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：缺明细的历史记录仅按旧口径统计。

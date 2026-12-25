@@ -1038,7 +1038,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 复现 printf -v 改选后仍采信外层声明。按作用域区分可证明的改选与不可判定的写入，阻止回退旧值。覆盖 N1、E1、B1，核对同内容改选、分支、循环、读入、命令替换和无关变量。分别在发布、重新验收和分片还原检查未声明脚本与旧记录，敏感哨兵不得出现在日志或诊断中。
 
 ### T-414 从真实 CLI 验证解释器输入在各阶段失效
-- Status: Todo
+- Status: Done
 - Covers: AC-107-1
 - Design: MOD-02, IF-038, IF-096, FLOW-47, ADR-060
 - Scope: internal/app/script_evidence_integration_test.go, internal/app/script_stdin_integration_test.go

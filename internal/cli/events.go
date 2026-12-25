@@ -8,6 +8,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/donkeydluffy/harness/internal/gate"
 	"github.com/donkeydluffy/harness/internal/metrics"
 	"github.com/donkeydluffy/harness/internal/rules/engine"
 )
@@ -25,13 +26,21 @@ func recordCheck(root, trigger string, rep engine.Report, start time.Time, stder
 }
 
 // recordGate 记录一次门禁判定；项目根既没有 harness.json 也没有 docs/PRD.md 时不是 harness 项目，不记录。
-func recordGate(root, event string, allow bool, rule string, paths []string, start time.Time, stderr io.Writer) {
+func recordGate(root, event string, d gate.Decision, paths []string, start time.Time, stderr io.Writer) {
 	if !exists(root, "harness.json") && !exists(root, "docs/PRD.md") {
 		return
 	}
-	e := metrics.Event{Trigger: "gate:" + event, Blocked: !allow, Files: paths}
-	if !allow && rule != "" {
-		e.Rules = []string{rule}
+	e := metrics.Event{Trigger: "gate:" + event, Blocked: !d.Allow, Files: paths}
+	if !d.Allow && d.Rule != "" {
+		e.Rules = []string{d.Rule}
+		if d.Rule == "gate.write" {
+			v := d.Detail
+			item := metrics.Denial{Rule: d.Rule, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}
+			if v != nil {
+				item.Cause, item.Task, item.Target, item.ScopeMatch, item.Approval = v.Cause, v.Task, v.Target, v.ScopeMatch, v.Approval
+			}
+			e.Denials = []metrics.Denial{item}
+		}
 	}
 	record(root, e, start, stderr)
 }

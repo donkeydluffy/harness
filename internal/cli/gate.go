@@ -38,7 +38,7 @@ func gateCmd(root string, args []string, stdin io.Reader, stdout, stderr io.Writ
 	if err != nil {
 		d = gate.Decision{Rule: "gate.input", Reason: err.Error()}
 	}
-	recordGate(root, args[1], d.Allow, d.Rule, req.Paths, start, stderr)
+	recordGate(root, args[1], d, req.Paths, start, stderr)
 	out, code := a.Encode(args[1], d)
 	stdout.Write(out)
 	if !d.Allow {

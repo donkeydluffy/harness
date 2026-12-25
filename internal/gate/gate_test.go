@@ -413,3 +413,38 @@ func TestCommandDuplicate_IF_018(t *testing.T) {
 		t.Fatal("lost first baseline")
 	}
 }
+
+func TestWriteDiagnostics_IF_017(t *testing.T) {
+	for _, tc := range []struct{ task, path, cause, scope, approval string }{
+		{"", "src/a.go", "no_task", "unknown", "unknown"},
+		{unapprovedTask, "other/a.go", "outside_scope", "outside", "unknown"},
+		{unapprovedTask, "src/a.go", "approval_invalid", "matched", "invalid"},
+	} {
+		s := load(t, project(t, map[string]string{"harness.lock": `{"version":2}`, "docs/tasks.md": tc.task}))
+		d := Decide(s, Request{Kind: Write, Paths: []string{"docs/notes.md", tc.path, "other/b.go"}})
+		if d.Allow || d.Rule != "gate.write" {
+			t.Fatal(d)
+		}
+		v := d.Detail
+		if v == nil || v.Target != tc.path || v.Cause != tc.cause || v.ScopeMatch != tc.scope || v.Approval != tc.approval || tc.task != "" && v.Task != "T-001" {
+			t.Fatal("missing target and cause")
+		}
+	}
+}
+
+func TestMultipleScopes_IF_017(t *testing.T) {
+	second := strings.ReplaceAll(unapprovedTask, "T-001", "T-002")
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version":2}`, "docs/tasks.md": unapprovedTask + "\n" + second}))
+	for _, p := range []string{"other/a.go", "src/a.go"} {
+		d := Decide(s, Request{Kind: Write, Paths: []string{p}})
+		if d.Allow || d.Detail == nil || d.Detail.Target != p {
+			t.Fatal(d)
+		}
+		if p == "other/a.go" && d.Detail.Task != "" {
+			t.Fatal("ambiguous task claimed")
+		}
+		if p == "src/a.go" && d.Detail.Task != "T-001" {
+			t.Fatal("first denied match lost")
+		}
+	}
+}

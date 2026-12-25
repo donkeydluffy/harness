@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/gate"
@@ -68,5 +69,67 @@ func TestWaitSnapshot_IF_025(t *testing.T) {
 		if after, ok := gate.Running(root); !ok || !after.Equal(before) {
 			t.Fatal("unrelated snapshot replaced or removed")
 		}
+	}
+}
+
+func TestWriteEvidence_IF_025(t *testing.T) {
+	dir := t.TempDir()
+	save := func(p, b string) {
+		if e := os.MkdirAll(filepath.Dir(filepath.Join(dir, p)), 0700); e != nil {
+			t.Fatal(e)
+		}
+		if e := os.WriteFile(filepath.Join(dir, p), []byte(b), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	save("harness.lock", `{"version":2}`)
+	req := gate.Request{Kind: gate.Write, Paths: []string{"docs/notes.md", "src/a.go", "src/other.go"}}
+	d := Gate(dir, req)
+	if d.Allow || d.Detail == nil || d.Detail.Cause != "no_task" || d.Detail.Target != "src/a.go" {
+		t.Fatal(d)
+	}
+	save("docs/tasks.md", "# 任务\n\n### T-001 test\n- Status: InProgress\n- Scope: src/**\n- Depends:\n")
+	d = Gate(dir, req)
+	if d.Allow || d.Detail == nil || d.Detail.Approval != "invalid" {
+		t.Fatal(d)
+	}
+	req.Paths = []string{"else/a.go"}
+	d = Gate(dir, req)
+	if d.Detail == nil || d.Detail.ScopeMatch != "outside" || d.Detail.Approval != "unknown" {
+		t.Fatal(d)
+	}
+	save("harness.lock", "{")
+	d = Gate(dir, req)
+	if d.Rule != "gate.error" || d.Detail != nil {
+		t.Fatal(d)
+	}
+	req.Kind = gate.Command
+	req.Command = "echo done"
+	req.Cwd = dir
+	if d = Gate(dir, req); d.Allow || d.Detail != nil {
+		t.Fatal(d)
+	}
+}
+func TestSnapshotWriteFeedback_IF_025(t *testing.T) {
+	root := t.TempDir()
+	req := gate.Request{Kind: gate.Command, Cwd: root, Command: "echo output", SessionID: "case"}
+	if d := Gate(root, req); !d.Allow {
+		t.Fatal(d)
+	}
+	p := filepath.Join(root, "new.go")
+	if e := os.WriteFile(p, []byte("package x"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	req.Kind = gate.PostWrite
+	d := Gate(root, req)
+	if !d.Allow || d.Detail != nil || !strings.Contains(d.Feedback, "new.go") {
+		t.Fatal(d)
+	}
+	if _, e := os.Stat(p); !os.IsNotExist(e) {
+		t.Fatal(e)
+	}
+	msg := restoreReport([]gate.Change{{Path: "one", Restored: true}, {Path: "two", Restored: true, Saved: "saved"}, {Path: "three", Reason: "too large"}, {Path: "four", Reason: "允许"}})
+	if !strings.Contains(msg, "saved") || !strings.Contains(msg, "too large") || strings.Contains(msg, "four") {
+		t.Fatal(msg)
 	}
 }

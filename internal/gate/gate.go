@@ -35,8 +35,11 @@ type Request struct {
 	CallID    string // 宿主调用编号。缺失时仅允许唯一匹配
 }
 
+type denialDetail struct{ Cause, Task, Target, ScopeMatch, Approval string }
+
 // Decision 是门禁判定（IF-017）。
 type Decision struct {
+	Detail   *denialDetail `json:"-"`
 	Allow    bool
 	Rule     string // 拒绝时的门禁规则编号，如 gate.write
 	Reason   string
@@ -128,10 +131,12 @@ func decideWrite(s *workspace.Snapshot, p, content string) Decision {
 		return allow() // .gitignore 与语言构建/缓存目录不受源码 Scope 拦截（AC-069-1）
 	}
 	if d := checkStageCommitGate(s, p); d != nil {
+		d.Detail = &denialDetail{Target: p, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}
 		return *d
 	}
 	if p == "docs/tasks.md" {
 		if d := checkTasksWriteGate(s, content); d != nil {
+			d.Detail = &denialDetail{Target: p, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}
 			return *d
 		}
 	}
@@ -168,6 +173,7 @@ func decideSource(s *workspace.Snapshot, p string) Decision {
 		bad := brokenChain(s, t.ID)
 		if len(bad) == 0 {
 			if d := checkTaskCommitGate(s, tasks(s), t); d != nil {
+				d.Detail = &denialDetail{Target: p, Task: t.ID, Cause: "unknown", ScopeMatch: "matched", Approval: "valid"}
 				return *d
 			}
 			return allow()
@@ -175,6 +181,7 @@ func decideSource(s *workspace.Snapshot, p string) Decision {
 		if broken == nil {
 			d := deny("gate.write", "%s 的批准链无效，不能修改其范围内的源码 %s：%s；由人在终端执行 harness approve 重新批准后再继续",
 				t.ID, p, strings.Join(bad, "；"))
+			d.Detail = &denialDetail{Cause: "approval_invalid", Task: t.ID, Target: p, ScopeMatch: "matched", Approval: "invalid"}
 			broken = &d
 		}
 	}
@@ -182,7 +189,9 @@ func decideSource(s *workspace.Snapshot, p string) Decision {
 		return *broken
 	}
 	if len(active) == 0 {
-		return deny("gate.write", "没有 InProgress 任务，不能修改源码 %s；先在 docs/tasks.md 中把要做的任务改为 InProgress", p)
+		d := deny("gate.write", "没有 InProgress 任务，不能修改源码 %s；先在 docs/tasks.md 中把要做的任务改为 InProgress", p)
+		d.Detail = &denialDetail{Cause: "no_task", Target: p, ScopeMatch: "unknown", Approval: "unknown"}
+		return d
 	}
 	var scopes []string
 	for _, t := range tasks(s) {
@@ -190,7 +199,12 @@ func decideSource(s *workspace.Snapshot, p string) Decision {
 			scopes = append(scopes, t.ID+"："+strings.Join(t.List("Scope"), ", "))
 		}
 	}
-	return deny("gate.write", "%s 不在 InProgress 任务的文件范围内（%s）", p, strings.Join(scopes, "；"))
+	d := deny("gate.write", "%s 不在 InProgress 任务的文件范围内（%s）", p, strings.Join(scopes, "；"))
+	d.Detail = &denialDetail{Cause: "outside_scope", Target: p, ScopeMatch: "outside", Approval: "unknown"}
+	if len(active) == 1 {
+		d.Detail.Task = active[0]
+	}
+	return d
 }
 
 func tasks(s *workspace.Snapshot) []*model.Entity {

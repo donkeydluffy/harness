@@ -893,10 +893,12 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Covers: AC-104-1, AC-104-2
 - Design: MOD-02, MOD-16, IF-038, IF-097, ADR-059
 - Flow: FLOW-46
-- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_tree_integration_test.go, internal/app/windows_recovery_integration_test.go, internal/toolrun/integration_guard*.go, internal/toolrun/integration_job*.go, internal/toolrun/integration_windows*.go
+- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_recovery_integration_test.go
 - Depends: T-400
 
 覆盖两条标准各自的 N1、E1、B1。用真实 CLI、子孙进程和同步信号控制迟到写入，父进程分别退出 0、7，另起同语言无输出命令，断言无法借用旧结果。分别终止 Harness 和测试父进程，核对忙、连续恢复、原件找回和新编号。验证独立工作区及无冲突语言可并行。保留原生系统与测试日志，跳过或仅交叉编译不能计为通过。
+
+原生验收仍阻断。Release 26.3 将进程保护和迟到写入测试的修正移至独立任务，原生命令须覆盖修正后的测试。此处仅保留原生恢复与并行验证的补充范围，原六例全部保留。
 
 ### T-402 统一报告递归枚举与匹配范围
 - Status: Done
@@ -993,3 +995,244 @@ AC-106-2 的完整验收需等待 T-408 同步项目指引，由 T-409 负责。
 用独立项目串联包装脚本改选、递归输出、分片还原、旧证据阻断与修复重跑。逐项对照本轮 26 例、Release 26.1 的 50 例与 Release 26 的 29 例，保留用例编号、平台、实际结果和报告来源。原生 Windows 未验证不能计入通过，远端流水线与本地模拟分列。
 
 运行 go test ./...、相关包 go test -race、harness check integration、lint、unit、smoke、test.02、task.08、cfg.02、全量与本批提交范围检查。复查 MOD-02、MOD-09 的 doc.05。按 ADR-059 重取近 200 次提交共现、文件热点、扇出和 30 天拦截，优先复核 MOD-02 的 lint.01、task.08 及 MOD-11、MOD-13 的 gate.write。逐模块记录预期、误报或证据不足和复评条件，不改阈值。独立评审后另行批准版本切换，本批保持 Current-Release 为 26。
+
+## Release 26.3（批次 29）
+
+按 CHG-089、ADR-060 与 FLOW-47 至 FLOW-50 执行。只从已获批、全部前置已完成并提交的任务中选编号最小者。每项先在隔离项目重现偏差，再以仓库构建的 CLI 核对正反例。对照 Release 26.1 的 be6c638 和 Release 26.2 的 2f47571，保存命令、平台、输入、退出码及报告来源。历史样本只用去敏的最小项目，不依赖联网和开发机安装的版本。
+
+每项单独更新进度并提交，非产物与非生成文件增删合计不超过 400 行。完成前核对 Covers 的全部用例，运行 integration、lint、unit、smoke、test 与全量门禁，提交后检查本次提交范围。补充现有契约的前置修复先复跑原有用例并增加针对性测试，新标准由对应的集成任务完整验收。不得以未来批次未纳入 Current-Release 或其他任务仍在计划中作为通过依据。
+
+T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测试程序的修改由 T-420 至 T-422 负责，原生结果不能由这些任务代签。原生环境未就绪时先完成所有不依赖它的工作。T-410、T-431、T-432 均不能跨过原生验收。
+
+### T-411 识别标准输入脚本和带值的解释器选项
+- Status: Todo
+- Kind: fix
+- Covers: AC-103-1, AC-097-1
+- Design: MOD-09, IF-062, IF-096, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_resources*.go, internal/workspace/integration_inputs*.go, internal/workspace/integration_script*.go, internal/workspace/integration_runner*.go
+- Depends:
+
+复现标准输入脚本变更未影响摘要、Python -s 漏验及 shell 把选项值当文件。区分标准输入、脚本、命令字符串和带值选项，保留工作目录和脚本顺序。测试有无同名选项文件、嵌套调用、重复引用及无法确定的输入，验证分析无执行副作用。为 AC-107-1 和 AC-107-3 增加可区别的摘要域，完整命令验收见 T-414、T-415。
+
+### T-412 保留普通环境赋值和含空格路径的兼容性
+- Status: Todo
+- Kind: fix
+- Covers: AC-111-1
+- Design: MOD-09, MOD-02, IF-096, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_resources*.go, internal/workspace/integration_script*.go, internal/workspace/integration_runner*.go, internal/app/script_compat_integration_test.go
+- Depends: T-411
+
+对照旧版复现空 GOFLAGS 误拒、env 展开后丢失赋值名和转义空格误判。覆盖 N1、E1、B1，分别验证空值、未设置、非空和无关变量。确认带引号和反斜杠的同名脚本修改后旧报告均失效，真实选择为空或未声明时仍拒绝，复跑 export、exec、command。
+
+### T-413 识别变量重绑并核对实际脚本选择
+- Status: Todo
+- Kind: fix
+- Covers: AC-107-2
+- Design: MOD-09, MOD-02, IF-096, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_resources*.go, internal/workspace/integration_inputs*.go, internal/workspace/integration_script*.go, internal/workspace/integration_runner*.go, internal/app/script_selection_integration_test.go
+- Depends: T-412
+
+复现 printf -v 改选后仍采信外层声明。按作用域区分可证明的改选与不可判定的写入，阻止回退旧值。覆盖 N1、E1、B1，核对同内容改选、分支、循环、读入、命令替换和无关变量。分别在发布、重新验收和分片还原检查未声明脚本与旧记录，敏感哨兵不得出现在日志或诊断中。
+
+### T-414 从真实 CLI 验证解释器输入在各阶段失效
+- Status: Todo
+- Covers: AC-107-1
+- Design: MOD-02, IF-038, IF-096, FLOW-47, ADR-060
+- Scope: internal/app/script_evidence_integration_test.go, internal/app/script_stdin_integration_test.go
+- Depends: T-411
+
+覆盖 N1、N2、E1、B1。每个命令从实际子工程生成通过报告，单改脚本为退出 7，再分别启动新进程运行 test.02、task.08 及全量检查。核对语言和重跑指引、只读阶段原件不变、真实退出码与修复后恢复。以同步信号触发执行中变化与消失，验证不发布成功。
+
+### T-415 引入真实历史记录与分片的跨版本回归
+- Status: Todo
+- Covers: AC-107-3
+- Design: MOD-02, MOD-09, MOD-16, IF-038, IF-096, IF-097, ADR-060
+- Flow: FLOW-47
+- Scope: internal/app/testdata/evidence263/**, internal/app/historical_evidence_integration_test.go, internal/app/script_evidence_integration_test.go, internal/workspace/integration_inputs*.go, internal/toolrun/integration_shard.go
+- Depends: T-413, T-414
+
+覆盖 N1、E1、B1。离线生成并保留两版完整非空记录、最小报告与分片的可复验样本及来源，核对未改字节的旧输入也不能借用缺绑定记录。保留普通命令兼容对照。检查旧记录在第一次验收及汇总被拒，修复重跑后独立检出可通过。拒绝仅清空摘要替代旧版证据。
+
+### T-416 逐段核对脚本和工作目录的实际访问路径
+- Status: Todo
+- Kind: fix
+- Covers: AC-108-1
+- Design: MOD-09, MOD-02, IF-062, IF-096, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_paths*.go, internal/workspace/integration_resources*.go, internal/workspace/integration_inputs*.go, internal/workspace/integration_script*.go, internal/app/script_path_integration_test.go
+- Depends: T-415
+
+覆盖 N1、E1、B1。重现路径先折叠导致声明文件与实际脚本不同。核对 cwd 与每个原始目录段，比较可证明安全的父目录引用和链接绕行，验证根文件与实际文件内容相同也不误判。测试执行期间替换、失效链接、越界与读取阶段无副作用。
+
+### T-417 在移动与还原前拒绝整组不安全输出
+- Status: Todo
+- Kind: fix
+- Covers: AC-108-2
+- Design: MOD-09, MOD-16, MOD-02, IF-096, IF-097, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_paths*.go, internal/workspace/integration_outputs*.go, internal/workspace/integration_reports*.go, internal/toolrun/integration.go, internal/toolrun/integration_shard.go, internal/app/output_path_integration_test.go
+- Depends: T-416
+
+覆盖 N1、E1、B1。用临时父目录中的两份原件复现包装重定向错误覆盖，分别测试直接调用、env 内层、声明但尚不存在的目标。移动前完成整组核查，使用前复核对象。按两平台正反序验证末片才出现冲突也无部分写入，核对启动哨兵、原件位置和字节、其他语言记录及备份。
+
+### T-418 防止一种语言的输出移走其他语言的自动输入
+- Status: Todo
+- Kind: fix
+- Covers: AC-109-1
+- Design: MOD-09, MOD-16, MOD-02, IF-096, IF-097, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_inputs*.go, internal/workspace/integration_resources*.go, internal/workspace/integration_outputs*.go, internal/workspace/integration_owners*.go, internal/toolrun/integration.go, internal/toolrun/integration_shard.go, internal/app/cross_language_inputs_integration_test.go
+- Depends: T-417
+
+覆盖 N1、E1、E2、B1。复现 Python 单跑隔离并替换 Go 测试夹具。按语言收集显式和自动输入路径，核对夹具、嵌入资源、overlay、脚本与配置。对照本地、暂存及独立检出汇总的冲突处理，验证原件未移动。无冲突项目交换顺序及并行运行均正常，不执行其他语言工具，不扩大单语言摘要。
+
+### T-419 统一递归链接和平台文件名的适用范围
+- Status: Todo
+- Kind: fix
+- Covers: AC-111-2
+- Design: MOD-09, MOD-16, MOD-02, IF-096, IF-097, IF-038, ADR-060
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_paths*.go, internal/workspace/integration_outputs*.go, internal/workspace/integration_reports*.go, internal/toolrun/integration_shard.go, internal/app/report_portability_integration_test.go
+- Depends: T-418
+
+覆盖 N1、E1、B1。复现无关普通文件链接导致递归扫描中断，区分真正命中的文件、可引入候选的目录和不可确认对象。核对 POSIX 含冒号路径本地与同平台暂存、还原均成功。测试不支持的目标名称、平台特殊语义及等价路径冲突在写入前失败，不静默改名。平台模拟和实机结果分列。
+
+### T-420 让活动标记可核实运行所属的执行环境
+- Status: Todo
+- Kind: fix
+- Covers: AC-097-2
+- Design: MOD-16, IF-097, ADR-060
+- Flow: FLOW-48
+- Scope: internal/toolrun/integration_guard*.go, internal/toolrun/integration_identity*.go, internal/toolrun/integration_unix.go, internal/toolrun/integration_windows*.go, internal/toolrun/integration_job*.go, internal/toolrun/integration.go
+- Depends: T-419
+
+为 AC-110-1 修复其他环境查无同名作业就解除占用的问题。活动记录绑定检出、语言、运行、环境和树身份，核对身份后再查询旧树。用可控身份测试同环境安全恢复、主机或命名空间不符、旧格式和无法查询。检查记录不含原始环境值。保留独立工作区、无冲突语言及非 Windows 互斥，交叉构建两个 Windows 目标，原生验收留给 T-431。
+
+### T-421 验证启动中断、等待失败与重复恢复
+- Status: Todo
+- Kind: fix
+- Covers: AC-097-2
+- Design: MOD-16, IF-097, ADR-060
+- Flow: FLOW-48
+- Scope: internal/toolrun/integration_guard*.go, internal/toolrun/integration_identity*.go, internal/toolrun/integration_unix.go, internal/toolrun/integration_windows*.go, internal/toolrun/integration_job*.go, internal/toolrun/integration_test.go
+- Depends: T-420
+
+补足 T-400 缺少的失败注入。分别触发部分标记、启动中断、关联失败、等待及查询错误、标记换代和重复交接。检查失败轮次不发布、记录与备份可核查、无关进程未终止，安全后使用新编号。用真实非 Windows 进程与定向竞态检测验证，原生场景由 T-431 复验。
+
+### T-422 让跨进程测试能区分迟到输出与本轮结果
+- Status: Todo
+- Kind: fix
+- Covers: AC-097-2
+- Design: MOD-02, MOD-16, IF-038, IF-097, ADR-060
+- Flow: FLOW-48
+- Scope: internal/app/windows_tree_integration_test.go, internal/app/process_handoff_integration_test.go, internal/toolrun/integration_job_windows_test.go
+- Depends: T-421
+
+修复原中断测试在两次空跑后才释放旧叶且新旧内容相同的盲区。父进程退出 0 或 7、杀 Harness、杀测试父进程分别使用明确的尝试接管、释放和退出信号。对仍存活的旧写入者与本轮写入使用不同内容，故意混入旧结果时测试必须能识别。在本机实跑可移植的进程与信号对照，编译 Windows 测试和辅助程序。只交付测试能力，保留 T-401 与 T-431 的原生阻断。
+
+### T-423 按行为验证汇总说明并定位单处语义反转
+- Status: Todo
+- Kind: fix
+- Covers: AC-112-1
+- Design: MOD-01, MOD-02, MOD-13, IF-038, IF-020, IF-091, ADR-060
+- Flow: FLOW-49
+- Scope: internal/app/collect_contract_integration_test.go, internal/app/collect_cli_integration_test.go, internal/cli/collect_test.go, internal/scaffold/ci_test.go, internal/scaffold/skills_integration_test.go
+- Depends:
+
+覆盖 N1、E1、B1。用真实帮助、参数、工具调用哨兵及两平台作业顺序建立对照。对接口说明、格式、流程、帮助、受管技能和语言文档各自适用的声明逐条检查。隔离样本只改一处否定词、选项位置或作业顺序，其余说明保持正确，仍须定位到具体来源与错误行为。接受等义改写，复跑单语言和产品模式。
+
+### T-424 在升级预演与结果中提示旧语言指引差异
+- Status: Todo
+- Kind: fix
+- Covers: AC-091-2
+- Design: MOD-01, MOD-02, MOD-13, IF-020, IF-091, IF-092, ADR-060
+- Flow: FLOW-49
+- Scope: internal/scaffold/upgrade.go, internal/scaffold/upgrade_test.go, internal/scaffold/guidance*.go, internal/app/upgrade.go, internal/app/upgrade_test.go, internal/app/upgrade_guidance*.go, internal/cli/upgrade*.go
+- Depends:
+
+复现升级仅更新技能、原语言文档未说明新步骤且无提示。比较旧指引与当前契约，预演及升级以文本和 JSON 返回路径、主题和可用技能位置。核对冲突、无须提示、定制内容、单语言和产品模式，保留只读预演、原批准与回退能力，不将项目文档改为托管。AC-112-2 的完整旧版对照由 T-425 验收。
+
+### T-425 用真实旧项目验证两平台初始化与升级
+- Status: Todo
+- Covers: AC-112-2
+- Design: MOD-02, IF-020, IF-091, IF-092, FLOW-49, ADR-060
+- Scope: internal/app/testdata/upgrade263/**, internal/app/upgrade_fixtures_test.go, internal/app/historical_upgrade_integration_test.go, internal/app/initci_integration_test.go
+- Depends: T-423, T-424
+
+覆盖 N1、E1、B1。用 Release 26.1 实际生成的最小样本，记录构建版本、生成步骤和原件摘要，离线重放。两平台验证单语言、多语言、产品模式及两类代理。预演无写入，升级保留定制字节、批准及回退能力，四份受管技能按模式更新。复跑 cfg.02，依据升级后指引完成真实汇总和全量验收，重复升级保持幂等。
+
+### T-426 保留逐条拒绝原因并兼容旧事件
+- Status: Todo
+- Kind: fix
+- Covers: AC-028-2, AC-028-3
+- Design: MOD-19, MOD-04, IF-044, IF-045, IF-011, IF-012, ADR-060
+- Flow: FLOW-50
+- Scope: internal/metrics/metrics.go, internal/metrics/events_test.go, internal/metrics/stats_test.go, internal/metrics/denial*.go, internal/rules/engine/engine.go, internal/rules/engine/engine_test.go
+- Depends:
+
+复现仅有集合时多规则与多路径无法准确配对。为 AC-113-1 增加可选的逐项关联信息，保留违规与诊断对应关系，检查 JSON 和既有聚合计数不变。测试重复、未知和历史字段、轮转、写入失败和敏感信息过滤。不得以新状态补写旧记录。
+
+### T-427 记录写门禁判定时实际使用的范围与批准状态
+- Status: Todo
+- Kind: fix
+- Covers: AC-047-4, AC-028-2
+- Design: MOD-11, MOD-02, MOD-01, MOD-19, IF-017, IF-025, IF-044, ADR-060
+- Flow: FLOW-50
+- Scope: internal/gate/gate.go, internal/gate/gate_test.go, internal/gate/denial*.go, internal/app/gate.go, internal/app/gate_test.go, internal/cli/gate.go, internal/cli/events*.go, internal/metrics/denial*.go
+- Depends: T-426
+
+复现 gate.write 只记录整组路径导致无法回查拒绝对象。由实际判定分支提供目标、原因类别、任务、范围匹配和已核实的批准摘要。测试未开工、范围外、批准链无效、缺少快照与正常放行。不能将所有请求路径套用同一原因，不改变协议和退出码。AC-113-1 的真实 hook 字节回查由 T-429 完成。
+
+### T-428 区分 lint 失败、完成条件缺项与联动阻断
+- Status: Todo
+- Kind: fix
+- Covers: AC-014-5, AC-039-1, AC-039-2
+- Design: MOD-05, MOD-04, MOD-01, MOD-19, IF-014, IF-011, IF-012, IF-044, ADR-060
+- Flow: FLOW-50
+- Scope: internal/rules/builtin/lint_01*.go, internal/rules/builtin/task_08*.go, internal/rules/builtin/util.go, internal/rules/builtin/denial*.go, internal/rules/engine/engine*.go, internal/cli/events*.go
+- Depends: T-427
+
+复现同一事件无法区分直接与联动拒绝。分别注入报告缺失、过期、损坏、真实违规、用例缺证、进度缺项和全量联动失败。逐项关联已知目标，拒绝根据消息文本反推，不写入原始工具输出。核对多项命中与告警，既有规则计数、放行语义和退出码不变。
+
+### T-429 从真实检查与写入事件复核历史原因
+- Status: Todo
+- Covers: AC-113-1
+- Design: MOD-02, MOD-19, IF-025, IF-022, IF-044, IF-045, ADR-060
+- Flow: FLOW-50
+- Scope: internal/app/events_integration_test.go, internal/app/denial_integration_test.go, internal/metrics/evolution_test.go
+- Depends: T-428
+
+覆盖 N1、E1、B1。在临时项目经真实 hook 和 CLI 触发多路径写入、联合规则失败与正常放行。事后更改任务和批准状态，核对事件仍反映拒绝当时的已知事实。验证旧事件未知、日志轮转与写入失败处理。检查日志中无敏感哨兵，按事件汇总与历史口径一致，区分一条事件内多条规则。
+
+### T-430 串联非原生回归并复评八条演进告警
+- Status: Todo
+- Covers: AC-107-1, AC-107-2, AC-107-3, AC-108-1, AC-108-2, AC-109-1, AC-111-1, AC-111-2, AC-112-1, AC-112-2, AC-113-1
+- Design: MOD-02, IF-038, IF-096, IF-097, IF-092, IF-044, IF-071, IF-078, FLOW-47, FLOW-48, FLOW-49, FLOW-50, ADR-060
+- Scope: internal/app/release263_integration_test.go
+- Depends: T-419, T-422, T-425, T-429
+
+用独立检出串联真实旧版报告、脚本变更、输出拒绝、修复重跑、两平台分片与拒绝事件。逐项确认本批非原生的 35 例和前三批可独立执行的 99 例，另列原生缺口。运行 go test ./...、相关包 go test -race、test.02、task.08、cfg.02、doc.05、全量与本批提交范围检查。记录本地模拟及真实远端结果，未执行不得填通过。
+
+按 ADR-060 同口径复取近 200 次提交的任务共现、八个模块的文件热点、扇出、近 30 天拦截和质量场景。逐模块记录判断与复评条件，复核 MOD-02、MOD-05 的扇出上限，MOD-09、MOD-16 的职责，MOD-01、MOD-13 的指引，MOD-11 的拒绝及 MOD-14 的适配器。核对历史与新增事件，证据不足单列，可复现误报保留样本登记修复。不得为消除告警改阈值或清日志。
+
+### T-431 原生验证跨环境交接与新旧写入者
+- Status: Todo
+- Covers: AC-110-1, AC-110-2
+- Design: MOD-02, MOD-16, IF-038, IF-097, ADR-060
+- Flow: FLOW-48
+- Scope: internal/app/windows_handoff_integration_test.go, internal/app/windows_tree_integration_test.go, internal/toolrun/integration_identity_test.go, internal/toolrun/integration_job_windows_test.go
+- Depends: T-401, T-422
+
+原生 Windows 与 WSL 共享检出实测。覆盖 AC-110-1 的 N1、E1、E2、B1 及 AC-110-2 的 N1、E1、B1。分别中断 Harness 与父进程，覆盖子孙迟到写、父进程退出 0 或 7、空跑接管、重复恢复、旧标记与身份不明。核对忙或安全隔离的实际证据、新旧字节、编号、备份、其他语言和工作区。保留环境、步骤、信号与进程状态。缺原生或共享检出证据保持阻断，交叉编译与模拟不计通过。
+
+### T-432 核对四批验收证据与发布阻断
+- Status: Todo
+- Covers: FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113
+- Design: MOD-02, IF-038, IF-096, IF-097, IF-092, IF-044, FLOW-47, FLOW-48, FLOW-49, FLOW-50, ADR-060
+- Scope: internal/app/release263_acceptance_integration_test.go
+- Depends: T-410, T-430, T-431
+
+完整重跑并按编号对照 Release 26 至 26.3 四批 29、50、26、42 例，共 147 例。按相同版本的实际报告分别记录平台、运行编号、通过、失败、跳过和未执行。缺证、版本不符或原生场景仅有模拟时阻断。复跑 T-430 的测试和门禁，按最终提交复核八条告警、doc.05 与提交范围。独立评审通过后另行按 change 审批版本切换，本任务保持 Current-Release 为 26。

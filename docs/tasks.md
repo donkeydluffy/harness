@@ -1156,7 +1156,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 复现升级仅更新技能、原语言文档未说明新步骤且无提示。比较旧指引与当前契约，预演及升级以文本和 JSON 返回路径、主题和可用技能位置。核对冲突、无须提示、定制内容、单语言和产品模式，保留只读预演、原批准与回退能力，不将项目文档改为托管。AC-112-2 的完整旧版对照由 T-425 验收。
 
 ### T-425 用真实旧项目验证两平台初始化与升级
-- Status: Todo
+- Status: Done
 - Covers: AC-112-2
 - Design: MOD-02, IF-020, IF-091, IF-092, FLOW-49, ADR-060
 - Scope: internal/app/testdata/upgrade263/**, internal/app/upgrade_fixtures_test.go, internal/app/historical_upgrade_integration_test.go, internal/app/initci_integration_test.go

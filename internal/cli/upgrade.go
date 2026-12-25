@@ -147,6 +147,9 @@ func writeUpgradeText(w io.Writer, res app.UpgradeResult, showDiff bool) {
 		modeTag = " [冷启动建档]"
 	}
 	fmt.Fprintf(w, "# %s%s（%s -> %s）\n", title, modeTag, from, res.ToVersion)
+	for _, item := range res.Guidance {
+		fmt.Fprintf(w, "保留项目指引 %s，请核对%s。升级成功后参考 %s，遇到冲突请先核对旁路文件。\n", item.Path, item.Topic, item.Skill)
+	}
 	counts := map[scaffold.ActionKind]int{}
 	for _, a := range res.Actions {
 		counts[a.Action]++

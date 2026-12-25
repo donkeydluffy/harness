@@ -36,6 +36,7 @@ type MigrationItem struct {
 
 // UpgradeResult 是项目平滑升级或预演的结构化结果（IF-092）。
 type UpgradeResult struct {
+	Guidance    []GuidanceItem           `json:"guidance,omitempty"`
 	Bootstrap   bool                     `json:"bootstrap"`
 	DryRun      bool                     `json:"dryRun"`
 	Applied     bool                     `json:"applied"`
@@ -107,7 +108,12 @@ func planUpgradeInternal(root string, opt UpgradeOptions) (*scaffold.ManagedPlan
 			return nil, UpgradeResult{}, err
 		}
 	}
+	var guidance []GuidanceItem
+	if !opt.HooksOnly {
+		guidance = upgradeGuidance(root, plan)
+	}
 	return plan, UpgradeResult{
+		Guidance:  guidance,
 		Bootstrap: plan.Bootstrap, DryRun: opt.DryRun, FromVersion: plan.FromVersion, ToVersion: plan.ToVersion,
 		Actions: plan.Actions, Migrations: migs, Conflicts: conflicts,
 	}, nil

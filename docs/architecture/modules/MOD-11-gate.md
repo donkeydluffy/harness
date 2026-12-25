@@ -10,7 +10,9 @@
 
 ### IF-017 Decide
 - Module: MOD-11
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044, FR-099
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044, FR-099, FR-113
+
+按 FLOW-50 使用作出决定时的请求对象、任务范围和批准状态，返回可选的结构化拒绝诊断。对未匹配目标、上游批准不可核实、无活动任务分别归类。未检查的维度为未知，不因补充诊断放宽原有判定。
 
 ```go
 // IF-017
@@ -25,10 +27,14 @@ type Request struct {
 	SessionID string
 	CallID    string   // 宿主可选调用编号，缺失时仅允许唯一匹配
 }
+type DenialDetail struct {
+	Cause, Task, Target, ScopeMatch, Approval string
+}
 type Decision struct {
 	Allow    bool
 	Rule     string // 拒绝时的门禁规则编号，如 gate.write
 	Reason   string
+	Detail *DenialDetail // 仅在拒绝时可用，见 formats.md 第 12 节
 	Feedback string // 反馈给代理的文字（检查结果、会话注入内容）
 }
 func Decide(s *workspace.Snapshot, req Request) Decision

@@ -10,7 +10,9 @@
 
 ### IF-022 Check
 - Module: MOD-02
-- Covers: FR-007, FR-017, FR-079, FR-080
+- Covers: FR-007, FR-017, FR-079, FR-080, FR-113
+
+按 FLOW-50 保留 IF-012 返回的逐条违规及其诊断。违规与告警仍分离，不能用一次检查的规则与文件集合推导每条违规的来源。
 
 ```go
 // IF-022
@@ -77,7 +79,9 @@ func ApproveTarget(root, target string, cascade bool, t Terminal) (ApproveSessio
 
 ### IF-025 Gate
 - Module: MOD-02
-- Covers: FR-012, FR-024, FR-025, FR-098, FR-099
+- Covers: FR-012, FR-024, FR-025, FR-098, FR-099, FR-113
+
+按 FLOW-50 传递 IF-017 在同一快照得到的拒绝原因、任务与对象。工作区加载失败且无法核实的字段标为未知，不能事后读取新状态填补。记录由 MOD-01 调用 IF-044。
 
 ```go
 // IF-025
@@ -111,7 +115,9 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-112
+
+FLOW-47、FLOW-48 沿用 IF-097 的语言锁和工作目录。执行失败原样保留受影响语言、原因类别及重跑指引。汇总只核对、还原本轮分片。缺少脚本选择证据的旧记录在读、汇总和全量验收中一律失效。FLOW-49 使用真实命令和工具调用哨兵验证上述边界。
 
 按检查种类选择本地执行、分语言产出或整体汇总。IF-009 为 integration 和 collect 加载当前源码与配置，避免旧报告阻止重跑。
 
@@ -577,7 +583,9 @@ func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitA
 
 ### IF-092 Upgrade
 - Module: MOD-02
-- Covers: FR-089, FR-090, FR-091
+- Covers: FR-089, FR-090, FR-091, FR-112
+
+FLOW-49 中预演和实际升级基于同一次计划给出可选 guidance 字段，逐项返回旧指引相对路径、缺失或矛盾的主题和可查阅的新版受管技能路径。使用 IF-091 的资产模式及冲突结果，不能把语言文档纳入托管或将尚未更新的冲突文件宣称为最新。未启用多语言汇总时不要求配置分片。只读预演、回滚和既有批准保护不变。
 
 用于项目内离线平滑升级的只读预演、事务化托管资产与三方合并落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫、备份快照回滚，以及升级通过后自动生成符合 `commit-msg` 规范的独立升级提交（ADR-054、ADR-055、ADR-056）。
 
@@ -603,6 +611,12 @@ type MigrationItem struct {
 	Detail string `json:"detail"`
 }
 
+type GuidanceItem struct {
+	Path  string `json:"path"`
+	Topic string `json:"topic"`
+	Skill string `json:"skill"`
+}
+
 type UpgradeResult struct {
 	Bootstrap   bool                     `json:"bootstrap"`
 	DryRun      bool                     `json:"dryRun"`
@@ -615,6 +629,7 @@ type UpgradeResult struct {
 	Actions     []scaffold.ManagedAction `json:"actions"`
 	Migrations  []MigrationItem          `json:"migrations"`
 	Conflicts   []string                 `json:"conflicts,omitempty"`
+	Guidance    []GuidanceItem           `json:"guidance,omitempty"` // 路径、主题及新版技能位置，见 FLOW-49
 	StaleDelta  []string                 `json:"staleDelta,omitempty"`
 }
 

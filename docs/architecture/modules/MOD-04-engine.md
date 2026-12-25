@@ -2,11 +2,17 @@
 
 - Status: Approved
 
+## 职责与边界
+
+负责规则注册、执行与汇总，保留每条违规上的诊断。不推断具体规则失败原因，不记录事件，分别由 MOD-05 和 MOD-01 处理。
+
 ## 接口
 
 ### IF-011 Rule
 - Module: MOD-04
-- Covers: FR-028, FR-046
+- Covers: FR-028, FR-046, FR-113
+
+按 FLOW-50 在 Violation 上携带可选的稳定类别和关联任务编号，供事件记录使用，保持既有检查 JSON 与默认值语义。
 
 ```go
 // IF-011
@@ -20,6 +26,7 @@ type Violation struct {
 	Rule, File string
 	Line       int
 	Msg, Fix   string
+	Cause, Task string `json:"-"` // 仅用于内部诊断，空值表示未知
 	Warn       bool // 告警：输出但不影响退出码（AC-030-4、AC-047-1/E1）
 }
 
@@ -34,7 +41,9 @@ func Lookup(id string) (Rule, bool)
 
 ### IF-012 Run
 - Module: MOD-04
-- Covers: FR-030, NFR-004
+- Covers: FR-030, NFR-004, FR-113
+
+执行、去重与汇总时保留原违规与诊断的对应关系，不将一次检查的多条失败拼接为单一原因。
 
 ```go
 // IF-012

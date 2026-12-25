@@ -11,12 +11,17 @@
 
 ### IF-044 Events
 - Module: MOD-19
-- Covers: FR-028, FR-083
+- Covers: FR-028, FR-083, FR-113
+
+按 FLOW-50 与 formats.md 第 12 节追加可选的逐项拒绝原因。旧的规则、文件与任务集合只用于原统计。读取历史事件缺少关联信息时保留未知，不制造规则与路径配对。
 
 ```go
 // IF-044
 const EventsFile = ".harness/events.jsonl"
 
+type Denial struct {
+	Rule, Cause, Task, Target, ScopeMatch, Approval string
+}
 type Event struct {
 	At        time.Time
 	Trigger   string   // gate:<事件> / check / pre-commit / approve_complete
@@ -25,6 +30,7 @@ type Event struct {
 	Files     []string // 违规所在文件，供按模块统计
 	Millis    int64
 	Tasks     []string // 当时 InProgress 的任务
+	Denials   []Denial // 可选，逐项关联规则、类别和已核实对象
 	Approved  int      // approve_complete 时本次批准单位数（可选，omitempty）
 	Skipped   int      // approve_complete 时本次跳过单位数（可选，omitempty）
 	Remaining int      // approve_complete 时剩余待批单位数（可选，omitempty）

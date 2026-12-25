@@ -429,3 +429,7 @@
 ### 2026-12-25 T-412
 - 结论：Done。三类旧版误拒已复现，核对 CLI 空值、非空值、引号、转义及未声明选择的安全诊断。集成运行 SSPCF5SBUE44UZMOURSS4FR2LN，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：变量重绑见 T-413。
+
+### 2026-12-25 T-413
+- 结论：Done。复现 printf -v 使用旧声明，实测分支、循环、读取及替换拒绝，切换同字节脚本后验收及分片还原均拒绝。集成运行 456CLYLUG2CD75PZPENJG2RJIK，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：旧版证据见 T-415。

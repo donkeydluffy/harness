@@ -1027,7 +1027,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 对照旧版复现空 GOFLAGS 误拒、env 展开后丢失赋值名和转义空格误判。覆盖 N1、E1、B1，分别验证空值、未设置、非空和无关变量。确认带引号和反斜杠的同名脚本修改后旧报告均失效，真实选择为空或未声明时仍拒绝，复跑 export、exec、command。
 
 ### T-413 识别变量重绑并核对实际脚本选择
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-107-2
 - Design: MOD-09, MOD-02, IF-096, IF-038, ADR-060

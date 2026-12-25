@@ -261,9 +261,19 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 	// 无法确定的值，普通工具前的 export 不影响其余静态输入。
 	redirects := map[*syntax.CallExpr][]*syntax.Redirect{}
 	shadow := map[string]bool{}
+	bound := map[string]string{}
+	direct := map[*syntax.CallExpr]bool{}
+	for _, stmt := range tree.Stmts {
+		if c, ok := stmt.Cmd.(*syntax.CallExpr); ok && !stmt.Background && len(stmt.Redirs) == 0 {
+			direct[c] = true
+		}
+	}
 	lookup := func(k string) string {
 		if shadow[k] || shadow[""] {
 			return ""
+		}
+		if v, ok := bound[k]; ok {
+			return v
 		}
 		return get(k)
 	}
@@ -397,6 +407,26 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		}
 		bin := words[0]
 		base := path.Base(bin)
+		if base == "printf" && len(words) > 1 && (words[1] == "-v" || strings.HasPrefix(words[1], "-v") || words[1] == "") {
+			// 只肯定无条件、无格式变换且参数个数明确的赋值，其他写入使旧选择失效。
+			if len(words) < 3 || words[1] != "-v" || !syntax.ValidName(words[2]) {
+				shadow[""] = true
+			} else {
+				k := words[2]
+				value := ""
+				if direct[call] && len(call.Args) == len(words) && len(words) == 5 && words[3] == "%s" {
+					value = words[4]
+					if value == "" {
+						value = chosenScript(call.Args[4], lookup)
+					}
+					if strings.ContainsAny(value, "*?[") {
+						value = ""
+					}
+				}
+				shadow[k] = value == ""
+				bound[k] = value
+			}
+		}
 		if base == "read" || base == "unset" || base == "export" || base == "let" || base == "readarray" {
 			shadow[""] = true
 		}

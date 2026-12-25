@@ -318,6 +318,9 @@ func Collect(s *workspace.Snapshot) error {
 		}
 	}
 	for p, b := range out {
+		if err := shardPath(root, p); err != nil {
+			return err
+		}
 		if err := freshFile(root, p, b); err != nil {
 			return err
 		}

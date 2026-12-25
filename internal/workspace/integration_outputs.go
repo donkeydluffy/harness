@@ -102,6 +102,11 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 	if e != nil {
 		return nil, e
 	}
+	root, e := os.OpenRoot(s.Root)
+	if e != nil {
+		return nil, e
+	}
+	defer root.Close()
 	owners := map[string]string{}
 	inputs := map[string]bool{}
 	for _, name := range s.Config.Languages {
@@ -121,6 +126,9 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			}
 			if filepath.IsAbs(arg) || !filepath.IsLocal(p) {
 				return fmt.Errorf("报告路径越界 %s", arg)
+			}
+			if actual, e := checkedPath(root, set.Cwd, arg, true); e != nil || actual != p {
+				return fmt.Errorf("非法报告路径 %s，请检查 tools.%s 的目录和链接", arg, name)
 			}
 			if !rawReport(globs, p) {
 				return fmt.Errorf("报告输出 %s 是保留路径或不在 testReports 中", p)

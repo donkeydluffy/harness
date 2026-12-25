@@ -126,6 +126,9 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 			return fmt.Errorf("隔离 %s 至 %s：%w", p, dst, err)
 		}
 	}
+	if _, err := s.ReportOwners(paths); err != nil {
+		return err
+	}
 	exit, err := executeIntegration(root, name, id, dir, s.Config.Lang(name).Test)
 	if err != nil {
 		return err

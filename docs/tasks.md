@@ -1208,7 +1208,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 覆盖 N1、E1、B1。在临时项目经真实 hook 和 CLI 触发多路径写入、联合规则失败与正常放行。事后更改任务和批准状态，核对事件仍反映拒绝当时的已知事实。验证旧事件未知、日志轮转与写入失败处理。检查日志中无敏感哨兵，按事件汇总与历史口径一致，区分一条事件内多条规则。
 
 ### T-430 串联非原生回归并复评八条演进告警
-- Status: Todo
+- Status: Done
 - Covers: AC-107-1, AC-107-2, AC-107-3, AC-108-1, AC-108-2, AC-109-1, AC-111-1, AC-111-2, AC-112-1, AC-112-2, AC-113-1
 - Design: MOD-02, IF-038, IF-096, IF-097, IF-092, IF-044, IF-071, IF-078, FLOW-47, FLOW-48, FLOW-49, FLOW-50, ADR-060
 - Scope: internal/app/release263_integration_test.go

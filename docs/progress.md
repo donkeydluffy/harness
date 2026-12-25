@@ -461,3 +461,7 @@
 ### 2026-12-25 T-420
 - 结论：Done。旧 PID 标记不再放行，验证主机、命名空间、检出、编号和不完整身份，macOS 真实恢复与 Windows 双架构交叉构建通过。集成运行 CCMHWBP2LDI34ZXECVOS72KWGI，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：T-401、T-431 保留原生阻断。
+
+### 2026-12-25 T-421
+- 结论：Done。复现同路径换检出后误认标记，加入目录对象身份；验证启动、关联、等待、查询、标记中断及换代，竞态与双架构构建通过。集成运行 PD5VIDSROCNJYUTLQDKRHUBXFT，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：Job Object 原生行为留给 T-431。

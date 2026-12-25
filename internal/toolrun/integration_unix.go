@@ -3,6 +3,7 @@
 package toolrun
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"syscall"
@@ -31,4 +32,16 @@ func runGroup(c *exec.Cmd, _ string, started func(int) error) (int, bool, error)
 		return -1, false, syscall.ECHILD
 	}
 	return c.ProcessState.ExitCode(), true, nil
+}
+
+func checkoutID(root *os.Root) string {
+	st, e := root.Stat(".")
+	if e != nil {
+		return ""
+	}
+	id, ok := st.Sys().(*syscall.Stat_t)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("%s:%d:%d", root.Name(), id.Dev, id.Ino)
 }

@@ -18,7 +18,7 @@ func origin(root *os.Root) (string, string) {
 	if e != nil || host == "" || boot == "" {
 		return "", ""
 	}
-	return root.Name(), host + "\x00" + boot
+	return checkoutID(root), host + "\x00" + boot
 }
 func canRecover(raw, name, id, checkout, environment string, exited func(string, int) bool) bool {
 	if id == "" || checkout == "" || environment == "" {

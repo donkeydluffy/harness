@@ -1,6 +1,8 @@
 package toolrun
 
 import (
+	"fmt"
+	"os"
 	"syscall"
 	"unsafe"
 )
@@ -17,4 +19,17 @@ func executionDomain() string {
 		return ""
 	}
 	return string(unsafe.Slice((*byte)(unsafe.Pointer(&info)), 16))
+}
+
+func checkoutID(root *os.Root) string {
+	f, e := root.Open(".")
+	if e != nil {
+		return ""
+	}
+	defer f.Close()
+	var info syscall.ByHandleFileInformation
+	if syscall.GetFileInformationByHandle(syscall.Handle(f.Fd()), &info) != nil {
+		return ""
+	}
+	return fmt.Sprintf("%s:%d:%d:%d", root.Name(), info.VolumeSerialNumber, info.FileIndexHigh, info.FileIndexLow)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"strconv"
 	"strings"
@@ -72,6 +73,12 @@ func releaseMarker(root *os.Root, marker, expected string) error {
 
 func executeIntegration(root *os.Root, name, id, dir, command string) (int, error) {
 	cmd := shell.Command(context.Background(), dir, command)
+	return guardedStart(root, name, id, cmd, runGroup)
+}
+
+type groupStart func(*exec.Cmd, string, func(int) error) (int, bool, error)
+
+func guardedStart(root *os.Root, name, id string, cmd *exec.Cmd, start groupStart) (int, error) {
 	marker := runMarker(name)
 	checkout, env := origin(root)
 	expected := markerPrefix(name, id, checkout, env)
@@ -83,7 +90,7 @@ func executeIntegration(root *os.Root, name, id, dir, command string) (int, erro
 		f.Close()
 		return -1, e
 	}
-	code, safe, err := runGroup(cmd, id, func(pid int) error {
+	code, safe, err := start(cmd, id, func(pid int) error {
 		if e := checkMarker(root, marker, expected); e != nil {
 			return e
 		}
@@ -98,7 +105,7 @@ func executeIntegration(root *os.Root, name, id, dir, command string) (int, erro
 		return -1, closeErr
 	}
 	if !safe {
-		return -1, fmt.Errorf("运行忙，无法确认子进程退出，请核查 %s 和备份后重跑：%w", marker, err)
+		return -1, fmt.Errorf("运行忙，无法确认子进程退出，请核查 %s 和备份，确认退出或换独立检出后重跑：%w", marker, err)
 	}
 	if e := releaseMarker(root, marker, expected); e != nil {
 		return -1, e

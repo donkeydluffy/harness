@@ -1,6 +1,7 @@
 package metrics
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -111,5 +112,47 @@ func TestAppend_ApproveComplete_IF_044(t *testing.T) {
 	}
 	if es[0].Trigger != "approve_complete" || es[0].Approved != 3 || es[0].Skipped != 1 || es[0].Remaining != 2 {
 		t.Fatalf("approve_complete 计数字段异常：%+v", es[0])
+	}
+}
+
+func TestDenialRoundTrip_IF_044(t *testing.T) {
+	dir := project(t)
+	const raw = `{"at":"2026-12-25T01:00:00Z","trigger":"check","blocked":true,"rules":["lint.01","task.08"],"files":["a.go","docs/tasks.md"],"denials":[{"rule":"lint.01","cause":"lint_stale","target":"a.go"},{"rule":"task.08","cause":"task_linked","target":"docs/tasks.md","task":"T-002"}]}`
+	var ev Event
+	if err := json.Unmarshal([]byte(raw), &ev); err != nil {
+		t.Fatal(err)
+	}
+	if err := Append(dir, ev); err != nil {
+		t.Fatal(err)
+	}
+	b, e := os.ReadFile(filepath.Join(dir, EventsFile))
+	if e != nil || !strings.Contains(string(b), `"cause":"task_linked","task":"T-002","target":"docs/tasks.md"`) {
+		t.Fatal(e, string(b))
+	}
+}
+
+func TestDenialBoundary_IF_044(t *testing.T) {
+	dir := project(t)
+	secret := "private-sentinel"
+	d := Denial{Rule: "gate.write", Target: "../" + secret, Task: secret, Cause: secret, ScopeMatch: secret, Approval: secret}
+	ev := Event{At: t0, Blocked: true, Rules: []string{d.Rule}, Denials: []Denial{d, d, {Rule: secret}}}
+	if e := Append(dir, ev); e != nil {
+		t.Fatal(e)
+	}
+	ev.Blocked = false
+	if e := Append(dir, ev); e != nil {
+		t.Fatal(e)
+	}
+	old := Event{At: t0, Blocked: true, Rules: []string{"task.08", "lint.01"}, Files: []string{"one", "two"}}
+	if e := Append(dir, old); e != nil {
+		t.Fatal(e)
+	}
+	b, e := os.ReadFile(filepath.Join(dir, EventsFile))
+	if e != nil || strings.Contains(string(b), secret) {
+		t.Fatal(e)
+	}
+	got, e := Read(dir, time.Time{})
+	if e != nil || len(got) != 3 || len(got[0].Denials) != 1 || got[0].Denials[0].Cause != "unknown" || len(got[1].Denials)+len(got[2].Denials) != 0 {
+		t.Fatal(e, got)
 	}
 }

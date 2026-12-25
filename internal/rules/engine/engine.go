@@ -43,12 +43,13 @@ func Needs(r Rule) Input {
 
 // Violation 是一条违规。
 type Violation struct {
-	Rule string `json:"rule"`
-	File string `json:"file"`
-	Line int    `json:"line"`
-	Msg  string `json:"msg"`
-	Fix  string `json:"fix"`
-	Warn bool   `json:"warn,omitempty"` // 告警：输出但不计入违规、不影响退出码（AC-030-4、AC-047-1/E1）
+	Cause, Task string `json:"-"`
+	Rule        string `json:"rule"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Msg         string `json:"msg"`
+	Fix         string `json:"fix"`
+	Warn        bool   `json:"warn,omitempty"` // 告警：输出但不计入违规、不影响退出码（AC-030-4、AC-047-1/E1）
 }
 
 var (

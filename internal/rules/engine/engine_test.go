@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -115,5 +116,15 @@ func TestRunWarnings_IF_012(t *testing.T) {
 	}
 	if len(rep.Warnings) != 2 || rep.Warnings[0].File != "a.md" || rep.Warnings[1].File != "b.md" {
 		t.Fatalf("warnings: %+v", rep.Warnings)
+	}
+}
+
+func TestInternalDiagnosis_IF_012(t *testing.T) {
+	a := Violation{Rule: "test.02", Msg: "message"}
+	normal, _ := json.Marshal(a)
+	a.Cause, a.Task = "unknown", "T-001"
+	diagnostic, e := json.Marshal(a)
+	if e != nil || string(normal) != string(diagnostic) {
+		t.Fatal(e, string(diagnostic))
 	}
 }

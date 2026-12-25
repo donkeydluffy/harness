@@ -21,6 +21,7 @@ const (
 
 // Event 是一次门禁、全量检查、提交前检查或批准完成的结果。
 type Event struct {
+	Denials   []Denial  `json:"denials,omitempty"`
 	At        time.Time `json:"at"`
 	Trigger   string    `json:"trigger"` // gate:<事件> / check / pre-commit / approve_complete
 	Blocked   bool      `json:"blocked"`
@@ -38,6 +39,7 @@ type Event struct {
 //
 // harness:IF-044
 func Append(root string, e Event) error {
+	e.Denials = cleanDenials(e)
 	if len(e.Tasks) == 0 {
 		e.Tasks = inProgress(root)
 	}
@@ -84,6 +86,7 @@ func Read(root string, since time.Time) ([]Event, error) {
 		for sc.Scan() {
 			var e Event
 			if json.Unmarshal(sc.Bytes(), &e) == nil && e.At.After(since) {
+				e.Denials = cleanDenials(e)
 				out = append(out, e)
 			}
 		}

@@ -57,20 +57,58 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 	cfg, _ := json.Marshal([]any{language, set.Test, set.Cwd, patterns, s.Config.SourcePaths, s.Config.TestReports})
 	h := sha256.New()
 	h.Write(cfg)
-	names := languageConfigs(language)
-	files, matched := map[string]bool{}, map[string]bool{}
+	files := map[string]bool{}
 	root, err := os.OpenRoot(s.Root)
 	if err != nil {
 		return "", err
 	}
 	defer root.Close()
+	var selections []string
+	if e := s.inputFiles(root, language, files, &selections); e != nil {
+		return "", e
+	}
+	if len(selections) > 0 {
+		data, _ := json.Marshal(selections)
+		fmt.Fprintf(h, "\x00scripts-v1\x00%d\x00", len(data))
+		h.Write(data)
+	}
+	patternsOut, e := s.reportPatterns()
+	if e != nil {
+		return "", e
+	}
+	for _, rel := range slices.Sorted(maps.Keys(files)) {
+		if rawReport(patternsOut, rel) {
+			return "", fmt.Errorf("integrationInputs.%s 与报告重合 %s", language, rel)
+		}
+		if _, err := checkedPath(root, ".", rel, false); err != nil {
+			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
+		}
+		info, err := root.Lstat(rel)
+		if err != nil || !info.Mode().IsRegular() {
+			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
+		}
+		b, err := root.ReadFile(rel)
+		if err != nil {
+			return "", fmt.Errorf("integrationInputs.%s %s: %w", language, rel, err)
+		}
+		fmt.Fprintf(h, "%s\x00%d\x00", rel, len(b))
+		h.Write(b)
+	}
+	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
+}
+
+func (s *Snapshot) inputFiles(root *os.Root, language string, files map[string]bool, selections *[]string) error {
+	set := s.Config.Lang(language)
+	patterns := sortedPatterns(s.Config.IntegrationInputs[language])
+	names := languageConfigs(language)
+	matched := map[string]bool{}
 	packages := map[string]bool{".": true}
 	for _, src := range s.Sources {
 		if src.Lang.Name() == language {
 			packages[path.Dir(src.Path)] = true
 		}
 	}
-	err = filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -110,43 +148,16 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 		return nil
 	})
 	if err != nil {
-		return "", err
+		return err
 	}
 	for _, g := range patterns {
 		if !matched[g] {
-			return "", fmt.Errorf("integrationInputs.%s 未匹配到文件 %q", language, g)
+			return fmt.Errorf("integrationInputs.%s 未匹配到文件 %q", language, g)
 		}
 	}
-	var selections []string
-	if err := runnerInputs(root, language, set, patterns, files, &selections); err != nil {
-		return "", fmt.Errorf("请核对 integrationInputs.%s: %w", language, err)
+
+	if err := runnerInputs(root, language, set, patterns, files, selections); err != nil {
+		return fmt.Errorf("请核对 integrationInputs.%s: %w", language, err)
 	}
-	if len(selections) > 0 {
-		data, _ := json.Marshal(selections)
-		fmt.Fprintf(h, "\x00scripts-v1\x00%d\x00", len(data))
-		h.Write(data)
-	}
-	patternsOut, e := s.reportPatterns()
-	if e != nil {
-		return "", e
-	}
-	for _, rel := range slices.Sorted(maps.Keys(files)) {
-		if rawReport(patternsOut, rel) {
-			return "", fmt.Errorf("integrationInputs.%s 与报告重合 %s", language, rel)
-		}
-		if _, err := checkedPath(root, ".", rel, false); err != nil {
-			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
-		}
-		info, err := root.Lstat(rel)
-		if err != nil || !info.Mode().IsRegular() {
-			return "", fmt.Errorf("integrationInputs.%s 文件缺失、越界或不可读 %s", language, rel)
-		}
-		b, err := root.ReadFile(rel)
-		if err != nil {
-			return "", fmt.Errorf("integrationInputs.%s %s: %w", language, rel, err)
-		}
-		fmt.Fprintf(h, "%s\x00%d\x00", rel, len(b))
-		h.Write(b)
-	}
-	return fmt.Sprintf("sha256:%x", h.Sum(nil)), nil
+	return nil
 }

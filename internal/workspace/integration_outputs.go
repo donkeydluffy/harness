@@ -150,17 +150,24 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 	for p := range owners {
 		candidates = append(candidates, p)
 	}
+	for _, l := range s.Config.Languages {
+		discovered := map[string]bool{}
+		var choices []string
+		if e := s.inputFiles(root, l, discovered, &choices); e != nil {
+			return nil, e
+		}
+		for _, p := range candidates {
+			if discovered[p] || MatchAny(s.Config.IntegrationInputs[l], p) || MatchAny(languageConfigs(l), path.Base(p)) {
+				return nil, fmt.Errorf("报告与输入重合 %s（integrationInputs.%s），请收窄 testReports", p, l)
+			}
+		}
+	}
 	for _, p := range candidates {
 		if retired == "" && !rawReport(globs, p) {
 			return nil, fmt.Errorf("报告 %s 不在有效 testReports 范围", p)
 		}
 		if e := safeOutput(s.Root, p); e != nil {
 			return nil, e
-		}
-		for _, l := range s.Config.Languages {
-			if MatchAny(s.Config.IntegrationInputs[l], p) || MatchAny(languageConfigs(l), path.Base(p)) {
-				inputs[p] = true
-			}
 		}
 		if inputs[p] {
 			return nil, fmt.Errorf("报告与输入重合 %s，请收窄 testReports", p)

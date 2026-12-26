@@ -264,17 +264,6 @@ func recoverApproval(root, dir string) error {
 	return nil
 }
 
-// 单文件兼容入口只读。未决事务交还合法写入者处理。
-func readSingle(root, path string) ([]byte, error) {
-	b, err := oldBytes(path)
-	for _, name := range []string{"pending", "committed"} {
-		if _, e := os.Lstat(filepath.Join(root, approvalDir, name)); !noTransactionPath(e) {
-			return nil, ErrApprovalBusy
-		}
-	}
-	return b, err
-}
-
 // 迁移前后的版本指纹只由持锁的写入者生成。旧版主锁和可能不存在的正文均按原字节恢复。
 type upgradePair struct {
 	Before, After [2]string

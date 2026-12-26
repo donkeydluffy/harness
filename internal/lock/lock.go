@@ -70,11 +70,21 @@ func Normalize(text string) string {
 func digest(s string) string  { return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(s))) }
 func Hash(text string) string { return digest(Normalize(text)) }
 
-func Exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
+func Exists(path string) bool { _, e := os.Stat(path); return e == nil }
+func (l *Lock) ByUnit() bool  { return l.Version >= UnitVersion }
+func (l *Lock) LastApproval(artifact string) *Approval {
+	for n := len(l.Legacy); n > 0; n-- {
+		v := &l.Legacy[n-1]
+		if v.Artifact == artifact {
+			return v
+		}
+	}
+	return nil
 }
-func (l *Lock) ByUnit() bool { return l.Version >= UnitVersion }
+func (l *Lock) Approved(artifact, currentHash string) bool {
+	last := l.LastApproval(artifact)
+	return last != nil && last.Hash == currentHash
+}
 func present[T any](m map[string]T) map[string]T {
 	if m == nil {
 		return make(map[string]T)
@@ -144,22 +154,4 @@ func save(path string, data []byte) error {
 		return e
 	}
 	return os.WriteFile(path, data, 0644)
-}
-
-func (l *Lock) Approved(artifact, currentHash string) bool {
-	for i := len(l.Legacy) - 1; i >= 0; i-- {
-		if l.Legacy[i].Artifact == artifact {
-			return l.Legacy[i].Hash == currentHash
-		}
-	}
-	return false
-}
-
-func (l *Lock) LastApproval(artifact string) *Approval {
-	for i := len(l.Legacy) - 1; i >= 0; i-- {
-		if l.Legacy[i].Artifact == artifact {
-			return &l.Legacy[i]
-		}
-	}
-	return nil
 }

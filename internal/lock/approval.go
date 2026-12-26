@@ -9,6 +9,8 @@ import (
 
 const approvalDir = ".harness/session/approval"
 
+var markers = []string{"pending", "committed"}
+
 // withApprovalLock 不删除锁文件，保证后来的进程与已排队的进程锁定同一个文件。
 func withApprovalLock(root, batch string, fn func(string) error) error {
 	if _, err := os.Stat(root); err != nil {
@@ -52,14 +54,11 @@ func UpdateArchive(root, batch string, release int, update func(*Lock, map[strin
 			return fmt.Errorf("批准批次 %s 重载主锁：%w", batch, err)
 		}
 		if current.Version >= SlimVersion {
-			texts, err := decodeTexts(textPath, original[0])
+			texts, err := parseStore(textPath, original[0])
 			if err != nil {
 				return fmt.Errorf("批准批次 %s 重载正文：%w", batch, err)
 			}
-			for id, u := range current.Units {
-				u.Text = texts[id]
-				current.Units[id] = u
-			}
+			current.attach(texts)
 		}
 		files := map[string][]byte{}
 		for _, name := range transactionPaths(release)[2:] {

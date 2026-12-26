@@ -9,7 +9,6 @@ import (
 	"syscall"
 )
 
-// ErrApprovalBusy 表示当前没有可供查询的一致视图。
 var ErrApprovalBusy = errors.New("批准事务忙，请稍后重试；若写入中断，请由批准写入者恢复")
 
 type ApprovalView struct {
@@ -17,88 +16,90 @@ type ApprovalView struct {
 	TextsMissing bool
 }
 
-// ReadApprovalView 在已有写锁上尝试共享读取。查询不创建运行文件，也不接管恢复。
-//
+func missing(e error) bool { return os.IsNotExist(e) || errors.Is(e, syscall.ENOTDIR) }
+func marker(dir string, absent func(error) bool) string {
+	for _, m := range markers {
+		if _, e := os.Lstat(filepath.Join(dir, m)); !absent(e) {
+			return m
+		}
+	}
+	return ""
+}
+func readSingle(root, path string) ([]byte, error) {
+	raw, e := oldBytes(path)
+	if marker(filepath.Join(root, approvalDir), missing) != "" {
+		return nil, ErrApprovalBusy
+	}
+	return raw, e
+}
+func sameVersion(a, b []byte) bool { return bytes.Equal(a, b) && (a == nil) == (b == nil) }
+
 // harness:IF-099
 func ReadApprovalView(root string, withTexts bool) (ApprovalView, error) {
 	return readView(root, withTexts, oldBytes)
 }
-
-// 上级路径是普通文件时，子路径不可能存有事务。权限错误仍须阻断。
-func noTransactionPath(err error) bool {
-	return os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR)
-}
-
 func readView(root string, withTexts bool, read func(string) ([]byte, error)) (ApprovalView, error) {
-	var empty ApprovalView
+	var zero ApprovalView
 	dir := filepath.Join(root, approvalDir)
-	path := filepath.Join(dir, "writer.lock")
-	f, err := os.Open(path)
-	if err == nil {
-		defer f.Close()
-		if err := acquire(f, false); err != nil {
-			return empty, err
+	writer := filepath.Join(dir, "writer.lock")
+	handle, e := os.Open(writer)
+	if e == nil {
+		defer handle.Close()
+		if e = acquire(handle, false); e != nil {
+			return zero, e
 		}
-	} else if !noTransactionPath(err) {
-		return empty, err
+	} else if !missing(e) {
+		return zero, e
 	}
-	stable := func() error {
-		for _, name := range []string{"pending", "committed"} {
-			if _, err := os.Lstat(filepath.Join(dir, name)); !noTransactionPath(err) {
-				return fmt.Errorf("%s: %w", name, ErrApprovalBusy)
-			}
+	check := func() error {
+		if m := marker(dir, missing); m != "" {
+			return fmt.Errorf("%s: %w", m, ErrApprovalBusy)
 		}
-		info, err := os.Stat(path)
-		if f == nil && noTransactionPath(err) {
+		onDisk, e := os.Stat(writer)
+		if handle == nil && missing(e) {
 			return nil
 		}
-		if err != nil || f == nil {
-			return ErrApprovalBusy
-		}
-		held, err := f.Stat()
-		if err != nil || !os.SameFile(info, held) {
-			return ErrApprovalBusy
-		}
-		return nil
-	}
-	if err := stable(); err != nil {
-		return empty, err
-	}
-	main, text := filepath.Join(root, File), filepath.Join(root, TextStoreFile)
-	raw, err := read(main)
-	if err != nil {
-		return empty, err
-	}
-	current, parseErr := parseMain(main, raw)
-	view := ApprovalView{Current: current}
-	if parseErr == nil && withTexts && current.Version >= SlimVersion {
-		body, err := read(text)
-		if err != nil {
-			return empty, err
-		}
-		texts, e := decodeTexts(text, body)
-		if e != nil || body == nil {
-			view.TextsMissing = true
-		} else {
-			for id, u := range current.Units {
-				u.Text = texts[id]
-				current.Units[id] = u
+		if handle != nil && e == nil {
+			if held, e := handle.Stat(); e == nil && os.SameFile(onDisk, held) {
+				return nil
 			}
 		}
-		if b, e := read(text); e != nil || !sameVersion(body, b) {
-			return empty, ErrApprovalBusy
+		return ErrApprovalBusy
+	}
+	if e = check(); e != nil {
+		return zero, e
+	}
+	path := filepath.Join(root, File)
+	main, e := read(path)
+	if e != nil {
+		return zero, e
+	}
+	lock, parse := parseMain(path, main)
+	view := ApprovalView{Current: lock}
+	unchanged := func(name string, b []byte) bool { again, e := read(name); return e == nil && sameVersion(b, again) }
+	if parse == nil && withTexts && lock.Version >= SlimVersion {
+		store := filepath.Join(root, TextStoreFile)
+		raw, e := read(store)
+		if e != nil {
+			return zero, e
+		}
+		texts, e := parseStore(store, raw)
+		view.TextsMissing = e != nil || raw == nil
+		if !view.TextsMissing {
+			lock.attach(texts)
+		}
+		if !unchanged(store, raw) {
+			return zero, ErrApprovalBusy
 		}
 	}
-	if b, e := read(main); e != nil || !sameVersion(raw, b) {
-		return empty, ErrApprovalBusy
+	if !unchanged(path, main) {
+		return zero, ErrApprovalBusy
 	}
-	if err := stable(); err != nil {
-		return empty, err
+	if e = check(); e != nil {
+		return zero, e
 	}
-	if parseErr != nil {
-		return empty, parseErr
+	if parse != nil {
+		return zero, parse
 	}
 	return view, nil
 }
-
-func sameVersion(a, b []byte) bool { return (a == nil) == (b == nil) && bytes.Equal(a, b) }

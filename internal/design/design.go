@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -237,80 +239,161 @@ func (p *parser) resolveDark(path string) (string, bool) {
 	return "", true
 }
 
-// value 按类型把原始值（可以是别名）转换为 CSS 值。
-func (p *parser) value(path, typ string, v any) (string, bool) {
-	if target, ok := alias(v); ok {
-		r, exists := p.raw[target]
-		if !exists {
-			p.fail(path, "别名 {%s} 引用的 token 不存在", target)
-			return "", false
-		}
-		if r.typ != typ {
-			p.fail(path, "别名 {%s} 的类型为 %s，与 %s 不一致", target, r.typ, typ)
-			return "", false
-		}
-		return p.resolve(target)
+const hexPattern = `#(?:[[:xdigit:]]{8}|[[:xdigit:]]{6}|[[:xdigit:]]{3,4})`
+
+var (
+	hexValue = regexp.MustCompile("^" + hexPattern + "$")
+	measure  = regexp.MustCompile(`^(0|-?[0-9]+(\.[0-9]+)?(r?em|px))$`)
+)
+
+func decimal(v any) (float64, bool) {
+	n, ok := v.(json.Number)
+	if !ok {
+		return 0, false
 	}
-	var s string
-	var err error
-	switch typ {
-	case "color":
-		s, err = color(v)
-	case "dimension":
-		s, err = dimension(v)
-	case "fontFamily":
-		s, err = fontFamily(v)
-	case "fontWeight", "number":
-		s, err = number(v, typ == "fontWeight")
-	case "shadow":
-		return p.shadow(path, v)
-	}
-	if err != nil {
-		p.fail(path, "%s", err.Error())
-		return "", false
-	}
-	return s, true
+	f, e := n.Float64()
+	return f, e == nil
 }
 
-// shadow 接受阴影对象或对象数组，各字段可以是别名，输出 CSS box-shadow 写法。
-func (p *parser) shadow(path string, v any) (string, bool) {
-	list, ok := v.([]any)
-	if !ok {
-		list = []any{v}
+func (p *parser) bad(key, msg string, args ...any) (string, bool) {
+	p.fail(key, msg, args...)
+	return "", false
+}
+
+func (p *parser) value(path, kind string, v any) (string, bool) {
+	if ref, ok := alias(v); ok {
+		r, exists := p.raw[ref]
+		if !exists {
+			return p.bad(path, "别名 {%s} 引用的 token 不存在", ref)
+		}
+		if r.typ != kind {
+			return p.bad(path, "别名 {%s} 的类型为 %s，与 %s 不一致", ref, r.typ, kind)
+		}
+		return p.resolve(ref)
 	}
-	var parts []string
-	for _, x := range list {
-		m, ok := x.(map[string]any)
-		if !ok {
-			p.fail(path, "阴影须为对象或对象数组")
-			return "", false
-		}
-		var fields []string
-		if b, _ := m["inset"].(bool); b {
-			fields = append(fields, "inset")
-		}
-		for _, k := range []string{"offsetX", "offsetY", "blur", "spread"} {
-			raw, exists := m[k]
-			if !exists {
-				if k == "spread" {
-					continue
+	str, isString := v.(string)
+	obj, _ := v.(map[string]any)
+	switch kind {
+	case "color":
+		if isString {
+			if !hexValue.MatchString(str) {
+				return p.bad(path, "颜色 %q 不是十六进制颜色", str)
+			}
+			str = strings.ToLower(str)
+			if len(str) < 6 {
+				expanded := "#"
+				for _, r := range str[1:] {
+					expanded += strings.Repeat(string(r), 2)
 				}
-				p.fail(path, "阴影缺少 %s", k)
-				return "", false
+				str = expanded
 			}
-			s, ok := p.value(path, "dimension", raw)
+			if len(str) == 9 {
+				str = strings.TrimSuffix(str, "ff")
+			}
+			return str, true
+		}
+		if obj == nil {
+			return p.bad(path, "颜色须为十六进制字符串或颜色对象")
+		}
+		if obj["colorSpace"] != "srgb" {
+			return p.bad(path, "颜色对象的 colorSpace 须为 srgb")
+		}
+		channels, _ := obj["components"].([]any)
+		const invalid = "颜色对象的 components 须为 3 个 0~1 的数"
+		if len(channels) != 3 {
+			return p.bad(path, invalid)
+		}
+		if a, ok := obj["alpha"]; ok {
+			channels = append(channels, a)
+		}
+		rgb := "#"
+		for i, x := range channels {
+			f, ok := decimal(x)
+			if !ok || f < 0 || f > 1 {
+				if i == 3 {
+					return p.bad(path, "颜色对象的 alpha 须为 0~1 的数")
+				}
+				return p.bad(path, invalid)
+			}
+			if i < 3 || f < 1 {
+				rgb += fmt.Sprintf("%02x", int(math.Round(255*f)))
+			}
+		}
+		return rgb, true
+	case "dimension":
+		if measure.MatchString(str) {
+			return str, true
+		}
+		unit, _ := obj["unit"].(string)
+		if n, ok := decimal(obj["value"]); ok && (unit == "px" || unit == "rem" || unit == "em") {
+			return strconv.FormatFloat(n, 'f', -1, 64) + unit, true
+		}
+		return p.bad(path, "尺寸须为带 px、rem、em 单位的数值")
+	case "fontFamily":
+		list, _ := v.([]any)
+		if isString {
+			list = []any{str}
+		}
+		const invalid = "字体族须为字符串或字符串数组"
+		if len(list) == 0 {
+			return p.bad(path, invalid)
+		}
+		names := make([]string, len(list))
+		for i, item := range list {
+			s, ok := item.(string)
 			if !ok {
-				return "", false
+				return p.bad(path, invalid)
 			}
-			fields = append(fields, s)
+			if strings.Contains(s, " ") {
+				s = "\"" + s + "\""
+			}
+			names[i] = s
 		}
-		c, ok := p.value(path, "color", m["color"])
+		return strings.Join(names, ", "), true
+	case "shadow":
+		layers, ok := v.([]any)
 		if !ok {
-			return "", false
+			layers = []any{v}
 		}
-		parts = append(parts, strings.Join(append(fields, c), " "))
+		var shadows []string
+		for _, layer := range layers {
+			fields, ok := layer.(map[string]any)
+			if !ok {
+				return p.bad(path, "阴影须为对象或对象数组")
+			}
+			var parts []string
+			if fields["inset"] == true {
+				parts = append(parts, "inset")
+			}
+			for _, key := range []string{"offsetX", "offsetY", "blur", "spread", "color"} {
+				member, exists := fields[key]
+				typ := "dimension"
+				if key == "color" {
+					typ = "color"
+				} else if !exists {
+					if key == "spread" {
+						continue
+					}
+					return p.bad(path, "阴影缺少 %s", key)
+				}
+				val, ok := p.value(path, typ, member)
+				if !ok {
+					return "", false
+				}
+				parts = append(parts, val)
+			}
+			shadows = append(shadows, strings.Join(parts, " "))
+		}
+		return strings.Join(shadows, ", "), true
+	default:
+		if n, ok := v.(json.Number); ok {
+			return string(n), true
+		}
+		if kind == "fontWeight" && str != "" {
+			return str, true
+		}
+		return p.bad(path, "值须为数字")
 	}
-	return strings.Join(parts, ", "), true
 }
 
 // pairs 读取根 $extensions.harness.contrast，引用须为已存在的颜色 token。

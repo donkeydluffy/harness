@@ -1244,7 +1244,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 每项单独更新进度并提交，单个提交非产物与非生成文件增删合计不超过 400 行。完成前核对 Covers 的全部用例，运行 integration、lint、unit、smoke、test 与全量门禁，提交后检查本次提交范围。保留既有四批 147 例基线与 T-401 原生 Windows 阻断，T-431 在 T-401 与 T-441 完成后执行原生共享检出实测，本批保持 Current-Release 为 26。
 
 ### T-433 精简依赖审计、版本比较与跨平台 shell 并建立底座契约回归
-- Status: Todo
+- Status: Done
 - Covers: AC-119-1
 - Design: MOD-02, MOD-18, MOD-20, MOD-23, IF-037, IF-039, IF-051, IF-061, IF-089, ADR-061
 - Flow: FLOW-51

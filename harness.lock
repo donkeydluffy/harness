@@ -3993,6 +3993,42 @@
       "hash": "sha256:31e888988787204e9b8a706b132ae0ec58f3c1e83574471f6f3ddf95845e22b9",
       "upstream": {}
     },
+    "FR-114": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
+      "upstream": {}
+    },
+    "FR-115": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
+      "upstream": {}
+    },
+    "FR-116": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e",
+      "upstream": {}
+    },
+    "FR-117": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:52857f164a2b9342ee1616f1e347b541ab2d74b88f050aa0f23d6472221a5a4d",
+      "upstream": {}
+    },
+    "FR-118": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:e0eca6cf0bdc74f76952c2b06ffbd83c3eb6cd7ff88c648317cb4c72f1656313",
+      "upstream": {}
+    },
+    "FR-119": {
+      "at": "2026-12-26T07:01:52Z",
+      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "hash": "sha256:89513ab54497e6b6ceec7d4a5ee47e32851741c0397de70c6e00eca8e2a8628b",
+      "upstream": {}
+    },
     "IF-001": {
       "at": "2026-12-14T09:02:39Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
@@ -7711,9 +7747,9 @@
       "upstream": {}
     },
     "docs/PRD.md#正文": {
-      "at": "2026-12-25T01:51:38Z",
+      "at": "2026-12-26T07:01:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:8fdb1321e8f9089fa9b9dbd72dd6c6cfdfe5c4e8a3319cc1652f7296753ac3d9",
+      "hash": "sha256:ffb557cded3c98c019822b7a4f8d015efd240b02028d66b0be526e895568aee1",
       "upstream": {}
     },
     "docs/architecture/flows.md#正文": {

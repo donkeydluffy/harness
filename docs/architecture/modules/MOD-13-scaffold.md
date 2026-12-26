@@ -10,7 +10,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102, FR-105, FR-106, FR-112
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102, FR-105, FR-106, FR-112, FR-116, FR-118
 
 按 FLOW-49 对照生成的两种 CI、技能和语言文档。初始化单语言、产品及多语言项目分别验证。把命令、选项、先后关系、是否重跑与适用模式作为可单独检查的行为，不能用其他入口的正确描述抵消本处错误。
 
@@ -60,7 +60,7 @@ func Expected(s *workspace.Snapshot) (map[string][]byte, error)
 
 ### IF-091 PlanManaged
 - Module: MOD-13
-- Covers: FR-089, FR-090, FR-102, FR-105, FR-106, FR-112
+- Covers: FR-089, FR-090, FR-102, FR-105, FR-106, FR-112, FR-118
 
 按 FLOW-49 向 IF-092 提供托管技能的目标和更新状态。docs/lang 下的项目语言文档不进入写入清单。按项目启用的语言、代理和模式对照当前模板，发现旧指引只提示差异与新版查阅位置。
 

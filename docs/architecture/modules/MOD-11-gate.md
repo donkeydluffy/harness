@@ -4,15 +4,16 @@
 
 ## 职责与边界
 
-判定代理请求、计算等待例外和维护命令快照。MOD-12 提供事件事实，MOD-02 协调互斥，MOD-06 管理批准文件。
+- **职责范围（In-Scope）**：判定代理读写、命令、会话开始、写后与会话结束请求（`IF-017`）；核验只读等待例外；维护命令执行前快照与执行后未授权改动回滚（`IF-018`）；处理项目无法加载时的降级判定（`IF-059`）。
+- **非职责边界（Out-of-Scope）**：不解析特定代理的原始 Hook 协议 JSON（归 `MOD-12`）；不持有跨进程工作区互斥锁（归 `MOD-02`）；不直接读写批准锁文件或追加事件日志（分别归 `MOD-06` 与 `MOD-01` / `MOD-19`）。
 
 ## 接口
 
 ### IF-017 Decide
 - Module: MOD-11
-- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044, FR-099, FR-113
+- Covers: FR-012, FR-024, FR-025, FR-037, FR-047, FR-048, FR-057, FR-044, FR-099, FR-113, FR-117, FR-118
 
-按 FLOW-50 使用作出决定时的请求对象、任务范围和批准状态，返回可选的结构化拒绝诊断。对未匹配目标、上游批准不可核实、无活动任务分别归类。未检查的维度为未知，不因补充诊断放宽原有判定。
+按 FLOW-50 使用作出决定时的请求对象、任务范围和批准状态，在 `Decision` 上携带仅限仓库内部日志链路读取的私有拒绝诊断指针 `*denialDetail`（不导出新公开类型，不扩大 `MOD-11.Public` 导出面，标记 `json:"-"` 不改变代理编码输出）。对已确认的请求路径、未匹配目标、上游批准不可核实、无活动任务分别归类；对非路径命令参数或无法静态确认的目标保留 `Target` 为空（未知），不因补充诊断放宽原有判定。
 
 ```go
 // IF-017
@@ -27,14 +28,14 @@ type Request struct {
 	SessionID string
 	CallID    string   // 宿主可选调用编号，缺失时仅允许唯一匹配
 }
-type DenialDetail struct {
+type denialDetail struct {
 	Cause, Task, Target, ScopeMatch, Approval string
 }
 type Decision struct {
+	Detail   *denialDetail `json:"-"` // 包内私有结构指针，仅在拒绝时供内部事件记录读取字段，见 formats.md 第 12 节
 	Allow    bool
 	Rule     string // 拒绝时的门禁规则编号，如 gate.write
 	Reason   string
-	Detail *DenialDetail // 仅在拒绝时可用，见 formats.md 第 12 节
 	Feedback string // 反馈给代理的文字（检查结果、会话注入内容）
 }
 func Decide(s *workspace.Snapshot, req Request) Decision
@@ -90,7 +91,7 @@ func Unloaded(root string, req Request, loadErr error) Decision
 
 ## Bash 命令解析
 
-用 `mvdan.cc/sh/v3/syntax` 解析命令（ADR-003）：重定向目标、`tee`、`cp`、`mv`、`rm`、`touch`、`mkdir`、`sed -i`、`git checkout -- <path>`、`git restore` 的路径参数作为写入目标。`cp`、`mv`、`install`、`ln` 的最后一个操作数是目标，它含变量时目标无法判定，不以前面的操作数代替（AC-012-2）。无法静态判定的命令（脚本、解释器）与无法判定的目标放行到执行，由 IF-018 事后比对。
+用 `mvdan.cc/sh/v3/syntax` 解析命令（ADR-003、ADR-061）：重定向目标（含 `>`、`>>`、`>|` 等输出覆盖重定向）、`tee`、`cp`、`mv`、`rm`、`touch`、`mkdir`、`sed -i`、`git checkout -- <path>`、`git restore` 的真实文件操作数作为写入目标。`sed -i` 须跳过备份后缀（含 BSD `sed -i ''` 的独立后缀参数）、选项与第一个替换脚本（或 `-e`/`-f` 参数），仅将后续已确认的文件参数作为目标，绝不把替换表达式写入 `denialDetail.Target`（AC-117-1）。`cp`、`mv`、`install`、`ln` 的最后一个操作数是目标，它含变量时目标无法判定，不以前面的操作数代替（AC-012-2）。无法静态判定的命令（脚本、解释器）与无法判定的目标在拒绝明细中保持目标未知；获放行执行时由 IF-018 事后比对。
 
 ## 结束检查
 

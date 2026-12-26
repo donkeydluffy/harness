@@ -79,9 +79,9 @@ func ApproveTarget(root, target string, cascade bool, t Terminal) (ApproveSessio
 
 ### IF-025 Gate
 - Module: MOD-02
-- Covers: FR-012, FR-024, FR-025, FR-098, FR-099, FR-113
+- Covers: FR-012, FR-024, FR-025, FR-098, FR-099, FR-113, FR-117
 
-按 FLOW-50 传递 IF-017 在同一快照得到的拒绝原因、任务与对象。工作区加载失败且无法核实的字段标为未知，不能事后读取新状态填补。记录由 MOD-01 调用 IF-044。
+按 FLOW-50 原样透传 IF-017 在同一快照得到的私有拒绝诊断字段（原因、任务、已确认目标、范围匹配与批准状态）。对无法静态确认的命令目标或快照加载失败项保持目标未知，不事后读取新状态填补，也不回显命令参数原文。记录由 MOD-01 调用 IF-044。
 
 ```go
 // IF-025
@@ -115,9 +115,9 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 
 ### IF-038 Run
 - Module: MOD-02
-- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-112
+- Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-114, FR-115, FR-116
 
-FLOW-47、FLOW-48 沿用 IF-097 的语言锁和工作目录。执行失败原样保留受影响语言、原因类别及重跑指引。汇总只核对、还原本轮分片。缺少脚本选择证据的旧记录在读、汇总和全量验收中一律失效。FLOW-49 使用真实命令和工具调用哨兵验证上述边界。
+FLOW-47、FLOW-48 沿用 IF-097 的语言锁和工作目录。执行失败原样保留受影响语言、原因类别及重跑指引。汇总只核对、还原本轮分片，遇到文件与父目录冲突、大小写输入别名冲突或 `scripts-v2` 跨版本失配时在落盘前整组零写入拒绝。缺少 `scripts-v2` 脚本选择证据的旧记录在读、汇总和全量验收中一律失效。跨进程恢复测试与默认集成测试复用进程内受控构建辅助，使默认入口在标准 10 分钟预算内完成（ADR-061）。FLOW-49 使用真实命令和工具调用哨兵验证上述边界。
 
 按检查种类选择本地执行、分语言产出或整体汇总。IF-009 为 integration 和 collect 加载当前源码与配置，避免旧报告阻止重跑。
 
@@ -583,9 +583,9 @@ func WaitApprove(ctx context.Context, root string, timeout time.Duration) (WaitA
 
 ### IF-092 Upgrade
 - Module: MOD-02
-- Covers: FR-089, FR-090, FR-091, FR-112
+- Covers: FR-089, FR-090, FR-091, FR-112, FR-118
 
-FLOW-49 中预演和实际升级基于同一次计划给出可选 guidance 字段，逐项返回旧指引相对路径、缺失或矛盾的主题和可查阅的新版受管技能路径。使用 IF-091 的资产模式及冲突结果，不能把语言文档纳入托管或将尚未更新的冲突文件宣称为最新。未启用多语言汇总时不要求配置分片。只读预演、回滚和既有批准保护不变。
+FLOW-49 中 `PlanUpgrade`（只读预演）和 `Upgrade`（正式升级）基于同一次 `IF-091` 托管规划在非 `HooksOnly`、非 `product` 且启用至少两门语言时计算可选 `guidance` 字段，逐项返回 `docs/lang/<语言>.md` 相对路径、缺失或语义矛盾的主题以及可查阅的新版受管技能路径（优先选取通过语义自检的新版/三方合并 `implement` 或 `test` 技能，存在冲突未覆盖时回退指向 `.harness-new` 旁路参考路径）。语义校验除检查必要主题外，还须识别 `HARNESS_SHARD_ID` 与 `HARNESS_SHARD_ROOT` 用途互换、分片产出与 `check collect` / `check smoke` / `check` 步骤顺序倒置、正文描述与代码块命令示例矛盾，并接受同义表述改写（AC-118-1，ADR-061）。不能把项目语言文档纳入托管覆盖，也不能将合并后仍缺失契约语义的冲突技能宣称为最新。单语言与产品模式不产生多语言分片指引提示。只读预演、备份回滚和既有批准不变量保护不变。
 
 用于项目内离线平滑升级的只读预演、事务化托管资产与三方合并落盘、串行幂等状态迁移（`harness.lock` v1/v2 → v3 与 `.harness/.gitignore` 同步）、审批不变量守卫、备份快照回滚，以及升级通过后自动生成符合 `commit-msg` 规范的独立升级提交（ADR-054、ADR-055、ADR-056）。
 

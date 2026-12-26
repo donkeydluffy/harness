@@ -11,9 +11,9 @@
 
 ### IF-044 Events
 - Module: MOD-19
-- Covers: FR-028, FR-083, FR-113
+- Covers: FR-028, FR-083, FR-113, FR-117
 
-按 FLOW-50 与 formats.md 第 12 节追加可选的逐项拒绝原因。旧的规则、文件与任务集合只用于原统计。读取历史事件缺少关联信息时保留未知，不制造规则与路径配对。
+按 FLOW-50 与 formats.md 第 12 节追加可选的逐项拒绝原因。写入、流式逐行读取与超过 10 MB 轮转（`.harness/events.1.jsonl`）共享一致的大事件单行容量上限，确保包含 10,000 条及以上路径的单次拒绝事件在写入及轮转后仍能完整读取且恒计为 1 次拒绝事件（AC-117-3，ADR-061）。旧的规则、文件与任务集合只用于原统计。读取历史事件缺少关联信息时保留未知，不制造规则与路径配对。
 
 ```go
 // IF-044
@@ -46,7 +46,7 @@ func Read(root string, since time.Time) ([]Event, error)
 
 ### IF-045 Stats
 - Module: MOD-19
-- Covers: FR-028, FR-032
+- Covers: FR-028, FR-032, FR-117
 
 ```go
 // IF-045

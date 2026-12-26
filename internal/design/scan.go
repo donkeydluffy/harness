@@ -1,7 +1,9 @@
 package design
 
 import (
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,12 +31,136 @@ var (
 	upperRe     = regexp.MustCompile(`[A-Z]`)
 	lengthProp  = regexp.MustCompile(`^(font-size|margin(-\w+)*|padding(-\w+)*|gap|row-gap|column-gap|border(-\w+)*-radius|border-radius|box-shadow|text-shadow)$`)
 	colorProp   = regexp.MustCompile(`^(color|background(-color)?|border(-\w+)*(-color)?|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule-color|box-shadow|text-shadow)$`)
+	comment     = regexp.MustCompile(`^(?://|/\*|\*|<!--)`)
 )
 
-type webScanner struct{}
+func named(s string) bool { return namedColors[strings.ToLower(s)] }
 
-func (webScanner) Exts() []string {
-	return []string{".css", ".scss", ".less", ".html", ".jsx", ".tsx", ".vue", ".svelte"}
+type scanLine struct {
+	text     string
+	hits     map[int]Finding
+	excluded [][]int
+}
+
+func (l *scanLine) add(at int, kind, text string) {
+	if _, used := l.hits[at]; used {
+		return
+	}
+	for _, span := range l.excluded {
+		if span[2] <= at && at < span[3] {
+			return
+		}
+	}
+	if l.hits == nil {
+		l.hits = make(map[int]Finding)
+	}
+	l.hits[at] = Finding{Kind: kind, Text: text}
+}
+
+func inspect(src []byte, handle func(*scanLine)) (out []Finding) {
+	n := 0
+	for raw := range strings.SplitSeq(string(src), "\n") {
+		n++
+		if comment.MatchString(strings.TrimSpace(raw)) {
+			continue
+		}
+		l := &scanLine{text: raw}
+		handle(l)
+		if len(l.hits) == 0 {
+			continue
+		}
+		debt := ""
+		if ref := ignoreRe.FindStringSubmatch(raw); ref != nil {
+			debt = ref[1]
+		}
+		for _, i := range slices.Sorted(maps.Keys(l.hits)) {
+			f := l.hits[i]
+			f.Line = n
+			f.Debt = debt
+			out = append(out, f)
+		}
+	}
+	return
+}
+
+const decimalPattern = `(-?[0-9]+(?:\.[0-9]+)?)`
+
+var (
+	swiftCall  = regexp.MustCompile(`\b(?:NS|UI)?Color\(\s*(?:white|red|hue|displayP3Red|\.displayP3|\.sRGB)\b[^)]*\)`)
+	swiftName  = regexp.MustCompile(`\bColor\.([a-z]+)\b`)
+	swiftSize  = regexp.MustCompile(`(?:\b(?:spacing|cornerRadius)\s*:\s*|\.(?:cornerRadius|padding)\(\s*(?:\.[A-Za-z]+\s*,\s*)?|\.system(?:Font)?\(\s*(?:ofSize|size)\s*:\s*)` + decimalPattern)
+	sharpCall  = regexp.MustCompile(`\bColor(?:Helper)?\.FromArgb\([^)]*\)`)
+	sharpName  = regexp.MustCompile(`\bColors\.([a-zA-Z]+)\b`)
+	sharpSize  = regexp.MustCompile(`\b(?:Spacing|FontSize)\s*=\s*` + decimalPattern)
+	sharpBox   = regexp.MustCompile(`\bnew\s+(?:CornerRadius|Thickness)\(([^)]*)\)`)
+	kotlinCall = regexp.MustCompile(`\bColor\(\s*(?:red\s*=[^)]+|0[xX][[:xdigit:]]+)\)`)
+	kotlinName = regexp.MustCompile(`\bColor\.([A-Z][A-Za-z]*)\b`)
+	kotlinSize = regexp.MustCompile(`(?:^|[^\w.])` + decimalPattern + `\.(?:dp|sp)\b`)
+	attr       = regexp.MustCompile(`\b([A-Za-z][.A-Za-z0-9]*)\s*=\s*"([^"]*)"`)
+)
+
+func significant(text string) bool {
+	for value := range strings.FieldsFuncSeq(text, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' }) {
+		if num, e := strconv.ParseFloat(strings.TrimSpace(value), 64); e == nil && num != 0 {
+			return true
+		}
+	}
+	return false
+}
+func native(src []byte, call, name, length *regexp.Regexp) []Finding {
+	return inspect(src, func(l *scanLine) {
+		s := l.text
+		for _, loc := range call.FindAllStringIndex(s, -1) {
+			l.add(loc[0], "color", s[loc[0]:loc[1]])
+		}
+		for _, loc := range name.FindAllStringSubmatchIndex(s, -1) {
+			if named(s[loc[2]:loc[3]]) {
+				l.add(loc[0], "color", s[loc[0]:loc[1]])
+			}
+		}
+		if length == sharpSize {
+			for _, loc := range sharpBox.FindAllStringSubmatchIndex(s, -1) {
+				if significant(s[loc[2]:loc[3]]) {
+					l.add(loc[0], "length", s[loc[0]:loc[1]])
+				}
+			}
+		}
+		for _, loc := range length.FindAllStringSubmatchIndex(s, -1) {
+			if significant(s[loc[2]:loc[3]]) {
+				l.add(loc[2], "length", s[loc[2]:loc[1]])
+			}
+		}
+	})
+}
+func (swiftScanner) Scan(_ string, src []byte) []Finding {
+	return native(src, swiftCall, swiftName, swiftSize)
+}
+func (kotlinScanner) Scan(_ string, src []byte) []Finding {
+	return native(src, kotlinCall, kotlinName, kotlinSize)
+}
+func (csharpScanner) Scan(_ string, src []byte) []Finding {
+	return native(src, sharpCall, sharpName, sharpSize)
+}
+func (xamlScanner) Scan(_ string, src []byte) []Finding {
+	return inspect(src, func(l *scanLine) {
+		for _, loc := range attr.FindAllStringSubmatchIndex(l.text, -1) {
+			key := l.text[loc[2]:loc[3]]
+			value := strings.TrimSpace(l.text[loc[4]:loc[5]])
+			if value == "" || value[0] == '{' {
+				continue
+			}
+			switch key[strings.LastIndexByte(key, '.')+1:] {
+			case "Color", "Stroke", "Foreground", "Background", "PlaceholderForeground", "BorderBrush", "Fill":
+				if named(value) || hexValue.MatchString(value) {
+					l.add(loc[4], "color", value)
+				}
+			case "Spacing", "RowSpacing", "ColumnSpacing", "Margin", "Padding", "FontSize", "CornerRadius":
+				if significant(value) {
+					l.add(loc[4], "length", value)
+				}
+			}
+		}
+	})
 }
 
 // Scan 按行扫描 Web 样式与界面代码文件，返回按行排序的规范外样式值。

@@ -208,3 +208,20 @@ func (l *Lock) LastApproval(artifact string) *Approval {
 	}
 	return nil
 }
+
+var endings = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
+func digest(s string) string              { return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(s))) }
+func canonical(value any) ([]byte, error) { return marshalSorted(value) }
+func present[T any](m map[string]T) map[string]T {
+	if m == nil {
+		return make(map[string]T)
+	}
+	return m
+}
+func save(path string, data []byte) error {
+	if e := os.MkdirAll(filepath.Dir(path), 0755); e != nil {
+		return e
+	}
+	return os.WriteFile(path, data, 0644)
+}

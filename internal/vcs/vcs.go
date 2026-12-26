@@ -1,4 +1,3 @@
-// Package vcs 通过调用系统 git 访问提交范围、提交改动、指定版本的文件内容（MOD-07）。
 package vcs
 
 import (
@@ -13,135 +12,168 @@ import (
 	"strings"
 )
 
-// ErrNotRepo 表示目录不在 git 仓库中。
-var ErrNotRepo = errors.New("不是 git 仓库")
+var (
+	ErrNotRepo   = errors.New("不是 git 仓库")
+	ErrNoCommits = errors.New("仓库还没有提交")
+	trailer      = regexp.MustCompile(`^([a-zA-Z][-a-zA-Z0-9]*):\s*(.+)$`)
+)
 
-// ErrNoCommits 表示仓库还没有任何提交，无从求合并基点（ADR-032）。
-var ErrNoCommits = errors.New("仓库还没有提交")
-
-// Repo 是 git 仓库的只读访问（IF-007）。
-//
-// harness:IF-007
-type Repo interface {
-	Root() string
-	Commits(rangeSpec string) ([]Commit, error)
-	Changes(c Commit) ([]FileChange, error)
-	Staged() ([]FileChange, error)
-	FileAt(rev, path string) ([]byte, error) // rev 为空表示暂存区
-	CommitsTouching(paths []string, since string) (int, error)
-	LastCommit(paths []string) (string, error)  // 最后一次改动 paths 的提交；没有时为空串（AC-030-4）
-	MergeBase(ref string) (string, error)       // HEAD 与 ref 的合并基点（AC-022-3、AC-023-1）
-	DiffFiles(rev string) ([]FileChange, error) // rev 与工作区之间改动的文件，含未提交与未跟踪的文件
-}
-
-// Commit 是一个提交。
 type Commit struct {
 	Hash, Message string
 	Trailers      map[string][]string
 }
-
-// FileChange 是提交中一个文件的改动。Status 为 A、M、D、R 等。
 type FileChange struct {
 	Path           string
 	Added, Deleted int
 	Status         string
 }
 
+// harness:IF-007
+type Repo interface {
+	Root() string
+	Commits(rangeSpec string) ([]Commit, error)
+	Changes(c Commit) ([]FileChange, error)
+	Staged() ([]FileChange, error)
+	FileAt(rev, path string) ([]byte, error)
+	CommitsTouching(paths []string, since string) (int, error)
+	LastCommit(paths []string) (string, error)
+	MergeBase(ref string) (string, error)
+	DiffFiles(rev string) ([]FileChange, error)
+}
+
 type repo struct{ root string }
 
-// Open 打开 dir 所在的 git 仓库；非 git 仓库返回 ErrNotRepo（IF-007）。
-func Open(dir string) (Repo, error) {
-	out, err := run(dir, "rev-parse", "--show-toplevel")
-	if err != nil {
-		// Git 的退出码 128 也可能是权限、对象库或配置错误。
-		if strings.Contains(err.Error(), "fatal: not a git repository (or any of the parent directories)") && os.Getenv("GIT_DIR") == "" {
-			abs, e := filepath.Abs(dir)
-			if e != nil {
-				return nil, e
-			}
-			abs, e = filepath.EvalSymlinks(abs)
-			if e != nil {
-				return nil, e
-			}
-			for {
-				if _, e = os.Lstat(filepath.Join(abs, ".git")); !os.IsNotExist(e) {
-					return nil, err
-				}
-				if filepath.Dir(abs) == abs {
-					return nil, ErrNotRepo
-				}
-				abs = filepath.Dir(abs)
-			}
-		}
-		return nil, fmt.Errorf("无法确认 Git 仓库，请检查 Git 安装、权限与工作目录：%w", err)
-	}
-	return &repo{root: strings.TrimSpace(string(out))}, nil
-}
-
-func (r repo) output(args ...string) ([]byte, error) {
-	return run(r.root, args...)
-}
-
-func run(dir string, args ...string) ([]byte, error) {
-	cmd := exec.Command("git", append([]string{"-c", "core.quotepath=off"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = append(cmd.Environ(), "LC_ALL=C")
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("git %s：%w：%s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return out, nil
-}
-
 func (r *repo) Root() string { return r.root }
-
-func (r *repo) Commits(rangeSpec string) ([]Commit, error) {
-	out, err := run(r.root, "log", "--reverse", "--format=%H%x00%B%x1e", rangeSpec)
-	if err != nil {
-		return nil, err
+func (r repo) output(args ...string) ([]byte, error) {
+	proc := exec.Command("git", append([]string{"-c", "core.quotepath=off"}, args...)...)
+	proc.Dir = r.root
+	proc.Env = append(proc.Environ(), "LC_ALL=C")
+	var log bytes.Buffer
+	proc.Stderr = &log
+	data, e := proc.Output()
+	if e == nil {
+		return data, nil
 	}
-	var cs []Commit
-	for _, rec := range strings.Split(string(out), "\x1e") {
-		rec = strings.TrimLeft(rec, "\n")
-		hash, msg, ok := strings.Cut(rec, "\x00")
-		if !ok {
-			continue
+	return nil, fmt.Errorf("git %s：%w：%s", strings.Join(args, " "), e, strings.TrimSpace(log.String()))
+}
+func (r *repo) query(args ...string) (string, error) {
+	b, e := r.output(args...)
+	return strings.TrimSpace(string(b)), e
+}
+func Open(dir string) (Repo, error) {
+	root, failure := (&repo{dir}).query("rev-parse", "--show-toplevel")
+	if failure == nil {
+		return &repo{root}, nil
+	}
+	if os.Getenv("GIT_DIR") != "" || !strings.Contains(failure.Error(), "fatal: not a git repository (or any of the parent directories)") {
+		return nil, fmt.Errorf("无法确认 Git 仓库，请检查 Git 安装、权限与工作目录：%w", failure)
+	}
+	here, e := filepath.Abs(dir)
+	if e != nil {
+		return nil, e
+	}
+	here, e = filepath.EvalSymlinks(here)
+	if e != nil {
+		return nil, e
+	}
+	for ; ; here = filepath.Dir(here) {
+		if _, e = os.Lstat(filepath.Join(here, ".git")); !os.IsNotExist(e) {
+			return nil, failure
 		}
-		msg = strings.TrimRight(msg, "\n")
-		cs = append(cs, Commit{Hash: hash, Message: msg, Trailers: ParseTrailers(msg)})
+		if here == filepath.Dir(here) {
+			return nil, ErrNotRepo
+		}
 	}
-	return cs, nil
 }
 
-var trailerRe = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9-]*):\s*(.+)$`)
-
-// ParseTrailers 解析提交信息最后一段中形如 "Key: value" 的尾注；最后一段必须全部是尾注行。
+// harness:IF-060
+func DefaultBaseline(dir string) string {
+	const fallback = "origin/main"
+	r := &repo{dir}
+	top, e := r.query("rev-parse", "--show-toplevel")
+	if e != nil {
+		return fallback
+	}
+	r.root = top
+	if _, e = r.query("remote", "get-url", "origin"); e == nil {
+		head, _ := r.query("symbolic-ref", "refs/remotes/origin/HEAD")
+		if branch, ok := strings.CutPrefix(head, "refs/remotes/origin/"); ok && branch != "" {
+			return "origin/" + branch
+		}
+		return fallback
+	}
+	for _, args := range [][]string{{"symbolic-ref", "--short", "HEAD"}, {"config", "init.defaultBranch"}} {
+		if branch, _ := r.query(args...); branch != "" {
+			return branch
+		}
+	}
+	return "main"
+}
+func (r *repo) headError() error {
+	_, failure := r.query("rev-parse", "--verify", "-q", "HEAD")
+	if failure != nil {
+		if ref, e := r.query("symbolic-ref", "-q", "HEAD"); e == nil {
+			_, e = r.query("show-ref", "--verify", "--quiet", ref)
+			var status *exec.ExitError
+			if errors.As(e, &status) && status.ExitCode() == 1 {
+				return ErrNoCommits
+			}
+		}
+	}
+	return failure
+}
+func (r *repo) MergeBase(ref string) (string, error) {
+	if failure := r.headError(); failure != nil {
+		return "", failure
+	}
+	return r.query("merge-base", "HEAD", ref)
+}
+func (r *repo) FileAt(rev, path string) ([]byte, error) { return r.output("show", rev+":"+path) }
+func (r *repo) LastCommit(paths []string) (string, error) {
+	return r.query(append([]string{"log", "-1", "--format=%H", "--"}, paths...)...)
+}
+func (r *repo) CommitsTouching(paths []string, since string) (int, error) {
+	total, e := r.query(append([]string{"rev-list", "--count", since + "..HEAD", "--"}, paths...)...)
+	if e != nil {
+		return 0, e
+	}
+	return strconv.Atoi(total)
+}
 func ParseTrailers(msg string) map[string][]string {
-	paras := strings.Split(strings.TrimSpace(strings.ReplaceAll(msg, "\r\n", "\n")), "\n\n")
-	t := map[string][]string{}
-	if len(paras) < 2 {
-		return t
-	}
-	for _, l := range strings.Split(paras[len(paras)-1], "\n") {
-		m := trailerRe.FindStringSubmatch(strings.TrimSpace(l))
-		if m == nil {
-			return map[string][]string{}
+	blocks := strings.Split(strings.TrimSpace(strings.ReplaceAll(msg, "\r\n", "\n")), "\n\n")
+	result := make(map[string][]string)
+	if len(blocks) > 1 {
+		for row := range strings.SplitSeq(blocks[len(blocks)-1], "\n") {
+			parts := trailer.FindStringSubmatch(strings.TrimSpace(row))
+			if parts == nil {
+				return map[string][]string{}
+			}
+			key := parts[1]
+			result[key] = append(result[key], strings.TrimSpace(parts[2]))
 		}
-		t[m[1]] = append(t[m[1]], strings.TrimSpace(m[2]))
 	}
-	return t
+	return result
 }
-
-func (r *repo) Changes(c Commit) ([]FileChange, error) {
-	return r.changes("diff-tree", "--root", "--no-commit-id", "-r", "-M", c.Hash)
+func (r *repo) Commits(rangeSpec string) ([]Commit, error) {
+	var list []Commit
+	b, err := r.output("log", "--reverse", "--format=%H%x00%B%x1e", rangeSpec)
+	for chunk := range strings.SplitSeq(string(b), "\x1e") {
+		if id, body, ok := strings.Cut(chunk, "\x00"); ok {
+			body = strings.TrimRight(body, "\n")
+			list = append(list, Commit{strings.TrimLeft(id, "\n"), body, ParseTrailers(body)})
+		}
+	}
+	return list, err
 }
-
-func (r *repo) Staged() ([]FileChange, error) {
-	return r.changes("diff", "--cached", "-M")
+func renamed(p string) string {
+	rest, right, close := strings.Cut(p, "}")
+	left, mid, open := strings.Cut(rest, "{")
+	if _, newName, ok := strings.Cut(mid, " => "); open && close && ok {
+		return strings.TrimPrefix(strings.ReplaceAll(left+newName+right, "//", "/"), "/")
+	}
+	_, dest, _ := strings.Cut(p, " => ")
+	return dest
 }
-
 func stats(raw string, status map[string]string) (list []FileChange) {
 	for row := range strings.SplitSeq(raw, "\n") {
 		cols := strings.Split(strings.TrimRight(row, "\r"), "\t")
@@ -158,136 +190,41 @@ func stats(raw string, status map[string]string) (list []FileChange) {
 	}
 	return
 }
-
-func (r *repo) changes(args ...string) ([]FileChange, error) {
-	num, err := run(r.root, append(append([]string{}, args...), "--numstat")...)
-	if err != nil {
-		return nil, err
+func (r *repo) diff(args ...string) ([]FileChange, error) {
+	sizes, e := r.query(append(args, "--numstat")...)
+	if e != nil {
+		return nil, e
 	}
-	st, err := run(r.root, append(append([]string{}, args...), "--name-status")...)
-	if err != nil {
-		return nil, err
+	names, e := r.query(append(args, "--name-status")...)
+	if e != nil {
+		return nil, e
 	}
-	status := map[string]string{}
-	for _, l := range strings.Split(strings.TrimSpace(string(st)), "\n") {
-		f := strings.Split(l, "\t")
-		if len(f) >= 2 {
-			status[f[len(f)-1]] = f[0][:1]
+	kinds := map[string]string{}
+	for line := range strings.SplitSeq(names, "\n") {
+		if j := strings.LastIndexByte(line, '\t'); j > 0 {
+			kinds[line[j+1:]] = line[:1]
 		}
 	}
-	return stats(string(num), status), nil
+	return stats(sizes, kinds), nil
 }
-
-func renamed(p string) string {
-	if i, j := strings.Index(p, "{"), strings.Index(p, "}"); i >= 0 && j > i {
-		if _, to, ok := strings.Cut(p[i+1:j], " => "); ok {
-			res := strings.ReplaceAll(p[:i]+to+p[j+1:], "//", "/")
-			return strings.TrimPrefix(res, "/")
-		}
-	}
-	_, to, _ := strings.Cut(p, " => ")
-	return to
+func (r *repo) Changes(c Commit) ([]FileChange, error) {
+	return r.diff("diff-tree", "--root", "--no-commit-id", "-r", "-M", c.Hash)
 }
-
-func (r *repo) FileAt(rev, path string) ([]byte, error) {
-	return run(r.root, "show", rev+":"+path)
-}
-
-func (r *repo) CommitsTouching(paths []string, since string) (int, error) {
-	out, err := run(r.root, append([]string{"rev-list", "--count", since + "..HEAD", "--"}, paths...)...)
-	if err != nil {
-		return 0, err
-	}
-	return strconv.Atoi(strings.TrimSpace(string(out)))
-}
-
-func (r *repo) LastCommit(paths []string) (string, error) {
-	out, err := run(r.root, append([]string{"log", "-1", "--format=%H", "--"}, paths...)...)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-func (r *repo) unborn() bool {
-	ref, err := run(r.root, "symbolic-ref", "-q", "HEAD")
-	if err != nil {
-		return false
-	}
-	_, err = run(r.root, "show-ref", "--verify", "--quiet", strings.TrimSpace(string(ref)))
-	var exit *exec.ExitError
-	return errors.As(err, &exit) && exit.ExitCode() == 1
-}
-
-func (r *repo) headError() error {
-	if _, err := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
-		if r.unborn() {
-			return ErrNoCommits
-		}
-		return err
-	}
-	return nil
-}
-
-func (r *repo) MergeBase(ref string) (string, error) {
-	if err := r.headError(); err != nil {
-		return "", err
-	}
-	out, err := run(r.root, "merge-base", "HEAD", ref)
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-// DefaultBaseline 返回 init 写入项目配置的 baseline（AC-060-2，ADR-032）：有 origin 远端时为 origin/<远端默认分支>，
-// 取不到默认分支时为 origin/main；没有远端时为本地当前分支名（尚无提交也能取到），取不到时依次用 git 配置的
-// init.defaultBranch 与 main。dir 不是 git 仓库时返回 origin/main。
-//
-// harness:IF-060
-func DefaultBaseline(dir string) string {
-	out, err := run(dir, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return "origin/main"
-	}
-	root := strings.TrimSpace(string(out))
-	if _, err := run(root, "remote", "get-url", "origin"); err == nil {
-		if ref, err := run(root, "symbolic-ref", "refs/remotes/origin/HEAD"); err == nil {
-			if branch, ok := strings.CutPrefix(strings.TrimSpace(string(ref)), "refs/remotes/origin/"); ok && branch != "" {
-				return "origin/" + branch
-			}
-		}
-		return "origin/main"
-	}
-	if ref, err := run(root, "symbolic-ref", "--short", "HEAD"); err == nil {
-		if branch := strings.TrimSpace(string(ref)); branch != "" {
-			return branch
-		}
-	}
-	if cfg, err := run(root, "config", "init.defaultBranch"); err == nil {
-		if branch := strings.TrimSpace(string(cfg)); branch != "" {
-			return branch
-		}
-	}
-	return "main"
-}
-
-// DiffFiles 返回 rev 与工作区（含暂存区）之间改动的文件；未跟踪的文件按新增计，行数为文件行数。
+func (r *repo) Staged() ([]FileChange, error) { return r.diff("diff", "--cached", "-M") }
 func (r *repo) DiffFiles(rev string) ([]FileChange, error) {
-	out, err := r.changes("diff", "-M", rev)
-	if err != nil {
-		return nil, err
+	files, e := r.diff("diff", "-M", rev)
+	if e != nil {
+		return nil, e
 	}
-	untracked, err := run(r.root, "ls-files", "--others", "--exclude-standard", "-z")
-	if err != nil {
-		return nil, err
+	raw, e := r.output("ls-files", "--others", "--exclude-standard", "-z")
+	if e != nil {
+		return nil, e
 	}
-	for _, p := range strings.Split(string(untracked), "\x00") {
-		if p == "" {
-			continue
+	for name := range strings.SplitSeq(string(raw), "\x00") {
+		if name != "" {
+			contents, _ := os.ReadFile(filepath.Join(r.root, filepath.FromSlash(name)))
+			files = append(files, FileChange{Path: name, Status: "A", Added: bytes.Count(contents, []byte{10})})
 		}
-		b, _ := os.ReadFile(filepath.Join(r.root, filepath.FromSlash(p)))
-		out = append(out, FileChange{Path: p, Added: bytes.Count(b, []byte("\n")), Status: "A"})
 	}
-	return out, nil
+	return files, nil
 }

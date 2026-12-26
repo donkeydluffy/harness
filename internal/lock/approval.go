@@ -9,82 +9,97 @@ import (
 
 const approvalDir = ".harness/session/approval"
 
+type approvalPair [][]byte
+
+var approvalPaths = [2]string{TextStoreFile, File}
 var markers = []string{"pending", "committed"}
 
-// withApprovalLock 不删除锁文件，保证后来的进程与已排队的进程锁定同一个文件。
+func oldBytes(path string) ([]byte, error) {
+	raw, e := os.ReadFile(path)
+	if os.IsNotExist(e) {
+		return nil, nil
+	}
+	return raw, e
+}
+func readApprovalPair(root string) (approvalPair, error) {
+	data := make(approvalPair, 2)
+	for i, key := range approvalPaths {
+		raw, e := oldBytes(filepath.Join(root, key))
+		if e != nil {
+			return data, e
+		}
+		data[i] = raw
+	}
+	return data, nil
+}
+
+func batchError(batch, step string, e error) error {
+	return fmt.Errorf("批准批次 %s %s：%w", batch, step, e)
+}
 func withApprovalLock(root, batch string, fn func(string) error) error {
-	if _, err := os.Stat(root); err != nil {
-		return err
+	if _, e := os.Stat(root); e != nil {
+		return e
 	}
-	dir := filepath.Join(root, approvalDir)
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return fmt.Errorf("批准批次 %s 创建事务目录：%w", batch, err)
+	folder := filepath.Join(root, approvalDir)
+	if e := os.MkdirAll(folder, 0700); e != nil {
+		return batchError(batch, "创建事务目录", e)
 	}
-	f, err := os.OpenFile(filepath.Join(dir, "writer.lock"), os.O_CREATE|os.O_RDWR, 0600)
-	if err != nil {
-		return fmt.Errorf("批准批次 %s 打开写锁：%w", batch, err)
+	handle, e := os.OpenFile(filepath.Join(folder, "writer.lock"), os.O_RDWR|os.O_CREATE, 0600)
+	if e != nil {
+		return batchError(batch, "打开写锁", e)
 	}
-	defer f.Close()
-	if err := acquire(f, true); err != nil {
-		return fmt.Errorf("批准批次 %s 获取写锁：%w", batch, err)
+	defer handle.Close()
+	if e = acquire(handle, true); e != nil {
+		return batchError(batch, "获取写锁", e)
 	}
-	return fn(dir)
+	return fn(folder)
 }
-
-// UpdateApproval 在独占写锁内读取最新批准记录。回调只处理内存状态，不进行人工交互。
-//
-// harness:IF-098
-func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error {
-	return UpdateArchive(root, batch, 0, func(l *Lock, _ map[string][]byte) (bool, error) { return update(l) })
-}
-
-// UpdateArchive 将指定版本的任务与进度文件纳入同一个可恢复事务。版本为零时只处理批准文件。
-func UpdateArchive(root, batch string, release int, update func(*Lock, map[string][]byte) (bool, error)) error {
-	return withApprovalLock(root, batch, func(dir string) error {
-		if err := recoverApproval(root, dir); err != nil {
-			return fmt.Errorf("批准批次 %s 恢复失败：%w", batch, err)
+func WithSnapshotGuard(root string, action func() error) error {
+	return withApprovalLock(root, "命令快照", func(dir string) error {
+		if marker(dir, os.IsNotExist) != "" {
+			return ErrApprovalBusy
 		}
-		path, textPath := filepath.Join(root, File), filepath.Join(root, TextStoreFile)
-		original, err := readApprovalPair(root)
-		if err != nil {
-			return fmt.Errorf("批准批次 %s 读取基线：%w", batch, err)
-		}
-		current, err := parseMain(path, original[1])
-		if err != nil {
-			return fmt.Errorf("批准批次 %s 重载主锁：%w", batch, err)
-		}
-		if current.Version >= SlimVersion {
-			texts, err := parseStore(textPath, original[0])
-			if err != nil {
-				return fmt.Errorf("批准批次 %s 重载正文：%w", batch, err)
-			}
-			current.attach(texts)
-		}
-		files := map[string][]byte{}
-		for _, name := range transactionPaths(release)[2:] {
-			b, e := oldBytes(filepath.Join(root, name))
-			if e != nil {
-				return e
-			}
-			original = append(original, b)
-			files[name] = bytes.Clone(b)
-		}
-		changed, err := update(current, files)
-		if err != nil || !changed {
-			return err
-		}
-		return publishApproval(root, dir, batch, current, original, release, files, os.Rename)
+		return action()
 	})
 }
 
-// WithSnapshotGuard 将一次登记或恢复与批准发布串行化，不接管未决事务。
-func WithSnapshotGuard(root string, action func() error) error {
-	return withApprovalLock(root, "命令快照", func(dir string) error {
-		for _, name := range []string{"pending", "committed"} {
-			if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
-				return ErrApprovalBusy
-			}
+// harness:IF-098
+func UpdateApproval(root, batch string, update func(current *Lock) (changed bool, err error)) error {
+	return UpdateArchive(root, batch, 0, func(v *Lock, _ map[string][]byte) (bool, error) { return update(v) })
+}
+func UpdateArchive(root, batch string, release int, update func(*Lock, map[string][]byte) (bool, error)) error {
+	return withApprovalLock(root, batch, func(dir string) error {
+		if e := recoverApproval(root, dir); e != nil {
+			return batchError(batch, "恢复失败", e)
 		}
-		return action()
+		initial, e := readApprovalPair(root)
+		if e != nil {
+			return batchError(batch, "读取基线", e)
+		}
+		state, e := parseMain(filepath.Join(root, File), initial[1])
+		if e != nil {
+			return batchError(batch, "重载主锁", e)
+		}
+		if state.Version >= SlimVersion {
+			store, e := parseStore(filepath.Join(root, TextStoreFile), initial[0])
+			if e != nil {
+				return batchError(batch, "重载正文", e)
+			}
+			state.attach(store)
+		}
+		values := make(map[string][]byte)
+		for _, key := range transactionPaths(release)[2:] {
+			before, e := oldBytes(filepath.Join(root, key))
+			if e != nil {
+				return e
+			}
+			values[key] = bytes.Clone(before)
+			initial = append(initial, before)
+		}
+		dirty, e := update(state, values)
+		if !dirty || e != nil {
+			return e
+		}
+		return publishApproval(root, dir, batch, state, initial, release, values, os.Rename)
 	})
 }

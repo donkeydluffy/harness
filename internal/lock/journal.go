@@ -186,3 +186,58 @@ func publishApproval(root, dir, batch string, l *Lock, original approvalPair, re
 	}
 	return nil
 }
+func recoverApproval(root, dir string) error {
+	for _, kind := range markers {
+		path := filepath.Join(dir, kind)
+		raw, e := oldBytes(path)
+		if e != nil {
+			return e
+		}
+		if raw == nil {
+			continue
+		}
+		var tx journal
+		if e = json.Unmarshal(raw, &tx); e != nil {
+			return fmt.Errorf("批准恢复记录 %s 损坏：%w", path, e)
+		}
+		expected := transactionPaths(tx.Release)
+		if len(expected) != len(tx.Files) {
+			return fmt.Errorf("批次 %s 恢复记录不完整，保留 %s", tx.Batch, path)
+		}
+		var rollback []change
+		for i, item := range tx.Files {
+			badDelete := item.After == "" && (i == 1 || i >= 2 && item.Before != "")
+			if badDelete || item.Path != expected[i] || fingerprint(item.Backup) != item.Before {
+				return fmt.Errorf("批次 %s 恢复失败，备份损坏，保留 %s", tx.Batch, path)
+			}
+			current, e := oldBytes(filepath.Join(root, item.Path))
+			if e != nil {
+				return e
+			}
+			have := fingerprint(current)
+			if kind == "pending" && have == item.Before {
+				continue
+			}
+			if have != item.After {
+				return fmt.Errorf("批次 %s 恢复冲突，%s 外部改动，保留 %s", tx.Batch, item.Path, path)
+			}
+			if kind == "pending" {
+				rollback = append(rollback, item)
+			}
+		}
+		for _, item := range rollback {
+			dst := filepath.Join(root, item.Path)
+			temp := filepath.Join(dir, "restore")
+			if item.Backup == nil {
+				e = remove(dst)
+			} else if e = os.WriteFile(temp, item.Backup, 0644); e == nil {
+				e = replaceFile(temp, dst, os.Rename)
+			}
+			if e != nil {
+				return e
+			}
+		}
+		return remove(path)
+	}
+	return nil
+}

@@ -530,3 +530,7 @@
 ### 2026-12-26 T-435
 - 结论：Done。分两笔不超过 400 行的提交合入 MOD-03 model 模块（export.go、model.go）的等价精简，保持 IF-001、IF-002、IF-050 锚点与签名不变，PRD、架构、领域事件、ADR、任务、技术债与进度实体行号定位、表格解析、离线契约导出确定性及核心模块 90% 覆盖率阈值全部通过。集成运行 QQI7URK5TVEQMKXJ4RXP56YKLX，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：MOD-06 lock、MOD-21 design、MOD-22 tokenfmt 与 MOD-17 custom 四个底座能力精简由 T-436 至 T-439 继续合入。
+
+### 2026-12-26 T-436
+- 结论：Done。分五笔不超过 400 行的提交合入 MOD-06 lock 模块（metadata.go、baseline.go、manifest.go、lock.go、filelock_unix.go、filelock_windows.go、textstore.go、approval_view.go、journal.go、approval.go、approval_tx.go）的等价精简，保持 IF-005、IF-006、IF-074、IF-081、IF-088、IF-098、IF-099 锚点与签名不变，v1/v2/v3 锁同态字节确定性、跨平台文件锁互斥、半写入事务恢复、只读视图一致性及核心模块 90% 覆盖率阈值全部通过。集成运行 QYW6QCKC7L63ZAI3ZSD7VURUFY，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：MOD-21 design、MOD-22 tokenfmt 与 MOD-17 custom 三个底座能力精简由 T-437 至 T-439 继续合入。

@@ -526,3 +526,7 @@
 ### 2026-12-26 T-434
 - 结论：Done。分两笔不超过 400 行的提交合入 MOD-07 vcs 模块（history.go、task_archive.go、vcs.go）的等价精简，保持 IF-007、IF-060、IF-070 锚点与签名不变，演进历史滑动窗口、归档任务加载与模块单元测试覆盖率全部通过。集成运行 TARJGKYPGEAO7N63EZSZZDIKU4，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：MOD-03 model 等其余四个底座能力精简由 T-435 至 T-439 继续合入。
+
+### 2026-12-26 T-435
+- 结论：Done。分两笔不超过 400 行的提交合入 MOD-03 model 模块（export.go、model.go）的等价精简，保持 IF-001、IF-002、IF-050 锚点与签名不变，PRD、架构、领域事件、ADR、任务、技术债与进度实体行号定位、表格解析、离线契约导出确定性及核心模块 90% 覆盖率阈值全部通过。集成运行 QQI7URK5TVEQMKXJ4RXP56YKLX，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：MOD-06 lock、MOD-21 design、MOD-22 tokenfmt 与 MOD-17 custom 四个底座能力精简由 T-436 至 T-439 继续合入。

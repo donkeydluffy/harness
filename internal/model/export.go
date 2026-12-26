@@ -1,47 +1,29 @@
 package model
 
 import (
+	"cmp"
 	"encoding/json"
-	"sort"
+	"slices"
 )
 
-type exportEntity struct {
-	ID     string            `json:"id"`
-	Kind   string            `json:"kind"`
-	Title  string            `json:"title"`
-	Fields map[string]string `json:"fields"`
-	File   string            `json:"file"`
-	Line   int               `json:"line"`
+type record struct {
+	ID      string             `json:"id"`
+	Kind    *string            `json:"kind,omitempty"`
+	Title   *string            `json:"title,omitempty"`
+	Fields  *map[string]string `json:"fields,omitempty"`
+	Text    *string            `json:"text,omitempty"`
+	Name    *string            `json:"name,omitempty"`
+	Code    *string            `json:"code,omitempty"`
+	Def     *string            `json:"def,omitempty"`
+	Banned  *[]string          `json:"banned,omitempty"`
+	Date    *string            `json:"date,omitempty"`
+	Action  *string            `json:"action,omitempty"`
+	Targets *[]string          `json:"targets,omitempty"`
+	Note    *string            `json:"note,omitempty"`
+	File    string             `json:"file"`
+	Line    int                `json:"line"`
 }
-
-type exportCase struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
-	File string `json:"file"`
-	Line int    `json:"line"`
-}
-
-type exportTerm struct {
-	ID     string   `json:"id"`
-	Name   string   `json:"name"`
-	Code   string   `json:"code"`
-	Def    string   `json:"def"`
-	Banned []string `json:"banned"`
-	File   string   `json:"file"`
-	Line   int      `json:"line"`
-}
-
-type exportChange struct {
-	ID      string   `json:"id"`
-	Date    string   `json:"date"`
-	Action  string   `json:"action"`
-	Targets []string `json:"targets"`
-	Note    string   `json:"note"`
-	File    string   `json:"file"`
-	Line    int      `json:"line"`
-}
-
-type exportDependency struct {
+type dep struct {
 	Package   string `json:"package"`
 	Ecosystem string `json:"ecosystem"`
 	License   string `json:"license"`
@@ -50,55 +32,44 @@ type exportDependency struct {
 	Line      int    `json:"line"`
 }
 
-type export struct {
-	Entities     []exportEntity     `json:"entities"`
-	Cases        []exportCase       `json:"cases"`
-	Terms        []exportTerm       `json:"terms"`
-	Changes      []exportChange     `json:"changes"`
-	Dependencies []exportDependency `json:"dependencies"`
+func array(list []string) *[]string {
+	if list == nil {
+		list = []string{}
+	}
+	return &list
 }
 
-// Export 把项目模型序列化为外部命令规则的标准输入（formats.md 第 11 节，IF-050）。
-// 实体按文件与行号排序，依赖白名单按书写顺序，用例按编号排序，map 的键由 encoding/json 排序，同一模型两次输出逐字节一致。
-//
 // harness:IF-050
 func Export(p *Project) ([]byte, error) {
-	out := export{Entities: []exportEntity{}, Cases: []exportCase{}, Terms: []exportTerm{}, Changes: []exportChange{}, Dependencies: []exportDependency{}}
-	for _, d := range p.Docs {
-		for _, e := range d.Entities {
-			f := e.Fields
-			if f == nil {
-				f = map[string]string{}
+	out := struct {
+		Entities     []record `json:"entities"`
+		Cases        []record `json:"cases"`
+		Terms        []record `json:"terms"`
+		Changes      []record `json:"changes"`
+		Dependencies []dep    `json:"dependencies"`
+	}{[]record{}, []record{}, []record{}, []record{}, []dep{}}
+	for _, doc := range p.Docs {
+		for _, e := range doc.Entities {
+			fields := e.Fields
+			if fields == nil {
+				fields = map[string]string{}
 			}
-			out.Entities = append(out.Entities, exportEntity{e.ID, e.Kind, e.Title, f, e.File, e.Line})
+			out.Entities = append(out.Entities, record{ID: e.ID, Kind: &e.Kind, Title: &e.Title, Fields: &fields, File: e.File, Line: e.Line})
 		}
 	}
-	sort.SliceStable(out.Entities, func(i, j int) bool {
-		a, b := out.Entities[i], out.Entities[j]
-		if a.File != b.File {
-			return a.File < b.File
-		}
-		return a.Line < b.Line
-	})
-	for _, c := range p.Cases {
-		out.Cases = append(out.Cases, exportCase{c.ID, c.Text, c.File, c.Line})
+	slices.SortStableFunc(out.Entities, func(a, b record) int { return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line)) })
+	for _, v := range p.Cases {
+		out.Cases = append(out.Cases, record{ID: v.ID, Text: &v.Text, File: v.File, Line: v.Line})
 	}
-	sort.Slice(out.Cases, func(i, j int) bool { return out.Cases[i].ID < out.Cases[j].ID })
-	for _, t := range p.Terms {
-		out.Terms = append(out.Terms, exportTerm{t.ID, t.Name, t.Code, t.Def, nonNil(t.Banned), t.File, t.Line})
+	slices.SortFunc(out.Cases, func(a, b record) int { return cmp.Compare(a.ID, b.ID) })
+	for _, v := range p.Terms {
+		out.Terms = append(out.Terms, record{ID: v.ID, Name: &v.Name, Code: &v.Code, Def: &v.Def, Banned: array(v.Banned), File: v.File, Line: v.Line})
 	}
-	for _, c := range p.Changes {
-		out.Changes = append(out.Changes, exportChange{c.ID, c.Date, c.Action, nonNil(c.Targets), c.Note, c.File, c.Line})
+	for _, v := range p.Changes {
+		out.Changes = append(out.Changes, record{ID: v.ID, Date: &v.Date, Action: &v.Action, Targets: array(v.Targets), Note: &v.Note, File: v.File, Line: v.Line})
 	}
-	for _, d := range p.Dependencies {
-		out.Dependencies = append(out.Dependencies, exportDependency{d.Package, d.Ecosystem, d.License, d.ADR, d.File, d.Line})
+	for _, v := range p.Dependencies {
+		out.Dependencies = append(out.Dependencies, dep(v))
 	}
 	return json.Marshal(out)
-}
-
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
 }

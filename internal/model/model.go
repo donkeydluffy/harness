@@ -5,7 +5,7 @@ package model
 import (
 	"fmt"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -280,39 +280,33 @@ func isSeparator(cells []string) bool {
 	return true
 }
 
-// Project 是全部产物组装后的模型。
-type Project struct {
-	Docs    []*Doc
-	ByID    map[string]*Entity
-	ByKind  map[string][]*Entity
-	Cases   map[string]*Case
-	Terms   []Term
-	Changes []Change
-	// Dependencies 是依赖白名单 docs/dependencies.md 的表格行（formats.md 第 10 节，AC-026-1）。
-	Dependencies []Dependency
-}
-
-// DependenciesFile 是依赖白名单的路径。
 const DependenciesFile = "docs/dependencies.md"
 
-// Dependency 是依赖白名单的一行。
+type Project struct {
+	Docs         []*Doc
+	ByID         map[string]*Entity
+	ByKind       map[string][]*Entity
+	Cases        map[string]*Case
+	Terms        []Term
+	Changes      []Change
+	Dependencies []Dependency
+}
+type Case struct {
+	ID                  string
+	Category            byte
+	AC, Req, Text, File string
+	Line                int
+}
 type Dependency struct {
 	Package, Ecosystem, License, ADR, File string
 	Line                                   int
 }
-
-// Case 是验收用例。
-type Case struct {
-	ID       string
-	Category byte // N、B、E
-	AC       string
-	Req      string
-	Text     string
-	File     string
-	Line     int
+type Change struct {
+	ID, Date, Action string
+	Targets          []string
+	Note, File       string
+	Line             int
 }
-
-// Term 是统一语言表格的一行。
 type Term struct {
 	ID, Name, Code, Def string
 	Banned              []string
@@ -320,96 +314,65 @@ type Term struct {
 	Line                int
 }
 
-// Change 是变更日志表格的一行；同一 CHG 编号可占多行。
-type Change struct {
-	ID, Date, Action string
-	Targets          []string
-	Note             string
-	File             string
-	Line             int
+var (
+	commas = strings.NewReplacer("、", ",", "，", ",")
+	caseID = regexp.MustCompile(`^AC-N?\d+-\d+/([NBE])\d+$`)
+)
+
+func (p *Project) tables(d *Doc) {
+	for _, t := range d.Tables {
+		if len(t.Header) == 0 {
+			continue
+		}
+		deps := d.Path == DependenciesFile && len(t.Header) >= 4 && t.Header[0] == "包"
+		for _, r := range t.Rows {
+			var col [5]string
+			copy(col[:], r.Cells)
+			a, b, c, v, w := col[0], col[1], col[2], col[3], col[4]
+			switch {
+			case deps:
+				p.Dependencies = append(p.Dependencies, Dependency{a, b, c, v, d.Path, r.Line})
+			case strings.HasPrefix(a, "TERM"):
+				banned := SplitList(commas.Replace(w))
+				p.Terms = append(p.Terms, Term{a, b, c, v, banned, d.Path, r.Line})
+			case strings.HasPrefix(a, "CHG"):
+				p.Changes = append(p.Changes, Change{a, b, c, SplitList(v), w, d.Path, r.Line})
+			}
+		}
+	}
 }
 
-var caseRe = regexp.MustCompile(`^(AC-N?\d+-\d+)/([NBE])\d+$`)
-
-// Build 把多个 Doc 组装为项目模型，按编号建立索引；重复编号作为 Diagnostic 返回（IF-002）。
-//
 // harness:IF-002
 func Build(docs []*Doc) (*Project, []Diagnostic) {
-	p := &Project{Docs: docs, ByID: map[string]*Entity{}, ByKind: map[string][]*Entity{}, Cases: map[string]*Case{}}
-	var diags []Diagnostic
-	for _, d := range docs {
-		for _, e := range d.Entities {
-			if prev, ok := p.ByID[e.ID]; ok {
-				diags = append(diags, Diagnostic{e.File, e.Line, fmt.Sprintf("编号 %s 重复，首次定义在 %s:%d", e.ID, prev.File, prev.Line)})
-			} else {
-				p.ByID[e.ID] = e
-			}
+	p := &Project{Docs: docs, Cases: make(map[string]*Case), ByKind: make(map[string][]*Entity), ByID: make(map[string]*Entity)}
+	var issues []Diagnostic
+	for _, doc := range docs {
+		p.tables(doc)
+		for _, e := range doc.Entities {
 			p.ByKind[e.Kind] = append(p.ByKind[e.Kind], e)
-			for _, it := range e.Items {
-				for _, c := range it.Children {
-					m := caseRe.FindStringSubmatch(c.ID)
-					cs := &Case{ID: c.ID, AC: it.ID, Req: e.ID, Text: c.Text, File: e.File, Line: c.Line}
-					if m != nil {
-						cs.Category = m[2][0]
-					}
-					if _, dup := p.Cases[c.ID]; dup {
-						diags = append(diags, Diagnostic{e.File, c.Line, fmt.Sprintf("用例编号 %s 重复", c.ID)})
+			if first := p.ByID[e.ID]; first == nil {
+				p.ByID[e.ID] = e
+			} else {
+				issues = append(issues, Diagnostic{e.File, e.Line, fmt.Sprintf("编号 %s 重复，首次定义在 %s:%d", e.ID, first.File, first.Line)})
+			}
+			for _, ac := range e.Items {
+				for _, item := range ac.Children {
+					id := item.ID
+					if p.Cases[id] != nil {
+						issues = append(issues, Diagnostic{e.File, item.Line, "用例编号 " + id + " 重复"})
 						continue
 					}
-					p.Cases[c.ID] = cs
-				}
-			}
-		}
-		for _, t := range d.Tables {
-			if len(t.Header) == 0 {
-				continue
-			}
-			if d.Path == DependenciesFile && len(t.Header) >= 4 && t.Header[0] == "包" {
-				for _, r := range t.Rows {
-					p.Dependencies = append(p.Dependencies, Dependency{Package: cell(r, 0), Ecosystem: cell(r, 1),
-						License: cell(r, 2), ADR: cell(r, 3), File: d.Path, Line: r.Line})
-				}
-				continue
-			}
-			for _, r := range t.Rows {
-				if len(r.Cells) == 0 {
-					continue
-				}
-				first := r.Cells[0]
-				switch {
-				case strings.HasPrefix(first, "TERM"):
-					p.Terms = append(p.Terms, Term{
-						ID: first, Name: cell(r, 1), Code: cell(r, 2), Def: cell(r, 3),
-						Banned: splitBanned(cell(r, 4)), File: d.Path, Line: r.Line,
-					})
-				case strings.HasPrefix(first, "CHG"):
-					p.Changes = append(p.Changes, Change{
-						ID: first, Date: cell(r, 1), Action: cell(r, 2), Targets: SplitList(cell(r, 3)),
-						Note: cell(r, 4), File: d.Path, Line: r.Line,
-					})
+					test := &Case{Req: e.ID, AC: ac.ID, ID: id, File: e.File, Line: item.Line, Text: item.Text}
+					if m := caseID.FindStringSubmatch(id); m != nil {
+						test.Category = m[1][0]
+					}
+					p.Cases[id] = test
 				}
 			}
 		}
 	}
-	for k := range p.ByKind {
-		sort.SliceStable(p.ByKind[k], func(i, j int) bool { return p.ByKind[k][i].ID < p.ByKind[k][j].ID })
+	for _, group := range p.ByKind {
+		slices.SortStableFunc(group, func(a, b *Entity) int { return strings.Compare(a.ID, b.ID) })
 	}
-	return p, diags
-}
-
-func cell(r Row, i int) string {
-	if i < len(r.Cells) {
-		return r.Cells[i]
-	}
-	return ""
-}
-
-func splitBanned(v string) []string {
-	var out []string
-	for _, s := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == '、' || r == '，' }) {
-		if s = strings.TrimSpace(s); s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
+	return p, issues
 }

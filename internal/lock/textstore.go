@@ -41,7 +41,7 @@ type slimLock struct {
 //
 // harness:IF-074
 func ReadTexts(path string) (map[string]string, error) {
-	raw, err := readApprovalFile(filepath.Dir(filepath.Dir(path)), path)
+	raw, err := readSingle(filepath.Dir(filepath.Dir(path)), path)
 	if errors.Is(err, fs.ErrNotExist) {
 		raw, err = nil, nil
 	}
@@ -137,7 +137,7 @@ func (l *Lock) WriteV3(lockPath, textPath string, archived map[string]bool) erro
 		Deps:      l.Deps,
 		Contracts: l.Contracts,
 	}
-	b, err := marshalSorted(payload)
+	b, err := canonical(payload)
 	if err != nil {
 		return err
 	}

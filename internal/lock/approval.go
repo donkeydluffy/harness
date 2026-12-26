@@ -23,7 +23,7 @@ func withApprovalLock(root, batch string, fn func(string) error) error {
 		return fmt.Errorf("批准批次 %s 打开写锁：%w", batch, err)
 	}
 	defer f.Close()
-	if err := lockWriter(f); err != nil {
+	if err := acquire(f, true); err != nil {
 		return fmt.Errorf("批准批次 %s 获取写锁：%w", batch, err)
 	}
 	return fn(dir)
@@ -47,7 +47,7 @@ func UpdateArchive(root, batch string, release int, update func(*Lock, map[strin
 		if err != nil {
 			return fmt.Errorf("批准批次 %s 读取基线：%w", batch, err)
 		}
-		current, err := decodeLock(path, original[1])
+		current, err := parseMain(path, original[1])
 		if err != nil {
 			return fmt.Errorf("批准批次 %s 重载主锁：%w", batch, err)
 		}

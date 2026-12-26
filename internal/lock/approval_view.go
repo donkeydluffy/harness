@@ -36,7 +36,7 @@ func readView(root string, withTexts bool, read func(string) ([]byte, error)) (A
 	f, err := os.Open(path)
 	if err == nil {
 		defer f.Close()
-		if err := tryReader(f); err != nil {
+		if err := acquire(f, false); err != nil {
 			return empty, err
 		}
 	} else if !noTransactionPath(err) {
@@ -69,7 +69,7 @@ func readView(root string, withTexts bool, read func(string) ([]byte, error)) (A
 	if err != nil {
 		return empty, err
 	}
-	current, parseErr := decodeLock(main, raw)
+	current, parseErr := parseMain(main, raw)
 	view := ApprovalView{Current: current}
 	if parseErr == nil && withTexts && current.Version >= SlimVersion {
 		body, err := read(text)

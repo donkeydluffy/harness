@@ -265,8 +265,8 @@ func recoverApproval(root, dir string) error {
 }
 
 // 单文件兼容入口只读。未决事务交还合法写入者处理。
-func readApprovalFile(root, path string) ([]byte, error) {
-	b, err := os.ReadFile(path)
+func readSingle(root, path string) ([]byte, error) {
+	b, err := oldBytes(path)
 	for _, name := range []string{"pending", "committed"} {
 		if _, e := os.Lstat(filepath.Join(root, approvalDir, name)); !noTransactionPath(e) {
 			return nil, ErrApprovalBusy

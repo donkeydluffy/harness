@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -60,183 +62,128 @@ type TokenError struct{ Path, Msg string }
 
 func (e TokenError) Error() string { return e.Path + "：" + e.Msg }
 
-var supported = map[string]bool{"color": true, "dimension": true, "fontFamily": true, "fontWeight": true, "number": true, "shadow": true}
-
-type rawToken struct {
-	typ     string
-	val     any
-	hasDark bool
-	dark    any
+type object = map[string]any
+type leaf struct {
+	DesignToken
+	day, night            any
+	override, ready, busy bool
+}
+type catalog struct {
+	byName map[string]*leaf
+	issues []TokenError
 }
 
-type parser struct {
-	raw      map[string]rawToken
-	done     map[string]string
-	doneDark map[string]string
-	stack    map[string]bool
-	errs     []TokenError
+func (c *catalog) bad(key, msg string, args ...any) (string, bool) {
+	c.issues = append(c.issues, TokenError{key, fmt.Sprintf(msg, args...)})
+	return "", false
 }
-
-func (p *parser) fail(path, format string, a ...any) {
-	p.errs = append(p.errs, TokenError{Path: path, Msg: fmt.Sprintf(format, a...)})
+func extension(node object) object {
+	ext, _ := node["$extensions"].(object)
+	h, _ := ext["harness"].(object)
+	return h
 }
-
-// Parse 解析 token 文件。有错误时返回全部错误，Tokens 为 nil。
 func Parse(data []byte) (*Tokens, []TokenError) {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	var root map[string]any
-	if err := dec.Decode(&root); err != nil {
-		return nil, []TokenError{{Path: TokenFile, Msg: "不是合法的 JSON 对象：" + err.Error()}}
+	var root object
+	input := json.NewDecoder(bytes.NewReader(data))
+	input.UseNumber()
+	if e := input.Decode(&root); e != nil {
+		return nil, []TokenError{{TokenFile, "不是合法的 JSON 对象：" + e.Error()}}
 	}
-	p := &parser{raw: map[string]rawToken{}, done: map[string]string{}, doneDark: map[string]string{}, stack: map[string]bool{}}
-	p.walk(root, "", "")
-	t := &Tokens{}
-	paths := make([]string, 0, len(p.raw))
-	for path := range p.raw {
-		paths = append(paths, path)
-	}
-	sort.Strings(paths)
-	for _, path := range paths {
-		v, ok := p.resolve(path)
-		dark, darkOK := p.resolveDark(path)
-		if ok && darkOK {
-			t.List = append(t.List, DesignToken{Path: path, Type: p.raw[path].typ, Value: v, Dark: dark})
+	c := catalog{byName: map[string]*leaf{}}
+	c.collect(root, "", "", true)
+	result := new(Tokens)
+	for _, name := range slices.Sorted(maps.Keys(c.byName)) {
+		item := c.byName[name]
+		_, ok := c.eval(item, false)
+		_, valid := c.eval(item, true)
+		if ok && valid {
+			result.List = append(result.List, item.DesignToken)
 		}
 	}
-	t.Pairs = p.pairs(root)
-	if len(p.errs) > 0 {
-		sort.SliceStable(p.errs, func(i, j int) bool { return p.errs[i].Path < p.errs[j].Path })
-		return nil, p.errs
+	if pairs, ok := extension(root)["contrast"]; ok {
+		result.Pairs = c.contrasts(pairs)
 	}
-	return t, nil
+	if len(c.issues) == 0 {
+		return result, nil
+	}
+	slices.SortStableFunc(c.issues, func(x, y TokenError) int { return strings.Compare(x.Path, y.Path) })
+	return nil, c.issues
 }
-
-// walk 遍历组：含 $value 的对象是 token，其余非 $ 键是下层组或 token，组的 $type 由下层继承。
-func (p *parser) walk(node map[string]any, path, inherited string) {
-	if typ, ok := node["$type"].(string); ok {
-		inherited = typ
+func (c *catalog) collect(node object, name, kind string, root bool) {
+	if declared, ok := node["$type"].(string); ok {
+		kind = declared
 	}
-	if v, ok := node["$value"]; ok {
-		switch {
-		case inherited == "":
-			p.fail(path, "缺少 $type，所在组也没有 $type")
-		case !supported[inherited]:
-			p.fail(path, "$type %q 不受支持（支持 color、dimension、fontFamily、fontWeight、number、shadow）", inherited)
-		default:
-			rt := rawToken{typ: inherited, val: v}
-			if ext, _ := node["$extensions"].(map[string]any); ext != nil {
-				if h, _ := ext["harness"].(map[string]any); h != nil {
-					if dv, has := h["dark"]; has {
-						if inherited != "color" {
-							p.fail(path, "只有颜色 token 可在 $extensions.harness.dark 中声明深色值")
-							return
-						}
-						rt.hasDark, rt.dark = true, dv
-					}
-				}
+	if value, ok := node["$value"]; ok {
+		night, explicit := extension(node)["dark"]
+		switch kind {
+		case "":
+			c.bad(name, "缺少 $type，所在组也没有 $type")
+		case "color", "dimension", "shadow", "fontFamily", "fontWeight", "number":
+			if explicit && kind != "color" {
+				c.bad(name, "只有颜色 token 可在 $extensions.harness.dark 中声明深色值")
+				return
 			}
-			p.raw[path] = rt
+			c.byName[name] = &leaf{DesignToken: DesignToken{Path: name, Type: kind}, day: value, night: night, override: explicit}
+		default:
+			c.bad(name, "$type %q 不受支持（支持 color、dimension、fontFamily、fontWeight、number、shadow）", kind)
 		}
 		return
 	}
-	keys := make([]string, 0, len(node))
-	for k := range node {
-		if !strings.HasPrefix(k, "$") {
-			keys = append(keys, k)
-		}
+	found := false
+	if name != "" {
+		name += "."
 	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		child := k
-		if path != "" {
-			child = path + "." + k
-		}
-		m, ok := node[k].(map[string]any)
-		if !ok {
-			p.fail(child, "缺少 $value：既不是组也不是 token")
+	for _, k := range slices.Sorted(maps.Keys(node)) {
+		if strings.HasPrefix(k, "$") {
 			continue
 		}
-		if len(m) == 0 || !hasChild(m) {
-			p.fail(child, "缺少 $value")
-			continue
+		found = true
+		if child, ok := node[k].(object); ok {
+			c.collect(child, name+k, kind, false)
+		} else {
+			c.bad(name+k, "缺少 $value：既不是组也不是 token")
 		}
-		p.walk(m, child, inherited)
+	}
+	if !found && !root {
+		c.bad(strings.TrimSuffix(name, "."), "缺少 $value")
 	}
 }
-
-func hasChild(m map[string]any) bool {
-	for k := range m {
-		if k == "$value" || !strings.HasPrefix(k, "$") {
-			return true
-		}
+func alias(value any) string {
+	s, _ := value.(string)
+	if len(s) > 2 && s[0] == '{' && s[len(s)-1] == '}' && !strings.ContainsAny(s[1:len(s)-1], "{}") {
+		return s[1 : len(s)-1]
 	}
-	return false
+	return ""
 }
-
-var aliasRe = regexp.MustCompile(`^\{([^{}]+)\}$`)
-
-// alias 返回别名引用的 token 路径。
-func alias(v any) (string, bool) {
-	s, ok := v.(string)
-	if !ok {
-		return "", false
-	}
-	m := aliasRe.FindStringSubmatch(s)
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
-}
-
-// resolve 返回 token 解析别名后的 CSS 值；出错时已记录错误。
-func (p *parser) resolve(path string) (string, bool) {
-	if v, ok := p.done[path]; ok {
-		return v, true
-	}
-	if p.stack[path] {
-		p.fail(path, "别名成环")
-		return "", false
-	}
-	p.stack[path] = true
-	defer delete(p.stack, path)
-	r := p.raw[path]
-	v, ok := p.value(path, r.typ, r.val)
-	if ok {
-		p.done[path] = v
-	}
-	return v, ok
-}
-
-// resolveDark 返回颜色 token 解析后的深色值；未声明且别名链也无深色值时返回 "", true。
-func (p *parser) resolveDark(path string) (string, bool) {
-	if v, ok := p.doneDark[path]; ok {
-		return v, true
-	}
-	r := p.raw[path]
-	if r.typ != "color" {
-		return "", true
-	}
-	if r.hasDark {
-		v, ok := p.value(path, "color", r.dark)
-		if ok {
-			p.doneDark[path] = v
+func (c *catalog) eval(d *leaf, dark bool) (string, bool) {
+	if dark {
+		if d.Dark != "" || d.Type != "color" {
+			return d.Dark, true
 		}
-		return v, ok
-	}
-	if target, ok := alias(r.val); ok {
-		if _, exists := p.raw[target]; !exists || p.raw[target].typ != "color" || p.stack[path] {
-			return "", true // 缺失、类型不匹配或成环已由 resolve 报告
+		var ok bool
+		if d.override {
+			d.Dark, ok = c.render(d.Path, "color", d.night)
+		} else {
+			target := c.byName[alias(d.day)]
+			if d.busy || target == nil || target.Type != "color" || alias(d.day) == "" {
+				return "", true
+			}
+			d.busy = true
+			d.Dark, ok = c.eval(target, true)
+			d.busy = false
 		}
-		p.stack[path] = true
-		defer delete(p.stack, path)
-		v, ok := p.resolveDark(target)
-		if ok && v != "" {
-			p.doneDark[path] = v
-		}
-		return v, ok
+		return d.Dark, ok
 	}
-	return "", true
+	if d.ready {
+		return d.Value, true
+	}
+	if d.busy {
+		return c.bad(d.Path, "别名成环")
+	}
+	d.busy = true
+	d.Value, d.ready = c.render(d.Path, d.Type, d.day)
+	d.busy = false
+	return d.Value, d.ready
 }
 
 const hexPattern = `#(?:[[:xdigit:]]{8}|[[:xdigit:]]{6}|[[:xdigit:]]{3,4})`
@@ -254,30 +201,24 @@ func decimal(v any) (float64, bool) {
 	f, e := n.Float64()
 	return f, e == nil
 }
-
-func (p *parser) bad(key, msg string, args ...any) (string, bool) {
-	p.fail(key, msg, args...)
-	return "", false
-}
-
-func (p *parser) value(path, kind string, v any) (string, bool) {
-	if ref, ok := alias(v); ok {
-		r, exists := p.raw[ref]
-		if !exists {
-			return p.bad(path, "别名 {%s} 引用的 token 不存在", ref)
+func (c *catalog) render(path, kind string, v any) (string, bool) {
+	if ref := alias(v); ref != "" {
+		target := c.byName[ref]
+		if target == nil {
+			return c.bad(path, "别名 {%s} 引用的 token 不存在", ref)
 		}
-		if r.typ != kind {
-			return p.bad(path, "别名 {%s} 的类型为 %s，与 %s 不一致", ref, r.typ, kind)
+		if target.Type != kind {
+			return c.bad(path, "别名 {%s} 的类型为 %s，与 %s 不一致", ref, target.Type, kind)
 		}
-		return p.resolve(ref)
+		return c.eval(target, false)
 	}
 	str, isString := v.(string)
-	obj, _ := v.(map[string]any)
+	obj, _ := v.(object)
 	switch kind {
 	case "color":
 		if isString {
 			if !hexValue.MatchString(str) {
-				return p.bad(path, "颜色 %q 不是十六进制颜色", str)
+				return c.bad(path, "颜色 %q 不是十六进制颜色", str)
 			}
 			str = strings.ToLower(str)
 			if len(str) < 6 {
@@ -293,15 +234,15 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 			return str, true
 		}
 		if obj == nil {
-			return p.bad(path, "颜色须为十六进制字符串或颜色对象")
+			return c.bad(path, "颜色须为十六进制字符串或颜色对象")
 		}
 		if obj["colorSpace"] != "srgb" {
-			return p.bad(path, "颜色对象的 colorSpace 须为 srgb")
+			return c.bad(path, "颜色对象的 colorSpace 须为 srgb")
 		}
 		channels, _ := obj["components"].([]any)
 		const invalid = "颜色对象的 components 须为 3 个 0~1 的数"
 		if len(channels) != 3 {
-			return p.bad(path, invalid)
+			return c.bad(path, invalid)
 		}
 		if a, ok := obj["alpha"]; ok {
 			channels = append(channels, a)
@@ -311,9 +252,9 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 			f, ok := decimal(x)
 			if !ok || f < 0 || f > 1 {
 				if i == 3 {
-					return p.bad(path, "颜色对象的 alpha 须为 0~1 的数")
+					return c.bad(path, "颜色对象的 alpha 须为 0~1 的数")
 				}
-				return p.bad(path, invalid)
+				return c.bad(path, invalid)
 			}
 			if i < 3 || f < 1 {
 				rgb += fmt.Sprintf("%02x", int(math.Round(255*f)))
@@ -328,7 +269,7 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 		if n, ok := decimal(obj["value"]); ok && (unit == "px" || unit == "rem" || unit == "em") {
 			return strconv.FormatFloat(n, 'f', -1, 64) + unit, true
 		}
-		return p.bad(path, "尺寸须为带 px、rem、em 单位的数值")
+		return c.bad(path, "尺寸须为带 px、rem、em 单位的数值")
 	case "fontFamily":
 		list, _ := v.([]any)
 		if isString {
@@ -336,13 +277,13 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 		}
 		const invalid = "字体族须为字符串或字符串数组"
 		if len(list) == 0 {
-			return p.bad(path, invalid)
+			return c.bad(path, invalid)
 		}
 		names := make([]string, len(list))
 		for i, item := range list {
 			s, ok := item.(string)
 			if !ok {
-				return p.bad(path, invalid)
+				return c.bad(path, invalid)
 			}
 			if strings.Contains(s, " ") {
 				s = "\"" + s + "\""
@@ -357,9 +298,9 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 		}
 		var shadows []string
 		for _, layer := range layers {
-			fields, ok := layer.(map[string]any)
+			fields, ok := layer.(object)
 			if !ok {
-				return p.bad(path, "阴影须为对象或对象数组")
+				return c.bad(path, "阴影须为对象或对象数组")
 			}
 			var parts []string
 			if fields["inset"] == true {
@@ -374,9 +315,9 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 					if key == "spread" {
 						continue
 					}
-					return p.bad(path, "阴影缺少 %s", key)
+					return c.bad(path, "阴影缺少 %s", key)
 				}
-				val, ok := p.value(path, typ, member)
+				val, ok := c.render(path, typ, member)
 				if !ok {
 					return "", false
 				}
@@ -392,58 +333,39 @@ func (p *parser) value(path, kind string, v any) (string, bool) {
 		if kind == "fontWeight" && str != "" {
 			return str, true
 		}
-		return p.bad(path, "值须为数字")
+		return c.bad(path, "值须为数字")
 	}
 }
-
-// pairs 读取根 $extensions.harness.contrast，引用须为已存在的颜色 token。
-func (p *parser) pairs(root map[string]any) []ContrastPair {
-	ext, _ := root["$extensions"].(map[string]any)
-	h, _ := ext["harness"].(map[string]any)
-	raw, exists := h["contrast"]
-	if !exists {
-		return nil
-	}
-	list, ok := raw.([]any)
+func (c *catalog) contrasts(raw any) (out []ContrastPair) {
+	const base = "$extensions.harness.contrast"
+	pairs, ok := raw.([]any)
 	if !ok {
-		p.fail("$extensions.harness.contrast", "须为数组")
-		return nil
+		c.bad(base, "须为数组")
+		return
 	}
-	var out []ContrastPair
-	for i, x := range list {
-		where := fmt.Sprintf("$extensions.harness.contrast[%d]", i)
-		m, _ := x.(map[string]any)
-		var cp ContrastPair
-		ok := true
-		for _, f := range []struct {
-			key string
-			dst *string
-		}{{"foreground", &cp.Foreground}, {"background", &cp.Background}} {
-			target, isAlias := alias(m[f.key])
-			r, exists := p.raw[target]
+	for i, pair := range pairs {
+		data, _ := pair.(object)
+		pos := fmt.Sprintf("%s[%d]", base, i)
+		before := len(c.issues)
+		for _, key := range []string{"foreground", "background"} {
+			name := alias(data[key])
+			d := c.byName[name]
 			switch {
-			case !isAlias:
-				p.fail(where, "%s 须写作 {token 路径}", f.key)
-				ok = false
-			case !exists:
-				p.fail(where, "%s 引用的 token {%s} 不存在", f.key, target)
-				ok = false
-			case r.typ != "color":
-				p.fail(where, "%s 引用的 token {%s} 不是颜色", f.key, target)
-				ok = false
-			case len(p.done[target]) == 9:
-				p.fail(where, "%s 引用的颜色 {%s} 带透明度，无法计算对比度", f.key, target)
-				ok = false
-			case len(p.doneDark[target]) == 9:
-				p.fail(where, "%s 引用的深色值 {%s} 带透明度，无法计算对比度", f.key, target)
-				ok = false
+			case name == "":
+				c.bad(pos, "%s 须写作 {token 路径}", key)
+			case d == nil:
+				c.bad(pos, "%s 引用的 token {%s} 不存在", key, name)
+			case d.Type != "color":
+				c.bad(pos, "%s 引用的 token {%s} 不是颜色", key, name)
+			case len(d.Value) == 9:
+				c.bad(pos, "%s 引用的颜色 {%s} 带透明度，无法计算对比度", key, name)
+			case len(d.Dark) == 9:
+				c.bad(pos, "%s 引用的深色值 {%s} 带透明度，无法计算对比度", key, name)
 			}
-			*f.dst = target
 		}
-		cp.Large, _ = m["large"].(bool)
-		if ok {
-			out = append(out, cp)
+		if before == len(c.issues) {
+			out = append(out, ContrastPair{alias(data["foreground"]), alias(data["background"]), data["large"] == true})
 		}
 	}
-	return out
+	return
 }

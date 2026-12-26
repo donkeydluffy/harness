@@ -78,6 +78,10 @@ func Open(dir string) (Repo, error) {
 	return &repo{root: strings.TrimSpace(string(out))}, nil
 }
 
+func (r repo) output(args ...string) ([]byte, error) {
+	return run(r.root, args...)
+}
+
 func run(dir string, args ...string) ([]byte, error) {
 	cmd := exec.Command("git", append([]string{"-c", "core.quotepath=off"}, args...)...)
 	cmd.Dir = dir
@@ -138,6 +142,23 @@ func (r *repo) Staged() ([]FileChange, error) {
 	return r.changes("diff", "--cached", "-M")
 }
 
+func stats(raw string, status map[string]string) (list []FileChange) {
+	for row := range strings.SplitSeq(raw, "\n") {
+		cols := strings.Split(strings.TrimRight(row, "\r"), "\t")
+		if len(cols) < 3 {
+			continue
+		}
+		file := cols[len(cols)-1]
+		if strings.Contains(file, " => ") {
+			file = renamed(file)
+		}
+		add, _ := strconv.Atoi(cols[0])
+		del, _ := strconv.Atoi(cols[1])
+		list = append(list, FileChange{file, add, del, status[file]})
+	}
+	return
+}
+
 func (r *repo) changes(args ...string) ([]FileChange, error) {
 	num, err := run(r.root, append(append([]string{}, args...), "--numstat")...)
 	if err != nil {
@@ -154,21 +175,7 @@ func (r *repo) changes(args ...string) ([]FileChange, error) {
 			status[f[len(f)-1]] = f[0][:1]
 		}
 	}
-	var out []FileChange
-	for _, l := range strings.Split(strings.TrimSpace(string(num)), "\n") {
-		f := strings.Split(l, "\t")
-		if len(f) < 3 {
-			continue
-		}
-		path := f[len(f)-1]
-		if i := strings.Index(path, " => "); i >= 0 { // 重命名 a => b 或 dir/{a => b}
-			path = renamed(path)
-		}
-		a, _ := strconv.Atoi(f[0]) // 二进制文件为 "-"，计 0
-		d, _ := strconv.Atoi(f[1])
-		out = append(out, FileChange{Path: path, Added: a, Deleted: d, Status: status[path]})
-	}
-	return out, nil
+	return stats(string(num), status), nil
 }
 
 func renamed(p string) string {
@@ -212,11 +219,18 @@ func (r *repo) unborn() bool {
 	return errors.As(err, &exit) && exit.ExitCode() == 1
 }
 
-func (r *repo) MergeBase(ref string) (string, error) {
+func (r *repo) headError() error {
 	if _, err := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
 		if r.unborn() {
-			return "", ErrNoCommits
+			return ErrNoCommits
 		}
+		return err
+	}
+	return nil
+}
+
+func (r *repo) MergeBase(ref string) (string, error) {
+	if err := r.headError(); err != nil {
 		return "", err
 	}
 	out, err := run(r.root, "merge-base", "HEAD", ref)
@@ -276,19 +290,4 @@ func (r *repo) DiffFiles(rev string) ([]FileChange, error) {
 		out = append(out, FileChange{Path: p, Added: bytes.Count(b, []byte("\n")), Status: "A"})
 	}
 	return out, nil
-}
-
-// RecentHistory 通过单次 git log -n <limit> --numstat 批量读取最近 limit 条提交历史（IF-070）。
-func (r *repo) RecentHistory(limit int) ([]CommitEntry, error) {
-	if limit <= 0 {
-		return nil, fmt.Errorf("提交窗口 limit 必须大于 0，实际为 %d", limit)
-	}
-	out, err := run(r.root, "log", "-n", strconv.Itoa(limit), "--numstat", "-M", "--format=%x1e%H%x00%aE%x00%aN%x00%B%x1f")
-	if err != nil {
-		if _, headErr := run(r.root, "rev-parse", "--verify", "-q", "HEAD"); headErr != nil && r.unborn() {
-			return nil, ErrNoCommits
-		}
-		return nil, err
-	}
-	return parseHistoryOutput(out), nil
 }

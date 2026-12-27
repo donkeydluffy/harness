@@ -1,66 +1,41 @@
-// Package design 是 UI 设计规范的领域模型：解析 W3C DTCG 格式的设计 token 文件，
-// 计算对比度组合的对比度，扫描规范外样式值（FR-015，ADR-029）。只处理传入的字节，不读文件系统。
 package design
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 )
 
-// TokenFile 是设计 token 文件的仓库相对路径；文件不存在时 ui 检查不运行（AC-015-1/B1）。
 // harness:IF-053
 const TokenFile = "design/tokens.json"
 
-// DesignToken 是解析别名后的一个设计 token。
-type DesignToken struct {
-	Path  string // 组名与 token 名以 . 连接，如 color.primary
-	Type  string // color、dimension、fontFamily、fontWeight、number、shadow（含从组继承的 $type）
-	Value string // 解析别名后的浅色值，如 #0a84ff、16px、0 1px 2px #00000033
-	Dark  string // 颜色 token 在 $extensions.harness.dark 声明或经别名继承的深色值；未声明时为空
-}
-
-// DarkValue 返回深色主题下的值；未声明深色值时回落为浅色 Value（AC-064-1/B1）。
-func (d DesignToken) DarkValue() string {
-	if d.Dark != "" {
-		return d.Dark
-	}
-	return d.Value
-}
-
-// ContrastPair 是 $extensions.harness.contrast 中声明的一组前景与背景（TERM-031）。
-type ContrastPair struct {
-	Foreground, Background string // token 路径
-	Large                  bool   // 大字号按 3:1 判定，否则按 4.5:1
-}
-
-// Tokens 是解析后的 token 文件。
+type DesignToken struct{ Path, Type, Value, Dark string }
 type Tokens struct {
-	List  []DesignToken // 按 Path 排序
+	List  []DesignToken
 	Pairs []ContrastPair
 }
-
-// Get 按路径查找 token。
-func (t *Tokens) Get(path string) (DesignToken, bool) {
-	i := sort.Search(len(t.List), func(i int) bool { return t.List[i].Path >= path })
-	if i < len(t.List) && t.List[i].Path == path {
-		return t.List[i], true
-	}
-	return DesignToken{}, false
+type ContrastPair struct {
+	Foreground, Background string
+	Large                  bool
 }
-
-// TokenError 指出 token 文件中的一处错误：缺少 $value、$type 不受支持、别名引用不存在的 token、
-// 别名成环、颜色或尺寸值无法解析、对比度组合引用不存在的 token 或非颜色 token。
 type TokenError struct{ Path, Msg string }
 
-func (e TokenError) Error() string { return e.Path + "：" + e.Msg }
+func (e TokenError) Error() string      { return e.Path + "：" + e.Msg }
+func (d DesignToken) DarkValue() string { return cmp.Or(d.Dark, d.Value) }
+func (t *Tokens) Get(path string) (DesignToken, bool) {
+	i, found := slices.BinarySearchFunc(t.List, path, func(d DesignToken, k string) int { return strings.Compare(d.Path, k) })
+	if !found {
+		return DesignToken{}, false
+	}
+	return t.List[i], true
+}
 
 type object = map[string]any
 type leaf struct {

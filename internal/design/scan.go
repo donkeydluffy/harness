@@ -4,37 +4,32 @@ import (
 	"maps"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 )
 
-// Finding 是一处规范外样式值。
 type Finding struct {
-	Line int
-	Kind string // color、length、arbitrary（Tailwind 任意值）
-	Text string // 命中的字面量，如 #ff0000、13px、bg-[#123456]
-	Debt string // 同一行 harness:ignore-ui 注释引用的 DEBT 编号；没有时为空
+	Line             int
+	Kind, Text, Debt string
 }
 
 var (
-	ignoreRe    = regexp.MustCompile(`harness:ignore-ui\b(?:.*?\b(DEBT-\d+))?`)
-	arbitraryRe = regexp.MustCompile(`(?:^|[\s"'` + "`" + `{:!])((?:-?[a-z][a-z0-9-]*:)*-?[a-z][a-z0-9-]*-\[[^\]\s]+\])`)
-	hexColorRe  = regexp.MustCompile(`(?:^|[^&\w#])(#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4}))\b`)
-	colorFuncRe = regexp.MustCompile(`\b((?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^)]*\))`)
-	declRe      = regexp.MustCompile(`([A-Za-z][A-Za-z-]*)\s*:\s*['"]?([^;'"{}]+)`)
-	jsxDeclRe   = regexp.MustCompile(`([A-Za-z][A-Za-z-]*)\s*:\s*['"]?([^;'"{},]+)`) // 行内样式对象以逗号分隔属性
-	lengthRe    = regexp.MustCompile(`(?:^|[^\w.#-])(-?\d*\.?\d+)(px|rem|em|pt)\b`)
-	numberRe    = regexp.MustCompile(`^\s*(-?\d*\.?\d+)\s*,?\s*$`)
-	varRe       = regexp.MustCompile(`var\([^)]*\)`)
-	wordRe      = regexp.MustCompile(`[A-Za-z]+`)
-	upperRe     = regexp.MustCompile(`[A-Z]`)
-	lengthProp  = regexp.MustCompile(`^(font-size|margin(-\w+)*|padding(-\w+)*|gap|row-gap|column-gap|border(-\w+)*-radius|border-radius|box-shadow|text-shadow)$`)
-	colorProp   = regexp.MustCompile(`^(color|background(-color)?|border(-\w+)*(-color)?|outline(-color)?|fill|stroke|caret-color|accent-color|text-decoration-color|column-rule-color|box-shadow|text-shadow)$`)
-	comment     = regexp.MustCompile(`^(?://|/\*|\*|<!--)`)
+	ignore     = regexp.MustCompile(`harness:ignore-ui\b(?:.*?\b(DEBT-[0-9]+))?`)
+	comment    = regexp.MustCompile(`^(?://|/\*|\*|<!--)`)
+	colorNames = map[string]bool{}
 )
 
-func named(s string) bool { return namedColors[strings.ToLower(s)] }
+func init() {
+	for name := range strings.FieldsSeq(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan
+ darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet
+ deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon
+ lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon
+ mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+ rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`) {
+		colorNames[name] = true
+	}
+}
+func named(s string) bool { return colorNames[strings.ToLower(s)] }
 
 type scanLine struct {
 	text     string
@@ -56,7 +51,6 @@ func (l *scanLine) add(at int, kind, text string) {
 	}
 	l.hits[at] = Finding{Kind: kind, Text: text}
 }
-
 func inspect(src []byte, handle func(*scanLine)) (out []Finding) {
 	n := 0
 	for raw := range strings.SplitSeq(string(src), "\n") {
@@ -70,7 +64,7 @@ func inspect(src []byte, handle func(*scanLine)) (out []Finding) {
 			continue
 		}
 		debt := ""
-		if ref := ignoreRe.FindStringSubmatch(raw); ref != nil {
+		if ref := ignore.FindStringSubmatch(raw); ref != nil {
 			debt = ref[1]
 		}
 		for _, i := range slices.Sorted(maps.Keys(l.hits)) {
@@ -163,119 +157,72 @@ func (xamlScanner) Scan(_ string, src []byte) []Finding {
 	})
 }
 
-// Scan 按行扫描 Web 样式与界面代码文件，返回按行排序的规范外样式值。
+const (
+	util      = `-?[a-z][a-z0-9-]*`
+	cssNum    = `(-?\d*\.?\d+)`
+	declStart = `([a-zA-Z][a-zA-Z-]*)\s*:\s*['"]?([^;'"{`
+)
+
+var (
+	arbitrary  = regexp.MustCompile(`(?:^|[\s"'` + "\x60" + `{:!])((?:` + util + `:)*` + util + `-\[[^\s\]]+\])`)
+	literal    = regexp.MustCompile(`(?:^|[^#&\w])(` + hexPattern + `)\b`)
+	functional = regexp.MustCompile(`\b((?:hwb|rgba?|hsla?|(?:ok)?(?:lab|lch))\([^)]*\))`)
+	cssDecl    = regexp.MustCompile(declStart + `}]+)`)
+	jsxDecl    = regexp.MustCompile(declStart + `},]+)`)
+	upper      = regexp.MustCompile("[A-Z]")
+	variable   = regexp.MustCompile(`var\([^)]*\)`)
+	word       = regexp.MustCompile("[a-zA-Z]+")
+	cssLength  = regexp.MustCompile(`(?:^|[^\w.#-])` + cssNum + `(?:px|r?em|pt)\b`)
+	jsxLength  = regexp.MustCompile(`^\s*` + cssNum + `\s*,?\s*$`)
+	sized      = regexp.MustCompile(`^(?:font-size|(?:margin|padding)(?:-\w+)*|(?:(?:row|column)-)?gap|border(?:-\w+)*-radius|(?:box|text)-shadow)$`)
+	colored    = regexp.MustCompile(`^(?:color|(?:background|outline)(?:-color)?|border(?:-\w+)*|stroke|fill|(?:caret|accent|text-decoration|column-rule)-color|(?:box|text)-shadow)$`)
+)
+
 func (webScanner) Scan(ext string, src []byte) []Finding {
-	jsx := ext == ".jsx" || ext == ".tsx"
-	var out []Finding
-	for i, line := range strings.Split(string(src), "\n") {
-		if commentLine(line) {
-			continue
+	decl := cssDecl
+	if ext == ".jsx" || ext == ".tsx" {
+		decl = jsxDecl
+	}
+	return inspect(src, func(l *scanLine) {
+		s := l.text
+		spans := arbitrary.FindAllStringSubmatchIndex(s, -1)
+		for _, m := range spans {
+			l.add(m[2], "arbitrary", s[m[2]:m[3]])
 		}
-		debt := ""
-		if m := ignoreRe.FindStringSubmatch(line); m != nil {
-			debt = m[1]
-		}
-		var spans [][2]int // Tailwind 任意值所在区间，其中的颜色与长度不再单独报告
-		var found []struct {
-			pos int
-			f   Finding
-		}
-		add := func(pos int, kind, text string) {
-			for _, s := range spans {
-				if pos >= s[0] && pos < s[1] {
-					return
-				}
+		l.excluded = spans
+		for _, pat := range []*regexp.Regexp{literal, functional} {
+			for _, m := range pat.FindAllStringSubmatchIndex(s, -1) {
+				l.add(m[2], "color", s[m[2]:m[3]])
 			}
-			for _, x := range found {
-				if x.pos == pos {
-					return
-				}
-			}
-			found = append(found, struct {
-				pos int
-				f   Finding
-			}{pos, Finding{Line: i + 1, Kind: kind, Text: text, Debt: debt}})
 		}
-		for _, m := range arbitraryRe.FindAllStringSubmatchIndex(line, -1) {
-			add(m[2], "arbitrary", line[m[2]:m[3]])
-			spans = append(spans, [2]int{m[2], m[3]})
-		}
-		for _, m := range hexColorRe.FindAllStringSubmatchIndex(line, -1) {
-			add(m[2], "color", line[m[2]:m[3]])
-		}
-		for _, m := range colorFuncRe.FindAllStringSubmatchIndex(line, -1) {
-			add(m[2], "color", line[m[2]:m[3]])
-		}
-		decl := declRe
-		if jsx {
-			decl = jsxDeclRe
-		}
-		for _, m := range decl.FindAllStringSubmatchIndex(line, -1) {
-			prop := kebab(line[m[2]:m[3]])
-			vs, ve := m[4], m[5]
-			value := varRe.ReplaceAllStringFunc(line[vs:ve], func(s string) string { return strings.Repeat(" ", len(s)) })
-			if colorProp.MatchString(prop) {
-				for _, w := range wordRe.FindAllStringIndex(value, -1) {
-					if namedColors[strings.ToLower(value[w[0]:w[1]])] {
-						add(vs+w[0], "color", value[w[0]:w[1]])
+		for _, m := range decl.FindAllStringSubmatchIndex(s, -1) {
+			key := strings.ToLower(upper.ReplaceAllString(s[m[2]:m[3]], "-$0"))
+			offset := m[4]
+			value := variable.ReplaceAllStringFunc(s[offset:m[5]], func(v string) string { return strings.Repeat(" ", len(v)) })
+			if colored.MatchString(key) {
+				for _, w := range word.FindAllStringIndex(value, -1) {
+					name := value[w[0]:w[1]]
+					if named(name) {
+						l.add(offset+w[0], "color", name)
 					}
 				}
 			}
-			if !lengthProp.MatchString(prop) {
+			if !sized.MatchString(key) {
 				continue
 			}
-			for _, l := range lengthRe.FindAllStringSubmatchIndex(value, -1) {
-				if f, _ := strconv.ParseFloat(value[l[2]:l[3]], 64); f != 0 {
-					add(vs+l[2], "length", value[l[2]:l[5]])
+			emit := func(loc []int, end int) {
+				if n, _ := strconv.ParseFloat(value[loc[2]:loc[3]], 64); n != 0 {
+					l.add(offset+loc[2], "length", value[loc[2]:end])
 				}
 			}
-			if n := numberRe.FindStringSubmatchIndex(value); jsx && n != nil {
-				if f, _ := strconv.ParseFloat(value[n[2]:n[3]], 64); f != 0 {
-					add(vs+n[2], "length", value[n[2]:n[3]])
+			for _, loc := range cssLength.FindAllStringSubmatchIndex(value, -1) {
+				emit(loc, loc[1])
+			}
+			if decl == jsxDecl {
+				if loc := jsxLength.FindStringSubmatchIndex(value); loc != nil {
+					emit(loc, loc[3])
 				}
 			}
 		}
-		sort.Slice(found, func(a, b int) bool { return found[a].pos < found[b].pos })
-		for _, x := range found {
-			out = append(out, x.f)
-		}
-	}
-	return out
+	})
 }
-
-// commentLine 判断整行是否为注释：注释中的 #123 之类多为编号而不是颜色。
-func commentLine(line string) bool {
-	t := strings.TrimSpace(line)
-	for _, p := range []string{"//", "/*", "*", "<!--"} {
-		if strings.HasPrefix(t, p) {
-			return true
-		}
-	}
-	return false
-}
-
-// kebab 把 camelCase 属性名转换为 CSS 写法，如 backgroundColor → background-color。
-func kebab(s string) string {
-	return strings.ToLower(upperRe.ReplaceAllStringFunc(s, func(u string) string { return "-" + u }))
-}
-
-// namedColors 是 CSS 颜色名；transparent、currentColor 等关键字不在其中（AC-015-2/B1）。
-var namedColors = func() map[string]bool {
-	m := map[string]bool{}
-	for _, n := range strings.Fields(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
-blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
-darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon
-darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey
-dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey
-honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
-lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue
-lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue
-mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue
-mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen
-paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue
-saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen
-steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`) {
-		m[n] = true
-	}
-	return m
-}()

@@ -534,3 +534,7 @@
 ### 2026-12-26 T-436
 - 结论：Done。分五笔不超过 400 行的提交合入 MOD-06 lock 模块（metadata.go、baseline.go、manifest.go、lock.go、filelock_unix.go、filelock_windows.go、textstore.go、approval_view.go、journal.go、approval.go、approval_tx.go）的等价精简，保持 IF-005、IF-006、IF-074、IF-081、IF-088、IF-098、IF-099 锚点与签名不变，v1/v2/v3 锁同态字节确定性、跨平台文件锁互斥、半写入事务恢复、只读视图一致性及核心模块 90% 覆盖率阈值全部通过。集成运行 QYW6QCKC7L63ZAI3ZSD7VURUFY，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：MOD-21 design、MOD-22 tokenfmt 与 MOD-17 custom 三个底座能力精简由 T-437 至 T-439 继续合入。
+
+### 2026-12-27 T-437
+- 结论：Done。分四笔不超过 400 行的提交合入 MOD-21 design 模块（design.go、contrast.go、scan.go、scanner.go）的等价精简，收敛 DTCG token 解析、颜色与阴影值规范化、WCAG 2.2 对比度计算以及 Web 与四类原生界面规范外样式扫描器，保持 IF-053、IF-054、IF-055 锚点与签名零漂移，核心模块覆盖率与 UI 规则样本全部通过。集成运行 U7R6MRLMOMAIUTOVCOKNDXDBCF，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：MOD-22 tokenfmt 与 MOD-17 custom 两个底座能力精简由 T-438、T-439 继续合入。

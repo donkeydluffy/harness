@@ -1294,7 +1294,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 按不超过 400 行的提交分批收敛 DTCG token 解析、颜色与尺寸值规范化、WCAG 2.2 对比度计算以及 Web 与原生界面规范外样式扫描器。保持 IF-053、IF-054、IF-055 契约与错误语义一致，核对核心模块覆盖率与现有 UI 规则样本全部通过。
 
 ### T-438 精简多端设计 token 格式化输出器
-- Status: Todo
+- Status: InProgress
 - Covers: AC-119-1
 - Design: MOD-22, IF-056, ADR-061
 - Flow: FLOW-51

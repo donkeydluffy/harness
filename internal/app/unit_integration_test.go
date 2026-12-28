@@ -58,18 +58,21 @@ func setModuleCoverage(t *testing.T, dir, mod string, v float64) {
 // ---- AC-021-1 每个接口有通过的单元测试 ----
 
 func TestUnit_AC_021_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, nil)
 	runGoTests(t, dir)
 	wantPass(t, checkJSON(t, dir, "unit.01"))
 }
 
 func TestUnit_AC_021_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, map[string]string{"internal/store/store_test.go": strings.Replace(storeTest, "TestSave_IF_002", "TestSave", 1)})
 	runGoTests(t, dir)
 	wantViolation(t, checkJSON(t, dir, "unit.01"), "unit.01", "IF-002 没有测试名含 IF_002")
 }
 
 func TestUnit_AC_021_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, map[string]string{"internal/store/store_test.go": strings.Replace(storeTest, "Save(nil) != nil", "true", 1)})
 	runGoTests(t, dir)
 	wantViolation(t, checkJSON(t, dir, "unit.01"), "unit.01", "IF-002", "failed", "TestSave_IF_002")
@@ -78,12 +81,14 @@ func TestUnit_AC_021_1_E2(t *testing.T) {
 // ---- AC-021-2 测试真正调用了接口 ----
 
 func TestUnit_AC_021_2_N1(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, nil)
 	unitOK(t, dir)
 	wantPass(t, checkJSON(t, dir, "unit.02"))
 }
 
 func TestUnit_AC_021_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, map[string]string{"internal/store/store_test.go": "package store\n\nimport \"testing\"\n\nfunc TestSave_IF_002(t *testing.T) { _ = len(\"x\") }\n"})
 	unitOK(t, dir)
 	v := wantViolation(t, checkJSON(t, dir, "unit.02"), "unit.02", "IF-002 的单元测试 TestSave_IF_002 没有调用 IF-002")
@@ -93,12 +98,14 @@ func TestUnit_AC_021_2_E1(t *testing.T) {
 }
 
 func TestUnit_AC_021_2_E2(t *testing.T) {
+	t.Parallel()
 	dir := goUnitRepo(t, nil)
 	runGoTests(t, dir)
 	wantViolation(t, checkJSON(t, dir, "unit.02"), "unit.02", "没有 unit 报告", "harness check unit")
 }
 
 func TestUnit_AC_021_2_B1(t *testing.T) {
+	t.Parallel()
 	dir := writeTree(t, map[string]string{"harness.json": `{"languages": ["protobuf"], "sourcePaths": ["proto/**"]}`, "proto/a.proto": "syntax = \"proto3\";\n",
 		".harness/reports/go.jsonl": goReport("TestX", "pass")})
 	r := runHarness(t, dir, "check", "unit.02", "unit.03", "--json")
@@ -124,19 +131,23 @@ func coverageRepo(t *testing.T, got float64) string {
 }
 
 func TestUnit_AC_021_3_N1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, checkJSON(t, coverageRepo(t, 72), "unit.03"))
 }
 
 func TestUnit_AC_021_3_E1(t *testing.T) {
+	t.Parallel()
 	wantViolation(t, checkJSON(t, coverageRepo(t, 55), "unit.03"), "unit.03", "MOD-01 的行覆盖率为 55%", "低于阈值 60%")
 }
 
 func TestUnit_AC_021_3_E2(t *testing.T) {
+	t.Parallel()
 	dir := coverageRepo(t, 72)
 	editFile(t, dir, "docs/architecture/overview.md", "- Core: true\n- Coverage: 60\n", "- Core: true\n")
 	wantViolation(t, checkJSON(t, dir, "unit.03"), "unit.03", "MOD-01 的 Core 为 true，但没有设置 Coverage")
 }
 
 func TestUnit_AC_021_3_B1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, checkJSON(t, coverageRepo(t, 60), "unit.03"))
 }

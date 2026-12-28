@@ -111,9 +111,11 @@ func TestRelease261Workflow(t *testing.T) {
 
 // 包装命令显式声明脚本依赖时，先验证旧结果被拒绝，再验证复跑的真实退出码。
 func TestRelease261DeclaredScripts_AC_097_1_E2(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{"sh -c 'sh run.sh'", `env sh "$SCRIPT"`} {
 		t.Run(cmd, func(t *testing.T) {
-			t.Setenv("SCRIPT", "run.sh")
+			t.Parallel()
+			env := []string{"SCRIPT=run.sh"}
 			dir := reportProject(t, goJSONCommand)
 			cfg, e := json.Marshal(map[string]any{"languages": []string{"go"}, "integrationInputs": map[string][]string{"go": {"run.sh"}}, "tools": map[string]any{"go": map[string]string{"test": cmd + " && " + goJSONCommand}}})
 			if e != nil {
@@ -121,11 +123,11 @@ func TestRelease261DeclaredScripts_AC_097_1_E2(t *testing.T) {
 			}
 			writeFile(t, dir, "harness.json", string(cfg))
 			writeFile(t, dir, "run.sh", "exit 0\n")
-			runReport(t, dir)
-			wantPass(t, checkJSON(t, dir, "test.02"))
+			r23MustRunEnv(t, dir, env, "check", "integration")
+			wantPass(t, checkJSONEnv(t, dir, env, "test.02"))
 			writeFile(t, dir, "run.sh", "exit 7\n")
-			wantViolation(t, checkJSON(t, dir, "test.02"), "test.02", "测试输入或命令已变化")
-			r := runHarness(t, dir, "check", "integration")
+			wantViolation(t, checkJSONEnv(t, dir, env, "test.02"), "test.02", "测试输入或命令已变化")
+			r := runHarnessEnv(t, dir, env, "check", "integration")
 			if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "退出码 7") {
 				t.Fatal(r)
 			}

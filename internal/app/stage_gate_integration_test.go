@@ -33,6 +33,7 @@ func stageGateRepo(t *testing.T, tasks string) string {
 }
 
 func TestStageGate_AC_067_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := stageGateRepo(t, activeTasks)
 	// PRD 修改并提交后，写架构与 ADR 放行；架构提交后再写 tasks.md 放行。
 	writeFile(t, dir, "docs/PRD.md", readFile(t, dir, "docs/PRD.md")+"\n<!-- note -->\n")
@@ -53,6 +54,7 @@ func TestStageGate_AC_067_1_N1(t *testing.T) {
 }
 
 func TestStageGate_AC_067_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := stageGateRepo(t, activeTasks)
 	writeFile(t, dir, "docs/PRD.md", readFile(t, dir, "docs/PRD.md")+"\n<!-- dirty -->\n")
 	for _, rel := range []string{"docs/architecture/overview.md", "docs/tasks.md"} {
@@ -64,6 +66,7 @@ func TestStageGate_AC_067_1_E1(t *testing.T) {
 }
 
 func TestStageGate_AC_067_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := stageGateRepo(t, activeTasks)
 	writeFile(t, dir, "docs/architecture/overview.md", readFile(t, dir, "docs/architecture/overview.md")+"\n<!-- dirty -->\n")
 	h := hook(t, dir, "PreToolUse", map[string]any{"tool_name": "Write", "tool_input": map[string]any{"file_path": filepath.Join(dir, "docs/tasks.md"), "content": activeTasks}})
@@ -73,6 +76,7 @@ func TestStageGate_AC_067_1_E2(t *testing.T) {
 }
 
 func TestStageGate_AC_067_1_B1(t *testing.T) {
+	t.Parallel()
 	// 非 git 仓库不阻断；仅有 interfaces.txt 变动时不阻断；未来版本新接口在未拆任务时 if.01 跳过。
 	noGit := gateDir(t, true, activeTasks)
 	writeFile(t, noGit, "docs/PRD.md", readFile(t, noGit, "docs/PRD.md")+"\n<!-- dirty -->\n")
@@ -96,6 +100,7 @@ func TestStageGate_AC_067_1_B1(t *testing.T) {
 }
 
 func TestStageGate_AC_067_2_N1(t *testing.T) {
+	t.Parallel()
 	twoTasks := taskDoc(
 		task("T-001", "Done", "FR-001", "MOD-01", "internal/api/**", "", ""),
 		task("T-002", "Todo", "FR-002", "MOD-02", "internal/store/**", "", "T-001"),
@@ -116,6 +121,7 @@ func TestStageGate_AC_067_2_N1(t *testing.T) {
 }
 
 func TestStageGate_AC_067_2_E1(t *testing.T) {
+	t.Parallel()
 	twoTasks := taskDoc(
 		task("T-001", "Todo", "FR-001", "MOD-01", "internal/api/**", "", ""),
 		task("T-002", "Todo", "FR-002", "MOD-02", "internal/store/**", "", ""),
@@ -131,6 +137,7 @@ func TestStageGate_AC_067_2_E1(t *testing.T) {
 }
 
 func TestStageGate_AC_067_2_E2(t *testing.T) {
+	t.Parallel()
 	twoTasks := taskDoc(
 		task("T-001", "InProgress", "FR-001", "MOD-01", "internal/api/**", "", ""),
 		task("T-002", "Todo", "FR-002", "MOD-02", "internal/store/**", "", "T-001"),
@@ -148,6 +155,7 @@ func TestStageGate_AC_067_2_E2(t *testing.T) {
 }
 
 func TestStageGate_AC_067_2_B1(t *testing.T) {
+	t.Parallel()
 	// 非 git 仓库放行；工作区仅有当前 InProgress 任务自身范围内的改动时放行。
 	noGit := gateDir(t, true, activeTasks)
 	writeFile(t, noGit, "other/b.go", "package other\n// dirty\n")
@@ -163,6 +171,7 @@ func TestStageGate_AC_067_2_B1(t *testing.T) {
 }
 
 func TestPreCommitStageDeadlock_AC_067_1(t *testing.T) {
+	t.Parallel()
 	dir := stageGateRepo(t, activeTasks)
 	// 1. 同版本（Release: 1 == Current-Release: 1）新增 FR-009，仅暂存 docs/PRD.md
 	prd := readFile(t, dir, "docs/PRD.md")
@@ -201,6 +210,7 @@ func TestPreCommitStageDeadlock_AC_067_1(t *testing.T) {
 }
 
 func TestPreCommitStage3FixTask_AC_067_1(t *testing.T) {
+	t.Parallel()
 	doneT1 := taskDoc(task("T-001", "Done", "FR-001, FR-002", "MOD-01", "internal/api/**", "", "")) +
 		"\n说明正文中包含字段示例：\n- Status: Todo\n\n  ```markdown\n### T-003 缩进围栏中的示例\n- Status: Done\n  ```\n\n##### T-003 五级非实体标题\n- Status: Done\n"
 	dir := stageGateRepo(t, doneT1)

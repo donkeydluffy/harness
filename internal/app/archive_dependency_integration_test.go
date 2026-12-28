@@ -8,6 +8,7 @@ import (
 const archiveOne = "docs/tasks/archive/release-1.md"
 
 func TestArchiveDependency_AC_096_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Blocked", "Todo", "T-001"))
 	stage(t, dir, map[string]string{
 		"docs/tasks.md":           strings.Replace(dependencyDoc("Blocked", "InProgress", "T-001"), t002, "", 1),
@@ -26,6 +27,7 @@ func TestArchiveDependency_AC_096_1_E1(t *testing.T) {
 }
 
 func TestArchiveDependency_AC_096_1_E2(t *testing.T) {
+	t.Parallel()
 	for _, initial := range []string{taskDoc(), taskDoc(strings.Replace(t001, "Done", "Todo", 1))} {
 		dir := dependencyRepo(t, dependencyDoc("Todo", "Todo", "T-001"))
 		stage(t, dir, map[string]string{"docs/tasks.md": initial})
@@ -43,6 +45,7 @@ func TestArchiveDependency_AC_096_1_E2(t *testing.T) {
 }
 
 func TestArchiveDependency_AC_096_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Done", "Todo", "T-001"))
 	stage(t, dir, map[string]string{"docs/tasks.md": taskDoc(t002), archiveOne: taskDoc(t001), "internal/store/store.go": "package store\n"})
 	wantPass(t, checkJSON(t, dir, "task.07"))
@@ -52,6 +55,7 @@ func TestArchiveDependency_AC_096_1_N1(t *testing.T) {
 }
 
 func TestArchiveDependency_AC_096_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Done", "Todo", "T-001"))
 	stage(t, dir, map[string]string{"docs/tasks.md": taskDoc(strings.Replace(t002, "InProgress", "Todo", 1)), archiveOne: taskDoc(t001)})
 	git(t, dir, "commit", "-qm", "archive")
@@ -64,6 +68,7 @@ func TestArchiveDependency_AC_096_1_B1(t *testing.T) {
 }
 
 func TestDependencyParent_AC_096_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Blocked", "Todo", "T-001"))
 	stage(t, dir, map[string]string{"docs/tasks.md": dependencyDoc("Done", "Done", "T-001")})
 	git(t, dir, "commit", "-qm", downstreamMessage)

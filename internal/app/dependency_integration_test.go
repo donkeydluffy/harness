@@ -42,6 +42,7 @@ func checkReady(t *testing.T, dir string, want bool) {
 }
 
 func TestDependency_AC_092_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Blocked", "Todo", "T-001"))
 	for _, status := range []string{"Blocked", "InProgress", "Todo"} {
 		writeFile(t, dir, "docs/tasks.md", dependencyDoc(status, "Todo", "T-001"))
@@ -50,6 +51,7 @@ func TestDependency_AC_092_1_E1(t *testing.T) {
 }
 
 func TestDependency_AC_092_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Blocked", "Todo", "T-001"))
 	doc := dependencyDoc("Blocked", "InProgress", "T-001")
 	wantDeny(t, hook(t, dir, "PreToolUse", writeTool(dir, "docs/tasks.md", doc)), "T-002", "T-001", "Blocked")
@@ -64,11 +66,13 @@ func TestDependency_AC_092_2_E1(t *testing.T) {
 }
 
 func TestDependency_AC_092_1_N1(t *testing.T) {
+	t.Parallel()
 	doc := dependencyDoc("Done", "Todo", "T-001, T-003") + task("T-003", "Done", "FR-001", "MOD-01", "internal/api/**", "", "")
 	checkReady(t, dependencyRepo(t, doc), true)
 }
 
 func TestDependency_AC_092_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Done", "Todo", "T-001"))
 	for _, tc := range []struct{ dep, back, want string }{
 		{"T-999", "", "T-999"}, {"T-002", "", "T-002 -> T-002"}, {"T-001", "T-002", "T-001 -> T-002 -> T-001"},
@@ -81,6 +85,7 @@ func TestDependency_AC_092_1_E2(t *testing.T) {
 }
 
 func TestDependency_AC_092_1_B1(t *testing.T) {
+	t.Parallel()
 	checkReady(t, dependencyRepo(t, dependencyDoc("Blocked", "Todo", "")), true)
 	dir := dependencyRepo(t, dependencyDoc("Done", "Todo", "T-001"))
 	writeFile(t, dir, "docs/tasks/archive/release-1.md", taskDoc(t001))
@@ -104,6 +109,7 @@ func installDependencyHook(t *testing.T, dir string) {
 }
 
 func TestCommitDependency_AC_092_2_E2(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Blocked", "Todo", "T-001"))
 	stage(t, dir, map[string]string{"docs/tasks.md": dependencyDoc("Done", "InProgress", "T-001"), "internal/store/b.go": "package store\n"})
 	installDependencyHook(t, dir)
@@ -120,6 +126,7 @@ func TestCommitDependency_AC_092_2_E2(t *testing.T) {
 }
 
 func TestCommitDependency_AC_092_2_N1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Todo", "Todo", "T-001"))
 	installDependencyHook(t, dir)
 	stage(t, dir, map[string]string{"docs/tasks.md": dependencyDoc("Done", "Todo", "T-001")})
@@ -135,6 +142,7 @@ func TestCommitDependency_AC_092_2_N1(t *testing.T) {
 }
 
 func TestCommitDependency_AC_092_2_B1(t *testing.T) {
+	t.Parallel()
 	dir := dependencyRepo(t, dependencyDoc("Todo", "Todo", "T-001"))
 	installDependencyHook(t, dir)
 	stage(t, dir, map[string]string{"docs/tasks.md": dependencyDoc("Blocked", "Todo", "T-001")})

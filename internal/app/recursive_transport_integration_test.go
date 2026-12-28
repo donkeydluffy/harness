@@ -47,21 +47,24 @@ func recursiveHashes(t *testing.T, d string, multi bool) []string {
 }
 
 func TestRecursiveTransport_AC_105_2_N1(t *testing.T) {
+	t.Parallel()
 	for _, ci := range []string{"github", "gitlab"} {
 		t.Run(ci, func(t *testing.T) {
+			t.Parallel()
 			repo, yaml := transportProject(t, ci, true, true)
-			t.Setenv("HARNESS_SHARD_ID", "recursive-"+ci)
-			parts := transportJobs(t, repo, ci, yaml)
+			shardID := "recursive-" + ci
+			parts := transportJobsEnv(t, repo, ci, yaml, shardID)
 			var baseline []string
 			for i := 0; i < 2; i++ {
-				d := restoreShards(t, repo, parts)
+				d := restoreShardsNoEnv(t, repo, parts)
+				env := []string{"HARNESS_SHARD_ID=" + shardID, "HARNESS_SHARD_ROOT=" + d}
 				var steps []string
 				for _, m := range transportCommands.FindAllStringSubmatch(yaml, -1) {
 					if strings.Contains(m[1], "--lang") {
 						continue
 					}
 					steps = append(steps, m[1])
-					r23MustRun(t, d, strings.Fields(m[1])...)
+					r23MustRunEnv(t, d, env, strings.Fields(m[1])...)
 				}
 				if strings.Join(steps, ",") != "check collect,check smoke,check" {
 					t.Fatal(steps)
@@ -73,23 +76,21 @@ func TestRecursiveTransport_AC_105_2_N1(t *testing.T) {
 				baseline = current
 				slices.Reverse(parts)
 			}
-			bad := restoreShards(t, repo, parts)
+			bad := restoreShardsNoEnv(t, repo, parts)
 			writeFile(t, bad, goShard+deepGoOutput, "damaged")
-			r := runHarness(t, bad, "check", "collect")
+			r := runHarnessEnv(t, bad, []string{"HARNESS_SHARD_ID=" + shardID, "HARNESS_SHARD_ROOT=" + bad}, "check", "collect")
 			if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, deepGoOutput) || exists(bad, deepPyOutput) || exists(bad, customOutput) {
 				t.Fatal(r)
 			}
 
-			t.Setenv("HARNESS_SHARD_ID", "")
 			single, body := transportProject(t, ci, false, true)
 			d := transportClone(t, single)
-			t.Setenv("HARNESS_SHARD_ID", "single-"+ci)
-			t.Setenv("HARNESS_SHARD_ROOT", d)
+			singleEnv := []string{"HARNESS_SHARD_ID=single-" + ci, "HARNESS_SHARD_ROOT=" + d}
 			for _, m := range transportCommands.FindAllStringSubmatch(body, -1) {
 				if m[1] == "check collect" {
 					t.Fatal("unexpected collection")
 				}
-				r23MustRun(t, d, strings.Fields(m[1])...)
+				r23MustRunEnv(t, d, singleEnv, strings.Fields(m[1])...)
 			}
 			recursiveHashes(t, d, false)
 		})

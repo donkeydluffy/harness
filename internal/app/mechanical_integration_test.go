@@ -31,15 +31,18 @@ func checkMechTasks(t *testing.T, overview string, tasks ...string) checked {
 // ---- AC-050-1 机械改动任务的声明 ----
 
 func TestCheck_AC_050_1_N1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, checkMechTasks(t, "", mechTask("Todo", "internal/api/**", "- Rewrite: "+mechRewrite+"\n- Relates: ADR-001\n")))
 }
 
 func TestCheck_AC_050_1_E1(t *testing.T) {
+	t.Parallel()
 	c := checkMechTasks(t, "", mechTask("Todo", "internal/api/**", "- Relates: ADR-001\n"))
 	wantViolation(t, c, "task.09", "T-003", "没有 Rewrite")
 }
 
 func TestCheck_AC_050_1_E2(t *testing.T) {
+	t.Parallel()
 	c := checkMechTasks(t, "", mechTask("Todo", "internal/api/**", "- Rewrite: "+mechRewrite+"\n- Relates: FR-001\n"))
 	wantViolation(t, c, "task.09", "T-003", "没有引用", "ADR")
 }
@@ -47,25 +50,30 @@ func TestCheck_AC_050_1_E2(t *testing.T) {
 // ---- AC-050-2 普通任务的约束不变，机械改动任务免于这些约束 ----
 
 func TestCheck_AC_050_2_N1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, checkTasks(t, basePRD, taskDoc(t001, t002)))
 }
 
 func TestCheck_AC_050_2_E1(t *testing.T) {
+	t.Parallel()
 	t1 := task("T-001", "Todo", "FR-001", "MOD-01", "internal/api/**, internal/gate/x.go", "", "")
 	wantViolation(t, checkTasks(t, basePRD, taskDoc(t1, t002)), "task.03", "T-001", "internal/gate/x.go")
 }
 
 func TestCheck_AC_050_2_E2(t *testing.T) {
+	t.Parallel()
 	t2 := task("T-002", "InProgress", "FR-002", "MOD-01, MOD-02", "internal/store/**, internal/api/x.go", "T-001", "")
 	wantViolation(t, checkTasks(t, basePRD, taskDoc(t001, t2)), "task.05", "T-002", "跨 2 个模块", "没有引用调用流程")
 }
 
 func TestCheck_AC_050_2_E3(t *testing.T) {
+	t.Parallel()
 	c := checkLast(t, commitRepo(t, map[string]string{"internal/core/big.go": lines(401)}, "大\n\nTask: T-003"))
 	wantViolation(t, c, "commit.03", "401 行", "上限 400")
 }
 
 func TestCheck_AC_050_2_B1(t *testing.T) {
+	t.Parallel()
 	var b strings.Builder
 	b.WriteString("# 架构总览\n\n- Status: Draft\n")
 	var scope []string
@@ -106,6 +114,7 @@ func renamed(src string) string {
 }
 
 func TestCheck_AC_050_2_B2(t *testing.T) {
+	t.Parallel()
 	before := map[string]string{}
 	after := map[string]string{"go.mod": "module github.com/donkeydluffy/harness\n\ngo 1.21\n"}
 	for i := 0; i < 45; i++ {
@@ -146,10 +155,12 @@ func mechCommit(t *testing.T, edit func(after map[string]string)) checked {
 }
 
 func TestCheck_AC_050_3_N1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, mechCommit(t, nil))
 }
 
 func TestCheck_AC_050_3_E1(t *testing.T) {
+	t.Parallel()
 	c := mechCommit(t, func(after map[string]string) {
 		after["internal/a07/a.go"] = strings.Replace(after["internal/a07/a.go"], "fmt.Println()", "fmt.Println(1)", 1)
 	})
@@ -160,6 +171,7 @@ func TestCheck_AC_050_3_E1(t *testing.T) {
 }
 
 func TestCheck_AC_050_3_E2(t *testing.T) {
+	t.Parallel()
 	c := mechCommit(t, func(after map[string]string) {
 		after["internal/a03/a.go"] = strings.Replace(after["internal/a03/a.go"], "github.com/donkeydluffy/harness/", "gitlab.com/other/harness/", 1)
 	})
@@ -167,6 +179,7 @@ func TestCheck_AC_050_3_E2(t *testing.T) {
 }
 
 func TestCheck_AC_050_3_E3(t *testing.T) {
+	t.Parallel()
 	c := mechCommit(t, func(after map[string]string) {
 		after["internal/c/c.go"] = "package c\n"
 	})
@@ -174,6 +187,7 @@ func TestCheck_AC_050_3_E3(t *testing.T) {
 }
 
 func TestCheck_AC_050_3_B1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, mechCommit(t, func(after map[string]string) {
 		after["docs/PRD.md"] = "# PRD\n\n改名说明。\n"
 	}))

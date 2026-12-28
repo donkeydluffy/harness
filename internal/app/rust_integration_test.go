@@ -32,6 +32,7 @@ func rustStubs(t *testing.T, scripts map[string]string) string {
 // ---- AC-059-1 init --lang rust ----
 
 func TestInit_AC_059_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := initDir(t, "rust")
 	for _, f := range []string{"rustfmt.toml", ".config/nextest.toml", "docs/lang/rust.md"} {
 		if !exists(dir, f) {
@@ -54,6 +55,7 @@ func TestInit_AC_059_1_N1(t *testing.T) {
 }
 
 func TestInit_AC_059_1_N2(t *testing.T) {
+	t.Parallel()
 	dir := initDir(t, "rust")
 	ci := readFile(t, dir, ".github/workflows/harness.yml")
 	cmd := ciTestCommand(t, dir, ci, "rust")
@@ -63,6 +65,7 @@ func TestInit_AC_059_1_N2(t *testing.T) {
 }
 
 func TestInit_AC_059_1_N3(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if r := runHarness(t, dir, "init", "--lang", "rust", "--ci-version", "0.2.900", "--ci", "gitlab"); r.Code != 0 {
 		t.Fatalf("init：%d %s", r.Code, r.Stderr)
@@ -86,6 +89,7 @@ func TestInit_AC_059_1_N3(t *testing.T) {
 }
 
 func TestInit_AC_059_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	own := "# 项目自己的配置\nmax_width = 80\nhard_tabs = true\n"
 	writeFile(t, dir, "rustfmt.toml", own)
@@ -116,6 +120,7 @@ exit 1
 }
 
 func TestLint_AC_059_2_N1(t *testing.T) {
+	t.Parallel()
 	issues := rustLint(t, "ROOT/src/lib.rs", "")
 	if len(issues) != 1 || hasIssue(issues, "src/lib.rs", "cargo fmt") == nil {
 		t.Fatalf("cargo fmt 输出的绝对路径应转为 src/lib.rs：%+v", issues)
@@ -123,6 +128,7 @@ func TestLint_AC_059_2_N1(t *testing.T) {
 }
 
 func TestLint_AC_059_2_N2(t *testing.T) {
+	t.Parallel()
 	is := hasIssue(rustLint(t, "", "src/lib.rs:3:9: warning: unused variable: x"), "src/lib.rs", "cargo clippy")
 	if is == nil || is.Line != 3 || !strings.Contains(is.Msg, "unused variable") {
 		t.Fatalf("clippy 的警告应带文件与行号：%+v", is)
@@ -130,6 +136,7 @@ func TestLint_AC_059_2_N2(t *testing.T) {
 }
 
 func TestLint_AC_059_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := writeTree(t, map[string]string{"harness.json": rustCfg, "src/lib.rs": "pub fn a() {}\n"})
 	r := runWithPath(t, dir, noTools, "check", "lint")
 	if r.Code != 1 || !strings.Contains(r.Stderr, "cargo") || !strings.Contains(r.Stderr, "https://sh.rustup.rs") {
@@ -145,6 +152,7 @@ func rustDebt(t *testing.T, lib string) checked {
 }
 
 func TestCheck_AC_059_3_N1(t *testing.T) {
+	t.Parallel()
 	c := rustDebt(t, "/// 文档 TODO 补充示例\npub fn a() {}\n\n/* 外层 /* 内层 */ FIXME 仍在注释中 */\npub fn b() {}\n")
 	var lines []int
 	for _, v := range c.vs {
@@ -158,10 +166,12 @@ func TestCheck_AC_059_3_N1(t *testing.T) {
 }
 
 func TestCheck_AC_059_3_B1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, rustDebt(t, "pub const A: &str = \"// TODO 不是注释\";\npub const B: &str = r#\"/* TODO \" 仍是字符串\"#;\n"))
 }
 
 func TestCheck_AC_059_3_B2(t *testing.T) {
+	t.Parallel()
 	v := wantViolation(t, rustDebt(t, "pub fn f<'a>(x: &'a str) -> &'a str { x } // TODO 以后再说\n"), "debt.02", "TODO")
 	if v.File != "src/lib.rs" || v.Line != 1 {
 		t.Fatalf("位置：%+v", v)
@@ -181,6 +191,7 @@ func rustJUnit(cases ...string) string {
 }
 
 func TestCheck_AC_059_4_N1(t *testing.T) {
+	t.Parallel()
 	files := covered()
 	files["harness.json"] = `{"languages": ["go", "rust"], "sourcePaths": ["internal/**", "tests/**"]}`
 	files["internal/a_integration_test.go"] = goTests(caseTests[1:]...)
@@ -202,6 +213,7 @@ func rustStatic(t *testing.T, files map[string]string) checked {
 }
 
 func TestCheck_AC_059_4_N2(t *testing.T) {
+	t.Parallel()
 	v := wantViolation(t, rustStatic(t, map[string]string{
 		"src/store/tests.rs": "use super::*;\n\n#[tokio::test]\nasync fn save_AC_009_1_N1() {}\n",
 	}), "test.01", "save_AC_009_1_N1", "AC-009-1/N1 不存在")
@@ -211,6 +223,7 @@ func TestCheck_AC_059_4_N2(t *testing.T) {
 }
 
 func TestCheck_AC_059_4_B1(t *testing.T) {
+	t.Parallel()
 	wantPass(t, rustStatic(t, map[string]string{
 		"tests/common/mod.rs": "#[allow(non_snake_case)]\npub fn setup_AC_009_1_N1() {}\n",
 	}))
@@ -244,6 +257,7 @@ const (
 
 // 源文件内联的 #[cfg(test)] mod tests 不改变分类：锚点照常提取，其中的 use 参与依赖检查。
 func TestCheck_AC_059_4_B2(t *testing.T) {
+	t.Parallel()
 	dir := rustArch(t, map[string]string{"src/store.rs": rustStore +
 		"\n#[cfg(test)]\nmod tests {\n    use super::*;\n    use crate::api::serve;\n\n    #[test]\n    fn t() {}\n}\n"})
 	wantPass(t, checkJSON(t, dir, "if.01"))
@@ -256,6 +270,7 @@ func TestCheck_AC_059_4_B2(t *testing.T) {
 // ---- AC-059-5 use 与 mod 解析、接口签名 ----
 
 func TestDeps_AC_059_5_N1(t *testing.T) {
+	t.Parallel()
 	// MOD-01 的 Depends 声明了 MOD-02：deps.01 通过；deps.03 不报告过时声明，说明 use crate::store::Store 解析到了 src/store.rs。
 	dir := rustArch(t, nil)
 	wantPass(t, checkJSON(t, dir, "deps.01"))
@@ -263,6 +278,7 @@ func TestDeps_AC_059_5_N1(t *testing.T) {
 }
 
 func TestDeps_AC_059_5_E1(t *testing.T) {
+	t.Parallel()
 	dir := rustArch(t, map[string]string{"src/store.rs": "use crate::api::serve;\n\n" + rustStore})
 	v := wantViolation(t, checkJSON(t, dir, "deps.01"), "deps.01", "MOD-02 import 了 MOD-01", "不在 MOD-02 的 Depends 中")
 	if v.File != "src/store.rs" || v.Line != 1 {
@@ -271,6 +287,7 @@ func TestDeps_AC_059_5_E1(t *testing.T) {
 }
 
 func TestDeps_AC_059_5_B1(t *testing.T) {
+	t.Parallel()
 	// api 只 use 标准库与第三方 crate：不产生模块依赖，MOD-01 对 MOD-02 的声明成为过时声明。
 	dir := rustArch(t, map[string]string{"src/api.rs": "use std::fmt;\nuse serde::Serialize;\n\npub fn serve() {}\n"})
 	wantPass(t, checkJSON(t, dir, "deps.01"))
@@ -282,6 +299,7 @@ const rustWorkspaceOverview = "# 架构总览\n\n- Status: Draft\n\n" +
 	"### MOD-02 core\n- Status: Active\n- Paths: crates/core/**\n- Public: crates/core/src/lib.rs\n- Depends:\n- Interfaces:\n- Covers: FR-001\n- Core: false\n- Coverage: 60\n"
 
 func TestDeps_AC_059_5_N2(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		"harness.json":                  rustCfg,
 		"docs/architecture/overview.md": rustWorkspaceOverview,
@@ -302,6 +320,7 @@ func TestDeps_AC_059_5_N2(t *testing.T) {
 }
 
 func TestSnapshot_AC_059_5_N3(t *testing.T) {
+	t.Parallel()
 	dir := rustArch(t, nil)
 	if got := snapshotOK(t, dir); !strings.Contains(got, "IF-002\npub fn save(&self, item: Item) -> Result<(), Error>\n") {
 		t.Fatalf("快照应记录 IF-002 的签名：\n%s", got)
@@ -327,12 +346,14 @@ func rustDepRepo(t *testing.T, rows ...string) string {
 }
 
 func TestPkg_AC_059_6_N1(t *testing.T) {
+	t.Parallel()
 	dir := rustDepRepo(t, "serde|crates|MIT|ADR-003")
 	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"serde = { version = \"1.0\", features = [\"derive\"] }\n")
 	wantPass(t, checkJSON(t, dir, "pkg.01"))
 }
 
 func TestPkg_AC_059_6_E1(t *testing.T) {
+	t.Parallel()
 	dir := rustDepRepo(t, "serde|crates|MIT|ADR-003")
 	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"serde = \"1.0\"\n\n[dev-dependencies]\nanyhow = \"1\"\n")
 	v := wantViolation(t, checkJSON(t, dir, "pkg.01"), "pkg.01", "anyhow", "没有登记在依赖白名单")
@@ -342,12 +363,14 @@ func TestPkg_AC_059_6_E1(t *testing.T) {
 }
 
 func TestPkg_AC_059_6_B1(t *testing.T) {
+	t.Parallel()
 	dir := rustDepRepo(t)
 	writeFile(t, dir, "Cargo.toml", rustBaseCargo+"core_lib = { path = \"../core\" }\ntokio = { workspace = true }\n")
 	wantPass(t, checkJSON(t, dir, "pkg.01"))
 }
 
 func TestAudit_AC_059_6_E2(t *testing.T) {
+	t.Parallel()
 	dir := writeTree(t, map[string]string{
 		"harness.json":         rustCfg,
 		"docs/dependencies.md": allowlist("serde|crates|MIT|ADR-003", "ghost-crate|crates|MIT|ADR-003"),
@@ -426,6 +449,7 @@ func rustUnit(t *testing.T, dir string, llvmCov bool) result {
 }
 
 func TestUnit_AC_059_7_N1(t *testing.T) {
+	t.Parallel()
 	dir := rustUnitRepo(t, "1")
 	rustUnit(t, dir, true)
 	var rep struct {
@@ -442,6 +466,7 @@ func TestUnit_AC_059_7_N1(t *testing.T) {
 }
 
 func TestUnit_AC_059_7_E1(t *testing.T) {
+	t.Parallel()
 	dir := rustUnitRepo(t, "0")
 	rustUnit(t, dir, true)
 	v := wantViolation(t, checkJSON(t, dir, "unit.02"), "unit.02", "IF-002 的单元测试 store::tests::save_IF_002 没有调用 IF-002")
@@ -451,6 +476,7 @@ func TestUnit_AC_059_7_E1(t *testing.T) {
 }
 
 func TestUnit_AC_059_7_E2(t *testing.T) {
+	t.Parallel()
 	r := rustUnit(t, rustUnitRepo(t, "1"), false)
 	if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "cargo install --locked cargo-llvm-cov") {
 		t.Fatalf("未安装 cargo-llvm-cov 时应失败并给出安装命令：%d %s%s", r.Code, r.Stdout, r.Stderr)
@@ -458,6 +484,7 @@ func TestUnit_AC_059_7_E2(t *testing.T) {
 }
 
 func TestUnit_AC_059_7_B1(t *testing.T) {
+	t.Parallel()
 	dir := rustUnitRepo(t, "1")
 	rustUnit(t, dir, true)
 	var rep struct{ Modules map[string]float64 }
@@ -482,6 +509,7 @@ func rustMutRepo(t *testing.T) string {
 
 // cargo-mutants 替身以非 0 退出（有存活的变异体），输出随告警显示。
 func TestMutation_AC_059_8_N1(t *testing.T) {
+	t.Parallel()
 	dir := rustMutRepo(t)
 	r := runWithPath(t, dir, rustStubs(t, map[string]string{"cargo-mutants": "echo \"mutating $*\"\nexit 1\n"}), "check", "mutation")
 	out := r.Stdout + r.Stderr
@@ -491,6 +519,7 @@ func TestMutation_AC_059_8_N1(t *testing.T) {
 }
 
 func TestMutation_AC_059_8_E1(t *testing.T) {
+	t.Parallel()
 	r := runWithPath(t, rustMutRepo(t), noTools, "check", "mutation")
 	if out := r.Stdout + r.Stderr; r.Code != 0 || !strings.Contains(out, "rust: 未安装 cargo-mutants") || !strings.Contains(out, "cargo install --locked cargo-mutants") {
 		t.Fatalf("未安装 cargo-mutants 时应说明并给出安装命令，退出码 0：%d\n%s", r.Code, out)

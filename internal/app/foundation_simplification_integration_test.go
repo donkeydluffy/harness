@@ -11,6 +11,7 @@ import (
 )
 
 func TestFoundationSimplification_AC_119_1_N1_AC_119_1_E1_AC_119_1_B1(t *testing.T) {
+	t.Parallel()
 	// AC-119-1/N1：底座精简后本仓库接口快照零漂移、静态规则通过、Windows 交叉编译通过且锁文件与 token 输出确定性一致。
 	snap, err := workspace.Load(repoRoot, workspace.LoadOptions{WithSources: true})
 	if err != nil {

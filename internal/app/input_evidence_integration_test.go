@@ -12,6 +12,7 @@ import (
 )
 
 func TestUnrelatedInputs_AC_097_1_N1(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{goJSONCommand, "go test -count=1 ./... && " + junitCommand()} {
 		dir := reportProject(t, cmd)
 		path := workspace.IntegrationPath("go")
@@ -27,6 +28,7 @@ func TestUnrelatedInputs_AC_097_1_N1(t *testing.T) {
 }
 
 func TestEmbedEvidence_AC_097_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := evidenceProject(t)
 	const resource = "internal/core/templates/skills/check.md"
 	writeFile(t, dir, resource, "ok")
@@ -69,6 +71,7 @@ func Ping() string { return text }
 }
 
 func TestRunnerEvidence_AC_097_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	const cfg = `{"languages":["go"],"integrationInputs":{"go":["fixtures/**"]},"tools":{"go":{"test":"sh run.sh && go test -overlay cfg/overlay.json -json ./... > .harness/reports/go.jsonl"}}}`
 	const overlay = `{"Replace":{"internal/a.go":"replacement.txt"}}`
@@ -88,6 +91,7 @@ func TestRunnerEvidence_AC_097_1_E2(t *testing.T) {
 }
 
 func TestInputDisappears_AC_097_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	writeFile(t, dir, "run.sh", goJSONCommand+" && rm fixtures/value\n")
 	writeFile(t, dir, "fixtures/value", "old")
@@ -106,6 +110,7 @@ func TestInputDisappears_AC_097_1_B1(t *testing.T) {
 }
 
 func TestNextestInput_AC_097_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := writeTree(t, map[string]string{
 		"harness.json":         `{"languages":["rust"],"tools":{"rust":{"test":"printf '<testsuite><testcase name=\"case\"/></testsuite>' > .harness/reports/rust.xml"}}}`,
 		"src/lib.rs":           "pub fn ping() {}",

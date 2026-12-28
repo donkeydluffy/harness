@@ -132,21 +132,25 @@ func wantDeny(t *testing.T, h hookOut, parts ...string) {
 // ---- AC-012-1 没有 InProgress 任务时拒绝源码写入 ----
 
 func TestGate_AC_012_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantAllow(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/a.go", "package api\n\nvar X = 1\n")))
 }
 
 func TestGate_AC_012_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, taskDoc(task("T-001", "Todo", "FR-001", "MOD-01", "internal/api/**", "", "")))
 	wantDeny(t, hook(t, dir, "PreToolUse", editTool(dir, "internal/api/a.go", "package api", "package api // x")), "gate.write", "没有 InProgress 任务")
 }
 
 func TestGate_AC_012_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, "")
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("echo x > src/a.go")), "gate.write", "src/a.go")
 }
 
 func TestGate_AC_012_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, false, "")
 	wantAllow(t, hook(t, dir, "PreToolUse", editTool(dir, "docs/PRD.md", "正文第一段。", "正文第一段，补充。")))
 }
@@ -154,16 +158,19 @@ func TestGate_AC_012_1_B1(t *testing.T) {
 // ---- AC-012-2 写入须在任务范围内 ----
 
 func TestGate_AC_012_2_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantAllow(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/new.go", "package api\n")))
 }
 
 func TestGate_AC_012_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hook(t, dir, "PreToolUse", writeTool(dir, "other/b.go", "package other\n")), "gate.write", "other/b.go", "T-001：internal/api/**")
 }
 
 func TestGate_AC_012_2_B1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hook(t, dir, "PreToolUse", writeTool(dir, "internal/api/../../other/b.go", "x")), "other/b.go")
 	if err := os.Symlink(filepath.Join(dir, "other"), filepath.Join(dir, "internal/api/link")); err != nil {
@@ -173,6 +180,7 @@ func TestGate_AC_012_2_B1(t *testing.T) {
 }
 
 func TestGate_AC_012_2_E2(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("sed -i '' 's/a/b/' other/b.go")), "gate.write", "other/b.go")
 }
@@ -180,6 +188,7 @@ func TestGate_AC_012_2_E2(t *testing.T) {
 // cp 的目标含变量、无法静态判定时，不把来源当作写入目标；保护文件与范围外的来源都只是被读取（T-077）。
 // 目标仍由命令后比对检查：实际写入范围外的改动被恢复。
 func TestGate_AC_012_2_B2(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantAllow(t, hook(t, dir, "PreToolUse", bashTool(`cp harness.lock "$D"/`)))
 	wantAllow(t, hook(t, dir, "PreToolUse", bashTool(`cp -R other/b.go internal/api/a.go "$D"`)))
@@ -196,6 +205,7 @@ func TestGate_AC_012_2_B2(t *testing.T) {
 
 // Bash 命令失败时的 PostToolUseFailure 与 PostToolUse 一样做命令后比对，恢复范围外改动（T-083）。
 func TestGatePostToolUseFailure(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	cmd := bashTool("sh ./script.sh; exit 1")
 	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
@@ -211,6 +221,7 @@ func TestGatePostToolUseFailure(t *testing.T) {
 
 // 生成的 hook 配置包含 PostToolUseFailure，匹配 Bash 与写文件工具（T-083）。
 func TestInitHookPostToolUseFailure(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if r := runHarness(t, dir, "init", "--lang", "go", "--ci-version", "0.2.900"); r.Code != 0 {
 		t.Fatalf("init 失败：%d %s%s", r.Code, r.Stdout, r.Stderr)
@@ -233,6 +244,7 @@ func TestInitHookPostToolUseFailure(t *testing.T) {
 
 // 命令无法静态判定时放行执行，事后比对恢复范围外改动（FLOW-03）。
 func TestGate_FLOW_03(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	cmd := bashTool("sh ./script.sh")
 	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
@@ -257,6 +269,7 @@ func TestGate_FLOW_03(t *testing.T) {
 // ---- AC-012-5 适配器 ----
 
 func TestGate_AC_012_5_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	h := hook(t, dir, "PreToolUse", writeTool(dir, "other/b.go", "x"))
 	if !strings.Contains(h.Raw, `"hookEventName":"PreToolUse"`) || !strings.Contains(h.Raw, `"permissionDecision":"deny"`) {
@@ -268,6 +281,7 @@ func TestGate_AC_012_5_N1(t *testing.T) {
 }
 
 func TestGate_AC_012_5_E1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hookRaw(t, dir, "PreToolUse", []byte("{not json")), "gate.input")
 	wantDeny(t, hookRaw(t, dir, "PreToolUse", []byte(`{"tool_name":"Write","tool_input":{}}`)), "gate.input", "缺少文件路径")
@@ -276,16 +290,19 @@ func TestGate_AC_012_5_E1(t *testing.T) {
 // ---- AC-037-2 代理不能批准产物 ----
 
 func TestGate_AC_037_2_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantAllow(t, hook(t, dir, "PreToolUse", editTool(dir, "docs/PRD.md", "正文第一段。", "正文第一段，改写。")))
 }
 
 func TestGate_AC_037_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hook(t, dir, "PreToolUse", editTool(dir, "docs/PRD.md", "- Status: Draft", "- Status: Approved")), "gate.protect", "harness approve")
 }
 
 func TestGate_AC_037_2_E2(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("cd . && harness approve prd")), "gate.protect")
 	wantDeny(t, hook(t, dir, "PreToolUse", bashTool("go run ./cmd/harness approve prd")), "gate.protect")
@@ -305,6 +322,7 @@ func savedCopy(t *testing.T, dir, rel string) (string, bool) {
 }
 
 func TestGate_AC_056_2_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	cmd := bashTool("sh ./script.sh")
 	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
@@ -322,6 +340,7 @@ func TestGate_AC_056_2_N1(t *testing.T) {
 }
 
 func TestGate_AC_056_2_B1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	cmd := bashTool("sh ./script.sh")
 	wantAllow(t, hook(t, dir, "PreToolUse", cmd))
@@ -336,6 +355,7 @@ func TestGate_AC_056_2_B1(t *testing.T) {
 }
 
 func TestGate_AC_056_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	before := readFile(t, dir, "harness.lock")
 	cmd := bashTool("sh ./full.sh") // 调用多个命令的脚本；只调用一次 harness 的命令允许改写锁文件
@@ -375,6 +395,7 @@ func snapAt(dir, rel string) bool {
 // 代理的 shell 停在子目录时，门禁仍以项目根判定：保护文件不能经 ../ 绕过，
 // 相对路径从子目录解析，命令前快照建在项目根的 .harness/ 下，命令后比对覆盖整个仓库（T-039）。
 func TestGate_SubdirectoryUsesProjectRoot(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	writeFile(t, dir, "harness.json", "{}\n")
 	pre := func(c string) hookOut { return hookIn(t, dir, "internal/api", "PreToolUse", bashTool(c)) }
@@ -403,6 +424,7 @@ func TestGate_SubdirectoryUsesProjectRoot(t *testing.T) {
 }
 
 func TestGate_AC_058_1_N1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, true, activeTasks)
 	writeFile(t, dir, "harness.json", "{}\n")
 	writeFile(t, dir, "tpl/artifacts/docs/PRD.md", "# 模板 PRD\n") // 脚手架模板中的 docs/PRD.md
@@ -413,6 +435,7 @@ func TestGate_AC_058_1_N1(t *testing.T) {
 }
 
 func TestGate_AC_058_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, false, "")
 	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
 	writeFile(t, dir, "sub/harness.json", "{}\n")
@@ -423,6 +446,7 @@ func TestGate_AC_058_1_B1(t *testing.T) {
 }
 
 func TestGate_AC_058_1_B2(t *testing.T) {
+	t.Parallel()
 	dir := gateDir(t, false, "")
 	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
 	hookIn(t, dir, "internal/api", "PreToolUse", bashTool("go generate ./..."))
@@ -440,6 +464,7 @@ func breakLock(t *testing.T, dir string) {
 }
 
 func TestGate_AC_012_4_E2(t *testing.T) {
+	t.Parallel()
 	dir := sessionDir(t, map[string]string{"docs/progress.md": "# 进度\n\n### 2026-12-05 T-001\n- 结论：进行中。\n- 遗留：无。\n"})
 	breakLock(t, dir)
 	for i := 1; i <= 3; i++ {
@@ -457,6 +482,7 @@ func TestGate_AC_012_4_E2(t *testing.T) {
 }
 
 func TestGate_AC_025_1_B2(t *testing.T) {
+	t.Parallel()
 	dir := secDir(t)
 	writeFile(t, dir, "harness.json", `{"sensitivePaths": [".env*", "*.pem", "*.key", "id_rsa*", "secret/*"]}`+"\n")
 	wantDeny(t, hook(t, dir, "PreToolUse", readTool(dir, "secret/a.txt")), "gate.sensitive")

@@ -85,10 +85,15 @@ var transportCommands = regexp.MustCompile(`(?m)^\s*(?:run: |- )harness (check (
 func jobCommands(t *testing.T, dir, body string) {
 	t.Helper()
 	t.Setenv("HARNESS_SHARD_ROOT", dir)
+	jobCommandsEnv(t, dir, body, nil)
+}
+
+func jobCommandsEnv(t *testing.T, dir, body string, env []string) {
+	t.Helper()
 	var ran []string
 	for _, m := range transportCommands.FindAllStringSubmatch(body, -1) {
 		args := strings.Fields(m[1])
-		r23MustRun(t, dir, args...)
+		r23MustRunEnv(t, dir, env, args...)
 		ran = append(ran, args[1])
 	}
 	if strings.Join(ran, ",") != "integration,lint,unit" {
@@ -97,6 +102,16 @@ func jobCommands(t *testing.T, dir, body string) {
 }
 
 func transportJobs(t *testing.T, repo, ci, yaml string) []shardZip {
+	t.Helper()
+	return transportJobsWith(t, repo, ci, yaml, "")
+}
+
+func transportJobsEnv(t *testing.T, repo, ci, yaml, shardID string) []shardZip {
+	t.Helper()
+	return transportJobsWith(t, repo, ci, yaml, shardID)
+}
+
+func transportJobsWith(t *testing.T, repo, ci, yaml, shardID string) []shardZip {
 	t.Helper()
 	if !strings.Contains(yaml, "HARNESS_SHARD_ID:") || !strings.Contains(yaml, "HARNESS_SHARD_ROOT:") {
 		t.Fatal(yaml)
@@ -127,7 +142,11 @@ func transportJobs(t *testing.T, repo, ci, yaml string) []shardZip {
 		} else {
 			body, _, _ = strings.Cut(body, end)
 		}
-		jobCommands(t, dir, body)
+		if shardID != "" {
+			jobCommandsEnv(t, dir, body, []string{"HARNESS_SHARD_ID=" + shardID, "HARNESS_SHARD_ROOT=" + dir})
+		} else {
+			jobCommands(t, dir, body)
+		}
 		src := transportField(t, body, `(?m)^ +(?:path: |- )(\.harness/session/shards/[^ ]+/)$`)
 		dest := src
 		if ci == "github" {
@@ -164,8 +183,14 @@ func transportField(t *testing.T, body, pattern string) string {
 
 func restoreShards(t *testing.T, repo string, archives []shardZip) string {
 	t.Helper()
-	dir := transportClone(t, repo)
+	dir := restoreShardsNoEnv(t, repo, archives)
 	t.Setenv("HARNESS_SHARD_ROOT", dir)
+	return dir
+}
+
+func restoreShardsNoEnv(t *testing.T, repo string, archives []shardZip) string {
+	t.Helper()
+	dir := transportClone(t, repo)
 	for _, a := range archives {
 		z, e := zip.NewReader(bytes.NewReader(a.data), int64(len(a.data)))
 		if e != nil {
@@ -179,21 +204,23 @@ func restoreShards(t *testing.T, repo string, archives []shardZip) string {
 }
 
 func TestTransport_AC_102_1_N1(t *testing.T) {
+	t.Parallel()
 	for _, ci := range []string{"github", "gitlab"} {
 		t.Run(ci, func(t *testing.T) {
+			t.Parallel()
 			repo, yaml := transportRepo(t, ci, true)
-			t.Setenv("HARNESS_SHARD_ID", "job-1")
-			archives := transportJobs(t, repo, ci, yaml)
+			archives := transportJobsEnv(t, repo, ci, yaml, "job-1")
 			var first []string
 			for i := 0; i < 2; i++ {
-				dir := restoreShards(t, repo, archives)
+				dir := restoreShardsNoEnv(t, repo, archives)
+				env := []string{"HARNESS_SHARD_ID=job-1", "HARNESS_SHARD_ROOT=" + dir}
 				var steps []string
 				for _, m := range transportCommands.FindAllStringSubmatch(yaml, -1) {
 					if strings.Contains(m[1], "--lang") {
 						continue
 					}
 					steps = append(steps, m[1])
-					r23MustRun(t, dir, strings.Fields(m[1])...)
+					r23MustRunEnv(t, dir, env, strings.Fields(m[1])...)
 				}
 				if strings.Join(steps, ",") != "check collect,check smoke,check" {
 					t.Fatal(steps)
@@ -216,42 +243,44 @@ func TestTransport_AC_102_1_N1(t *testing.T) {
 }
 
 func TestTransport_AC_102_1_E1(t *testing.T) {
+	t.Parallel()
 	for _, ci := range []string{"github", "gitlab"} {
 		t.Run(ci, func(t *testing.T) {
+			t.Parallel()
 			repo, yaml := transportRepo(t, ci, true)
-			t.Setenv("HARNESS_SHARD_ID", "job-2")
-			archives := transportJobs(t, repo, ci, yaml)
-			reject := func(dir, want string) {
+			archives := transportJobsEnv(t, repo, ci, yaml, "job-2")
+			reject := func(dir, shardID, want string) {
 				t.Helper()
-				r := runHarness(t, dir, "check", "collect")
+				r := runHarnessEnv(t, dir, []string{"HARNESS_SHARD_ID=" + shardID, "HARNESS_SHARD_ROOT=" + dir}, "check", "collect")
 				if r.Code != 1 || !strings.Contains(r.Stdout+r.Stderr, want) || exists(dir, customOutput) || exists(dir, ".harness/reports/lint-go.json") {
 					t.Fatal(r)
 				}
 			}
-			reject(restoreShards(t, repo, archives[:1]), "python")
-			dir := restoreShards(t, repo, archives)
+			reject(restoreShardsNoEnv(t, repo, archives[:1]), "job-2", "python")
+			dir := restoreShardsNoEnv(t, repo, archives)
 			writeFile(t, dir, pyOutput, "keep")
-			reject(dir, pyOutput)
+			reject(dir, "job-2", pyOutput)
 			if readFile(t, dir, pyOutput) != "keep" {
 				t.Fatal("overwrote checkout")
 			}
-			dir = restoreShards(t, repo, archives)
+			dir = restoreShardsNoEnv(t, repo, archives)
 			writeFile(t, dir, goShard+customOutput, "tampered")
-			reject(dir, customOutput)
-			dir = restoreShards(t, repo, archives)
+			reject(dir, "job-2", customOutput)
+			dir = restoreShardsNoEnv(t, repo, archives)
 			p := ".harness/reports/integration-"
 			writeFile(t, dir, goShard+p+"go.json", readFile(t, dir, shardRoot+"harness-reports-python/"+p+"python.json"))
-			reject(dir, "integration-go.json")
-			dir = restoreShards(t, repo, archives)
-			t.Setenv("HARNESS_SHARD_ID", "different-job")
-			reject(dir, "清单")
+			reject(dir, "job-2", "integration-go.json")
+			dir = restoreShardsNoEnv(t, repo, archives)
+			reject(dir, "different-job", "清单")
 		})
 	}
 }
 
 func TestTransport_AC_102_1_B1(t *testing.T) {
+	t.Parallel()
 	for _, ci := range []string{"github", "gitlab"} {
 		t.Run(ci, func(t *testing.T) {
+			t.Parallel()
 			repo, yaml := transportRepo(t, ci, false)
 			local := transportClone(t, repo)
 			for _, kind := range []string{"integration", "lint", "unit", "smoke"} {
@@ -262,13 +291,12 @@ func TestTransport_AC_102_1_B1(t *testing.T) {
 				t.Fatal("local run staged a shard")
 			}
 			job := transportClone(t, repo)
-			t.Setenv("HARNESS_SHARD_ROOT", job)
-			t.Setenv("HARNESS_SHARD_ID", "job-3")
+			env := []string{"HARNESS_SHARD_ROOT=" + job, "HARNESS_SHARD_ID=job-3"}
 			var steps []string
 			var ciResult result
 			for _, m := range transportCommands.FindAllStringSubmatch(yaml, -1) {
 				steps = append(steps, m[1])
-				ciResult = r23MustRun(t, job, strings.Fields(m[1])...)
+				ciResult = r23MustRunEnv(t, job, env, strings.Fields(m[1])...)
 			}
 			if strings.Join(steps, ",") != "check integration,check lint,check unit,check smoke,check" || localResult.Stdout != ciResult.Stdout {
 				t.Fatal(steps, localResult, ciResult)

@@ -13,8 +13,11 @@ import (
 )
 
 func TestInterpreterCLI_AC_107_1_N1_AC_107_1_N2_AC_107_1_E1(t *testing.T) {
+	t.Parallel()
+	evidenceProject(t)
 	for _, cmd := range []string{"env sh -s < run.sh", "env sh -c 'sh < run.sh'", "sh -c 'sh < scripts/a.sh'", "env python3 -s run.py", "sh -o errexit run.sh", "env bash -o errexit run.sh", "env bash -O extglob run.sh", "sh -c 'bash -o errexit run.sh'"} {
 		t.Run(cmd, func(t *testing.T) {
+			t.Parallel()
 			d := evidenceProject(t)
 			var cfg map[string]any
 			if e := json.Unmarshal([]byte(readFile(t, d, "harness.json")), &cfg); e != nil {
@@ -61,6 +64,7 @@ func TestInterpreterCLI_AC_107_1_N1_AC_107_1_N2_AC_107_1_E1(t *testing.T) {
 	}
 }
 func TestStdinRace_AC_107_1_B1(t *testing.T) {
+	t.Parallel()
 	for _, remove := range []bool{true, false} {
 		d := evidenceProject(t)
 		scriptConfig(t, d, "sh -s < run.sh")

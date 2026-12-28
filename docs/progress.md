@@ -546,3 +546,7 @@
 ### 2026-12-28 T-439
 - 结论：Done。分两笔不超过 400 行的提交合入 MOD-17 custom 模块（command.go、custom.go）的等价精简，并在 foundation_simplification_integration_test.go 汇总验收全部六个精简底座能力（audit/version/shell、vcs、model、lock、design/tokenfmt 五端确定性生成、custom 声明式与外部命令规则自检）、接口快照零漂移、Windows 交叉构建、锁同态确定性与提交粒度门禁。集成运行 Q2DDWEDAV4P2NPUFWENSG4VZ3H，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：第一阶段六个底座能力精简全部完成，接下来按序进入第二阶段路线图修复（T-440 起先收敛默认测试耗时预算）。
+
+### 2026-12-28 T-440
+- 结论：Done。在同快照内缓存复用了 harness 测试二进制构建（编译失败或参数错误立即失败，不静默回退陈旧二进制）、升级/报告只读模板与标准语言报告，纯规则 checkJSON 改走进程内 app.Check，复用 TestWait 源码目录并为 20+ 个独立临时目录高耗时集成测试文件补齐 t.Parallel() 与命令级环境变量隔离，新增 test_budget_integration_test.go 覆盖 AC-116-2/N1、E1、B1。在 unset GOFLAGS 无超时覆盖的干净默认条件下实测：harness check integration 耗时 6m11.11s（原 13m16s，runId ZCAK54CG4LGVP562RLJJEURV6G）、harness check lint 1.55s、harness check unit 9m17.17s，smoke、test 与全量 99 条规则均 0 条违规。
+- 遗留：接下来按序推进 T-441（跨进程与 Windows 恢复测试的独立完成信号与分项故障注入）。

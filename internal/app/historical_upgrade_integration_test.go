@@ -12,6 +12,7 @@ import (
 )
 
 func TestHistoricalUpgrade_AC_112_2_N1_AC_112_2_E1_AC_112_2_B1(t *testing.T) {
+	t.Parallel()
 	f, e := os.Open(filepath.Join(repoRoot, "internal/app/testdata/upgrade263/projects.json.gz"))
 	if e != nil {
 		t.Fatal(e)
@@ -32,6 +33,7 @@ func TestHistoricalUpgrade_AC_112_2_N1_AC_112_2_E1_AC_112_2_B1(t *testing.T) {
 	}
 	for key, project := range old.Projects {
 		t.Run(key, func(t *testing.T) {
+			t.Parallel()
 			ci, mode, _ := strings.Cut(key, "/")
 			d := t.TempDir()
 			r23Git(t, d, "init", "-q", "-b", "main")
@@ -95,12 +97,12 @@ func TestHistoricalUpgrade_AC_112_2_N1_AC_112_2_E1_AC_112_2_B1(t *testing.T) {
 				if ci == "gitlab" {
 					file = ".gitlab-ci.yml"
 				}
-				t.Setenv("HARNESS_SHARD_ID", "historical-upgrade")
-				job := transportJobs(t, d, ci, readFile(t, d, file))
-				target := restoreShards(t, d, job)
-				r23MustRun(t, target, "check", "collect")
-				r23MustRun(t, target, "check", "smoke")
-				wantPass(t, checkJSON(t, target))
+				job := transportJobsEnv(t, d, ci, readFile(t, d, file), "historical-upgrade")
+				target := restoreShardsNoEnv(t, d, job)
+				env := []string{"HARNESS_SHARD_ID=historical-upgrade", "HARNESS_SHARD_ROOT=" + target}
+				r23MustRunEnv(t, target, env, "check", "collect")
+				r23MustRunEnv(t, target, env, "check", "smoke")
+				wantPass(t, checkJSONEnv(t, target, env))
 			}
 			r23MustRun(t, d, "upgrade", "--rollback")
 			if readFile(t, d, ".harness/manifest.json") != old.Files[project[".harness/manifest.json"]] || custom != "" && readFile(t, d, lang) != custom {

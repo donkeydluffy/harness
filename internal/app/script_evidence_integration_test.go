@@ -34,11 +34,22 @@ func scriptConfig(t *testing.T, d, command string, patterns ...string) {
 }
 
 func TestScriptGates_AC_103_1_E1_AC_103_1_B1_AC_103_2_N1_AC_103_2_E2_AC_103_2_B1(t *testing.T) {
+	t.Parallel()
 	d := evidenceProject(t)
 	for _, p := range []string{"scripts/a.sh", "scripts/b.sh"} {
 		writeFile(t, d, p, "exit 0")
 	}
-	t.Setenv("SCRIPT", "scripts/a.sh")
+	envA := []string{"SCRIPT=scripts/a.sh"}
+	checkBlockedEnv := func(env []string, problem string) {
+		t.Helper()
+		c := checkJSONEnv(t, d, env, "test.02", "task.08")
+		for _, id := range []string{"test.02", "task.08"} {
+			v := wantViolation(t, c, id, problem)
+			if !strings.Contains(v.Fix, "harness check integration") {
+				t.Fatalf("缺重跑方法: %+v", v)
+			}
+		}
+	}
 	for i, dynamic := range []bool{false, true} {
 		if dynamic {
 			scriptConfig(t, d, `env sh "$SCRIPT"`, "scripts/*.sh")
@@ -46,34 +57,33 @@ func TestScriptGates_AC_103_1_E1_AC_103_1_B1_AC_103_2_N1_AC_103_2_E2_AC_103_2_B1
 			scriptConfig(t, d, `env bash -c 'sh scripts/b.sh && sh scripts/a.sh'`)
 		}
 		addCHG(t, d, "| "+[]string{"CHG-002", "CHG-003"}[i]+" | 2026-12-24 | 修改 | harness.json | 核对测试脚本 |")
-		r23MustRun(t, d, "lock")
-		runReport(t, d)
-		wantPass(t, checkJSON(t, d))
+		r23MustRunEnv(t, d, envA, "lock")
+		r23MustRunEnv(t, d, envA, "check", "integration")
+		wantPass(t, checkJSONEnv(t, d, envA, "test.02"))
+		wantPass(t, checkJSONEnv(t, d, envA))
 		if dynamic {
-			t.Setenv("UNRELATED", "different")
-			wantPass(t, checkJSON(t, d, "test.02", "task.08"))
-			t.Setenv("SCRIPT", "scripts/b.sh")
-			checkEvidenceBlocked(t, d, "输入或命令已变化")
-			t.Setenv("SCRIPT", "scripts/a.sh")
+			wantPass(t, checkJSONEnv(t, d, []string{"SCRIPT=scripts/a.sh", "UNRELATED=different"}, "test.02", "task.08"))
+			checkBlockedEnv([]string{"SCRIPT=scripts/b.sh"}, "输入或命令已变化")
 		}
 		old := readFile(t, d, goOutput)
 		writeFile(t, d, "scripts/a.sh", "exit 7")
-		checkEvidenceBlocked(t, d, "integration --lang go")
-		full := checkJSON(t, d)
+		checkBlockedEnv(envA, "integration --lang go")
+		full := checkJSONEnv(t, d, envA)
 		for _, rule := range []string{"test.02", "task.08"} {
 			wantViolation(t, full, rule, "测试输入或命令已变化")
 		}
 		if readFile(t, d, goOutput) != old {
 			t.Fatal("read-only check changed report")
 		}
-		r := runHarness(t, d, "check", "integration")
+		r := runHarnessEnv(t, d, envA, "check", "integration")
 		if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "退出码 7") {
 			t.Fatal(r)
 		}
 		writeFile(t, d, "scripts/a.sh", "exit 0")
-		checkEvidenceBlocked(t, d, "未完成或失败")
-		runReport(t, d)
-		wantPass(t, checkJSON(t, d))
+		checkBlockedEnv(envA, "未完成或失败")
+		r23MustRunEnv(t, d, envA, "check", "integration")
+		wantPass(t, checkJSONEnv(t, d, envA, "test.02"))
+		wantPass(t, checkJSONEnv(t, d, envA))
 	}
 	// 有运行编号、缺脚本绑定的历史证据不能沿用。
 	p := workspace.IntegrationPath("go")
@@ -87,10 +97,11 @@ func TestScriptGates_AC_103_1_E1_AC_103_1_B1_AC_103_2_N1_AC_103_2_E2_AC_103_2_B1
 		t.Fatal(e)
 	}
 	writeFile(t, d, p, string(b))
-	checkEvidenceBlocked(t, d, "输入或命令已变化")
+	checkBlockedEnv(envA, "输入或命令已变化")
 }
 
 func TestScriptReadOnly_AC_103_1_E2(t *testing.T) {
+	t.Parallel()
 	d := reportProject(t, goJSONCommand)
 	scriptConfig(t, d, `sh -c 'touch sentinel && sh run.sh'`)
 	writeFile(t, d, "run.sh", "exit 0")
@@ -122,21 +133,22 @@ func TestScriptReadOnly_AC_103_1_E2(t *testing.T) {
 }
 
 func TestScriptDeclaration_AC_103_2_E1(t *testing.T) {
+	t.Parallel()
 	d := reportProject(t, goJSONCommand)
 	writeFile(t, d, "run.sh", "exit 0")
 	writeFile(t, d, "other.sh", "exit 0")
 	for _, tc := range []struct{ v, pattern string }{{"run.sh", ""}, {"run.sh", "other.sh"}, {"", "*.sh"}, {"../private-value", "*.sh"}} {
-		t.Setenv("SCRIPT", "run.sh")
 		scriptConfig(t, d, `env TOKEN=private-value sh "$SCRIPT"`, "*.sh")
-		runReport(t, d)
+		r23MustRunEnv(t, d, []string{"SCRIPT=run.sh"}, "check", "integration")
+		wantPass(t, checkJSONEnv(t, d, []string{"SCRIPT=run.sh"}, "test.02"))
 		if tc.pattern == "" {
 			scriptConfig(t, d, `env TOKEN=private-value sh "$SCRIPT"`)
 		} else {
 			scriptConfig(t, d, `env TOKEN=private-value sh "$SCRIPT"`, tc.pattern)
 		}
-		t.Setenv("SCRIPT", tc.v)
-		wantViolation(t, checkJSON(t, d, "test.02"), "test.02", "integrationInputs.go")
-		r := runHarness(t, d, "check", "integration")
+		envTC := []string{"SCRIPT=" + tc.v}
+		wantViolation(t, checkJSONEnv(t, d, envTC, "test.02"), "test.02", "integrationInputs.go")
+		r := runHarnessEnv(t, d, envTC, "check", "integration")
 		if r.Code == 0 || strings.Contains(r.Stdout+r.Stderr, "private-value") || !strings.Contains(r.Stdout+r.Stderr, "integrationInputs.go") {
 			t.Fatal(r)
 		}
@@ -144,34 +156,32 @@ func TestScriptDeclaration_AC_103_2_E1(t *testing.T) {
 }
 
 func TestScriptShard_AC_103_2_N1_AC_103_2_E2(t *testing.T) {
-	t.Setenv("SCRIPT", "a.sh")
+	t.Parallel()
 	project := func() string {
 		d := writeTree(t, map[string]string{"harness.json": `{"languages":["go"]}`, "go.mod": "module demo\n\ngo 1.22\n", "a.go": "package a\n", "a_integration_test.go": strings.TrimSpace(goTests("TestGood")) + "\n", "a.sh": "exit 0", "b.sh": "exit 0"})
 		scriptConfig(t, d, `env sh "$SCRIPT"`, "*.sh")
 		return d
 	}
-	t.Setenv("HARNESS_SHARD_ID", "script")
-	t.Setenv("HARNESS_SHARD_ROOT", "")
+	envA := []string{"SCRIPT=a.sh", "HARNESS_SHARD_ID=script", "HARNESS_SHARD_ROOT="}
 	d := project()
 	for _, k := range []string{"integration", "lint", "unit"} {
-		r23MustRun(t, d, "check", k)
+		r23MustRunEnv(t, d, envA, "check", k)
 	}
 	target := project()
 	if e := os.CopyFS(filepath.Join(target, shardRoot), os.DirFS(filepath.Join(d, shardRoot))); e != nil {
 		t.Fatal(e)
 	}
-	t.Setenv("SCRIPT", "b.sh")
-	if r := runHarness(t, target, "check", "collect"); r.Code == 0 || exists(target, goOutput) {
+	if r := runHarnessEnv(t, target, []string{"SCRIPT=b.sh", "HARNESS_SHARD_ID=script", "HARNESS_SHARD_ROOT="}, "check", "collect"); r.Code == 0 || exists(target, goOutput) {
 		t.Fatal(r)
 	}
-	t.Setenv("SCRIPT", "a.sh")
-	r23MustRun(t, target, "check", "collect")
+	r23MustRunEnv(t, target, envA, "check", "collect")
 	if readFile(t, target, goOutput) != readFile(t, d, goOutput) {
 		t.Fatal("different bytes")
 	}
 }
 
 func TestScriptForwarding_AC_103_1_B1_AC_103_2_E1_AC_103_2_B1(t *testing.T) {
+	t.Parallel()
 	d := reportProject(t, goJSONCommand)
 	for _, cmd := range []string{`sh -c 'exec sh run.sh'`, `env bash -c 'command sh run.sh'`} {
 		t.Run(cmd, func(t *testing.T) {
@@ -183,11 +193,10 @@ func TestScriptForwarding_AC_103_1_B1_AC_103_2_E1_AC_103_2_B1(t *testing.T) {
 		})
 	}
 	t.Run("loop", func(t *testing.T) {
-		t.Setenv("SCRIPT", "declared.sh")
 		writeFile(t, d, "run.sh", "exit 0")
 		writeFile(t, d, "declared.sh", "exit 0")
 		scriptConfig(t, d, `sh -c 'for SCRIPT in run.sh; do env sh "$SCRIPT"; done'`, "declared.sh")
-		r := runHarness(t, d, "check", "integration")
+		r := runHarnessEnv(t, d, []string{"SCRIPT=declared.sh"}, "check", "integration")
 		if r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "integrationInputs.go") {
 			t.Fatal(r)
 		}

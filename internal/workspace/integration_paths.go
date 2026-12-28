@@ -62,19 +62,94 @@ func checkedPath(root *os.Root, cwd, name string, output bool) (string, error) {
 }
 
 func checkReportNames(paths []string) error {
+	return checkReportNamesFold(paths, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
+}
+
+func checkReportNamesFold(paths []string, ci bool) error {
 	seen := map[string]string{}
 	for _, p := range paths {
 		if _, e := filepath.Localize(p); e != nil {
 			return fmt.Errorf("请使用可移植的报告名称 %s", p)
 		}
-		key := p
-		if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
-			key = strings.ToLower(p)
-		}
+		key := pathKey(p, ci)
 		if other, ok := seen[key]; ok && other != p {
 			return fmt.Errorf("报告路径冲突 %s 与 %s", p, other)
 		}
 		seen[key] = p
 	}
 	return nil
+}
+
+func pathKey(p string, ci bool) string {
+	if ci {
+		return strings.ToLower(p)
+	}
+	return p
+}
+
+func matchPath(pattern, p string, ci bool) bool {
+	if ci {
+		return Match(strings.ToLower(pattern), strings.ToLower(p))
+	}
+	return Match(pattern, p)
+}
+
+func matchAnyPath(patterns []string, p string, ci bool) bool {
+	for _, g := range patterns {
+		if matchPath(g, p, ci) {
+			return true
+		}
+	}
+	return false
+}
+
+func flipASCIICase(s string) (string, bool) {
+	b := []byte(s)
+	changed := false
+	for i, c := range b {
+		switch {
+		case c >= 'a' && c <= 'z':
+			b[i] = c - ('a' - 'A')
+			changed = true
+		case c >= 'A' && c <= 'Z':
+			b[i] = c + ('a' - 'A')
+			changed = true
+		}
+	}
+	return string(b), changed
+}
+
+// dirCaseInsensitive 以只读方式探测工作区所在卷的实际大小写等价语义，无法探测时回退平台默认值。
+func dirCaseInsensitive(root *os.Root) bool {
+	probe := func(name string) (bool, bool) {
+		flipped, ok := flipASCIICase(name)
+		if !ok {
+			return false, false
+		}
+		st1, e1 := root.Lstat(name)
+		if e1 != nil {
+			return false, false
+		}
+		st2, e2 := root.Lstat(flipped)
+		if e2 == nil {
+			return os.SameFile(st1, st2), true
+		}
+		if os.IsNotExist(e2) {
+			return false, true
+		}
+		return false, false
+	}
+	for _, cand := range []string{"harness.json", ".harness", "docs"} {
+		if ci, ok := probe(cand); ok {
+			return ci
+		}
+	}
+	if entries, err := os.ReadDir(root.Name()); err == nil {
+		for _, ent := range entries {
+			if ci, ok := probe(ent.Name()); ok {
+				return ci
+			}
+		}
+	}
+	return runtime.GOOS == "windows" || runtime.GOOS == "darwin"
 }

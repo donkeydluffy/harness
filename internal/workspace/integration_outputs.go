@@ -98,16 +98,34 @@ func (s *Snapshot) ReportOwners(paths []string) (map[string]string, error) {
 }
 
 func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]string, error) {
-	globs, e := s.reportPatterns()
-	if e != nil {
-		return nil, e
-	}
 	root, e := os.OpenRoot(s.Root)
 	if e != nil {
 		return nil, e
 	}
 	defer root.Close()
+	return s.reportOwnersFold(root, paths, retired, dirCaseInsensitive(root))
+}
+
+func sameExistingFile(root *os.Root, p string, discovered map[string]bool) bool {
+	stP, err := root.Lstat(p)
+	if err != nil {
+		return false
+	}
+	for f := range discovered {
+		if stF, err := root.Lstat(f); err == nil && os.SameFile(stP, stF) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Snapshot) reportOwnersFold(root *os.Root, paths []string, retired string, ci bool) (map[string]string, error) {
+	globs, e := s.reportPatterns()
+	if e != nil {
+		return nil, e
+	}
 	owners := map[string]string{}
+	ownerKeys := map[string]string{}
 	inputs := map[string]bool{}
 	for _, name := range s.Config.Languages {
 		set := s.Config.Lang(name)
@@ -121,7 +139,7 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			}
 			p := path.Join(cwd, arg)
 			if !output {
-				inputs[p] = true
+				inputs[pathKey(p, ci)] = true
 				return nil
 			}
 			if filepath.IsAbs(arg) || !filepath.IsLocal(p) {
@@ -136,10 +154,12 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			if err := safeOutput(s.Root, p); err != nil {
 				return err
 			}
-			if other := owners[p]; other != "" && other != name {
+			key := pathKey(p, ci)
+			if other := ownerKeys[key]; other != "" && other != name {
 				return fmt.Errorf("报告路径冲突 %s", p)
 			}
 			owners[p] = name
+			ownerKeys[key] = name
 			return nil
 		})
 		if err != nil {
@@ -153,12 +173,31 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 	for _, l := range s.Config.Languages {
 		discovered := map[string]bool{}
 		var choices []string
-		if e := s.inputFiles(root, l, discovered, &choices); e != nil {
+		var goPkgs map[string]bool
+		var goEmbeds []embedScope
+		if l == "go" {
+			goPkgs = map[string]bool{}
+		}
+		if e := s.inputResources(root, l, discovered, &choices, goPkgs, &goEmbeds); e != nil {
 			return nil, e
 		}
+		discoveredKeys := make(map[string]bool, len(discovered))
+		for f := range discovered {
+			discoveredKeys[pathKey(f, ci)] = true
+		}
 		for _, p := range candidates {
-			if discovered[p] || MatchAny(s.Config.IntegrationInputs[l], p) || MatchAny(languageConfigs(l), path.Base(p)) {
+			if discoveredKeys[pathKey(p, ci)] || sameExistingFile(root, p, discovered) || matchAnyPath(s.Config.IntegrationInputs[l], p, ci) || matchAnyPath(languageConfigs(l), path.Base(p), ci) {
 				return nil, fmt.Errorf("报告与输入重合 %s（integrationInputs.%s），请收窄 testReports", p, l)
+			}
+			if l == "go" {
+				if inGoTestdataScope(goPkgs, p, ci) {
+					return nil, fmt.Errorf("报告与输入重合 %s（integrationInputs.go，目标落入 Go testdata 范围），请收窄 testReports", p)
+				}
+				for _, sc := range goEmbeds {
+					if matchesEmbedScope(sc, p, ci) {
+						return nil, fmt.Errorf("报告与输入重合 %s（integrationInputs.go，目标落入 go:embed 范围 %s），请收窄 testReports", p, sc.pattern)
+					}
+				}
 			}
 		}
 	}
@@ -169,7 +208,7 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 		if e := safeOutput(s.Root, p); e != nil {
 			return nil, e
 		}
-		if inputs[p] {
+		if inputs[pathKey(p, ci)] {
 			return nil, fmt.Errorf("报告与输入重合 %s，请收窄 testReports", p)
 		}
 		if owners[p] != "" {
@@ -190,7 +229,7 @@ func (s *Snapshot) reportOwners(paths []string, retired string) (map[string]stri
 			return nil, fmt.Errorf("无法确定报告归属 %s，请配置独立输出参数并收窄 testReports", p)
 		}
 	}
-	if e := checkReportNames(candidates); e != nil {
+	if e := checkReportNamesFold(candidates, ci); e != nil {
 		return nil, e
 	}
 	return owners, nil

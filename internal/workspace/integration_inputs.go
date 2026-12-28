@@ -98,6 +98,10 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 }
 
 func (s *Snapshot) inputFiles(root *os.Root, language string, files map[string]bool, selections *[]string) error {
+	return s.inputResources(root, language, files, selections, nil, nil)
+}
+
+func (s *Snapshot) inputResources(root *os.Root, language string, files map[string]bool, selections *[]string, goPkgs map[string]bool, goEmbeds *[]embedScope) error {
 	set := s.Config.Lang(language)
 	patterns := sortedPatterns(s.Config.IntegrationInputs[language])
 	names := languageConfigs(language)
@@ -106,6 +110,11 @@ func (s *Snapshot) inputFiles(root *os.Root, language string, files map[string]b
 	for _, src := range s.Sources {
 		if src.Lang.Name() == language {
 			packages[path.Dir(src.Path)] = true
+		}
+	}
+	if goPkgs != nil && language == "go" {
+		for pkg := range packages {
+			goPkgs[pkg] = true
 		}
 	}
 	err := filepath.WalkDir(s.Root, func(p string, d fs.DirEntry, err error) error {
@@ -138,7 +147,7 @@ func (s *Snapshot) inputFiles(root *os.Root, language string, files map[string]b
 			return nil
 		}
 		if language == "go" && strings.HasSuffix(rel, ".go") && !s.Ignore.Ignored(rel, false) && !strings.Contains("/"+rel, "/testdata/") {
-			if err := embedFiles(root.FS(), rel, files); err != nil {
+			if err := embedFiles(root.FS(), rel, files, goEmbeds); err != nil {
 				return fmt.Errorf("请核对 integrationInputs.go: %w", err)
 			}
 		}

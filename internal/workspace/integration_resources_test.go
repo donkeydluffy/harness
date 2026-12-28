@@ -105,3 +105,79 @@ func TestEmbedSet_IF_096(t *testing.T) {
 		t.Fatal("input overlaps output")
 	}
 }
+
+func TestFutureResourceScopeAndCaseAlias_IF_096(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "main.go", "package main\nimport _ \"embed\"\n//go:embed assets data/*.xml\nvar x string\n")
+	write(t, dir, "assets/seed.txt", "1")
+	write(t, dir, "data/seed.xml", "<testsuite/>")
+	write(t, dir, "testdata/a/in.xml", "fixture")
+	write(t, dir, "app.py", "print(1)")
+
+	loadWithPy := func(pyCmd string, patterns ...string) *Snapshot {
+		t.Helper()
+		cfg, _ := json.Marshal(map[string]any{
+			"languages":   []string{"go", "python"},
+			"testReports": patterns,
+			"tools": map[string]any{
+				"go":     map[string]string{"test": "go test -json ./... > out/go.jsonl"},
+				"python": map[string]string{"test": pyCmd},
+			},
+		})
+		write(t, dir, "harness.json", string(cfg))
+		s, err := Load(dir, LoadOptions{WithSources: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+
+	// 新建尚不存在的输出落入 Go testdata 或 go:embed 范围必须在预检阶段拒绝。
+	for _, tc := range []struct {
+		name string
+		out  string
+		pat  string
+	}{
+		{"future_testdata", "testdata/future/new.xml", "testdata/**/*.xml"},
+		{"future_embed_dir", "assets/sub/new.xml", "assets/**/*.xml"},
+		{"future_embed_glob", "data/new.xml", "data/**/*.xml"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := loadWithPy("echo x > "+tc.out, "out/*.jsonl", tc.pat)
+			if _, err := s.ReportOwners(nil); err == nil {
+				t.Fatalf("应拒绝未来新建输出 %s 落入 Go 资源范围", tc.out)
+			}
+		})
+	}
+
+	// 显式验证大小写不敏感（ci=true）与大小写敏感（ci=false）两种语义。
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+
+	// ci=true：大小写别名命中 Go testdata 或 go:embed 必须拒绝。
+	for _, out := range []string{"TestData/a/in.xml", "TestData/new.xml", "Assets/sub/new.xml", "Data/NEW.XML"} {
+		s := loadWithPy("echo x > "+out, "out/*.jsonl", "**/*.xml")
+		if _, err := s.reportOwnersFold(root, nil, "", true); err == nil {
+			t.Fatalf("ci=true 应拒绝大小写别名输出 %s", out)
+		}
+	}
+
+	// ci=false（大小写敏感卷）：确认为不同对象的 TestData/out.xml 与 Assets/out.xml 应放行（仅在卷本身大小写敏感或未命中现有同名文件时），
+	// 而精确大小写的未来输出 testdata/new.xml、assets/sub/new.xml、data/new.xml 仍须拒绝。
+	for _, out := range []string{"TestData/fresh.xml", "Assets/fresh.xml", "Data/fresh.xml"} {
+		s := loadWithPy("echo x > "+out, "out/*.jsonl", "**/*.xml")
+		owners, err := s.reportOwnersFold(root, nil, "", false)
+		if err != nil || owners[out] != "python" {
+			t.Fatalf("ci=false 应放行独立路径 %s: owners=%v err=%v", out, owners, err)
+		}
+	}
+	for _, out := range []string{"testdata/fresh.xml", "assets/sub/fresh.xml", "data/fresh.xml"} {
+		s := loadWithPy("echo x > "+out, "out/*.jsonl", "**/*.xml")
+		if _, err := s.reportOwnersFold(root, nil, "", false); err == nil {
+			t.Fatalf("ci=false 仍须拒绝精确命中的未来资源输出 %s", out)
+		}
+	}
+}

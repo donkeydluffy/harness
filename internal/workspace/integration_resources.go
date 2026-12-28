@@ -15,19 +15,25 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// 只读取实际指令注释，避免把测试字符串里的 go:embed 示例当成输入。
-func embedFiles(root fs.FS, name string, files map[string]bool) error {
+type embedScope struct {
+	pattern string
+	all     bool
+}
+
+// parseEmbedScopes 只解析 Go 源码中真实 //go:embed 指令的规范化匹配范围，不把字符串示例当成指令。
+func parseEmbedScopes(root fs.FS, name string) ([]embedScope, error) {
 	b, err := fs.ReadFile(root, name)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !strings.Contains(string(b), "//go:embed") {
-		return nil
+		return nil, nil
 	}
 	f, err := parser.ParseFile(token.NewFileSet(), name, b, parser.ParseComments)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var scopes []embedScope
 	for _, group := range f.Comments {
 		for _, c := range group.List {
 			rest, found := strings.CutPrefix(c.Text, "//go:embed")
@@ -39,11 +45,11 @@ func embedFiles(root fs.FS, name string, files map[string]bool) error {
 				if rest[0] == '"' || rest[0] == 96 {
 					q, err := strconv.QuotedPrefix(rest)
 					if err != nil {
-						return err
+						return nil, err
 					}
 					pattern, err = strconv.Unquote(q)
 					if err != nil {
-						return err
+						return nil, err
 					}
 					rest = rest[len(q):]
 				} else {
@@ -51,41 +57,104 @@ func embedFiles(root fs.FS, name string, files map[string]bool) error {
 				}
 				glob, all := strings.CutPrefix(pattern, "all:")
 				if !fs.ValidPath(glob) || glob == "." {
-					return fmt.Errorf("%s embed 路径无效 %q", name, pattern)
+					return nil, fmt.Errorf("%s embed 路径无效 %q", name, pattern)
 				}
-				matches, err := fs.Glob(root, path.Join(path.Dir(name), glob))
-				if err != nil {
-					return err
-				}
-				count := 0
-				for _, match := range matches {
-					err = fs.WalkDir(root, match, func(p string, d fs.DirEntry, e error) error {
-						if e != nil {
-							return e
-						}
-						if p != match && !all && strings.ContainsAny(d.Name()[:1], "._") {
-							if d.IsDir() {
-								return fs.SkipDir
-							}
-							return nil
-						}
-						if d.Type().IsRegular() {
-							files[p] = true
-							count++
-						}
-						return nil
-					})
-					if err != nil {
-						return err
-					}
-				}
-				if count == 0 {
-					return fmt.Errorf("%s embed 未匹配 %q", name, pattern)
-				}
+				scopes = append(scopes, embedScope{pattern: path.Join(path.Dir(name), glob), all: all})
 			}
 		}
 	}
+	return scopes, nil
+}
+
+// 只读取实际指令注释，避免把测试字符串里的 go:embed 示例当成输入。
+func embedFiles(root fs.FS, name string, files map[string]bool, outScopes *[]embedScope) error {
+	scopes, err := parseEmbedScopes(root, name)
+	if err != nil {
+		return err
+	}
+	for _, sc := range scopes {
+		matches, err := fs.Glob(root, sc.pattern)
+		if err != nil {
+			return err
+		}
+		count := 0
+		for _, match := range matches {
+			err = fs.WalkDir(root, match, func(p string, d fs.DirEntry, e error) error {
+				if e != nil {
+					return e
+				}
+				if p != match && !sc.all && strings.ContainsAny(d.Name()[:1], "._") {
+					if d.IsDir() {
+						return fs.SkipDir
+					}
+					return nil
+				}
+				if d.Type().IsRegular() {
+					files[p] = true
+					count++
+				}
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+		}
+		if count == 0 {
+			return fmt.Errorf("%s embed 未匹配 %q", name, sc.pattern)
+		}
+		if outScopes != nil {
+			*outScopes = append(*outScopes, sc)
+		}
+	}
 	return nil
+}
+
+func segGlobMatch(pattern, target string, ci bool) bool {
+	if ci {
+		pattern, target = strings.ToLower(pattern), strings.ToLower(target)
+	}
+	ok, err := path.Match(pattern, target)
+	return err == nil && ok
+}
+
+func hasHiddenEmbedSegment(rel string) bool {
+	for _, seg := range strings.Split(rel, "/") {
+		if seg != "" && (seg[0] == '.' || seg[0] == '_') {
+			return true
+		}
+	}
+	return false
+}
+
+func matchesEmbedScope(sc embedScope, p string, ci bool) bool {
+	if segGlobMatch(sc.pattern, p, ci) {
+		return true
+	}
+	for anc := path.Dir(p); anc != "." && anc != ""; anc = path.Dir(anc) {
+		if segGlobMatch(sc.pattern, anc, ci) {
+			rel := strings.TrimPrefix(p, anc+"/")
+			if sc.all || !hasHiddenEmbedSegment(rel) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func inGoTestdataScope(packages map[string]bool, p string, ci bool) bool {
+	pkgKeys := make(map[string]bool, len(packages))
+	for pkg := range packages {
+		pkgKeys[pathKey(pkg, ci)] = true
+	}
+	for cur := path.Dir(p); cur != "." && cur != ""; cur = path.Dir(cur) {
+		base := path.Base(cur)
+		if base == "testdata" || ci && strings.EqualFold(base, "testdata") {
+			if pkgKeys[pathKey(path.Dir(cur), ci)] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func runnerInputs(root *os.Root, language string, set LangSetting, patterns []string, files map[string]bool, selections *[]string) error {

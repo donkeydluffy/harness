@@ -1,6 +1,7 @@
 package builtin
 
 import (
+	"path/filepath"
 	"sort"
 
 	"github.com/donkeydluffy/harness/internal/rules/engine"
@@ -24,25 +25,31 @@ func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 	if s.LintErr != nil {
 		out = append(out, engine.Violation{Cause: "lint_invalid", File: testreport.LintFile, Line: 1, Msg: "lint 报告无法读取：" + s.LintErr.Error()})
 	}
+	badLang := map[string]bool{}
 	if len(s.LangLintErr) > 0 {
 		var names []string
 		for name := range s.LangLintErr {
 			if s.OnlyLang == "" || s.OnlyLang == name {
 				names = append(names, name)
+				badLang[name] = true
 			}
 		}
 		sort.Strings(names)
 		for _, name := range names {
-			out = append(out, engine.Violation{Cause: "lint_invalid", File: testreport.LintFile, Line: 1,
+			out = append(out, engine.Violation{Cause: "lint_invalid", File: filepath.ToSlash(testreport.LintPath("", name)), Line: 1,
 				Msg: "lint 报告无法读取（" + name + "）：" + s.LangLintErr[name].Error()})
 		}
 	}
-	if len(out) > 0 {
+	if s.LintErr != nil && len(badLang) == 0 && !perLangLintPath(s) {
 		return out
 	}
 	rep, gaps := s.LintView()
 	for _, g := range gaps {
+		if badLang[g.Lang] {
+			continue
+		}
 		v := gapViolation(g)
+		v.File = lintGapFile(s, g)
 		v.Cause = "lint_missing"
 		if g.Stale {
 			v.Cause = "lint_stale"
@@ -59,6 +66,20 @@ func (lint01) Check(s *workspace.Snapshot) []engine.Violation {
 		}
 	}
 	return out
+}
+
+func perLangLintPath(s *workspace.Snapshot) bool {
+	return s.OnlyLang != "" || len(s.Config.Languages) > 1 || len(s.LangLint) > 0 || len(s.LangLintErr) > 0
+}
+
+func lintGapFile(s *workspace.Snapshot, g workspace.ReportGap) string {
+	if g.Lang != "" && perLangLintPath(s) {
+		if s.OnlyLang == "" && len(s.Config.Languages) <= 1 && s.Lint != nil && s.LangLint[g.Lang] == nil {
+			return testreport.LintFile
+		}
+		return filepath.ToSlash(testreport.LintPath("", g.Lang))
+	}
+	return testreport.LintFile
 }
 
 func gapViolation(g workspace.ReportGap) engine.Violation {

@@ -590,3 +590,7 @@
 ### 2026-12-28 T-450
 - 结论：Done。在 internal/metrics/metrics.go 统一事件日志单行容量上限 `maxEventBytes = MaxSize`（10 MiB，保持 MOD-19 公开导出面不变）：`Append` 在打开、轮转与写入前校验单行字节上限，超限时直接返回错误且不破坏既有日志；`Read` 用基于 `bufio.NewReaderSize(f, 64*1024)` 的流式 `readEventLine` 取代 1 MiB 固定 `bufio.Scanner`，完整支持万级路径单次拒绝事件在当前日志与 10 MB 轮转旧日志 `.harness/events.1.jsonl` 中的流式解析，同时安全跳过异常超限行而不中断后续统计。新增 events_test.go 单测与 large_event_capacity_integration_test.go（AC-117-3/N1、E1、B1），验证含 10,000 条路径的大事件与历史无明细旧事件混合及轮转后 `Read`/`stats`/`stats --evolution`/`stats --modules` 均完整解析且恒计为 1 次拦截，磁盘不可写或超限大补丁拒写时不改变门禁判定与退出码。默认无 GOFLAGS 集成运行 GBZ3VSSVA7BYZNHAFC5Y5DPRV7（6m04s）、lint、unit（9m04s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-451（检出分片变量用途交换、步骤倒置与正文矛盾并兼容等义改写）。
+
+### 2026-12-28 T-451
+- 结论：Done。分两笔不超过 400 行的提交深化升级指引与汇总契约语义校验（不扩大 MOD-02 公开导出面）：在 internal/app/upgrade_guidance.go 扩展 `guidanceTopics`，新增按子句与双变量共现判定 `HARNESS_SHARD_ID` / `HARNESS_SHARD_ROOT` 角色绑定及用途互换的 `checkShardVarRoles`、聚焦 `### 多语言 CI 汇总` 章节校验分片产出/上传 → `harness check collect` → `harness check smoke` → 独立 `harness check` 先后偏序的 `checkStepOrder`，以及检出 `collect --lang`、`check --lang ... collect` 等禁用命令与正文/重跑示例自相矛盾且兼容等义中文改写的 `checkCollectConstraints`；同步在 internal/app/collect_contract_integration_test.go 对齐一致性校验，新增 upgrade_semantic_integration_test.go（AC-118-1/N1、E1、B1）验证等义改写/单语言/产品模式不误报、8 类语义破坏在 `--dry-run` 与正式 `upgrade` 均定位来源路径与差异主题，以及真实历史样本 `upgrade263/projects.json.gz` 升级保留用户定制字节、既有批准、幂等升级与回退。默认无 GOFLAGS 集成运行 MAHUECYKAYZ6Q4YPNC665MCR7K（6m17s）、lint、unit（9m17s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-452（串联 Release 26.4 非原生回归、私有诊断边界校验与演进告警复评）。

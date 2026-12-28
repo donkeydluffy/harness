@@ -5,12 +5,14 @@ package custom
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -35,13 +37,11 @@ type Def struct {
 	Timeout    int      `json:"timeout"` // command：秒，默认 30
 }
 
-// Kinds 是支持的规则类型。
-var Kinds = []string{"required", "enum", "ref", "forbid", "command"}
-
-// UnitKinds 是可登记批准前检查的批准单位类型。
-var UnitKinds = []string{"requirement", "design", "adr", "task", "body"}
-
-var idRe = regexp.MustCompile(`^([a-z][a-z0-9-]*)\.(\d{2,})$`)
+var (
+	Kinds     = []string{"required", "enum", "ref", "forbid", "command"}
+	UnitKinds = []string{"requirement", "design", "adr", "task", "body"}
+	validID   = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[0-9]{2,}$`)
+)
 
 // Rule 是由声明构造的规则。
 type Rule struct {
@@ -52,12 +52,13 @@ type Rule struct {
 
 func (r *Rule) ID() string       { return r.Def.ID }
 func (r *Rule) Covers() []string { return nil }
-func (r *Rule) Fix() string {
-	if r.Def.Message != "" {
-		return "按项目规则 " + r.Def.ID + " 修改：" + r.Def.Message
+func (r *Rule) describe(message string) string {
+	if r.Def.Message == "" {
+		return message
 	}
-	return "按项目规则 " + r.Def.ID + " 修改"
+	return message + "：" + r.Def.Message
 }
+func (r *Rule) Fix() string { return r.describe("按项目规则 " + r.ID() + " 修改") }
 
 // Check 按规则类型检查快照。
 func (r *Rule) Check(s *workspace.Snapshot) []engine.Violation {
@@ -71,7 +72,7 @@ func (r *Rule) Check(s *workspace.Snapshot) []engine.Violation {
 		out = append(out, engine.Violation{File: file, Line: line, Msg: msg})
 	}
 	if d.Kind == "command" {
-		return r.command(s)
+		return r.execute(s)
 	}
 	if d.Kind == "forbid" {
 		for _, f := range files(s.Root, d.Paths) {
@@ -135,92 +136,83 @@ func files(root string, globs []string) []string {
 	return out
 }
 
-func problem(id, format string, a ...any) engine.Violation {
-	rule := id
-	if rule == "" {
-		rule = "custom"
+func issue(id, msg string) engine.Violation {
+	return engine.Violation{File: workspace.ConfigFile, Line: 1, Rule: cmp.Or(id, "custom"), Msg: msg, Fix: "按 docs/architecture/formats.md 第 6 节修改 harness.json 的 rules，确认后运行 harness lock"}
+}
+func (r *Rule) validate(reserved, seen map[string]bool) string {
+	d := r.Def
+	var reasons []string
+	reject := func(reason string) { reasons = append(reasons, reason) }
+	area, _, _ := strings.Cut(d.ID, ".")
+	switch {
+	case !validID.MatchString(d.ID):
+		reject("编号须为 <项目前缀>.<两位以上序号>，如 acme.01")
+	case reserved[area]:
+		reject("前缀 " + area + " 与内置规则冲突，换用项目自己的前缀")
+	case seen[d.ID]:
+		reject("编号重复")
 	}
-	return engine.Violation{Rule: rule, File: workspace.ConfigFile, Line: 1, Msg: fmt.Sprintf(format, a...),
-		Fix: "按 docs/architecture/formats.md 第 6 节修改 harness.json 的 rules，确认后运行 harness lock"}
+	seen[d.ID] = true
+	switch d.Kind {
+	case "command":
+		if strings.TrimSpace(d.Command) == "" {
+			reject("command 规则须写 command")
+		}
+		if d.Timeout < 0 {
+			reject("timeout 不能为负数")
+		}
+	case "forbid":
+		if d.Pattern == "" || len(d.Paths) == 0 {
+			reject("forbid 规则须写 paths 与 pattern")
+		} else {
+			pattern, e := regexp.Compile(d.Pattern)
+			if e != nil {
+				reject("pattern 不是有效的正则：" + e.Error())
+			}
+			r.re = pattern
+		}
+	case "enum", "ref", "required":
+		if d.Field == "" || d.Entity == "" {
+			reject(d.Kind + " 规则须写 entity 与 field")
+		}
+		if d.Kind == "enum" && len(d.Values) == 0 {
+			reject("enum 规则须写 values")
+		}
+	default:
+		reject(fmt.Sprintf("类型 %q 不支持，可用类型：%s", d.Kind, strings.Join(Kinds, ", ")))
+	}
+	for _, key := range d.ApproveFor {
+		if !slices.Contains(UnitKinds, key) {
+			reject(fmt.Sprintf("approveFor 中的批准单位类型 %q 不存在，可用类型：%s", key, strings.Join(UnitKinds, ", ")))
+		}
+	}
+	if d.Samples == "" {
+		reject("须写 samples（含 violation/ 与 ok/ 两个样本项目的目录）")
+	}
+	return strings.Join(reasons, "；")
 }
 
-// Load 解析项目配置的 rules 并构造规则（IF-036）；定义有误（类型不支持、编号无前缀或与内置规则冲突、
-// 批准单位类型不存在）时返回违规，该条规则不构造（AC-046-1、AC-046-5、AC-046-7）。builtin 为内置规则编号。
-//
 // harness:IF-036
 func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Violation) {
-	areas := map[string]bool{}
-	for _, id := range builtin {
-		areas[strings.SplitN(id, ".", 2)[0]] = true
+	reserved, seen := map[string]bool{}, map[string]bool{}
+	for _, key := range builtin {
+		prefix, _, _ := strings.Cut(key, ".")
+		reserved[prefix] = true
 	}
-	var rules []engine.Rule
-	var bad []engine.Violation
-	seen := map[string]bool{}
-	for i, raw := range s.Config.Rules {
-		var d Def
-		if err := json.Unmarshal(raw, &d); err != nil {
-			bad = append(bad, problem("", "rules 第 %d 项无法解析：%v", i+1, err))
-			continue
+	var valid []engine.Rule
+	var faults []engine.Violation
+	for n, data := range s.Config.Rules {
+		r := &Rule{root: s.Root}
+		if e := json.Unmarshal(data, &r.Def); e != nil {
+			faults = append(faults, issue("", fmt.Sprintf("rules 第 %d 项无法解析：%v", n+1, e)))
+		} else if why := r.validate(reserved, seen); why != "" {
+			label := cmp.Or(r.ID(), fmt.Sprintf("第 %d 项", n+1))
+			faults = append(faults, issue(r.ID(), "自定义规则 "+label+" 定义有误："+why))
+		} else {
+			valid = append(valid, r)
 		}
-		m := idRe.FindStringSubmatch(d.ID)
-		var errs []string
-		switch {
-		case m == nil:
-			errs = append(errs, "编号须为 <项目前缀>.<两位以上序号>，如 acme.01")
-		case areas[m[1]]:
-			errs = append(errs, "前缀 "+m[1]+" 与内置规则冲突，换用项目自己的前缀")
-		case seen[d.ID]:
-			errs = append(errs, "编号重复")
-		}
-		seen[d.ID] = true
-		r := &Rule{Def: d}
-		switch d.Kind {
-		case "required", "enum", "ref":
-			if d.Entity == "" || d.Field == "" {
-				errs = append(errs, d.Kind+" 规则须写 entity 与 field")
-			}
-			if d.Kind == "enum" && len(d.Values) == 0 {
-				errs = append(errs, "enum 规则须写 values")
-			}
-		case "command":
-			if strings.TrimSpace(d.Command) == "" {
-				errs = append(errs, "command 规则须写 command")
-			}
-			if d.Timeout < 0 {
-				errs = append(errs, "timeout 不能为负数")
-			}
-			r.root = s.Root
-		case "forbid":
-			re, err := regexp.Compile(d.Pattern)
-			switch {
-			case len(d.Paths) == 0 || d.Pattern == "":
-				errs = append(errs, "forbid 规则须写 paths 与 pattern")
-			case err != nil:
-				errs = append(errs, "pattern 不是有效的正则："+err.Error())
-			}
-			r.re = re
-		default:
-			errs = append(errs, fmt.Sprintf("类型 %q 不支持，可用类型：%s", d.Kind, strings.Join(Kinds, ", ")))
-		}
-		for _, k := range d.ApproveFor {
-			if !contains(UnitKinds, k) {
-				errs = append(errs, fmt.Sprintf("approveFor 中的批准单位类型 %q 不存在，可用类型：%s", k, strings.Join(UnitKinds, ", ")))
-			}
-		}
-		if d.Samples == "" {
-			errs = append(errs, "须写 samples（含 violation/ 与 ok/ 两个样本项目的目录）")
-		}
-		if len(errs) > 0 {
-			name := d.ID
-			if name == "" {
-				name = fmt.Sprintf("第 %d 项", i+1)
-			}
-			bad = append(bad, problem(d.ID, "自定义规则 %s 定义有误：%s", name, strings.Join(errs, "；")))
-			continue
-		}
-		rules = append(rules, r)
 	}
-	return rules, bad
+	return valid, faults
 }
 
 // Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-046-4）。
@@ -242,17 +234,17 @@ func Verify(root string, rules []engine.Rule) []engine.Violation {
 			}
 			s, err := workspace.Load(p, workspace.LoadOptions{})
 			if err != nil {
-				bad = append(bad, problem(cr.Def.ID, "自定义规则 %s 的样本 %s/%s 无法加载：%v", cr.Def.ID, cr.Def.Samples, sub, err))
+				bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("自定义规则 %s 的样本 %s/%s 无法加载：%v", cr.Def.ID, cr.Def.Samples, sub, err)))
 				continue
 			}
 			samples = append(samples, engine.Sample{Name: sub, Snapshot: s, WantViolation: sub == "violation"})
 		}
 		if len(missing) > 0 {
-			bad = append(bad, problem(cr.Def.ID, "自定义规则 %s 缺少样本 %s，判定规则失效", cr.Def.ID, strings.Join(missing, "、")))
+			bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("自定义规则 %s 缺少样本 %s，判定规则失效", cr.Def.ID, strings.Join(missing, "、"))))
 			continue
 		}
 		if err := engine.Verify(r, samples); err != nil {
-			bad = append(bad, problem(cr.Def.ID, "%v，判定规则失效", err))
+			bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("%v，判定规则失效", err)))
 		}
 	}
 	return bad

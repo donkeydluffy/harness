@@ -1304,7 +1304,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 按不超过 400 行的提交分批提取原生平台颜色与尺寸公共转换辅助，精简 CSS、Tailwind、Swift、Compose 与 XAML 五类 token 输出器实现。保持 EXT-05 扩展注册边界、IF-056 签名及明暗主题生成字节不变。
 
 ### T-439 精简项目自定义声明式与外部命令规则并汇总底座验收
-- Status: Todo
+- Status: InProgress
 - Covers: AC-119-1
 - Design: MOD-02, MOD-17, IF-036, IF-039, ADR-061
 - Flow: FLOW-51

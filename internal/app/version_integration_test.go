@@ -1,24 +1,87 @@
 package app_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
 const harnessPkg = "github.com/donkeydluffy/harness/cmd/harness"
 
+var (
+	buildCacheMu sync.Mutex
+	buildCache   = map[string]string{}
+)
+
+func buildInErr(dir string, extra ...string) (string, error) {
+	cacheable := testCacheDir != "" && filepath.Clean(dir) == filepath.Clean(repoRoot)
+	var key, cachePath string
+	if cacheable {
+		sum := sha256.Sum256([]byte(filepath.Clean(dir) + "\x00" + strings.Join(extra, "\x00")))
+		key = hex.EncodeToString(sum[:8])
+		name := "harness"
+		if runtime.GOOS == "windows" {
+			name = "harness.exe"
+		}
+		cachePath = filepath.Join(testCacheDir, "builds", key, name)
+		buildCacheMu.Lock()
+		cached := buildCache[key]
+		buildCacheMu.Unlock()
+		if cached != "" {
+			if st, err := os.Stat(cached); err == nil && !st.IsDir() {
+				return cached, nil
+			}
+		}
+	}
+	outPath := cachePath + ".tmp"
+	if !cacheable {
+		tmpDir, err := os.MkdirTemp("", "harness-build-")
+		if err != nil {
+			return "", err
+		}
+		outPath = filepath.Join(tmpDir, "harness")
+	} else if err := os.MkdirAll(filepath.Dir(cachePath), 0o755); err != nil {
+		return "", err
+	}
+	cmd := exec.Command("go", append(append([]string{"build", "-o", outPath}, extra...), harnessPkg)...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		os.Remove(outPath)
+		return "", fmt.Errorf("构建失败：%v\n%s", err, out)
+	}
+	if !cacheable {
+		return outPath, nil
+	}
+	buildCacheMu.Lock()
+	defer buildCacheMu.Unlock()
+	if cached := buildCache[key]; cached != "" {
+		os.Remove(outPath)
+		return cached, nil
+	}
+	if err := os.Rename(outPath, cachePath); err != nil {
+		os.Remove(outPath)
+		return "", err
+	}
+	buildCache[key] = cachePath
+	return cachePath, nil
+}
+
 // buildIn 在 dir 中构建 harness，返回二进制路径。
 func buildIn(t *testing.T, dir string, extra ...string) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "harness")
-	args := append([]string{"build", "-o", bin}, extra...)
-	cmd := exec.Command("go", append(args, harnessPkg)...)
-	cmd.Dir = dir
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("构建失败：%v\n%s", err, out)
+	bin, err := buildInErr(dir, extra...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Clean(dir) != filepath.Clean(repoRoot) {
+		t.Cleanup(func() { os.RemoveAll(filepath.Dir(bin)) })
 	}
 	return bin
 }
@@ -39,6 +102,7 @@ func versionOf(t *testing.T, bin string, args ...string) result {
 
 // 发布构建注入的版本号原样输出，去掉前缀 v。
 func TestVersion_AC_049_1_N1(t *testing.T) {
+	t.Parallel()
 	bin := buildIn(t, repoRoot, "-ldflags", "-X github.com/donkeydluffy/harness/internal/version.injected=v0.1.4")
 	for _, arg := range []string{"version", "--version"} {
 		if r := versionOf(t, bin, arg); r.Code != 0 || r.Stdout != "harness 0.1.4\n" {
@@ -50,6 +114,7 @@ func TestVersion_AC_049_1_N1(t *testing.T) {
 // 在仓库中从源码构建：输出包含当前提交哈希的前 12 位。
 // 在不带 tag 的副本中构建：干净且被 tag 指向的提交，Go 取 tag 为模块版本。
 func TestVersion_AC_049_1_N2(t *testing.T) {
+	t.Parallel()
 	dir := untaggedCopy(t)
 	head, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
 	if err != nil {
@@ -63,6 +128,7 @@ func TestVersion_AC_049_1_N2(t *testing.T) {
 
 // 构建时工作区有未提交改动：输出以 -dirty 结尾。
 func TestVersion_AC_049_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := untaggedCopy(t)
 	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("改动\n"), 0o644); err != nil {
 		t.Fatal(err)

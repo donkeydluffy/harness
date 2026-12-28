@@ -214,6 +214,7 @@ func TestInit_AC_051_2_B2(t *testing.T) {
 }
 
 func TestInit_AC_051_2_E1(t *testing.T) {
+	t.Parallel()
 	bin := buildIn(t, untaggedCopy(t))
 	dir := t.TempDir()
 	cmd := exec.Command(bin, "init", "--lang", "go")
@@ -249,13 +250,7 @@ func TestInit_AC_051_2_B1(t *testing.T) {
 // versioned 构建注入版本号 v 的 harness。
 func versioned(t *testing.T, v string) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "harness")
-	cmd := exec.Command("go", "build", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected="+v, "-o", bin, "./cmd/harness")
-	cmd.Dir = repoRoot
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("构建 %s：%v\n%s", v, err, out)
-	}
-	return bin
+	return buildIn(t, repoRoot, "-buildvcs=false", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected="+v)
 }
 
 func cfg02With(t *testing.T, bin, dir string) (string, int) {
@@ -277,12 +272,14 @@ func pinnedRepo(t *testing.T) string {
 }
 
 func TestCheck_AC_051_3_N1(t *testing.T) {
+	t.Parallel()
 	if out, code := cfg02With(t, versioned(t, "0.2.900"), pinnedRepo(t)); code != 0 {
 		t.Fatalf("本地与 CI 都是 0.2.900 时应通过：%d %s", code, out)
 	}
 }
 
 func TestCheck_AC_051_3_E1(t *testing.T) {
+	t.Parallel()
 	out, code := cfg02With(t, versioned(t, "0.3.0"), pinnedRepo(t))
 	if code != 1 || !strings.Contains(out, "CI 固定 0.2.900，本地 0.3.0") || !strings.Contains(out, "harness init") {
 		t.Fatalf("应报告两个版本并提示重新生成：%d %s", code, out)
@@ -294,9 +291,11 @@ func TestCheck_AC_051_3_B1(t *testing.T) {
 }
 
 func TestShardGuidance_AC_106_1_B1(t *testing.T) {
+	t.Parallel()
 	for ci, path := range map[string]string{"github": r23CI, "gitlab": ".gitlab-ci.yml"} {
 		for _, mode := range []string{"single", "multi", "product"} {
 			t.Run(ci+"/"+mode, func(t *testing.T) {
+				t.Parallel()
 				dir := t.TempDir()
 				r23Git(t, dir, "init", "-q", "-b", "main")
 				args := []string{"--ci", ci, "--ci-version", "0.2.900"}

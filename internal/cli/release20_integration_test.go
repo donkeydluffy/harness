@@ -453,12 +453,14 @@ func TestWait_AC_095_1_N1_AC_099_1_N1(t *testing.T) {
 		t.Fatal(err, string(out))
 	}
 	t.Setenv("PATH", filepath.Dir(bin)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	srcDir := r20Fixture(t, "")
+	srcBin := waitSource(t, srcDir)
 
 	for _, host := range []string{"claudecode", "codex", "agy"} {
 		for _, entry := range []string{"installed", "source"} {
 			for _, mode := range []string{"terminal", "loopback"} {
 				t.Run(host+"/"+entry+"/"+mode, func(t *testing.T) {
-					dir := r20Fixture(t, "")
+					var dir string
 					program := bin
 					args := []string{"harness", "wait-approve", "--timeout", "10s", "--json"}
 					if entry == "source" {
@@ -466,8 +468,13 @@ func TestWait_AC_095_1_N1_AC_099_1_N1(t *testing.T) {
 						t.Setenv("GOWORK", "off")
 						t.Setenv("GOFLAGS", "")
 						t.Setenv("GOENV", "off")
-						program = waitSource(t, dir)
+						cliGit(t, srcDir, "checkout", "--", "docs", "harness.json")
+						_ = os.RemoveAll(filepath.Join(srcDir, ".harness"))
+						_ = os.Remove(filepath.Join(srcDir, "harness.lock"))
+						dir, program = srcDir, srcBin
 						args = append([]string{"go", "run", "./cmd/harness"}, args[1:]...)
+					} else {
+						dir = r20Fixture(t, "")
 					}
 					event := func(kind string) { waitEvent(t, dir, program, host, kind, strings.Join(args, " ")) }
 					event("PreToolUse")

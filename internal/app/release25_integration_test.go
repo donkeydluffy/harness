@@ -13,17 +13,14 @@ import (
 
 func r25BuildHarnessInPath(t *testing.T, ver string) (bin string, binDir string) {
 	t.Helper()
+	cached := buildIn(t, repoRoot, "-buildvcs=false", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v"+ver)
 	binDir = t.TempDir()
 	name := "harness"
 	if runtime.GOOS == "windows" {
 		name = "harness.exe"
 	}
 	bin = filepath.Join(binDir, name)
-	cmd := exec.Command("go", "build", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v"+ver, "-o", bin, "./cmd/harness")
-	cmd.Dir = repoRoot
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build harness v%s: %v\n%s", ver, err, out)
-	}
+	linkOrCopyFile(t, cached, bin)
 	return bin, binDir
 }
 
@@ -50,6 +47,7 @@ func r25RunWithPath(t *testing.T, bin, binDir, dir, stdin string, args ...string
 // ---- AC-091-1: 新二进制温和提示与 --commit 规范独立升级提交 ----
 
 func TestRelease25_AC_091_1_N1(t *testing.T) {
+	t.Parallel()
 	bin25, binDir := r25BuildHarnessInPath(t, "0.25.0")
 	dir := r24InitRepo(t, "0.24.0", "claudecode")
 
@@ -109,6 +107,7 @@ func TestRelease25_AC_091_1_N1(t *testing.T) {
 }
 
 func TestRelease25_AC_091_1_N2(t *testing.T) {
+	t.Parallel()
 	bin25, binDir := r25BuildHarnessInPath(t, "0.25.0")
 	spec := upgradeFixtureSpec{
 		Name:        "commit-standard",
@@ -157,6 +156,7 @@ func TestRelease25_AC_091_1_N2(t *testing.T) {
 }
 
 func TestRelease25_AC_091_1_E1(t *testing.T) {
+	t.Parallel()
 	bin25, binDir := r25BuildHarnessInPath(t, "0.25.0")
 	spec := upgradeFixtureSpec{Name: "commit-err", Agents: []string{"claudecode"}, CIVersion: "0.24.0", LockVersion: 3}
 	dir, _ := materializeUpgradeFixture(t, bin25, spec)
@@ -204,6 +204,7 @@ func TestRelease25_AC_091_1_E1(t *testing.T) {
 }
 
 func TestRelease25_AC_091_1_B1(t *testing.T) {
+	t.Parallel()
 	bin25, binDir := r25BuildHarnessInPath(t, "0.25.0")
 	dir := r24InitRepo(t, "0.25.0", "claudecode")
 	r24GitOut(t, dir, "config", "commit.gpgsign", "false")
@@ -243,6 +244,7 @@ func TestRelease25_AC_091_1_B1(t *testing.T) {
 // ---- AC-091-2: 历史版本升级回归夹具集与双模式隔离 ----
 
 func TestRelease25_AC_091_2_N1(t *testing.T) {
+	t.Parallel()
 	bin25, _ := r25BuildHarnessInPath(t, "0.25.0")
 	fixtures := loadUpgradeFixtures(t)
 	for _, spec := range fixtures {
@@ -253,6 +255,7 @@ func TestRelease25_AC_091_2_N1(t *testing.T) {
 }
 
 func TestRelease25_AC_091_2_E1(t *testing.T) {
+	t.Parallel()
 	bin25, _ := r25BuildHarnessInPath(t, "0.25.0")
 	var legacy upgradeFixtureSpec
 	for _, spec := range loadUpgradeFixtures(t) {
@@ -283,6 +286,7 @@ func TestRelease25_AC_091_2_E1(t *testing.T) {
 }
 
 func TestRelease25_AC_091_2_B1(t *testing.T) {
+	t.Parallel()
 	bin25, _ := r25BuildHarnessInPath(t, "0.25.0")
 	var stdSpec, prodSpec upgradeFixtureSpec
 	for _, spec := range loadUpgradeFixtures(t) {

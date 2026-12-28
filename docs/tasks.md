@@ -1314,14 +1314,14 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 按不超过 400 行的提交分批精简自定义声明式规则与外部命令规则构造、样本自检及批准前检查绑定，并在集成回归中汇总校验全部六个精简底座能力的接口快照、跨平台编译、锁确定性、覆盖率与提交区间门禁。
 
 ### T-440 收敛集成测试重复构建与夹具初始化开销以守住默认十分钟预算
-- Status: Todo
+- Status: InProgress
 - Covers: AC-116-2
 - Design: MOD-01, MOD-02, IF-038, ADR-061
 - Flow: FLOW-48
-- Scope: internal/app/prd_integration_test.go, internal/app/upgrade_fixtures_test.go, internal/app/evidence_integration_test.go, internal/app/historical_evidence_integration_test.go, internal/app/initci_integration_test.go, internal/app/release25_integration_test.go, internal/app/version_integration_test.go, internal/app/test_budget_integration_test.go, internal/cli/release20_integration_test.go
+- Scope: internal/app/prd_integration_test.go, internal/app/upgrade_fixtures_test.go, internal/app/evidence_integration_test.go, internal/app/historical_evidence_integration_test.go, internal/app/initci_integration_test.go, internal/app/release25_integration_test.go, internal/app/version_integration_test.go, internal/app/test_budget_integration_test.go, internal/app/script_stdin_integration_test.go, internal/app/script_evidence_integration_test.go, internal/app/shard_transport_integration_test.go, internal/app/recursive_transport_integration_test.go, internal/app/release263_integration_test.go, internal/app/approval_recovery_integration_test.go, internal/app/dependency_integration_test.go, internal/app/release261_integration_test.go, internal/app/security_integration_test.go, internal/app/archive_dependency_integration_test.go, internal/app/historical_upgrade_integration_test.go, internal/app/release26_integration_test.go, internal/app/unit_integration_test.go, internal/app/dependency_git_integration_test.go, internal/app/input_evidence_integration_test.go, internal/app/release22_integration_test.go, internal/app/stage_gate_integration_test.go, internal/app/rust_integration_test.go, internal/app/gate_integration_test.go, internal/app/mechanical_integration_test.go, internal/app/foundation_simplification_integration_test.go, internal/cli/release20_integration_test.go
 - Depends: T-439
 
-覆盖 AC-116-2 的 N1、E1、B1。定位并收敛测试套件中重复的子进程二进制编译与基础标准工程夹具重复物化开销，在同快照内安全复用构建与只读模板副本。验证编译失败时立即报错不静默回退陈旧二进制，在不设置外部 GOFLAGS 延长超时的干净默认条件下完成测试与 check integration 并记录耗时。
+覆盖 AC-116-2 的 N1、E1、B1。定位并收敛测试套件中重复的子进程二进制编译与基础标准工程夹具重复物化开销，在同快照内安全复用构建与只读模板副本，并为独立临时目录集成测试补齐并发隔离（t.Parallel() 与命令级环境变量）以释放多核吞吐。验证编译失败时立即报错不静默回退陈旧二进制，在不设置外部 GOFLAGS 延长超时的干净默认条件下完成测试与 check integration 并记录耗时。
 
 ### T-441 强化跨进程与 Windows 恢复测试的独立完成信号和分项故障注入
 - Status: Todo

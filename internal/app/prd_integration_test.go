@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,10 +19,15 @@ import (
 
 // 集成测试通过真实的 harness 二进制运行。TestMain 构建一次，供本包全部集成测试使用。
 var harnessBin string
+var testCacheDir string
 
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "harness-it-")
 	if err != nil {
+		panic(err)
+	}
+	testCacheDir = filepath.Join(dir, "cache")
+	if err := os.MkdirAll(testCacheDir, 0o755); err != nil {
 		panic(err)
 	}
 	harnessBin = filepath.Join(dir, "harness")
@@ -36,8 +44,80 @@ func TestMain(m *testing.M) {
 		os.Exit(2)
 	}
 	code := m.Run()
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && d.Type()&os.ModeSymlink == 0 {
+			mode := fs.FileMode(0o644)
+			if d.IsDir() {
+				mode = 0o755
+			}
+			_ = os.Chmod(p, mode)
+		}
+		return nil
+	})
 	os.RemoveAll(dir)
 	os.Exit(code)
+}
+
+func copyTreeWritable(t *testing.T, src, dst string) {
+	t.Helper()
+	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, p)
+		if err != nil || rel == "." {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			link, err := os.Readlink(p)
+			if err != nil {
+				return err
+			}
+			return os.Symlink(link, target)
+		}
+		if d.IsDir() {
+			return os.MkdirAll(target, info.Mode().Perm()|0o700)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		in, err := os.Open(p)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, info.Mode().Perm()|0o200)
+		if err != nil {
+			return err
+		}
+		_, cpErr := io.Copy(out, in)
+		if closeErr := out.Close(); cpErr == nil {
+			cpErr = closeErr
+		}
+		return cpErr
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func linkOrCopyFile(t *testing.T, src, dst string) {
+	t.Helper()
+	if os.Link(src, dst) == nil {
+		return
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, b, 0o755); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // writeTree 在临时目录中写入文件，返回目录。键为相对路径。
@@ -86,8 +166,17 @@ type result struct {
 // runHarness 在 dir 中执行 harness 命令。
 func runHarness(t *testing.T, dir string, args ...string) result {
 	t.Helper()
+	return runHarnessEnv(t, dir, nil, args...)
+}
+
+// runHarnessEnv 在 dir 中附加环境变量执行 harness 命令，避免并发测试修改进程全局环境。
+func runHarnessEnv(t *testing.T, dir string, env []string, args ...string) result {
+	t.Helper()
 	cmd := exec.Command(harnessBin, args...)
 	cmd.Dir = dir
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
@@ -98,6 +187,28 @@ func runHarness(t *testing.T, dir string, args ...string) result {
 		t.Fatal(err)
 	}
 	return result{out.String(), errb.String(), code}
+}
+
+func r23MustRunEnv(t *testing.T, dir string, env []string, args ...string) result {
+	t.Helper()
+	r := runHarnessEnv(t, dir, env, args...)
+	if r.Code != 0 {
+		t.Fatalf("harness %v failed: code=%d out=%s err=%s", args, r.Code, r.Stdout, r.Stderr)
+	}
+	return r
+}
+
+func checkJSONEnv(t *testing.T, dir string, env []string, args ...string) checked {
+	t.Helper()
+	r := runHarnessEnv(t, dir, env, append(append([]string{"check"}, args...), "--json")...)
+	if r.Code == 2 {
+		t.Fatalf("内部错误：%s", r.Stderr)
+	}
+	var rep struct{ Violations []violation }
+	if err := json.Unmarshal([]byte(r.Stdout), &rep); err != nil {
+		t.Fatalf("输出不是 JSON：%v\n%s", err, r.Stdout)
+	}
+	return checked{rep.Violations, r.Code}
 }
 
 type violation struct {
@@ -111,8 +222,29 @@ type checked struct {
 	code int
 }
 
-// checkJSON 运行 harness check --json 并解析结果。
+// checkJSON 运行检查并解析违规列表。纯规则校验直接复用进程内 app.Check，避免数百次重复子进程开销；
+// 全量检查、doc.03/cfg.02、工具命令与特殊参数继续通过真实 harness 二进制执行。
 func checkJSON(t *testing.T, dir string, args ...string) checked {
+	t.Helper()
+	if opt, ok := inProcessCheckOptions(args); ok {
+		rep, err := app.Check(dir, opt)
+		if err != nil {
+			t.Fatalf("内部错误：%v", err)
+		}
+		vs := make([]violation, len(rep.Violations))
+		for i, v := range rep.Violations {
+			vs[i] = violation{Rule: v.Rule, File: v.File, Msg: v.Msg, Fix: v.Fix, Line: v.Line}
+		}
+		code := 0
+		if len(vs) > 0 {
+			code = 1
+		}
+		return checked{vs, code}
+	}
+	return checkJSONBin(t, dir, args...)
+}
+
+func checkJSONBin(t *testing.T, dir string, args ...string) checked {
 	t.Helper()
 	r := runHarness(t, dir, append(append([]string{"check"}, args...), "--json")...)
 	if r.Code == 2 {
@@ -123,6 +255,44 @@ func checkJSON(t *testing.T, dir string, args ...string) checked {
 		t.Fatalf("输出不是 JSON：%v\n%s", err, r.Stdout)
 	}
 	return checked{rep.Violations, r.Code}
+}
+
+func inProcessCheckOptions(args []string) (app.CheckOptions, bool) {
+	if len(args) == 0 {
+		return app.CheckOptions{}, false
+	}
+	opt := app.CheckOptions{JSON: true}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--json":
+		case a == "--commits" || a == "--msg-file":
+			if i+1 >= len(args) {
+				return app.CheckOptions{}, false
+			}
+			i++
+			if a == "--commits" {
+				opt.Commits = args[i]
+			} else {
+				opt.MessageFile = args[i]
+			}
+		case strings.Contains(a, "..") && len(opt.Rules) > 0 && strings.HasPrefix(opt.Rules[len(opt.Rules)-1], "commit"):
+			opt.Commits = a
+		case strings.HasPrefix(a, "-"):
+			return app.CheckOptions{}, false
+		case a == "doc" || a == "doc.03" || a == "cfg" || a == "cfg.02":
+			return app.CheckOptions{}, false
+		default:
+			opt.Rules = append(opt.Rules, a)
+		}
+	}
+	if len(opt.Rules) == 0 {
+		return app.CheckOptions{}, false
+	}
+	if len(opt.Rules) == 1 && opt.Commits == "" && slices.Contains(app.ToolKinds, opt.Rules[0]) {
+		return app.CheckOptions{}, false
+	}
+	return opt, true
 }
 
 func wantPass(t *testing.T, c checked) {
@@ -391,7 +561,7 @@ func TestCheck_AC_N004_1_E1(t *testing.T) {
 
 func TestCheck_AC_N004_2_N1(t *testing.T) {
 	bad := writeTree(t, map[string]string{"docs/PRD.md": prd(t, "- Release: 1\n- Priority: P1\n", "- Release: 1\n")})
-	c := checkJSON(t, bad, "prd")
+	c := checkJSONBin(t, bad, "prd")
 	text := runHarness(t, bad, "check", "prd")
 	if c.code != 1 || len(c.vs) != 1 || text.Code != 1 {
 		t.Fatalf("退出码 %d/%d：%+v", c.code, text.Code, c.vs)
@@ -402,7 +572,7 @@ func TestCheck_AC_N004_2_N1(t *testing.T) {
 		t.Fatalf("文本输出与 JSON 字段不一致：\n%s\n%s", line, text.Stdout)
 	}
 	good := writeTree(t, map[string]string{"docs/PRD.md": basePRD})
-	wantPass(t, checkJSON(t, good, "prd"))
+	wantPass(t, checkJSONBin(t, good, "prd"))
 }
 
 func TestCheck_AC_N004_2_E1(t *testing.T) {

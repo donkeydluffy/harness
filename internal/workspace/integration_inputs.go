@@ -69,7 +69,7 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 	}
 	if len(selections) > 0 {
 		data, _ := json.Marshal(selections)
-		fmt.Fprintf(h, "\x00scripts-v1\x00%d\x00", len(data))
+		fmt.Fprintf(h, "\x00scripts-v2\x00%d\x00", len(data))
 		h.Write(data)
 	}
 	patternsOut, e := s.reportPatterns()

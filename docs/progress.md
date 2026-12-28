@@ -562,3 +562,7 @@
 ### 2026-12-28 T-443
 - 结论：Done。分两笔不超过 400 行的提交（Slice 1 `2b256e8` + Slice 2 集成回归）封闭脚本选择的三处盲区：在 internal/workspace/integration_runner.go 实现按 POSIX 从左到右顺序合并输入文件描述符绑定（fdState、applyRedirs、fdDeviceNum），放行可唯一确定的 3< run.sh <&3、exec 3< run.sh、/dev/fd/3 与普通输出描述符 2>&1，并对倒序 <&3 3<、重复绑定、<>、条件 exec 与复合语句输入重定向一律拒绝；在 internal/workspace/integration_resources.go 收紧 chosenScript 与 hasUnsafeUnquoted 对未加引号环境变量展开（IFS 分词与通配歧义、含进程替换/扩展通配/花括号展开）的静态校验且不回显环境值，并追踪 readonly / declare -r / typeset -r / local -r 只读变量（覆盖赋值、printf -v、for、unset、read、算术/参数赋值）在只读重赋值失败时 fail-closed 同时不误拒无关只读变量。新增 integration_script_test.go 单测与 script_rebind_edge_integration_test.go（AC-114-2/N1、E1、B1）。默认无 GOFLAGS 集成运行 E6JZGENIUCF5AEVBAP2OBIW2OH（5m59s）、lint、unit（8m47s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-444（受影响脚本命令升级至 scripts-v2 摘要域并完成真实旧版历史回归）。
+
+### 2026-12-28 T-444
+- 结论：Done。在 internal/workspace/integration_inputs.go 将受脚本选择与重绑规则影响的命令摘要域从 `\x00scripts-v1\x00` 升级至 `\x00scripts-v2\x00`（未含脚本选择的普通测试命令保持原摘要算法兼容）。固化真实旧版 `f334515` 生成的 `scripts-v1` 离线样本（internal/app/testdata/evidence264/f334515-{rebind,wrapped,ordinary}.json），补齐 TestScriptsV2DigestDomain_IF_096 单测与 historical_scripts_v2_integration_test.go（AC-114-1/N1、E1、B1）：验证脚本字节未变时旧版 scripts-v1 重绑与包装样本在首次本地 test.02、task.08、全量检查及独立检出 check collect 均被拒绝且不可通过清空/改写摘要绕过，普通测试命令历史证据继续有效，重跑受影响命令后生成 scripts-v2 摘要并完成独立检出汇总与全量验收。默认无 GOFLAGS 集成运行 IUAFWGWU3NFIYEN56N6Z3C4YXB（5m59s）、lint、unit（8m46s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-445（拦截强制覆盖重定向绕行与缺失目录前缀折叠路径）。

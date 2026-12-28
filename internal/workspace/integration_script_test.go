@@ -1,9 +1,13 @@
 package workspace
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -292,4 +296,78 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestScriptsV2DigestDomain_IF_096(t *testing.T) {
+	// 普通命令无脚本选择项，不附带 scripts-v2 摘要域。
+	dOrd, ordInputs := scriptProject(t, "go test -count=1 -json ./... > .harness/reports/go.jsonl")
+	sOrd, err := Load(dOrd, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotOrd, err := ordInputs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotOrd.ConfigHash == "" || gotOrd.ConfigHash != scriptsDomainHashForTest(t, sOrd, "go", "") {
+		t.Fatalf("普通命令不应混入脚本摘要域：%s", gotOrd.ConfigHash)
+	}
+
+	// 受脚本选择/重绑规则影响的命令必须使用 scripts-v2 摘要域，与旧版 scripts-v1 摘要严格不同。
+	d, inputs := scriptProject(t, `bash -c 'printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`, "sub/*.sh")
+	write(t, d, "sub/run.sh", "exit 0")
+	gotV2, err := inputs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 用同一输入集合按旧版 scripts-v1 域标签手工构造摘要，验证必须不等。
+	s, err := Load(d, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotV2.ConfigHash == scriptsDomainHashForTest(t, s, "go", "scripts-v1") {
+		t.Fatalf("受脚本选择影响的命令仍命中 scripts-v1 摘要域：%s", gotV2.ConfigHash)
+	}
+	if gotV2.ConfigHash != scriptsDomainHashForTest(t, s, "go", "scripts-v2") {
+		t.Fatalf("受脚本选择影响的命令未命中 scripts-v2 摘要域：got=%s", gotV2.ConfigHash)
+	}
+}
+
+func scriptsDomainHashForTest(t *testing.T, s *Snapshot, language, tag string) string {
+	t.Helper()
+	set := s.Config.Lang(language)
+	patterns := sortedPatterns(s.Config.IntegrationInputs[language])
+	cfg, _ := json.Marshal([]any{language, set.Test, set.Cwd, patterns, s.Config.SourcePaths, s.Config.TestReports})
+	root, err := os.OpenRoot(s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	files := map[string]bool{}
+	var selections []string
+	if err := s.inputFiles(root, language, files, &selections); err != nil {
+		t.Fatal(err)
+	}
+	if tag != "" && len(selections) == 0 {
+		t.Fatal("expected script selections")
+	}
+	if tag == "" && len(selections) != 0 {
+		t.Fatalf("unexpected script selections: %v", selections)
+	}
+	h := sha256.New()
+	h.Write(cfg)
+	if tag != "" {
+		data, _ := json.Marshal(selections)
+		fmt.Fprintf(h, "\x00%s\x00%d\x00", tag, len(data))
+		h.Write(data)
+	}
+	for _, rel := range slices.Sorted(maps.Keys(files)) {
+		b, err := root.ReadFile(rel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(h, "%s\x00%d\x00", rel, len(b))
+		h.Write(b)
+	}
+	return fmt.Sprintf("sha256:%x", h.Sum(nil))
 }

@@ -143,7 +143,7 @@ func TestWindowsLate_AC_104_1_N1_AC_104_1_E1_AC_104_1_B1(t *testing.T) {
 			writeFile(t, other, "release", "")
 			r23MustRun(t, other, "check", "integration", "--lang", "go")
 			r23MustRun(t, d, "check", "integration", "--lang", "python")
-			attemptHandoff(t, d)
+			attemptHandoff(t, d, true)
 			e = c.Wait()
 			if (e == nil) != (mode == "ok") || mode == "fail" && !strings.Contains(out.String(), "退出码 7") {
 				t.Fatal(e, out)
@@ -190,7 +190,7 @@ func TestWindowsInterrupted_AC_104_2_N1_AC_104_2_E1_AC_104_2_B1(t *testing.T) {
 			}
 			editFile(t, d, "harness.json", "writer.exe hold", "writer.exe empty")
 			if target == "parent" {
-				attemptHandoff(t, d)
+				attemptHandoff(t, d, true)
 				if winRecord(t, d, false) != id {
 					t.Fatal("premature replacement")
 				}
@@ -199,7 +199,7 @@ func TestWindowsInterrupted_AC_104_2_N1_AC_104_2_E1_AC_104_2_B1(t *testing.T) {
 				t.Fatal("interruption passed", out)
 			}
 			if target == "harness" {
-				attemptHandoff(t, d)
+				attemptHandoff(t, d, false)
 			}
 			waitUntil := time.Now().Add(12 * time.Second)
 			for {

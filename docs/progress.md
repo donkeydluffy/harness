@@ -550,3 +550,7 @@
 ### 2026-12-28 T-440
 - 结论：Done。在同快照内缓存复用了 harness 测试二进制构建（编译失败或参数错误立即失败，不静默回退陈旧二进制）、升级/报告只读模板与标准语言报告，纯规则 checkJSON 改走进程内 app.Check，复用 TestWait 源码目录并为 20+ 个独立临时目录高耗时集成测试文件补齐 t.Parallel() 与命令级环境变量隔离，新增 test_budget_integration_test.go 覆盖 AC-116-2/N1、E1、B1。在 unset GOFLAGS 无超时覆盖的干净默认条件下实测：harness check integration 耗时 6m11.11s（原 13m16s，runId ZCAK54CG4LGVP562RLJJEURV6G）、harness check lint 1.55s、harness check unit 9m17.17s，smoke、test 与全量 99 条规则均 0 条违规。
 - 遗留：接下来按序推进 T-441（跨进程与 Windows 恢复测试的独立完成信号与分项故障注入）。
+
+### 2026-12-28 T-441
+- 结论：Done。在 internal/toolrun/integration_guard.go 与 integration_job_windows.go 抽出独立的 runManagedTree 状态机，将作业关联失败、进程等待失败与进程树清空查询失败拆为独立故障注入分支并在 integration_guard_test.go 逐项验证；修正 process_handoff_integration_test.go 中 attemptHandoff 释放旧叶进程后必须等待独立完成信号 leaf-done（或确认已终止叶进程未复活写出）才放行恢复空跑，新增 verifyRecoveredRound 与 TestProcessHandoff_AC_116_1_N1_AC_116_1_E1_AC_116_1_B1 验证混入旧写入者输出或旧运行编号必失败以及 Windows 目标交叉编译，并保留原生 Windows 前置阻断。默认无 GOFLAGS 集成运行 LT74NU5N3D2EGCQUDAJLOP2R7I（6m27s）、lint、unit（9m12s）、smoke 与全量检查均 0 违规。
+- 遗留：原生 Windows 与 WSL 共享检出实测仍归 T-401/T-431 保留前置阻断；下一步按序推进 T-442（兼容 Bash 无参长选项与 Python 附着警告参数）。

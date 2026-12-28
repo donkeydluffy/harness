@@ -138,35 +138,43 @@ func jobEmpty(job syscall.Handle) (bool, error) {
 }
 
 func runGroup(c *exec.Cmd, id string, started func(int) error) (int, bool, error) {
-	job, e := createRunJob(id)
-	if e != nil {
-		return -1, true, fmt.Errorf("无法创建隔离作业：%w", e)
-	}
-	defer syscall.CloseHandle(job)
-	pi, e := startInJob(c, job)
-	if e != nil {
-		return -1, true, fmt.Errorf("无法将测试加入隔离作业：%w", e)
-	}
-	syscall.CloseHandle(pi.Thread)
-	defer syscall.CloseHandle(pi.Process)
-	if e = started(int(pi.ProcessId)); e != nil {
-		return -1, false, e
-	}
-	if state, e := syscall.WaitForSingleObject(pi.Process, syscall.INFINITE); e != nil || state != syscall.WAIT_OBJECT_0 {
-		return -1, false, fmt.Errorf("等待测试进程失败 (%d)：%v", state, e)
-	}
-	var code uint32
-	if e = syscall.GetExitCodeProcess(pi.Process, &code); e != nil {
-		return -1, false, e
-	}
-	for {
-		empty, e := jobEmpty(job)
-		if e != nil {
-			return -1, false, e
-		}
-		if empty {
-			return int(code), true, nil
-		}
-		time.Sleep(25 * time.Millisecond)
-	}
+	var (
+		job syscall.Handle
+		pi  syscall.ProcessInformation
+	)
+	return runManagedTree(treeOps{
+		associate: func() (int, func(), error) {
+			var e error
+			job, e = createRunJob(id)
+			if e != nil {
+				return 0, nil, fmt.Errorf("无法创建隔离作业：%w", e)
+			}
+			pi, e = startInJob(c, job)
+			if e != nil {
+				syscall.CloseHandle(job)
+				return 0, nil, fmt.Errorf("无法将测试加入隔离作业：%w", e)
+			}
+			syscall.CloseHandle(pi.Thread)
+			return int(pi.ProcessId), func() {
+				syscall.CloseHandle(pi.Process)
+				syscall.CloseHandle(job)
+			}, nil
+		},
+		wait: func() (int, error) {
+			if state, e := syscall.WaitForSingleObject(pi.Process, syscall.INFINITE); e != nil || state != syscall.WAIT_OBJECT_0 {
+				return -1, fmt.Errorf("等待测试进程失败 (%d)：%v", state, e)
+			}
+			var code uint32
+			if e := syscall.GetExitCodeProcess(pi.Process, &code); e != nil {
+				return -1, e
+			}
+			return int(code), nil
+		},
+		query: func() (bool, error) {
+			return jobEmpty(job)
+		},
+		poll: func() {
+			time.Sleep(25 * time.Millisecond)
+		},
+	}, started)
 }

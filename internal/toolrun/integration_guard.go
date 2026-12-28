@@ -78,6 +78,44 @@ func executeIntegration(root *os.Root, name, id, dir, command string) (int, erro
 
 type groupStart func(*exec.Cmd, string, func(int) error) (int, bool, error)
 
+type treeOps struct {
+	associate func() (int, func(), error)
+	wait      func() (int, error)
+	query     func() (bool, error)
+	poll      func()
+}
+
+// runManagedTree 将作业关联、主进程等待与进程树清空查询拆为独立阶段：
+// 关联失败前不会启动受控进程（safe=true）；启动后等待或查询失败均无法确认进程树退出（safe=false）。
+func runManagedTree(ops treeOps, started func(int) error) (int, bool, error) {
+	pid, cleanup, err := ops.associate()
+	if err != nil {
+		return -1, true, fmt.Errorf("作业关联失败：%w", err)
+	}
+	if cleanup != nil {
+		defer cleanup()
+	}
+	if err := started(pid); err != nil {
+		return -1, false, err
+	}
+	code, err := ops.wait()
+	if err != nil {
+		return -1, false, fmt.Errorf("等待进程退出失败：%w", err)
+	}
+	for {
+		empty, err := ops.query()
+		if err != nil {
+			return -1, false, fmt.Errorf("查询进程树状态失败：%w", err)
+		}
+		if empty {
+			return code, true, nil
+		}
+		if ops.poll != nil {
+			ops.poll()
+		}
+	}
+}
+
 func guardedStart(root *os.Root, name, id string, cmd *exec.Cmd, start groupStart) (int, error) {
 	marker := runMarker(name)
 	checkout, env := origin(root)

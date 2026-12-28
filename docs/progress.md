@@ -570,3 +570,7 @@
 ### 2026-12-28 T-445
 - 结论：Done。在 internal/workspace/integration_outputs.go 将强制覆盖重定向 `>|`（syntax.ClbOut）及读写重定向 `<>`（syntax.RdrInOut）纳入输出预检，直接调用与 env sh -c 内层均按真实路径校验；在 internal/workspace/integration_paths.go 的 checkedPath 中追踪 missing 状态，一旦经过尚不存在的目录前缀即拒绝后续 `..` 折叠，同时保留已存在普通子目录经 `..` 指向合法仓内报告及合法 `>|` 输出。新增 integration_test.go 单测与 clobber_and_prefix_path_integration_test.go（AC-115-1/N1、E1、B1），验证非法路径启动前即拒绝且无启动哨兵、仓内外原件与备份字节不变。默认无 GOFLAGS 集成运行 36P55Q7AFXZV3A2A6TBK5463WJ（6m06s）、lint、unit（8m46s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-446（保护跨语言大小写输入别名与新建未来输出不侵占 Go testdata / go:embed 资源范围）。
+
+### 2026-12-28 T-446
+- 结论：Done。分两笔不超过 400 行的提交（Slice 1 `fe4e63d` + Slice 2 集成回归）落地跨语言大小写输入别名与未来新建输出资源范围保护：在 internal/workspace/integration_paths.go 实现只读卷大小写等价探测（dirCaseInsensitive，通过现有条目的 Lstat+os.SameFile 判定实际文件系统大小写敏感性，避免硬编码 OS 误伤大小写敏感卷）；在 internal/workspace/integration_resources.go 与 integration_inputs.go 统一提取 Go 包 testdata 目录范围与 //go:embed 指令范围（embedScope/matchesEmbedScope/inGoTestdataScope），并在 internal/workspace/integration_outputs.go 的 reportOwnersFold 中按卷等价语义统一校验已存在输入、os.SameFile 同对象及尚不存在的未来输出目标，覆盖本地执行、分片暂存与独立检出 check collect。补齐 integration_resources_test.go 的 ci=true/false 双模式单测与 case_alias_and_future_output_integration_test.go（AC-115-2/N1、E1、B1）。默认无 GOFLAGS 集成运行 RE5RUBRPKZEN4EGTJTOW76ZF3S（6m20s）、lint、unit（9m00s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-447（在分片汇总落盘前整组校验目标与祖先目录等价冲突以保证零写入）。

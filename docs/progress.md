@@ -602,3 +602,7 @@
 ### 2026-12-28 T-453
 - 结论：Done。修复独立评审复现的三项脚本与路径边界问题：在 internal/workspace/integration_runner.go 的 `applyRedirs` 中对任意非输入重定向目标描述符统一清除旧绑定并置模糊，封堵 `3>&4`/`3>&-` 复制或关闭绕过输入 FD 绑定的漏洞；从 `bashNoArgLong` 移除会读取仓外 profile 的 `--login`；在 internal/workspace/integration_resources.go 为 `*syntax.LetClause` 与 `let` 补齐只读变量修改阻断，并在 internal/workspace/integration_paths.go 删除无调用方的旧 `checkReportNames`；在 integration_script_test.go、script_rebind_edge_integration_test.go 与 interpreter_options_integration_test.go 补齐失败先复现再转绿的回归用例。默认无 GOFLAGS 集成运行 4OHTVUNEEONBMZCD3SBLJCQLN5（5m45s）、lint、unit（8m51s）、smoke 与全量检查均 0 违规。
 - 遗留：继续按序执行 T-454（收紧 BSD sed 裸后缀与非替换命令的隐私目标判定）与 T-455。
+
+### 2026-12-28 T-454
+- 结论：Done。在 internal/gate/command.go 的 `sedTargets` 中新增 `hasAmbiguousBSDExt`，当 BSD `sed -i` 后接不含路径分隔符的非选项裸词且其后仍有至少 1 个非选项操作数（无 `-e`/`-f` 时至少 2 个，含无脚本/非 `s`/`y` 编辑命令场景如 `sed -i bak '1cSECRET' other/b.go`、`sed -i bak '1cSECRET'`、`-e '1d' -i bak other/b.go`）时将目标置为 `uncertain = true`（不跳过该词，避免 GNU 多文件命令 `sed -i '1d' other/b.go src/a.go` 放行），保持原拒绝结论与退出码并令 `denialDetail.Target` 维持空值（未知）且事件 `Files` 为空；在 internal/gate/command_test.go 与 internal/app/sed_denial_privacy_integration_test.go 补齐先复现泄漏再转绿的单测与集成回归。`go test -race -cover ./internal/gate` 与 `TestSedDenialPrivacy` 均通过，默认无 GOFLAGS 集成运行 LVJZRIG7TEUPRQFX5ZKTN66GXX（6m00s）、lint、unit（9m01s）、smoke 与全量检查均 0 违规。
+- 遗留：继续按序执行最后一项收尾修复任务 T-455（消除并行测试缓存与锁竞争并补强升级指引语义边界）。

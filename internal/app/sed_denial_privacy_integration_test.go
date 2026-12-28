@@ -180,6 +180,8 @@ func TestSedDenialPrivacy_AC_117_1_N1_AC_117_1_E1_AC_117_1_B1(t *testing.T) {
 			{"dynamic_i_suffix", `sed -i "$EXT" 's/old/` + sentinel + `/g' other/b.go`},
 			{"extra_script_operand", `sed -i '' -e 's/a/b/' 's/old/` + sentinel + `/g'`},
 			{"unknown_sed_flag", `sed -i --unknown-opt 's/old/` + sentinel + `/g' other/b.go`},
+			{"bare_suffix_non_subst", `sed -i bak '1c` + sentinel + `' other/b.go`},
+			{"bare_suffix_non_subst_no_file", `sed -i bak '1c` + sentinel + `'`},
 		}
 
 		for _, tc := range cases {

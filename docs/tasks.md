@@ -1454,7 +1454,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 修复独立评审复现的三项脚本与路径边界问题：在 applyRedirs 中对任意非输入重定向目标描述符统一清除旧绑定并置模糊，封堵 3>&4 复制绕过输入描述符绑定的漏洞；从 bashNoArgLong 白名单移除会加载仓外初始化脚本的 --login 选项；补齐 let 语句对只读变量的修改校验，并移除无调用方的旧 checkReportNames 函数，补充对应单测与集成回归。
 
 ### T-454 收紧 BSD sed 裸后缀与非替换命令的隐私目标判定
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-117-1
 - Design: MOD-11, MOD-02, IF-017, IF-025, ADR-061

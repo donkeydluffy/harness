@@ -542,6 +542,8 @@ func sedTargets(args []sedArg) []cmdTarget {
 						}
 					case next.val == "" || (!strings.HasPrefix(next.val, "-") && isBSDInPlaceExt(args, i+1, hasScript)):
 						i++
+					case !strings.HasPrefix(next.val, "-") && !looksLikeSedScript(next.val) && hasAmbiguousBSDExt(args, i+1, hasScript):
+						uncertain = true
 					}
 				}
 				continue
@@ -586,6 +588,28 @@ func isBSDInPlaceExt(args []sedArg, idx int, hasScript bool) bool {
 		return true
 	}
 	return !hasScript && !looksLikeSedScript(cur) && nxt.static && looksLikeSedScript(nxt.val)
+}
+
+// hasAmbiguousBSDExt 判断 -i 后接非点号裸词时是否存在 BSD 后缀与 GNU 脚本/文件操作数歧义。
+func hasAmbiguousBSDExt(args []sedArg, idx int, hasScript bool) bool {
+	if idx+1 >= len(args) || strings.ContainsAny(args[idx].val, "/\\") {
+		return false
+	}
+	nonOpt := 0
+	for _, a := range args[idx+1:] {
+		if a.static && strings.HasPrefix(a.val, "-") {
+			continue
+		}
+		nonOpt++
+	}
+	if hasScript {
+		return nonOpt >= 1
+	}
+	if nonOpt >= 2 {
+		return true
+	}
+	nxt := args[idx+1]
+	return nonOpt == 1 && nxt.static && !strings.ContainsAny(nxt.val, "/\\.")
 }
 
 func isASCIIUint(s string) bool {

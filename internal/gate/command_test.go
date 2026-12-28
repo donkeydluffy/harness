@@ -292,6 +292,9 @@ func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
 		`sed -i -X 's/a/` + sentinel + `/g' other/b.go`,
 		`sed -i '' "$EXPR" other/b.go`,
 		`sed -i '' -- "$EXPR" other/b.go`,
+		`sed -i bak '1c` + sentinel + `' other/b.go`,
+		`sed -i bak '1c` + sentinel + `'`,
+		`sed -e '1d' -i bak other/b.go`,
 	} {
 		d := Decide(s, Request{Kind: Command, Command: cmd})
 		if d.Allow || d.Rule != "gate.write" || d.Detail == nil || d.Detail.Target != "" {
@@ -300,6 +303,18 @@ func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
 	}
 	if d := Decide(s, Request{Kind: Command, Command: `sed -i '' --expression=s/a/b/ -l 80 other/b.go`}); d.Allow || d.Detail == nil || d.Detail.Target != "other/b.go" {
 		t.Errorf("expected other/b.go: %+v", d)
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `sed -i '1d' other/b.go`}); d.Allow || d.Detail == nil || d.Detail.Target != "other/b.go" {
+		t.Errorf("expected confirmed other/b.go: %+v", d)
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `sed -i '1d' other/b.go src/a.go`}); d.Allow || d.Rule != "gate.write" || d.Detail == nil || d.Detail.Target != "" {
+		t.Errorf("multi-file ambiguous GNU sed must still block with unknown target: %+v", d)
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `sed -i --no-file-after`}); !d.Allow {
+		t.Errorf("no operand after -i: %+v", d)
+	}
+	if hasAmbiguousBSDExt([]sedArg{{val: "a/b", static: true}, {val: "c", static: true}}, 0, false) {
+		t.Error("path with slash is not bare suffix")
 	}
 	if parseSedWord(nil).static || isASCIIUint("") || isASCIIUint("1a") || isBSDInPlaceExt([]sedArg{{val: ".bak", static: true}}, 0, false) {
 		t.Error("sed helper boundary")

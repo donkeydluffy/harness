@@ -1,5 +1,3 @@
-// Package custom 把 harness.json 的 rules 构造为规则（MOD-17，FR-046、FR-046）：required、enum、ref、forbid 四类声明式规则
-// 与 command 外部命令规则（ADR-023），校验编号、样本与批准前检查登记。
 package custom
 
 import (
@@ -8,19 +6,22 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"github.com/donkeydluffy/harness/internal/rules/engine"
+	"github.com/donkeydluffy/harness/internal/workspace"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
-
-	"github.com/donkeydluffy/harness/internal/rules/engine"
-	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
-// Def 是一条自定义规则的声明（IF-036）。
+var (
+	Kinds     = []string{"required", "enum", "ref", "forbid", "command"}
+	UnitKinds = []string{"requirement", "design", "adr", "task", "body"}
+	validID   = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[0-9]{2,}$`)
+)
+
 type Def struct {
 	ID         string   `json:"id"`
 	Kind       string   `json:"kind"`
@@ -32,22 +33,14 @@ type Def struct {
 	Message    string   `json:"message"`
 	Samples    string   `json:"samples"`
 	ApproveFor []string `json:"approveFor"`
-	Command    string   `json:"command"` // command：在项目根以 sh -c 运行
-	Files      []string `json:"files"`   // command：命令用到的脚本文件 glob，内容纳入锁文件（AC-046-3）
-	Timeout    int      `json:"timeout"` // command：秒，默认 30
+	Command    string   `json:"command"`
+	Files      []string `json:"files"`
+	Timeout    int      `json:"timeout"`
 }
-
-var (
-	Kinds     = []string{"required", "enum", "ref", "forbid", "command"}
-	UnitKinds = []string{"requirement", "design", "adr", "task", "body"}
-	validID   = regexp.MustCompile(`^[a-z][a-z0-9-]*\.[0-9]{2,}$`)
-)
-
-// Rule 是由声明构造的规则。
 type Rule struct {
 	Def  Def
 	re   *regexp.Regexp
-	root string // command 规则运行的目录：项目根；运行样本时也在项目根，只换标准输入
+	root string
 }
 
 func (r *Rule) ID() string       { return r.Def.ID }
@@ -59,83 +52,6 @@ func (r *Rule) describe(message string) string {
 	return message + "：" + r.Def.Message
 }
 func (r *Rule) Fix() string { return r.describe("按项目规则 " + r.ID() + " 修改") }
-
-// Check 按规则类型检查快照。
-func (r *Rule) Check(s *workspace.Snapshot) []engine.Violation {
-	d := r.Def
-	var out []engine.Violation
-	add := func(file string, line int, format string, a ...any) {
-		msg := fmt.Sprintf(format, a...)
-		if d.Message != "" {
-			msg += "：" + d.Message
-		}
-		out = append(out, engine.Violation{File: file, Line: line, Msg: msg})
-	}
-	if d.Kind == "command" {
-		return r.execute(s)
-	}
-	if d.Kind == "forbid" {
-		for _, f := range files(s.Root, d.Paths) {
-			b, err := os.ReadFile(filepath.Join(s.Root, f))
-			if err != nil {
-				continue
-			}
-			sc := bufio.NewScanner(bytes.NewReader(b))
-			sc.Buffer(make([]byte, 1024*1024), 1024*1024)
-			for n := 1; sc.Scan(); n++ {
-				if r.re.MatchString(sc.Text()) {
-					add(f, n, "命中禁用模式 %s", d.Pattern)
-				}
-			}
-		}
-		return out
-	}
-	for _, e := range s.Project.ByKind[d.Entity] {
-		v := strings.TrimSpace(e.Fields[d.Field])
-		switch d.Kind {
-		case "required":
-			if v == "" {
-				add(e.File, e.Line, "%s 缺少字段 %s", e.ID, d.Field)
-			}
-		case "enum":
-			if v != "" && !contains(d.Values, v) {
-				add(e.File, e.Line, "%s 的 %s 为 %s，不在允许的取值 %s 中", e.ID, d.Field, v, strings.Join(d.Values, ", "))
-			}
-		case "ref":
-			for _, id := range e.List(d.Field) {
-				if s.Project.ByID[id] == nil {
-					add(e.File, e.Line, "%s 的 %s 引用的 %s 不存在", e.ID, d.Field, id)
-				}
-			}
-		}
-	}
-	return out
-}
-
-// files 返回项目中匹配 globs 的文件（不含 .git 与 .harness），按路径排序。
-func files(root string, globs []string) []string {
-	var out []string
-	filepath.WalkDir(root, func(p string, de fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
-		rel, _ := filepath.Rel(root, p)
-		rel = filepath.ToSlash(rel)
-		if de.IsDir() {
-			if rel == ".git" || rel == ".harness" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if workspace.MatchAny(globs, rel) {
-			out = append(out, rel)
-		}
-		return nil
-	})
-	sort.Strings(out)
-	return out
-}
-
 func issue(id, msg string) engine.Violation {
 	return engine.Violation{File: workspace.ConfigFile, Line: 1, Rule: cmp.Or(id, "custom"), Msg: msg, Fix: "按 docs/architecture/formats.md 第 6 节修改 harness.json 的 rules，确认后运行 harness lock"}
 }
@@ -214,58 +130,107 @@ func Load(s *workspace.Snapshot, builtin []string) ([]engine.Rule, []engine.Viol
 	}
 	return valid, faults
 }
-
-// Verify 用每条规则的样本运行 IF-013；样本缺失、违规样本未报告或合规样本被报告时返回违规（AC-046-4）。
+func ApproveChecks(rules []engine.Rule, kind string) []string {
+	var ids []string
+	for _, v := range rules {
+		if r, ok := v.(*Rule); ok && slices.Contains(r.Def.ApproveFor, kind) {
+			ids = append(ids, r.ID())
+		}
+	}
+	return ids
+}
 func Verify(root string, rules []engine.Rule) []engine.Violation {
-	var bad []engine.Violation
-	for _, r := range rules {
-		cr, ok := r.(*Rule)
+	var problems []engine.Violation
+	for _, v := range rules {
+		r, ok := v.(*Rule)
 		if !ok {
 			continue
 		}
-		dir := filepath.Join(root, filepath.FromSlash(cr.Def.Samples))
-		var samples []engine.Sample
-		var missing []string
-		for _, sub := range []string{"violation", "ok"} {
-			p := filepath.Join(dir, sub)
-			if st, err := os.Stat(p); err != nil || !st.IsDir() {
-				missing = append(missing, cr.Def.Samples+"/"+sub)
+		var cases []engine.Sample
+		var absent []string
+		report := func(msg string) { problems = append(problems, issue(r.ID(), msg)) }
+		for _, label := range []string{"violation", "ok"} {
+			name := r.Def.Samples + "/" + label
+			dir := filepath.Join(root, filepath.FromSlash(r.Def.Samples), label)
+			if st, e := os.Stat(dir); e != nil || !st.IsDir() {
+				absent = append(absent, name)
 				continue
 			}
-			s, err := workspace.Load(p, workspace.LoadOptions{})
-			if err != nil {
-				bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("自定义规则 %s 的样本 %s/%s 无法加载：%v", cr.Def.ID, cr.Def.Samples, sub, err)))
+			view, e := workspace.Load(dir, workspace.LoadOptions{})
+			if e != nil {
+				report(fmt.Sprintf("自定义规则 %s 的样本 %s 无法加载：%v", r.ID(), name, e))
+			} else {
+				cases = append(cases, engine.Sample{Name: label, Snapshot: view, WantViolation: label == "violation"})
+			}
+		}
+		if len(absent) > 0 {
+			report("自定义规则 " + r.ID() + " 缺少样本 " + strings.Join(absent, "、") + "，判定规则失效")
+		} else if e := engine.Verify(v, cases); e != nil {
+			report(e.Error() + "，判定规则失效")
+		}
+	}
+	return problems
+}
+func files(root string, globs []string) []string {
+	var paths []string
+	filepath.WalkDir(root, func(path string, f fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		name, _ := filepath.Rel(root, path)
+		name = filepath.ToSlash(name)
+		if f.IsDir() {
+			if name == ".harness" || name == ".git" {
+				return filepath.SkipDir
+			}
+		} else if workspace.MatchAny(globs, name) {
+			paths = append(paths, name)
+		}
+		return nil
+	})
+	slices.Sort(paths)
+	return paths
+}
+func (r *Rule) Check(s *workspace.Snapshot) []engine.Violation {
+	d := r.Def
+	var result []engine.Violation
+	emit := func(path string, line int, text string) {
+		result = append(result, engine.Violation{File: path, Line: line, Msg: r.describe(text)})
+	}
+	switch d.Kind {
+	case "command":
+		return r.execute(s)
+	case "forbid":
+		for _, path := range files(s.Root, d.Paths) {
+			raw, e := os.ReadFile(filepath.Join(s.Root, path))
+			if e != nil {
 				continue
 			}
-			samples = append(samples, engine.Sample{Name: sub, Snapshot: s, WantViolation: sub == "violation"})
+			lines := bufio.NewScanner(bytes.NewReader(raw))
+			lines.Buffer(nil, 1<<20)
+			for n := 1; lines.Scan(); n++ {
+				if r.re.Match(lines.Bytes()) {
+					emit(path, n, "命中禁用模式 "+d.Pattern)
+				}
+			}
 		}
-		if len(missing) > 0 {
-			bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("自定义规则 %s 缺少样本 %s，判定规则失效", cr.Def.ID, strings.Join(missing, "、"))))
-			continue
-		}
-		if err := engine.Verify(r, samples); err != nil {
-			bad = append(bad, issue(cr.Def.ID, fmt.Sprintf("%v，判定规则失效", err)))
-		}
-	}
-	return bad
-}
-
-// ApproveChecks 返回登记在某类批准单位上的规则编号。
-func ApproveChecks(rules []engine.Rule, kind string) []string {
-	var out []string
-	for _, r := range rules {
-		if cr, ok := r.(*Rule); ok && contains(cr.Def.ApproveFor, kind) {
-			out = append(out, cr.Def.ID)
-		}
-	}
-	return out
-}
-
-func contains(list []string, x string) bool {
-	for _, v := range list {
-		if v == x {
-			return true
+	default:
+		for _, ent := range s.Project.ByKind[d.Entity] {
+			value := strings.TrimSpace(ent.Fields[d.Field])
+			prefix := ent.ID + " 的 " + d.Field
+			switch {
+			case d.Kind == "required" && value == "":
+				emit(ent.File, ent.Line, ent.ID+" 缺少字段 "+d.Field)
+			case d.Kind == "enum" && value != "" && !slices.Contains(d.Values, value):
+				emit(ent.File, ent.Line, prefix+" 为 "+value+"，不在允许的取值 "+strings.Join(d.Values, ", ")+" 中")
+			case d.Kind == "ref":
+				for _, key := range ent.List(d.Field) {
+					if s.Project.ByID[key] == nil {
+						emit(ent.File, ent.Line, prefix+" 引用的 "+key+" 不存在")
+					}
+				}
+			}
 		}
 	}
-	return false
+	return result
 }

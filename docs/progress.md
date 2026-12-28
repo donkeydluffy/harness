@@ -542,3 +542,7 @@
 ### 2026-12-28 T-438
 - 结论：Done。分三笔不超过 400 行的提交合入 MOD-22 tokenfmt 模块（tokenfmt.go、registry.go、css.go、tailwind.go、native/values.go、compose.go、xaml.go、swift.go）的等价精简，提取原生平台颜色与尺寸公共转换辅助，保持 IF-056 签名与 EXT-05 注册边界不变，明暗主题生成字节与 91.1% 模块覆盖率全部通过。集成运行 RTZPFNUGTMQ3M6RNOZA6XYIV5Q，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：最后一个底座能力精简（MOD-17 custom）及底座契约验收汇总由 T-439 完成。
+
+### 2026-12-28 T-439
+- 结论：Done。分两笔不超过 400 行的提交合入 MOD-17 custom 模块（command.go、custom.go）的等价精简，并在 foundation_simplification_integration_test.go 汇总验收全部六个精简底座能力（audit/version/shell、vcs、model、lock、design/tokenfmt 五端确定性生成、custom 声明式与外部命令规则自检）、接口快照零漂移、Windows 交叉构建、锁同态确定性与提交粒度门禁。集成运行 Q2DDWEDAV4P2NPUFWENSG4VZ3H，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：第一阶段六个底座能力精简全部完成，接下来按序进入第二阶段路线图修复（T-440 起先收敛默认测试耗时预算）。

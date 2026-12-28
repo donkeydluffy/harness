@@ -73,4 +73,52 @@ func TestFoundationSimplification_AC_119_1_N1_AC_119_1_E1_AC_119_1_B1(t *testing
 	if t401 := snap.Project.ByID["T-401"]; t401 == nil || t401.Fields["Status"] != "Blocked" {
 		t.Fatalf("既有四批原生阻断基线异常: %+v", t401)
 	}
+
+	// 六底座联合回归：设计 token 五端确定性生成（design + tokenfmt）与自定义声明式/命令规则自检（custom + model + shell）。
+	uiDir := writeTree(t, map[string]string{
+		"harness.json": `{"uiFormats":["css","tailwind","swift","compose","xaml"]}`,
+		"design/tokens.json": `{
+  "color": {
+    "primary": {"$type":"color","$value":"#1a56db","$extensions":{"com.harness.dark":"#60a5fa"}},
+    "surface": {"$type":"color","$value":"#ffffff","$extensions":{"com.harness.dark":"#0f172a"}}
+  },
+  "spacing": {"md": {"$type":"dimension","$value":"16px"}},
+  "font-size": {"body": {"$type":"dimension","$value":"1rem"}}
+}`,
+	})
+	if r := runHarness(t, uiDir, "ui", "build"); r.Code != 0 {
+		t.Fatalf("first ui build failed: %v", r)
+	}
+	uiFiles := []string{"design/tokens.css", "design/tailwind.theme.js", "design/DesignTokens.swift", "design/DesignTokens.kt", "design/Tokens.xaml", "design/Tokens.xcassets/ColorPrimary.colorset/Contents.json"}
+	firstUI := map[string]string{}
+	for _, p := range uiFiles {
+		firstUI[p] = readFile(t, uiDir, p)
+	}
+	if r := runHarness(t, uiDir, "ui", "build"); r.Code != 0 {
+		t.Fatalf("second ui build failed: %v", r)
+	}
+	for _, p := range uiFiles {
+		if got := readFile(t, uiDir, p); got != firstUI[p] {
+			t.Fatalf("ui build 输出 %s 非确定性", p)
+		}
+	}
+
+	customDir := writeTree(t, map[string]string{
+		"harness.json": `{
+  "rules": [
+    {"id":"acme.01","kind":"required","entity":"FR","field":"Owner","samples":"rules/acme01"},
+    {"id":"acme.02","kind":"command","command":"grep -q '\"Owner\"' && printf '[]' || printf '[{\"file\":\"docs/PRD.md\",\"line\":1,\"message\":\"missing owner\"}]'","samples":"rules/acme02"}
+  ]
+}`,
+		"docs/PRD.md":                        "# PRD: ok\n\n### FR-001 特性\n- Status: Active\n- Owner: team-a\n",
+		"rules/acme01/ok/docs/PRD.md":        "# PRD: ok\n\n### FR-001 特性\n- Status: Active\n- Owner: team-a\n",
+		"rules/acme01/violation/docs/PRD.md": "# PRD: bad\n\n### FR-001 特性\n- Status: Active\n",
+		"rules/acme02/ok/docs/PRD.md":        "# PRD: ok\n\n### FR-001 特性\n- Status: Active\n- Owner: team-a\n",
+		"rules/acme02/violation/docs/PRD.md": "# PRD: bad\n\n### FR-001 特性\n- Status: Active\n",
+	})
+	wantPass(t, checkJSON(t, customDir, "acme.01", "acme.02"))
+	writeFile(t, customDir, "docs/PRD.md", "# PRD: bad\n\n### FR-001 特性\n- Status: Active\n")
+	c := checkJSON(t, customDir, "acme.01", "acme.02")
+	wantViolation(t, c, "acme.01", "Owner")
+	wantViolation(t, c, "acme.02", "missing owner")
 }

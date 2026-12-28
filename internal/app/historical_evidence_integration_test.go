@@ -1,13 +1,32 @@
 package app_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"github.com/donkeydluffy/harness/internal/workspace"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func runHarnessShard(t *testing.T, dir string, args ...string) result {
+	t.Helper()
+	cmd := exec.Command(harnessBin, args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "HARNESS_SHARD_ID=historical", "HARNESS_SHARD_ROOT=")
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	err := cmd.Run()
+	code := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		code = ee.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	return result{out.String(), errb.String(), code}
+}
 
 // 在两版 git archive 中使用各自的 materializeUpgradeFixture 和 CLI。
 // 下列源文件、配置与脚本相同，HARNESS_SHARD_ID=historical，依次执行
@@ -26,9 +45,13 @@ func historicalProject(t *testing.T, files map[string]string) string {
 	return d
 }
 func TestHistoricalEvidence_AC_107_3_N1_AC_107_3_E1_AC_107_3_B1(t *testing.T) {
+	t.Parallel()
+	// 预热共享模板，避免 6 个并行子测试首次同时物化。
+	evidenceProject(t)
 	for _, rev := range []string{"be6c6387f8180eb0f62029a84dd053f50d362d2e", "2f475717a86b29af286d4f5a691b1bd1c013c927"} {
 		for _, kind := range []string{"stdin", "python", "ordinary"} {
 			t.Run(rev[:7]+kind, func(t *testing.T) {
+				t.Parallel()
 				var files map[string]string
 				if e := json.Unmarshal([]byte(readFile(t, repoRoot, "internal/app/testdata/evidence263/"+rev[:7]+"-"+kind+".json")), &files); e != nil || files["revision"] != rev {
 					t.Fatal(e)
@@ -39,8 +62,6 @@ func TestHistoricalEvidence_AC_107_3_N1_AC_107_3_E1_AC_107_3_B1(t *testing.T) {
 					t.Fatal(e, r)
 				}
 				d, dst, fresh := historicalProject(t, files), historicalProject(t, files), historicalProject(t, files)
-				t.Setenv("HARNESS_SHARD_ID", "historical")
-				t.Setenv("HARNESS_SHARD_ROOT", "")
 				for p, b := range files {
 					if p == "revision" || p == "harness.json" {
 						continue
@@ -52,11 +73,13 @@ func TestHistoricalEvidence_AC_107_3_N1_AC_107_3_E1_AC_107_3_B1(t *testing.T) {
 				}
 				if kind == "ordinary" {
 					wantPass(t, checkJSON(t, d))
-					r23MustRun(t, dst, "check", "collect")
+					if res := runHarnessShard(t, dst, "check", "collect"); res.Code != 0 {
+						t.Fatal(res)
+					}
 					wantPass(t, checkJSON(t, dst))
 				} else {
 					checkEvidenceBlocked(t, d, "输入或命令已变化")
-					if c := runHarness(t, dst, "check", "collect"); c.Code == 0 || !strings.Contains(c.Stdout+c.Stderr, "分片运行记录失效") || exists(dst, goOutput) {
+					if c := runHarnessShard(t, dst, "check", "collect"); c.Code == 0 || !strings.Contains(c.Stdout+c.Stderr, "分片运行记录失效") || exists(dst, goOutput) {
 						t.Fatal(c)
 					}
 				}
@@ -66,12 +89,16 @@ func TestHistoricalEvidence_AC_107_3_N1_AC_107_3_E1_AC_107_3_B1(t *testing.T) {
 					}
 				}
 				for _, k := range []string{"integration", "lint", "unit"} {
-					r23MustRun(t, d, "check", k)
+					if res := runHarnessShard(t, d, "check", k); res.Code != 0 {
+						t.Fatal(res)
+					}
 				}
 				if e := os.CopyFS(filepath.Join(fresh, shardRoot), os.DirFS(filepath.Join(d, shardRoot))); e != nil {
 					t.Fatal(e)
 				}
-				r23MustRun(t, fresh, "check", "collect")
+				if res := runHarnessShard(t, fresh, "check", "collect"); res.Code != 0 {
+					t.Fatal(res)
+				}
 				wantPass(t, checkJSON(t, fresh))
 			})
 		}

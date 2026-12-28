@@ -1,12 +1,15 @@
 package app_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -15,10 +18,25 @@ import (
 const goOutput = ".harness/reports/go.jsonl"
 const pingTests = "internal/core/core_integration_test.go"
 
+var (
+	evidenceCheckedMu sync.Mutex
+	evidenceChecked   bool
+	reportCacheMu     sync.Mutex
+	reportCache       = map[string]string{}
+)
+
 func evidenceProject(t *testing.T) string {
 	t.Helper()
 	dir, _ := materializeUpgradeFixture(t, harnessBin, upgradeFixtureSpec{Name: "evidence", Agents: []string{"claudecode"}, CIVersion: "0.2.900", LockVersion: 3})
-	wantPass(t, checkJSON(t, dir, "test.02", "task.08"))
+	evidenceCheckedMu.Lock()
+	done := evidenceChecked
+	evidenceCheckedMu.Unlock()
+	if !done {
+		wantPass(t, checkJSON(t, dir, "test.02", "task.08"))
+		evidenceCheckedMu.Lock()
+		evidenceChecked = true
+		evidenceCheckedMu.Unlock()
+	}
 	return dir
 }
 
@@ -42,6 +60,7 @@ func rerunEvidence(t *testing.T, dir string) {
 }
 
 func TestEvidence_AC_093_1_E1(t *testing.T) {
+	t.Parallel()
 	dir := evidenceProject(t)
 	old := readFile(t, dir, goOutput)
 	editFile(t, dir, pingTests, `!= "ok"`, `== "ok"`)
@@ -63,6 +82,7 @@ func TestEvidence_AC_093_1_E1(t *testing.T) {
 }
 
 func TestEvidence_AC_093_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := evidenceProject(t)
 	lock := readFile(t, dir, "harness.lock")
 	path := workspace.IntegrationPath("go")
@@ -82,6 +102,29 @@ func TestEvidence_AC_093_2_E1(t *testing.T) {
 // 以 Go 的退出状态决定是否输出 JUnit，两个格式使用相同的验收用例。
 func reportProject(t *testing.T, command string) string {
 	t.Helper()
+	if testCacheDir != "" {
+		sum := sha256.Sum256([]byte(command))
+		key := hex.EncodeToString(sum[:8])
+		reportCacheMu.Lock()
+		tpl := reportCache[key]
+		if tpl == "" {
+			files := covered()
+			delete(files, goOutput)
+			files["go.mod"] = "module m\n\ngo 1.22\n"
+			files["internal/a.go"] = "package a\n"
+			files["harness.json"] = fmt.Sprintf(`{"languages":["go"],"tools":{"go":{"test":%q}}}`, command)
+			tpl = filepath.Join(testCacheDir, "report-projects", key)
+			for rel, content := range files {
+				writeFile(t, tpl, rel, content)
+			}
+			runReport(t, tpl)
+			reportCache[key] = tpl
+		}
+		reportCacheMu.Unlock()
+		dst := t.TempDir()
+		copyTreeWritable(t, tpl, dst)
+		return dst
+	}
 	files := covered()
 	delete(files, goOutput)
 	files["go.mod"] = "module m\n\ngo 1.22\n"
@@ -111,6 +154,7 @@ func junitCommand() string {
 }
 
 func TestEvidence_AC_093_1_N1(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{goJSONCommand, "go test -count=1 ./... && " + junitCommand()} {
 		dir := reportProject(t, cmd)
 		if !exists(dir, workspace.IntegrationPath("go")) {
@@ -120,6 +164,7 @@ func TestEvidence_AC_093_1_N1(t *testing.T) {
 }
 
 func TestEvidence_AC_093_1_E2(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	for _, tc := range []struct{ file, from, to, reason string }{
 		{"internal/a.go", "package a", "package a\nconst answer=42", "测试输入或命令已变化"},
@@ -133,6 +178,7 @@ func TestEvidence_AC_093_1_E2(t *testing.T) {
 }
 
 func TestEvidence_AC_093_1_E3(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	original := readFile(t, dir, "harness.json")
 	for _, tc := range []struct{ cmd, reason string }{
@@ -152,6 +198,7 @@ func TestEvidence_AC_093_1_E3(t *testing.T) {
 }
 
 func TestEvidence_AC_093_1_B1(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	before := readFile(t, dir, workspace.IntegrationPath("go"))
 	for _, state := range []string{"InProgress", "Done"} {
@@ -165,6 +212,7 @@ func TestEvidence_AC_093_1_B1(t *testing.T) {
 }
 
 func TestEvidence_AC_093_2_E2(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand+" && "+junitCommand())
 	const xml = ".harness/reports/junit.xml"
 	old := readFile(t, dir, xml)
@@ -190,6 +238,7 @@ func TestEvidence_AC_093_2_B1(t *testing.T) {
 }
 
 func TestRunVersion_AC_093_2_E1(t *testing.T) {
+	t.Parallel()
 	dir := reportProject(t, goJSONCommand)
 	p := workspace.IntegrationPath("go")
 	raw := readFile(t, dir, p)

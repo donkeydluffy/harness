@@ -1,12 +1,16 @@
 package app_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +18,58 @@ import (
 	"github.com/donkeydluffy/harness/internal/lock"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
+
+type fixtureTemplate struct {
+	dir      string
+	approved map[string]bool
+}
+
+var (
+	fixtureCacheMu  sync.Mutex
+	fixtureCache    = map[string]fixtureTemplate{}
+	stdReportsMu    sync.Mutex
+	stdReportsCache = map[string]map[string][]byte{}
+)
+
+func binDigest(bin string) string {
+	b, err := os.ReadFile(bin)
+	if err != nil {
+		return bin
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:8])
+}
+
+func applyStdReports(t *testing.T, bin, bKey, dir, name string) {
+	t.Helper()
+	stdFiles := []string{
+		"docs/architecture/interfaces.txt",
+		".harness/reports/go.jsonl",
+		".harness/reports/integration-go.json",
+		".harness/reports/lint.json",
+		".harness/reports/unit.json",
+	}
+	stdReportsMu.Lock()
+	cached := stdReportsCache[bKey]
+	if cached != nil {
+		stdReportsMu.Unlock()
+		for rel, data := range cached {
+			writeFile(t, dir, rel, string(data))
+		}
+		return
+	}
+	defer stdReportsMu.Unlock()
+	for _, args := range [][]string{{"snapshot"}, {"check", "integration"}, {"check", "lint"}, {"check", "unit"}} {
+		if r := r23RunBin(t, bin, dir, "", args...); r.Code != 0 {
+			t.Fatalf("fixture %s %v failed: %s%s", name, args, r.Stdout, r.Stderr)
+		}
+	}
+	saved := make(map[string][]byte, len(stdFiles))
+	for _, rel := range stdFiles {
+		saved[rel] = []byte(readFile(t, dir, rel))
+	}
+	stdReportsCache[bKey] = saved
+}
 
 type upgradeFixtureSpec struct {
 	Name            string         `json:"name"`
@@ -58,7 +114,36 @@ func loadUpgradeFixtures(t *testing.T) []upgradeFixtureSpec {
 
 func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec) (string, map[string]bool) {
 	t.Helper()
-	dir := t.TempDir()
+	bKey := binDigest(bin)
+	if testCacheDir == "" {
+		dir := t.TempDir()
+		return dir, materializeUpgradeFixtureInto(t, bin, bKey, spec, dir)
+	}
+	specRaw, _ := json.Marshal(spec)
+	sum := sha256.Sum256(append([]byte(bKey+"\x00"), specRaw...))
+	key := hex.EncodeToString(sum[:8])
+
+	fixtureCacheMu.Lock()
+	tpl, ok := fixtureCache[key]
+	if !ok {
+		tplDir := filepath.Join(testCacheDir, "fixtures", key)
+		if err := os.MkdirAll(tplDir, 0o755); err != nil {
+			fixtureCacheMu.Unlock()
+			t.Fatal(err)
+		}
+		approved := materializeUpgradeFixtureInto(t, bin, bKey, spec, tplDir)
+		tpl = fixtureTemplate{dir: tplDir, approved: approved}
+		fixtureCache[key] = tpl
+	}
+	fixtureCacheMu.Unlock()
+
+	dst := t.TempDir()
+	copyTreeWritable(t, tpl.dir, dst)
+	return dst, maps.Clone(tpl.approved)
+}
+
+func materializeUpgradeFixtureInto(t *testing.T, bin, bKey string, spec upgradeFixtureSpec, dir string) map[string]bool {
+	t.Helper()
 	r24GitOut(t, dir, "init", "-q", "-b", "main")
 	r24GitOut(t, dir, "config", "user.name", "fixture")
 	r24GitOut(t, dir, "config", "user.email", "fixture@example.com")
@@ -87,19 +172,7 @@ func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec
 		writeFile(t, dir, "docs/architecture/modules/MOD-01-core.md", fixtureArchMod01)
 		writeFile(t, dir, "docs/tasks.md", fixtureTasks)
 		writeFile(t, dir, "docs/progress.md", "# 进度记录\n\n- Status: Draft\n- Updated: 2026-12-01\n\n## 记录\n\n### 2026-12-01 T-001\n- 结论：Done。\n- 遗留：无。\n")
-		if r := r23RunBin(t, bin, dir, "", "snapshot"); r.Code != 0 {
-			t.Fatalf("fixture %s snapshot failed: %s%s", spec.Name, r.Stdout, r.Stderr)
-		}
-		// 生成通过的测试、lint 与 unit 报告
-		if r := r23RunBin(t, bin, dir, "", "check", "integration"); r.Code != 0 {
-			t.Fatalf("fixture %s integration failed: %s%s", spec.Name, r.Stdout, r.Stderr)
-		}
-		if r := r23RunBin(t, bin, dir, "", "check", "lint"); r.Code != 0 {
-			t.Fatalf("fixture %s lint failed: %s%s", spec.Name, r.Stdout, r.Stderr)
-		}
-		if r := r23RunBin(t, bin, dir, "", "check", "unit"); r.Code != 0 {
-			t.Fatalf("fixture %s unit failed: %s%s", spec.Name, r.Stdout, r.Stderr)
-		}
+		applyStdReports(t, bin, bKey, dir, spec.Name)
 	}
 
 	// 写入全部已批准单位锁文件（按 spec.LockVersion 模拟 v2 或 v3 历史锁）
@@ -156,7 +229,7 @@ func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec
 		os.Remove(r23Path(dir, lock.ManifestFile))
 	}
 	r23CommitAll(t, dir, "fixture-"+spec.Name)
-	return dir, beforeApproved
+	return beforeApproved
 }
 
 // runUpgradeFixtureRegression 对单个历史夹具执行升级与全套不变量回归校验；
@@ -235,9 +308,11 @@ func runUpgradeFixtureRegression(t *testing.T, bin string, spec upgradeFixtureSp
 }
 
 func TestUpgradeFixtures_GoldenRegression(t *testing.T) {
-	bin25 := buildIn(t, repoRoot, "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v0.25.0")
+	t.Parallel()
+	bin25 := buildIn(t, repoRoot, "-buildvcs=false", "-ldflags", ciFixtureFlags+" -X github.com/donkeydluffy/harness/internal/version.injected=v0.25.0")
 	for _, spec := range loadUpgradeFixtures(t) {
 		t.Run(spec.Name, func(t *testing.T) {
+			t.Parallel()
 			if err := runUpgradeFixtureRegression(t, bin25, spec, "0.25.0", nil); err != nil {
 				t.Fatal(err)
 			}

@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -47,7 +49,7 @@ func shardPath(root *os.Root, p string) error {
 		if os.IsNotExist(e) {
 			continue
 		}
-		if e != nil || st.Mode()&os.ModeSymlink != 0 {
+		if e != nil || st.Mode()&os.ModeSymlink != 0 || part != p && !st.IsDir() {
 			return fmt.Errorf("非法分片路径 %s，请使用可移植名称", part)
 		}
 	}
@@ -316,22 +318,98 @@ func Collect(s *workspace.Snapshot) error {
 			}
 		}
 	}
-	for p := range out {
-		for parent := path.Dir(p); parent != "."; parent = path.Dir(parent) {
-			if out[parent] != nil {
-				return fmt.Errorf("分片路径冲突 %s", p)
+	if err := validateCollectTargets(root, out); err != nil {
+		return err
+	}
+	for _, p := range slices.Sorted(maps.Keys(out)) {
+		if err := freshFile(root, p, out[p]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func shardPathKey(p string, ci bool) string {
+	if ci {
+		return strings.ToLower(p)
+	}
+	return p
+}
+
+func collectCaseInsensitive(root *os.Root) bool {
+	flip := func(s string) (string, bool) {
+		b := []byte(s)
+		changed := false
+		for i, c := range b {
+			switch {
+			case c >= 'a' && c <= 'z':
+				b[i] = c - ('a' - 'A')
+				changed = true
+			case c >= 'A' && c <= 'Z':
+				b[i] = c + ('a' - 'A')
+				changed = true
 			}
+		}
+		return string(b), changed
+	}
+	probe := func(name string) (bool, bool) {
+		flipped, ok := flip(name)
+		if !ok {
+			return false, false
+		}
+		st1, e1 := root.Lstat(name)
+		if e1 != nil {
+			return false, false
+		}
+		st2, e2 := root.Lstat(flipped)
+		if e2 == nil {
+			return os.SameFile(st1, st2), true
+		}
+		if os.IsNotExist(e2) {
+			return false, true
+		}
+		return false, false
+	}
+	for _, cand := range []string{"harness.json", ".harness", "docs"} {
+		if ci, ok := probe(cand); ok {
+			return ci
+		}
+	}
+	if entries, err := os.ReadDir(root.Name()); err == nil {
+		for _, ent := range entries {
+			if ci, ok := probe(ent.Name()); ok {
+				return ci
+			}
+		}
+	}
+	return runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+}
+
+// validateCollectTargets 在创建任何目录或文件前，整组核对全部目标、祖先目录与内部记录之间的等价冲突。
+func validateCollectTargets(root *os.Root, out map[string][]byte) error {
+	ci := collectCaseInsensitive(root)
+	keys := slices.Sorted(maps.Keys(out))
+	targets := make(map[string]string, len(keys))
+	parents := map[string]string{}
+	for _, p := range keys {
+		if err := shardPath(root, p); err != nil {
+			return err
 		}
 		if _, err := root.Lstat(p); !os.IsNotExist(err) {
 			return fmt.Errorf("分片目标冲突 %s", p)
 		}
-	}
-	for p, b := range out {
-		if err := shardPath(root, p); err != nil {
-			return err
+		k := shardPathKey(p, ci)
+		if other, ok := targets[k]; ok && other != p {
+			return fmt.Errorf("分片目标冲突 %s 与 %s", p, other)
 		}
-		if err := freshFile(root, p, b); err != nil {
-			return err
+		targets[k] = p
+		for parent := path.Dir(p); parent != "." && parent != ""; parent = path.Dir(parent) {
+			parents[shardPathKey(parent, ci)] = p
+		}
+	}
+	for _, p := range keys {
+		if child, ok := parents[shardPathKey(p, ci)]; ok {
+			return fmt.Errorf("分片路径冲突 %s 与 %s", p, child)
 		}
 	}
 	return nil

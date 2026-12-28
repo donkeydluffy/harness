@@ -574,3 +574,7 @@
 ### 2026-12-28 T-446
 - 结论：Done。分两笔不超过 400 行的提交（Slice 1 `fe4e63d` + Slice 2 集成回归）落地跨语言大小写输入别名与未来新建输出资源范围保护：在 internal/workspace/integration_paths.go 实现只读卷大小写等价探测（dirCaseInsensitive，通过现有条目的 Lstat+os.SameFile 判定实际文件系统大小写敏感性，避免硬编码 OS 误伤大小写敏感卷）；在 internal/workspace/integration_resources.go 与 integration_inputs.go 统一提取 Go 包 testdata 目录范围与 //go:embed 指令范围（embedScope/matchesEmbedScope/inGoTestdataScope），并在 internal/workspace/integration_outputs.go 的 reportOwnersFold 中按卷等价语义统一校验已存在输入、os.SameFile 同对象及尚不存在的未来输出目标，覆盖本地执行、分片暂存与独立检出 check collect。补齐 integration_resources_test.go 的 ci=true/false 双模式单测与 case_alias_and_future_output_integration_test.go（AC-115-2/N1、E1、B1）。默认无 GOFLAGS 集成运行 RE5RUBRPKZEN4EGTJTOW76ZF3S（6m20s）、lint、unit（9m00s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-447（在分片汇总落盘前整组校验目标与祖先目录等价冲突以保证零写入）。
+
+### 2026-12-28 T-447
+- 结论：Done。在 internal/toolrun/integration_shard.go 补齐 shardPath 的非目录祖先检查、只读卷大小写等价探测（collectCaseInsensitive）与落盘前整组预检函数 validateCollectTargets（先按排序顺序完成全部目标与祖先目录的 shardPath、磁盘冲突、重复目标与文件—父目录大小写等价冲突核查，通过后再按确定顺序排他写入），并在 internal/workspace/integration_paths.go 的 checkReportNamesFold 同步加入文件—父目录等价冲突校验。新增 collect_parent_conflict_integration_test.go（AC-115-3/N1、E1、B1），验证精确与大小写别名父子冲突、末片已有符号链接/普通文件祖先冲突在正反顺序下均保持目标工作区零文件零记录落盘且既有文件、备份与分片副本字节不变。默认无 GOFLAGS 集成运行 RBYBN5UBYYAKOKAYIZGMCAYSZ2（6m05s）、lint、unit（8m48s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-448（隔离 BSD sed 非路径参数并防止敏感替换文本进入拒绝日志）。

@@ -67,6 +67,7 @@ func checkReportNames(paths []string) error {
 
 func checkReportNamesFold(paths []string, ci bool) error {
 	seen := map[string]string{}
+	parents := map[string]string{}
 	for _, p := range paths {
 		if _, e := filepath.Localize(p); e != nil {
 			return fmt.Errorf("请使用可移植的报告名称 %s", p)
@@ -76,6 +77,14 @@ func checkReportNamesFold(paths []string, ci bool) error {
 			return fmt.Errorf("报告路径冲突 %s 与 %s", p, other)
 		}
 		seen[key] = p
+		for parent := path.Dir(p); parent != "." && parent != ""; parent = path.Dir(parent) {
+			parents[pathKey(parent, ci)] = p
+		}
+	}
+	for _, p := range paths {
+		if child, ok := parents[pathKey(p, ci)]; ok {
+			return fmt.Errorf("报告路径冲突 %s 与 %s", p, child)
+		}
 	}
 	return nil
 }

@@ -1441,3 +1441,35 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-439, T-441, T-447, T-450, T-451
 
 覆盖 AC-118-2 的 N1、E1、B1 并串联本批非原生端到端回归。校验 MOD-11 私有 denialDetail 未暴露出模块公开导出面（违规暴露时 if.05 与接口快照必须阻断）、MOD-02 的 doc.05 过期告警已随实质设计同步消除，并在独立检出串联 scripts-v2 跨版本阻断、输出与汇总零写入预检、拒绝隐私与万级路径统计、升级深层语义和底座契约快照校验。按 ADR-061 同口径复取最近 200 次提交的演进热点、扇出、近 30 天拦截与质量场景，逐项记录八条 evo.02 告警复评结论与复查条件，核对既有 147 例基线与新增 36 例非原生结果，保留原生 Windows 阻断且保持 Current-Release 为 26。
+
+### T-453 封闭非零描述符复制绕行与 Bash 登录选项并清理冗余代码
+- Status: Todo
+- Kind: fix
+- Covers: AC-114-2, AC-114-3, AC-115-3
+- Design: MOD-09, MOD-02, IF-096, IF-038, ADR-061
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_runner.go, internal/workspace/integration_resources.go, internal/workspace/integration_paths.go, internal/workspace/integration_script_test.go, internal/app/script_rebind_edge_integration_test.go, internal/app/interpreter_options_integration_test.go
+- Depends: T-452
+
+修复独立评审复现的三项脚本与路径边界问题：在 applyRedirs 中对任意非输入重定向目标描述符统一清除旧绑定并置模糊，封堵 3>&4 复制绕过输入描述符绑定的漏洞；从 bashNoArgLong 白名单移除会加载仓外初始化脚本的 --login 选项；补齐 let 语句对只读变量的修改校验，并移除无调用方的旧 checkReportNames 函数，补充对应单测与集成回归。
+
+### T-454 收紧 BSD sed 裸后缀与非替换命令的隐私目标判定
+- Status: Todo
+- Kind: fix
+- Covers: AC-117-1
+- Design: MOD-11, MOD-02, IF-017, IF-025, ADR-061
+- Flow: FLOW-50
+- Scope: internal/gate/command.go, internal/gate/command_test.go, internal/app/sed_denial_privacy_integration_test.go
+- Depends: T-453
+
+修复独立评审发现的 BSD sed -i 裸后缀叠加非 s/y 编辑命令（如 sed -i bak '1cSECRET' other/b.go）导致脚本正文写入 Target 与事件日志的隐私缺口。当 -i 后接非点号裸词且后方仍有至少两个非选项操作数时将目标判定置为不确定，保持原拒绝结论与退出码并令 Target 维持未知，补齐单测与集成回归。
+
+### T-455 消除并行测试缓存与锁竞争并补强升级指引语义边界
+- Status: Todo
+- Kind: fix
+- Covers: AC-116-2, AC-118-1, AC-098-1, AC-101-2, AC-092-1
+- Design: MOD-02, IF-038, IF-092, ADR-061
+- Scope: internal/app/version_integration_test.go, internal/app/upgrade_fixtures_test.go, internal/app/evidence_integration_test.go, internal/app/approval_recovery_integration_test.go, internal/app/dependency_integration_test.go, internal/app/upgrade_guidance.go, internal/app/collect_contract_integration_test.go, internal/app/upgrade_semantic_integration_test.go
+- Depends: T-454
+
+修复独立评审与全量实跑暴露的测试并发与语义边界问题：buildInErr 改用独立临时产物路径避免并发冷构建竞争同一 .tmp 文件，materializeUpgradeFixture 与 reportProject 加锁区改用 defer 释放避免失败死锁；移除 approval_recovery_integration_test.go 的并行标记消除全局钩子竞争与 flock 继承偶现，并将 checkReady 的 wait-approve 超时由 100ms 放宽至 2s；修正 upgrade_guidance.go 对同子句前置定语双变量的误报与代码块内步骤倒置漏报，加固契约变异测试并补充回归。

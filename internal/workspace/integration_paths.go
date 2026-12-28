@@ -61,10 +61,6 @@ func checkedPath(root *os.Root, cwd, name string, output bool) (string, error) {
 	return p, nil
 }
 
-func checkReportNames(paths []string) error {
-	return checkReportNamesFold(paths, runtime.GOOS == "windows" || runtime.GOOS == "darwin")
-}
-
 func checkReportNamesFold(paths []string, ci bool) error {
 	seen := map[string]string{}
 	parents := map[string]string{}

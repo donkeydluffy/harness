@@ -66,6 +66,7 @@ func TestInterpreterOptions_AC_114_3_N1_AC_114_3_E1_AC_114_3_B1(t *testing.T) {
 		writeFile(t, d, "run.py", "raise SystemExit(0)")
 		writeFile(t, d, "other.sh", "exit 0")
 		for _, bad := range []string{
+			"touch sentinel && bash --login run.sh",
 			"touch sentinel && bash --noprofile --rcfile other.sh run.sh",
 			"touch sentinel && bash --noprofile --unknown run.sh",
 			"touch sentinel && bash --noprofile --norc",

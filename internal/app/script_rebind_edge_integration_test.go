@@ -89,7 +89,11 @@ func TestScriptRebindEdge_AC_114_2_N1_AC_114_2_E1_AC_114_2_B1(t *testing.T) {
 			{`touch sentinel && bash -c 'readonly SCRIPT=evil.sh; printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`, []string{"*.sh"}, nil, ""},
 			{`touch sentinel && bash -c 'declare -r SCRIPT=evil.sh; printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`, []string{"*.sh"}, nil, ""},
 			{`touch sentinel && bash -c 'readonly X=1; X=2; sh run.sh'`, nil, nil, ""},
+			{`touch sentinel && bash -c 'readonly X=1; let X=2; sh run.sh'`, nil, nil, ""},
 			{`touch sentinel && sh -s <&3 3< run.sh`, nil, nil, ""},
+			{`touch sentinel && sh -s 3< run.sh 4< evil.sh 3>&4 <&3`, nil, nil, ""},
+			{`touch sentinel && bash -c 'exec 3< run.sh; exec 4< evil.sh; exec 3>&4; sh -s <&3'`, nil, nil, ""},
+			{`touch sentinel && bash /dev/fd/3 3< run.sh 4< evil.sh 3>&4`, nil, nil, ""},
 			{`touch sentinel && sh -s 3<> run.sh <&3`, nil, nil, ""},
 			{`touch sentinel && bash -c 'if true; then exec 3< evil.sh; fi; sh -s <&3'`, nil, nil, ""},
 		}

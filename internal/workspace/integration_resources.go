@@ -444,7 +444,7 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				}
 				shadow[""] = true
 			}
-		case *syntax.ArithmCmd, *syntax.ArithmExp:
+		case *syntax.ArithmCmd, *syntax.ArithmExp, *syntax.LetClause:
 			if len(ro) > 0 {
 				err = errScript
 				return false
@@ -617,6 +617,10 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			}
 		}
 		if base == "read" || base == "unset" || base == "export" || base == "let" || base == "readarray" {
+			if base == "let" && len(ro) > 0 {
+				err = errScript
+				return false
+			}
 			if base == "read" || base == "readarray" {
 				for _, arg := range words[1:] {
 					if !strings.HasPrefix(arg, "-") && (arg == "" && len(ro) > 0 || checkROMutate(arg)) {

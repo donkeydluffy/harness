@@ -184,6 +184,7 @@ func TestInterpreterLongAndAttachedOptions_IF_096(t *testing.T) {
 	}
 	for _, cmd := range []string{
 		"sh --noprofile run.sh",
+		"bash --login run.sh",
 		"bash --noprofile --rcfile other.sh run.sh",
 		"bash --noprofile --unknown run.sh",
 		"bash --noprofile --norc",
@@ -266,6 +267,7 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 		`bash -c 'readonly FLAG=1; FLAG=2; sh run.sh'`,
 		`bash -c 'readonly FLAG=1; printf -v FLAG %s 2 || sh evil.sh; sh run.sh'`,
 		`bash -c 'readonly FLAG=1; unset FLAG; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; let FLAG=2; sh run.sh'`,
 	} {
 		t.Run("readonly/"+cmd, func(t *testing.T) {
 			d, inputs := scriptProject(t, cmd, "sub/*.sh")
@@ -286,6 +288,10 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 		"bash /dev/fd/3",
 		"bash -c 'if true; then exec 3< evil.sh; fi; sh -s <&3'",
 		"bash -c '{ sh -s; } < run.sh'",
+		"sh -s 3< run.sh 4< evil.sh 3>&4 <&3",
+		"bash -c 'exec 3< run.sh; exec 4< evil.sh; exec 3>&4; sh -s <&3'",
+		"bash /dev/fd/3 3< run.sh 4< evil.sh 3>&4",
+		"sh -s 3< run.sh 3>&- <&3",
 	} {
 		t.Run("fd_reject/"+cmd, func(t *testing.T) {
 			d, inputs := scriptProject(t, cmd)

@@ -9,7 +9,7 @@ import (
 // bashNoArgLong 只放行不带额外参数且不读取外部初始化文件的 Bash 长选项。
 func bashNoArgLong(a string) bool {
 	switch a {
-	case "--noprofile", "--norc", "--posix", "--login", "--restricted", "--verbose", "--noediting":
+	case "--noprofile", "--norc", "--posix", "--restricted", "--verbose", "--noediting":
 		return true
 	}
 	return false
@@ -163,17 +163,15 @@ func isInputRedirOp(op syntax.RedirOperator) bool {
 	return false
 }
 
-// applyRedirs 按 POSIX 从左到右顺序合并输入文件描述符绑定，普通输出重定向不干扰输入判定。
+// applyRedirs 按 POSIX 从左到右顺序合并输入文件描述符绑定，任意非输入重定向均使对应目标描述符失效，避免 n>&m 覆写绕行。
 func applyRedirs(base fdState, redirs []*syntax.Redirect, markAllInputAmbiguous bool) fdState {
 	cur := base.clone()
 	seen := map[string]bool{}
 	for _, r := range redirs {
 		target := redirTargetFD(r)
 		if !isInputRedirOp(r.Op) {
-			if r.N != nil && r.N.Value == "0" {
-				cur.amb["0"] = true
-				delete(cur.files, "0")
-			}
+			cur.amb[target] = true
+			delete(cur.files, target)
 			continue
 		}
 		if markAllInputAmbiguous {

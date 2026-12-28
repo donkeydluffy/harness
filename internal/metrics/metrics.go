@@ -3,7 +3,11 @@ package metrics
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +21,7 @@ const (
 	EventsFile    = ".harness/events.jsonl"
 	OldEventsFile = ".harness/events.1.jsonl"
 	MaxSize       = 10 << 20
+	maxEventBytes = MaxSize
 )
 
 // Event 是一次门禁、全量检查、提交前检查或批准完成的结果。
@@ -46,6 +51,9 @@ func Append(root string, e Event) error {
 	b, err := json.Marshal(e)
 	if err != nil {
 		return err
+	}
+	if len(b)+1 > maxEventBytes {
+		return fmt.Errorf("事件超过单条容量上限（%d > %d 字节）", len(b)+1, maxEventBytes)
 	}
 	p := filepath.Join(root, filepath.FromSlash(EventsFile))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -81,16 +89,26 @@ func Read(root string, since time.Time) ([]Event, error) {
 		if err != nil {
 			return nil, err
 		}
-		sc := bufio.NewScanner(f)
-		sc.Buffer(make([]byte, 1024*1024), 1024*1024)
-		for sc.Scan() {
+		br := bufio.NewReaderSize(f, 64*1024)
+		for {
+			line, tooLong, rerr := readEventLine(br, maxEventBytes)
+			if rerr == io.EOF {
+				err = nil
+				break
+			}
+			if rerr != nil {
+				err = rerr
+				break
+			}
+			if tooLong || len(line) == 0 {
+				continue
+			}
 			var e Event
-			if json.Unmarshal(sc.Bytes(), &e) == nil && e.At.After(since) {
+			if json.Unmarshal(line, &e) == nil && e.At.After(since) {
 				e.Denials = cleanDenials(e)
 				out = append(out, e)
 			}
 		}
-		err = sc.Err()
 		f.Close()
 		if err != nil {
 			return nil, err
@@ -98,6 +116,44 @@ func Read(root string, since time.Time) ([]Event, error) {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out, nil
+}
+
+// readEventLine 流式读取单行（不含末尾换行）；单行超过 limit 字节时跳过该行剩余字节并返回 tooLong=true。
+func readEventLine(br *bufio.Reader, limit int) ([]byte, bool, error) {
+	var buf []byte
+	oversized := false
+	for {
+		frag, err := br.ReadSlice('\n')
+		if errors.Is(err, bufio.ErrBufferFull) {
+			if !oversized {
+				if len(buf)+len(frag) > limit {
+					oversized, buf = true, nil
+				} else {
+					buf = append(buf, frag...)
+				}
+			}
+			continue
+		}
+		if err != nil && err != io.EOF {
+			return nil, false, err
+		}
+		if !oversized {
+			if len(buf)+len(frag) > limit {
+				oversized, buf = true, nil
+			} else if len(buf) == 0 {
+				buf = frag
+			} else {
+				buf = append(buf, frag...)
+			}
+		}
+		if err == io.EOF && len(buf) == 0 && !oversized {
+			return nil, false, io.EOF
+		}
+		if oversized {
+			return nil, true, nil
+		}
+		return bytes.TrimRight(buf, "\r\n"), false, nil
+	}
 }
 
 var taskHeadRe = regexp.MustCompile(`^###\s+(T-\d+)\b`)

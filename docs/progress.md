@@ -586,3 +586,7 @@
 ### 2026-12-28 T-449
 - 结论：Done。在 internal/rules/builtin/lint_01.go 修正多语言分语言 lint 报告损坏、缺失与过期的归属逻辑：将 `s.LangLintErr` 违规文件路径改为各语言实际报告路径 `filepath.ToSlash(testreport.LintPath("", name))`（替代硬编码 `.harness/reports/lint.json`），不再因部分语言报告损坏提前中断其余启用语言的 `s.LintView()` 缺口与问题检查（跳过已报 `lint_invalid` 的同语言避免重复报 `lint_missing`），并为多语言/`OnlyLang`/分语言报告模式下的 `gapViolation` 填入对应 `.harness/reports/lint-<lang>.json`（保持单语言默认 `lint.json` 兼容 `AC-113-1`）。新增 lint_01_test.go 与 lint_multi_attribution_integration_test.go（AC-117-2/N1、E1、B1），验证双份同时损坏、单份损坏叠加他语言缺失/过期与 `task.08` 联动阻断时逐份保留各语言路径明细与任务联动明细，外层事件仍按单次检查计数 1 次。默认无 GOFLAGS 集成运行 F4BXEKJOZK33YAUF7LDGPHGBGQ（5m41s）、lint、unit（8m15s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-450（统一事件日志写入、流式读取与轮转的万级路径单行容量）。
+
+### 2026-12-28 T-450
+- 结论：Done。在 internal/metrics/metrics.go 统一事件日志单行容量上限 `maxEventBytes = MaxSize`（10 MiB，保持 MOD-19 公开导出面不变）：`Append` 在打开、轮转与写入前校验单行字节上限，超限时直接返回错误且不破坏既有日志；`Read` 用基于 `bufio.NewReaderSize(f, 64*1024)` 的流式 `readEventLine` 取代 1 MiB 固定 `bufio.Scanner`，完整支持万级路径单次拒绝事件在当前日志与 10 MB 轮转旧日志 `.harness/events.1.jsonl` 中的流式解析，同时安全跳过异常超限行而不中断后续统计。新增 events_test.go 单测与 large_event_capacity_integration_test.go（AC-117-3/N1、E1、B1），验证含 10,000 条路径的大事件与历史无明细旧事件混合及轮转后 `Read`/`stats`/`stats --evolution`/`stats --modules` 均完整解析且恒计为 1 次拦截，磁盘不可写或超限大补丁拒写时不改变门禁判定与退出码。默认无 GOFLAGS 集成运行 GBZ3VSSVA7BYZNHAFC5Y5DPRV7（6m04s）、lint、unit（9m04s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-451（检出分片变量用途交换、步骤倒置与正文矛盾并兼容等义改写）。

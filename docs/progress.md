@@ -538,3 +538,7 @@
 ### 2026-12-27 T-437
 - 结论：Done。分四笔不超过 400 行的提交合入 MOD-21 design 模块（design.go、contrast.go、scan.go、scanner.go）的等价精简，收敛 DTCG token 解析、颜色与阴影值规范化、WCAG 2.2 对比度计算以及 Web 与四类原生界面规范外样式扫描器，保持 IF-053、IF-054、IF-055 锚点与签名零漂移，核心模块覆盖率与 UI 规则样本全部通过。集成运行 U7R6MRLMOMAIUTOVCOKNDXDBCF，lint、unit、smoke、test 和全量门禁通过。
 - 遗留：MOD-22 tokenfmt 与 MOD-17 custom 两个底座能力精简由 T-438、T-439 继续合入。
+
+### 2026-12-28 T-438
+- 结论：Done。分三笔不超过 400 行的提交合入 MOD-22 tokenfmt 模块（tokenfmt.go、registry.go、css.go、tailwind.go、native/values.go、compose.go、xaml.go、swift.go）的等价精简，提取原生平台颜色与尺寸公共转换辅助，保持 IF-056 签名与 EXT-05 注册边界不变，明暗主题生成字节与 91.1% 模块覆盖率全部通过。集成运行 RTZPFNUGTMQ3M6RNOZA6XYIV5Q，lint、unit、smoke、test 和全量门禁通过。
+- 遗留：最后一个底座能力精简（MOD-17 custom）及底座契约验收汇总由 T-439 完成。

@@ -34,11 +34,15 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 		wd.dir = filepath.Clean(dir)
 	}
 	// write 判定写入目标 p：当前目录无法静态判定时，相对路径交给命令后比对。
-	write := func(p string) bool {
+	// confirmed 为 false 时保留原有拦截结论，但拒绝明细不记录未经静态确认的目标路径（AC-117-1）。
+	write := func(p string, confirmed bool) bool {
 		if !filepath.IsAbs(p) && wd.unknown {
 			return true
 		}
 		d = decideWrite(s, Resolve(s.Root, wd.dir, p), "")
+		if !d.Allow && !confirmed && d.Detail != nil {
+			d.Detail.Target = ""
+		}
 		return d.Allow
 	}
 	syntax.Walk(f, func(n syntax.Node) bool {
@@ -52,7 +56,7 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 				return false
 			}
 			if n.Op == syntax.RdrOut || n.Op == syntax.AppOut || n.Op == syntax.RdrAll || n.Op == syntax.AppAll || n.Op == syntax.ClbOut {
-				if p, ok := literal(n.Word); ok && !write(p) {
+				if p, ok := literal(n.Word); ok && !write(p, true) {
 					return false
 				}
 			}
@@ -83,8 +87,8 @@ func decideCommand(s *workspace.Snapshot, cmd, dir string) Decision {
 					return false
 				}
 			}
-			for _, p := range writeTargets(args) {
-				if !write(p) {
+			for _, t := range writeTargetsWords(n.Args) {
+				if !write(t.path, t.confirmed) {
 					return false
 				}
 			}
@@ -410,6 +414,283 @@ func regenRemovals(s *workspace.Snapshot, cmd string) map[string]bool {
 	return out
 }
 
+type cmdTarget struct {
+	path      string
+	confirmed bool
+}
+
+type sedArg struct {
+	val           string
+	static, glob  bool
+	attachedEmpty bool
+	inPlacePrefix bool
+}
+
+func parseSedWord(w *syntax.Word) sedArg {
+	if w == nil {
+		return sedArg{}
+	}
+	out := sedArg{static: true}
+	if len(w.Parts) > 0 {
+		if lit, ok := w.Parts[0].(*syntax.Lit); ok {
+			out.inPlacePrefix = strings.HasPrefix(lit.Value, "-i") || strings.HasPrefix(lit.Value, "--in-place")
+		}
+	}
+	var b strings.Builder
+	seen := false
+	for _, part := range w.Parts {
+		switch p := part.(type) {
+		case *syntax.Lit:
+			b.WriteString(p.Value)
+			seen = seen || p.Value != ""
+			out.glob = out.glob || strings.ContainsAny(p.Value, "*?[")
+		case *syntax.SglQuoted:
+			b.WriteString(p.Value)
+			out.attachedEmpty = out.attachedEmpty || (p.Value == "" && seen)
+			seen = seen || p.Value != ""
+		case *syntax.DblQuoted:
+			out.attachedEmpty = out.attachedEmpty || (len(p.Parts) == 0 && seen)
+			for _, q := range p.Parts {
+				if lit, ok := q.(*syntax.Lit); ok {
+					b.WriteString(lit.Value)
+					seen = seen || lit.Value != ""
+				} else {
+					out.static = false
+				}
+			}
+		default:
+			out.static = false
+		}
+	}
+	if out.static {
+		out.val = b.String()
+	}
+	return out
+}
+
+func sedTargets(args []sedArg) []cmdTarget {
+	inPlace, hasScript, uncertain, afterDash := false, false, false, false
+	var files []cmdTarget
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if !afterDash {
+			if !arg.static {
+				if arg.inPlacePrefix {
+					inPlace = true
+					continue
+				}
+				uncertain, hasScript = true, true
+				continue
+			}
+			if arg.val == "--" {
+				afterDash = true
+				continue
+			}
+			if strings.HasPrefix(arg.val, "--") {
+				switch {
+				case arg.val == "--in-place" || strings.HasPrefix(arg.val, "--in-place="):
+					inPlace = true
+				case arg.val == "--expression" || arg.val == "--file":
+					hasScript = true
+					i++
+				case strings.HasPrefix(arg.val, "--expression=") || strings.HasPrefix(arg.val, "--file="):
+					hasScript = true
+				case arg.val == "--line-length":
+					i++
+				case isKnownSedLongNoArg(arg.val):
+				default:
+					uncertain = uncertain || !strings.Contains(arg.val, "=")
+				}
+				continue
+			}
+			if strings.HasPrefix(arg.val, "-") && len(arg.val) > 1 {
+				pendingExt, skipNext := false, false
+			cluster:
+				for k := 1; k < len(arg.val); k++ {
+					switch arg.val[k] {
+					case 'e', 'f':
+						hasScript = true
+						skipNext = k == len(arg.val)-1 && !arg.attachedEmpty
+						break cluster
+					case 'i':
+						inPlace = true
+						pendingExt = k == len(arg.val)-1 && !arg.attachedEmpty
+						break cluster
+					case 'l':
+						if k == len(arg.val)-1 && !arg.attachedEmpty {
+							skipNext = i+1 < len(args) && args[i+1].static && isASCIIUint(args[i+1].val)
+						} else if isASCIIUint(arg.val[k+1:]) {
+							break cluster
+						}
+					case 'E', 'r', 'n', 'u', 'a', 's', 'z', 'b', 'c':
+					default:
+						uncertain = true
+					}
+				}
+				if skipNext {
+					i++
+					continue
+				}
+				if pendingExt && i+1 < len(args) {
+					next := args[i+1]
+					switch {
+					case !next.static:
+						uncertain = true
+						i++
+						if !hasScript && !(i+1 < len(args) && args[i+1].static && (strings.HasPrefix(args[i+1].val, "-") || looksLikeSedScript(args[i+1].val))) {
+							hasScript = true
+						}
+					case next.val == "" || (!strings.HasPrefix(next.val, "-") && isBSDInPlaceExt(args, i+1, hasScript)):
+						i++
+					}
+				}
+				continue
+			}
+		}
+		if !arg.static {
+			uncertain, hasScript = true, true
+			continue
+		}
+		if !hasScript {
+			hasScript = true
+			continue
+		}
+		if arg.val != "" && !arg.glob {
+			files = append(files, cmdTarget{path: arg.val, confirmed: !uncertain && !looksLikeSedScript(arg.val)})
+		}
+	}
+	if !inPlace {
+		return nil
+	}
+	return files
+}
+
+func isKnownSedLongNoArg(a string) bool {
+	switch a {
+	case "--quiet", "--silent", "--regexp-extended", "--posix", "--separate", "--unbuffered",
+		"--follow-symlinks", "--sandbox", "--null-data", "--binary", "--copy", "--debug", "--help", "--version":
+		return true
+	}
+	return strings.HasPrefix(a, "--line-length=")
+}
+
+func isBSDInPlaceExt(args []sedArg, idx int, hasScript bool) bool {
+	if idx+1 >= len(args) {
+		return false
+	}
+	cur, nxt := args[idx].val, args[idx+1]
+	if nxt.static && strings.HasPrefix(nxt.val, "-") {
+		return true
+	}
+	if len(cur) > 1 && cur[0] == '.' && cur != ".." && !strings.ContainsAny(cur, "/\\") {
+		return true
+	}
+	return !hasScript && !looksLikeSedScript(cur) && nxt.static && looksLikeSedScript(nxt.val)
+}
+
+func isASCIIUint(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func looksLikeSedScript(s string) bool {
+	for _, stmt := range strings.FieldsFunc(s, func(r rune) bool { return r == ';' || r == '\n' }) {
+		if isSedSubstOrTrans(strings.TrimSpace(stmt)) {
+			return true
+		}
+	}
+	return false
+}
+
+func isSedSubstOrTrans(s string) bool {
+	i := 0
+	for i < len(s) {
+		switch {
+		case strings.ContainsRune(" \t!{,$", rune(s[i])) || (s[i] >= '0' && s[i] <= '9'):
+			i++
+		case s[i] == '/':
+			for i++; i < len(s) && s[i] != '/'; i++ {
+				if s[i] == '\\' && i+1 < len(s) {
+					i++
+				}
+			}
+			if i < len(s) {
+				i++
+			}
+		default:
+			goto op
+		}
+	}
+op:
+	if i+1 >= len(s) || (s[i] != 's' && s[i] != 'y') {
+		return false
+	}
+	op, delim := s[i], s[i+1]
+	if (delim >= 'a' && delim <= 'z') || (delim >= 'A' && delim <= 'Z') || (delim >= '0' && delim <= '9') || delim == '\\' || delim == ' ' || delim == '\t' {
+		return false
+	}
+	pos := i + 2
+	for sep := 0; sep < 2; sep++ {
+		found := false
+		for pos < len(s) {
+			if s[pos] == '\\' && pos+1 < len(s) {
+				pos += 2
+				continue
+			}
+			if s[pos] == delim {
+				pos++
+				found = true
+				break
+			}
+			pos++
+		}
+		if !found {
+			return false
+		}
+	}
+	tail := s[pos:]
+	if op == 'y' {
+		return tail == ""
+	}
+	for j := 0; j < len(tail); j++ {
+		if tail[j] == 'w' && (j+1 == len(tail) || tail[j+1] == ' ' || tail[j+1] == '\t') {
+			return true
+		}
+		if !strings.ContainsRune("gipIemM0123456789", rune(tail[j])) {
+			return false
+		}
+	}
+	return true
+}
+
+// writeTargetsWords 返回命令的写入目标列表及是否经静态确认。
+func writeTargetsWords(ws []*syntax.Word) []cmdTarget {
+	args := words(ws)
+	if len(args) == 0 {
+		return nil
+	}
+	if name := filepath.Base(args[0]); name == "sed" || name == "gsed" {
+		sargs := make([]sedArg, 0, len(ws)-1)
+		for _, w := range ws[1:] {
+			sargs = append(sargs, parseSedWord(w))
+		}
+		return sedTargets(sargs)
+	}
+	raw := writeTargets(args)
+	out := make([]cmdTarget, 0, len(raw))
+	for _, p := range raw {
+		out = append(out, cmdTarget{path: p, confirmed: true})
+	}
+	return out
+}
+
 // writeTargets 返回常见写文件命令的路径参数。
 func writeTargets(args []string) []string {
 	if len(args) == 0 {
@@ -443,29 +724,19 @@ func writeTargets(args []string) []string {
 	case "mv":
 		return operands(1) // 来源被删除，目标被写入
 	case "sed", "gsed":
-		inPlace, script, operand := false, false, false
-		var files []string
+		sargs := make([]sedArg, 0, len(args)-1)
 		for _, a := range args[1:] {
-			switch {
-			case operand:
-				operand = false // -e、-f 后面的参数是脚本或脚本文件
-			case a == "-i" || strings.HasPrefix(a, "-i") || a == "--in-place" || strings.HasPrefix(a, "--in-place="):
-				inPlace = true
-			case a == "-e" || a == "-f":
-				script, operand = true, true
-			case strings.HasPrefix(a, "--expression"):
-				script = true
-				operand = !strings.Contains(a, "=")
-			case strings.HasPrefix(a, "-") || a == "":
-			case !script:
-				script = true // 第一个非选项参数是脚本
-			default:
-				files = append(files, a)
-			}
+			sargs = append(sargs, sedArg{val: a, static: true})
 		}
-		if inPlace {
-			return files
+		targets := sedTargets(sargs)
+		if len(targets) == 0 {
+			return nil
 		}
+		out := make([]string, 0, len(targets))
+		for _, t := range targets {
+			out = append(out, t.path)
+		}
+		return out
 	case "git":
 		if len(args) > 2 && (args[1] == "checkout" || args[1] == "restore") {
 			for i, a := range args {

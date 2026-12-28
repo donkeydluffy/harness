@@ -111,9 +111,13 @@ func decideWrite(s *workspace.Snapshot, p, content string) Decision {
 	case strings.HasPrefix(p, "../") || p == "..":
 		return allow() // 仓库外的文件不受本项目流程约束
 	case contains(protectedFiles(), p) || hasPrefix(p, protectedDirs):
-		return deny("gate.protect", "%s 只能由人或 harness 命令修改（锁文件、项目配置、hook 配置、门禁状态）", p)
+		d := deny("gate.protect", "%s 只能由人或 harness 命令修改（锁文件、项目配置、hook 配置、门禁状态）", p)
+		d.Detail = &denialDetail{Target: p, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}
+		return d
 	case workspace.Approvable(p) && content != "" && approvesStatus(s, p, content):
-		return deny("gate.protect", "代理不能把 %s 的状态改为 %s；批准须由人在终端执行 harness approve", p, workspace.ApprovedStatus(p))
+		d := deny("gate.protect", "代理不能把 %s 的状态改为 %s；批准须由人在终端执行 harness approve", p, workspace.ApprovedStatus(p))
+		d.Detail = &denialDetail{Target: p, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}
+		return d
 	case sensitive(s, p):
 		return denySensitive(p)
 	}

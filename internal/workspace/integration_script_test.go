@@ -202,3 +202,94 @@ func TestInterpreterLongAndAttachedOptions_IF_096(t *testing.T) {
 		})
 	}
 }
+
+func TestScriptRebindEdges_IF_096(t *testing.T) {
+	// N1：可唯一确定的输入文件描述符重定向（3< run.sh <&3、/dev/fd/3）与无歧义环境展开正常绑定真实脚本。
+	for _, cmd := range []string{
+		"sh -s 3< run.sh <&3",
+		"sh -s 3< run.sh 0<&3 2>&1",
+		"bash -c 'exec 3< run.sh; sh -s <&3'",
+		"bash /dev/fd/3 3< run.sh",
+		"bash -c 'readonly UNRELATED=1; sh run.sh 2>&1'",
+		"bash -c 'exec 3>&1; sh run.sh 2>&1'",
+	} {
+		t.Run("ok/"+cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd)
+			write(t, d, "sub/run.sh", "exit 0")
+			a, e := inputs()
+			if e != nil {
+				t.Fatal(cmd, e)
+			}
+			write(t, d, "sub/run.sh", "exit 7")
+			if b, e := inputs(); e != nil || b == a {
+				t.Fatalf("%s missed script edit: %v", cmd, e)
+			}
+		})
+	}
+
+	// E1a：未加引号的环境展开产生分词/IFS/通配歧义（含 env 赋值位），必须阻断且不回显环境值。
+	t.Run("unquoted_env_ambiguity", func(t *testing.T) {
+		for _, tc := range []struct {
+			cmd, envKey, envVal string
+			extraEnv            map[string]string
+		}{
+			{`env sh $SCRIPT`, "SCRIPT", "secret-a.sh secret-b.sh", nil},
+			{`env sh $SCRIPT`, "SCRIPT", "secret-*.sh", nil},
+			{`env IFS=/ sh -c 'sh $SCRIPT'`, "SCRIPT", "dir/secret.sh", nil},
+			{`bash -c 'IFS=/; sh $SCRIPT'`, "SCRIPT", "dir/secret.sh", nil},
+			{`env FOO=$SECRET sh run.sh`, "SECRET", "1 sh secret.sh", nil},
+			{`env FOO=$SECRET sh run.sh`, "SECRET", "1 secret-*.sh", nil},
+		} {
+			d, inputs := scriptProject(t, tc.cmd, "sub/*.sh", "sub/dir/*.sh")
+			write(t, d, "sub/run.sh", "exit 0")
+			write(t, d, "sub/dir/secret.sh", "exit 0")
+			t.Setenv(tc.envKey, tc.envVal)
+			for k, v := range tc.extraEnv {
+				t.Setenv(k, v)
+			}
+			_, e := inputs()
+			if e == nil || strings.Contains(e.Error(), "secret") {
+				t.Fatalf("cmd=%q expected fail-closed without value leak, got: %v", tc.cmd, e)
+			}
+		}
+	})
+
+	// E1b：readonly / declare -r / typeset -r 重赋值失败改变脚本选择或控制流，必须阻断。
+	for _, cmd := range []string{
+		`bash -c 'readonly SCRIPT=evil.sh; printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`,
+		`bash -c 'declare -r SCRIPT=evil.sh; printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`,
+		`bash -c 'typeset -r SCRIPT=evil.sh; printf -v SCRIPT %s run.sh; env sh "$SCRIPT"'`,
+		`bash -c 'readonly FLAG=1; FLAG=2; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; printf -v FLAG %s 2 || sh evil.sh; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; unset FLAG; sh run.sh'`,
+	} {
+		t.Run("readonly/"+cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd, "sub/*.sh")
+			write(t, d, "sub/run.sh", "exit 0")
+			write(t, d, "sub/evil.sh", "exit 0")
+			if _, e := inputs(); e == nil {
+				t.Fatalf("expected readonly reject for %q", cmd)
+			}
+		})
+	}
+
+	// E1c：不确定文件描述符重定向（顺序颠倒、重复绑定、读写打开、未绑定 fd、条件 exec、复合语句重定向）必须阻断。
+	for _, cmd := range []string{
+		"sh -s <&3 3< run.sh",
+		"sh -s 3< run.sh 3< evil.sh <&3",
+		"sh -s 3<> run.sh <&3",
+		"sh -s <&4 3< run.sh",
+		"bash /dev/fd/3",
+		"bash -c 'if true; then exec 3< evil.sh; fi; sh -s <&3'",
+		"bash -c '{ sh -s; } < run.sh'",
+	} {
+		t.Run("fd_reject/"+cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd)
+			write(t, d, "sub/run.sh", "exit 0")
+			write(t, d, "sub/evil.sh", "exit 0")
+			if _, e := inputs(); e == nil {
+				t.Fatalf("expected fd reject for %q", cmd)
+			}
+		})
+	}
+}

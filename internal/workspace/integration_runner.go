@@ -123,24 +123,117 @@ func interpreterArg(base string, words []string) (int, bool, error) {
 	return 0, false, nil
 }
 
-func redirectedInput(redirs []*syntax.Redirect) (string, error) {
-	var name string
+type fdState struct {
+	files map[string]string
+	amb   map[string]bool
+}
+
+func newFDState() fdState {
+	return fdState{files: map[string]string{}, amb: map[string]bool{}}
+}
+
+func (s fdState) clone() fdState {
+	out := newFDState()
+	for k, v := range s.files {
+		out.files[k] = v
+	}
+	for k, v := range s.amb {
+		out.amb[k] = v
+	}
+	return out
+}
+
+func redirTargetFD(r *syntax.Redirect) string {
+	if r.N != nil && r.N.Value != "" {
+		return r.N.Value
+	}
+	switch r.Op {
+	case syntax.RdrIn, syntax.DplIn, syntax.RdrInOut, syntax.Hdoc, syntax.DashHdoc, syntax.WordHdoc:
+		return "0"
+	default:
+		return "1"
+	}
+}
+
+func isInputRedirOp(op syntax.RedirOperator) bool {
+	switch op {
+	case syntax.RdrIn, syntax.DplIn, syntax.RdrInOut, syntax.Hdoc, syntax.DashHdoc, syntax.WordHdoc:
+		return true
+	}
+	return false
+}
+
+// applyRedirs 按 POSIX 从左到右顺序合并输入文件描述符绑定，普通输出重定向不干扰输入判定。
+func applyRedirs(base fdState, redirs []*syntax.Redirect, markAllInputAmbiguous bool) fdState {
+	cur := base.clone()
+	seen := map[string]bool{}
 	for _, r := range redirs {
-		if r.N != nil && r.N.Value != "0" {
+		target := redirTargetFD(r)
+		if !isInputRedirOp(r.Op) {
+			if r.N != nil && r.N.Value == "0" {
+				cur.amb["0"] = true
+				delete(cur.files, "0")
+			}
+			continue
+		}
+		if markAllInputAmbiguous {
+			cur.amb[target] = true
+			delete(cur.files, target)
 			continue
 		}
 		switch r.Op {
 		case syntax.RdrIn:
-			if name != "" || r.Word == nil {
-				return "", errScript
+			if seen[target] || cur.files[target] != "" || r.Word == nil {
+				cur.amb[target] = true
+				delete(cur.files, target)
+			} else {
+				name := runnerWords([]*syntax.Word{r.Word})[0]
+				if name == "" || strings.ContainsAny(name, "*?[") {
+					cur.amb[target] = true
+					delete(cur.files, target)
+				} else {
+					cur.files[target] = name
+					delete(cur.amb, target)
+				}
 			}
-			name = runnerWords([]*syntax.Word{r.Word})[0]
-			if name == "" || strings.ContainsAny(name, "*?[") {
-				return "", errScript
+		case syntax.DplIn:
+			src := ""
+			if r.Word != nil {
+				src = runnerWords([]*syntax.Word{r.Word})[0]
 			}
-		case syntax.DplIn, syntax.RdrInOut, syntax.Hdoc, syntax.DashHdoc, syntax.WordHdoc:
-			return "", errScript
+			if seen[target] || cur.files[target] != "" || src == "" || cur.amb[src] || cur.files[src] == "" {
+				cur.amb[target] = true
+				delete(cur.files, target)
+			} else {
+				cur.files[target] = cur.files[src]
+				delete(cur.amb, target)
+			}
+		case syntax.RdrInOut, syntax.Hdoc, syntax.DashHdoc, syntax.WordHdoc:
+			cur.amb[target] = true
+			delete(cur.files, target)
+		}
+		seen[target] = true
+	}
+	return cur
+}
+
+func fdDeviceNum(arg string) (string, bool) {
+	if arg == "/dev/stdin" {
+		return "0", true
+	}
+	for _, prefix := range []string{"/dev/fd/", "/proc/self/fd/"} {
+		if rest, ok := strings.CutPrefix(arg, prefix); ok && rest != "" {
+			digits := true
+			for i := 0; i < len(rest); i++ {
+				if rest[i] < '0' || rest[i] > '9' {
+					digits = false
+					break
+				}
+			}
+			if digits {
+				return rest, true
+			}
 		}
 	}
-	return name, nil
+	return "", false
 }

@@ -165,8 +165,8 @@ func runnerInputs(root *os.Root, language string, set LangSetting, patterns []st
 
 var errScript = fmt.Errorf("无法确认脚本选择，请改用明确调用并在本语言声明所选文件后重跑")
 
-// 只解析单个变量选择，不尝试模拟 shell 的分词、替换或通配展开。
-func chosenScript(w *syntax.Word, get func(string) string) string {
+// 只解析单个变量选择，不尝试模拟 shell 的分词、替换或通配展开；未加引号展开同时校验 IFS 分词风险。
+func chosenScript(w *syntax.Word, get func(string) string, ifsKnown bool) string {
 	if len(w.Parts) != 1 {
 		return ""
 	}
@@ -190,10 +190,31 @@ func chosenScript(w *syntax.Word, get func(string) string) string {
 		return ""
 	}
 	val := get(v.Param.Value)
-	if !quoted && strings.ContainsAny(val, " \t\r\n*?[") {
-		return ""
+	if !quoted {
+		if !ifsKnown || strings.ContainsAny(val, " \t\r\n*?[") {
+			return ""
+		}
+		if ifs := get("IFS"); ifs != "" && strings.ContainsAny(val, ifs) {
+			return ""
+		}
 	}
 	return val
+}
+
+// hasUnsafeUnquoted 判断词中是否存在可能触发分词或通配歧义的未加引号动态展开。
+func hasUnsafeUnquoted(w *syntax.Word, get func(string) string, ifsKnown bool) bool {
+	for _, part := range w.Parts {
+		switch part.(type) {
+		case *syntax.Lit, *syntax.SglQuoted, *syntax.DblQuoted:
+		case *syntax.ParamExp:
+			if chosenScript(&syntax.Word{Parts: []syntax.WordPart{part}}, get, ifsKnown) == "" {
+				return true
+			}
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 func runnerWords(args []*syntax.Word) []string {
@@ -218,7 +239,7 @@ func runnerWords(args []*syntax.Word) []string {
 				b.WriteString(v.Value)
 			case *syntax.Lit:
 				b.WriteString(strings.ReplaceAll(v.Value, `\ `, " "))
-			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp:
+			case *syntax.ParamExp, *syntax.CmdSubst, *syntax.ArithmExp, *syntax.ProcSubst, *syntax.ExtGlob, *syntax.BraceExp:
 				dynamic = true
 				return false
 			}
@@ -253,12 +274,19 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 	redirects := map[*syntax.CallExpr][]*syntax.Redirect{}
 	shadow := map[string]bool{}
 	bound := map[string]string{}
+	ro := map[string]bool{}
+	shellFD := newFDState()
 	direct := map[*syntax.CallExpr]bool{}
+	topLevel := map[*syntax.CallExpr]bool{}
 	for _, stmt := range tree.Stmts {
-		if c, ok := stmt.Cmd.(*syntax.CallExpr); ok && !stmt.Background && len(stmt.Redirs) == 0 {
-			direct[c] = true
+		if c, ok := stmt.Cmd.(*syntax.CallExpr); ok && !stmt.Background {
+			topLevel[c] = true
+			if len(stmt.Redirs) == 0 {
+				direct[c] = true
+			}
 		}
 	}
+	ifsKnown := func() bool { return !shadow["IFS"] && !shadow[""] }
 	lookup := func(k string) string {
 		if shadow[k] || shadow[""] {
 			return ""
@@ -277,6 +305,13 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			}
 		}
 	}
+	checkROMutate := func(name string) bool {
+		if ro[""] || (name != "" && ro[name]) {
+			err = errScript
+			return true
+		}
+		return false
+	}
 	syntax.Walk(tree, func(n syntax.Node) bool {
 		if err != nil {
 			return false
@@ -285,24 +320,87 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		case *syntax.Stmt:
 			if c, ok := v.Cmd.(*syntax.CallExpr); ok {
 				redirects[c] = v.Redirs
+			} else if len(v.Redirs) > 0 {
+				shellFD = applyRedirs(shellFD, v.Redirs, true)
 			}
 		case *syntax.DeclClause:
-			invalidate(v.Args)
+			variant := ""
+			if v.Variant != nil {
+				variant = v.Variant.Value
+			}
+			isRO := variant == "readonly"
+			for _, a := range v.Args {
+				if a.Name == nil && a.Value != nil {
+					w := runnerWords([]*syntax.Word{a.Value})[0]
+					if w == "" && (variant == "readonly" || variant == "declare" || variant == "typeset" || variant == "local") {
+						ro[""] = true
+					} else if strings.HasPrefix(w, "-") && !strings.HasPrefix(w, "--") && strings.Contains(w[1:], "r") {
+						isRO = true
+					}
+				}
+			}
+			for _, a := range v.Args {
+				if a.Name == nil {
+					if a.Value != nil {
+						w := runnerWords([]*syntax.Word{a.Value})[0]
+						if strings.HasPrefix(w, "-") || strings.HasPrefix(w, "+") {
+							continue
+						}
+					}
+					if isRO {
+						ro[""] = true
+					}
+					shadow[""] = true
+					continue
+				}
+				name := a.Name.Value
+				if a.Value != nil && checkROMutate(name) {
+					return false
+				}
+				if isRO {
+					ro[name] = true
+				}
+				shadow[name] = true
+			}
 		case *syntax.ForClause:
 			if it, ok := v.Loop.(*syntax.WordIter); ok {
+				if checkROMutate(it.Name.Value) {
+					return false
+				}
 				shadow[it.Name.Value] = true
 			} else {
+				if ro[""] || len(ro) > 0 {
+					err = errScript
+					return false
+				}
 				shadow[""] = true
 			}
 		case *syntax.ArithmCmd, *syntax.ArithmExp:
+			if len(ro) > 0 {
+				err = errScript
+				return false
+			}
 			shadow[""] = true
 		case *syntax.ParamExp:
 			if v.Exp != nil && v.Param != nil {
+				if checkROMutate(v.Param.Value) {
+					return false
+				}
 				shadow[v.Param.Value] = true
 			}
 		}
 		call, ok := n.(*syntax.CallExpr)
 		if ok && len(call.Args) == 0 {
+			for _, a := range call.Assigns {
+				if a.Name == nil {
+					if len(ro) > 0 {
+						err = errScript
+						return false
+					}
+				} else if checkROMutate(a.Name.Value) {
+					return false
+				}
+			}
 			invalidate(call.Assigns)
 		}
 		if err != nil || !ok || len(call.Args) == 0 {
@@ -314,6 +412,9 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		for _, a := range call.Assigns {
 			if a.Name == nil || a.Append || a.Index != nil {
 				err = errScript
+				return false
+			}
+			if checkROMutate(a.Name.Value) {
 				return false
 			}
 			value := ""
@@ -330,12 +431,16 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			return lookup(k)
 		}
 		wrapped := depth > 0
+		sawExec := false
 	forward:
 		for len(words) > 0 {
 			switch path.Base(words[0]) {
 			case "command", "exec", "builtin":
 				wrapped = true
 				name := words[0]
+				if name == "exec" {
+					sawExec = true
+				}
 				words = words[1:]
 				for len(words) > 0 && strings.HasPrefix(words[0], "-") {
 					opt := words[0]
@@ -361,8 +466,12 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			words = words[1:]
 			for len(words) > 0 {
 				a := words[0]
+				w := call.Args[len(call.Args)-len(words)]
+				if hasUnsafeUnquoted(w, lookup, ifsKnown()) {
+					err = errScript
+					return false
+				}
 				if a == "" {
-					w := call.Args[len(call.Args)-len(words)]
 					if lit, ok := w.Parts[0].(*syntax.Lit); ok {
 						if k, _, eq := strings.Cut(lit.Value, "="); eq && syntax.ValidName(k) {
 							// 只保留赋值名，未知值不能用来证明脚本选择。
@@ -394,6 +503,9 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 			}
 		}
 		if len(words) == 0 {
+			if sawExec && len(redirects[call]) > 0 {
+				shellFD = applyRedirs(shellFD, redirects[call], !topLevel[call])
+			}
 			return true
 		}
 		bin := words[0]
@@ -401,14 +513,21 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 		if base == "printf" && len(words) > 1 && (words[1] == "-v" || strings.HasPrefix(words[1], "-v") || words[1] == "") {
 			// 只肯定无条件、无格式变换且参数个数明确的赋值，其他写入使旧选择失效。
 			if len(words) < 3 || words[1] != "-v" || !syntax.ValidName(words[2]) {
+				if len(ro) > 0 {
+					err = errScript
+					return false
+				}
 				shadow[""] = true
 			} else {
 				k := words[2]
+				if checkROMutate(k) {
+					return false
+				}
 				value := ""
 				if direct[call] && len(call.Args) == len(words) && len(words) == 5 && words[3] == "%s" {
 					value = words[4]
 					if value == "" {
-						value = chosenScript(call.Args[4], lookup)
+						value = chosenScript(call.Args[4], lookup, ifsKnown())
 					}
 					if strings.ContainsAny(value, "*?[") {
 						value = ""
@@ -418,7 +537,24 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				bound[k] = value
 			}
 		}
+		if base == "unset" {
+			for _, arg := range words[1:] {
+				if strings.HasPrefix(arg, "-") {
+					continue
+				}
+				if arg == "" && len(ro) > 0 || checkROMutate(arg) {
+					return false
+				}
+			}
+		}
 		if base == "read" || base == "unset" || base == "export" || base == "let" || base == "readarray" {
+			if base == "read" || base == "readarray" {
+				for _, arg := range words[1:] {
+					if !strings.HasPrefix(arg, "-") && (arg == "" && len(ro) > 0 || checkROMutate(arg)) {
+						return false
+					}
+				}
+			}
 			shadow[""] = true
 		}
 		if base == "eval" || base == "source" || base == "." {
@@ -446,11 +582,12 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				err = e
 				return false
 			}
-			input, e := redirectedInput(redirects[call])
-			if e != nil {
-				err = e
+			curFD := applyRedirs(shellFD, redirects[call], false)
+			if curFD.amb["0"] {
+				err = errScript
 				return false
 			}
+			input := curFD.files["0"]
 			if input != "" {
 				err = script(input, false, true)
 				if err != nil {
@@ -477,7 +614,14 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				}
 				dynamic := arg == ""
 				if dynamic {
-					arg = chosenScript(w, lookup)
+					arg = chosenScript(w, lookup, ifsKnown())
+				} else if fdNum, ok := fdDeviceNum(arg); ok {
+					if curFD.amb[fdNum] || curFD.files[fdNum] == "" {
+						err = errScript
+						return false
+					}
+					arg = curFD.files[fdNum]
+					wrapped = true
 				}
 				err = script(arg, dynamic, wrapped || i > 1)
 			}

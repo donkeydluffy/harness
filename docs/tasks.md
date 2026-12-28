@@ -1344,7 +1344,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 覆盖 AC-114-3 的 N1、E1、B1。先复现 bash --noprofile --norc 与 python3 -Wignore::DeprecationWarning 被误拒，补齐解释器无参长选项与附着警告选项解析（含 env 与内层 sh -c 转发），绑定真实项目脚本并在脚本变更时令旧证据失效。核对工作目录存在同名普通文件时不误绑选项文本，未知带参选项或动态代码执行参数仍在运行前阻断。
 
 ### T-443 核对未加引号环境展开、只读变量失败与描述符重定向的脚本选择
-- Status: Todo
+- Status: InProgress
 - Covers: AC-114-2
 - Design: MOD-09, MOD-02, IF-096, IF-038, ADR-061
 - Flow: FLOW-47

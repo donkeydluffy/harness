@@ -142,3 +142,63 @@ func TestInterpreterInputs_IF_096(t *testing.T) {
 		}
 	}
 }
+
+func TestInterpreterLongAndAttachedOptions_IF_096(t *testing.T) {
+	for _, cmd := range []string{
+		"bash --noprofile --norc run.sh",
+		"env bash --noprofile --norc run.sh",
+		"sh -c 'bash --noprofile --norc run.sh'",
+		"bash --posix --noediting run.sh",
+		"python3 -Wignore::DeprecationWarning run.py",
+		"env python3 -Wignore::DeprecationWarning run.py",
+		"sh -c 'python3 -Wignore::DeprecationWarning run.py'",
+		"python3 -uWignore::DeprecationWarning -Xutf8 run.py",
+		"python3 --check-hash-based-pycs=default -Wdefault run.py",
+	} {
+		t.Run(cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd)
+			target := "run.sh"
+			if strings.Contains(cmd, "python") {
+				target = "run.py"
+			}
+			write(t, d, "sub/"+target, "exit 0")
+			a, e := inputs()
+			if e != nil {
+				t.Fatal(cmd, e)
+			}
+			for _, decoy := range []string{"--noprofile", "--norc", "noprofile", "norc", "DeprecationWarning", "ignore", "utf8", "default"} {
+				write(t, d, "sub/"+decoy, "decoy")
+			}
+			if b, e := inputs(); e != nil || b != a {
+				t.Fatalf("%s bound decoy file: %v", cmd, e)
+			}
+			write(t, d, "sub/"+target, "exit 7")
+			if b, e := inputs(); e != nil || b == a {
+				t.Fatalf("%s missed target edit: %v", cmd, e)
+			}
+		})
+	}
+	for _, cmd := range []string{
+		"sh --noprofile run.sh",
+		"bash --noprofile --rcfile other.sh run.sh",
+		"bash --noprofile --unknown run.sh",
+		"bash --noprofile --norc",
+		`bash --noprofile -c "$CODE"`,
+		"python3 -Wignore::DeprecationWarning --unknown run.py",
+		`python3 -Wignore::DeprecationWarning -c "$CODE"`,
+		`python3 -Wignore::DeprecationWarning -m "$MOD"`,
+		"python3 -Wignore::DeprecationWarning",
+		"python3 --check-hash-based-pycs=invalid run.py",
+		"python3 -z run.py",
+	} {
+		t.Run("reject/"+cmd, func(t *testing.T) {
+			d, inputs := scriptProject(t, cmd)
+			write(t, d, "sub/run.sh", "exit 0")
+			write(t, d, "sub/run.py", "raise SystemExit(0)")
+			write(t, d, "sub/other.sh", "exit 0")
+			if _, e := inputs(); e == nil {
+				t.Fatalf("expected reject for %q", cmd)
+			}
+		})
+	}
+}

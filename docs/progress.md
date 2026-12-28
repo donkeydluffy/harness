@@ -554,3 +554,7 @@
 ### 2026-12-28 T-441
 - 结论：Done。在 internal/toolrun/integration_guard.go 与 integration_job_windows.go 抽出独立的 runManagedTree 状态机，将作业关联失败、进程等待失败与进程树清空查询失败拆为独立故障注入分支并在 integration_guard_test.go 逐项验证；修正 process_handoff_integration_test.go 中 attemptHandoff 释放旧叶进程后必须等待独立完成信号 leaf-done（或确认已终止叶进程未复活写出）才放行恢复空跑，新增 verifyRecoveredRound 与 TestProcessHandoff_AC_116_1_N1_AC_116_1_E1_AC_116_1_B1 验证混入旧写入者输出或旧运行编号必失败以及 Windows 目标交叉编译，并保留原生 Windows 前置阻断。默认无 GOFLAGS 集成运行 LT74NU5N3D2EGCQUDAJLOP2R7I（6m27s）、lint、unit（9m12s）、smoke 与全量检查均 0 违规。
 - 遗留：原生 Windows 与 WSL 共享检出实测仍归 T-401/T-431 保留前置阻断；下一步按序推进 T-442（兼容 Bash 无参长选项与 Python 附着警告参数）。
+
+### 2026-12-28 T-442
+- 结论：Done。在 internal/workspace/integration_runner.go 放行 Bash 明确的无参长选项（--noprofile、--norc、--posix、--login、--restricted、--verbose、--noediting）并逐位解析 Python 附着与分立参数（-W...、-X...、--check-hash-based-pycs=... 及安全无参短选项），同时对未知带参选项、动态 -c/-m 参数与缺失脚本路径维持运行前阻断。补齐 integration_script_test.go 单测与 interpreter_options_integration_test.go（AC-114-3/N1、E1、B1，含同名干扰文件对照与 env/sh -c 转发）。默认无 GOFLAGS 集成运行 K5L3NJROI3SO2FF57LK76YJECC（5m37s）、lint、unit（8m04s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-443（未加引号环境展开、只读变量失败与输入文件描述符重定向的脚本选择核对）。

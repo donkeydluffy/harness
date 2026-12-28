@@ -40,6 +40,9 @@ func recordGate(root, event string, d gate.Decision, paths []string, start time.
 	e := metrics.Event{Trigger: "gate:" + event, Blocked: !d.Allow, Files: paths}
 	if !d.Allow && d.Rule != "" {
 		e.Rules = []string{d.Rule}
+		if len(e.Files) == 0 && d.Detail != nil && d.Detail.Target != "" {
+			e.Files = []string{d.Detail.Target}
+		}
 		if d.Rule == "gate.write" {
 			v := d.Detail
 			item := metrics.Denial{Rule: d.Rule, Cause: "unknown", ScopeMatch: "unknown", Approval: "unknown"}

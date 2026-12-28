@@ -578,3 +578,7 @@
 ### 2026-12-28 T-447
 - 结论：Done。在 internal/toolrun/integration_shard.go 补齐 shardPath 的非目录祖先检查、只读卷大小写等价探测（collectCaseInsensitive）与落盘前整组预检函数 validateCollectTargets（先按排序顺序完成全部目标与祖先目录的 shardPath、磁盘冲突、重复目标与文件—父目录大小写等价冲突核查，通过后再按确定顺序排他写入），并在 internal/workspace/integration_paths.go 的 checkReportNamesFold 同步加入文件—父目录等价冲突校验。新增 collect_parent_conflict_integration_test.go（AC-115-3/N1、E1、B1），验证精确与大小写别名父子冲突、末片已有符号链接/普通文件祖先冲突在正反顺序下均保持目标工作区零文件零记录落盘且既有文件、备份与分片副本字节不变。默认无 GOFLAGS 集成运行 RBYBN5UBYYAKOKAYIZGMCAYSZ2（6m05s）、lint、unit（8m48s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-448（隔离 BSD sed 非路径参数并防止敏感替换文本进入拒绝日志）。
+
+### 2026-12-28 T-448
+- 结论：Done。分两笔不超过 400 行的提交（Slice 1 门禁解析与私有明细 + Slice 2 事件目标防卫与回归）隔离 BSD `sed` 备份后缀与替换表达式，防止敏感替换文本泄漏至拒绝日志：在 internal/gate/command.go 基于 shell AST 词模型（`parseSedWord`/`sedTargets`/`writeTargetsWords`）精确区分 BSD `sed -i ''`/`.bak`/`bak` 独立后缀、附着 `-i''`/`-i.bak`、组合短选项（`-Ei`/`-ni`）、含通配符正则脚本（`s/a.*/.../g`）、`-e`/`-f`/`--expression`/`--file`/`-l` 及 `--`，对动态/未知选项或替换式形态操作数保持原有拒绝判定与退出码同时将 `denialDetail.Target` 置空（未知）；在 internal/gate/gate.go 与 internal/cli/events.go 为经静态确认的 `gate.protect`/`gate.write` 目标记录规范化相对路径；在 internal/metrics/denial.go 增加 `looksLikeSedExpr` 纵深防御（不扩大 MOD-11/MOD-19 公开导出面）。补齐 command_test.go、denial_test.go 与 sed_denial_privacy_integration_test.go（AC-117-1/N1、E1、B1），验证当前日志与 10 MB 轮转后日志均不含敏感哨兵。默认无 GOFLAGS 集成运行 S6W7Z5SK35KWZ2STAZBU46RWFO（5m52s）、lint、unit（8m24s，MOD-11 覆盖率达标 >= 90%）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-449（保留多份损坏分语言 lint 报告的逐份归属并区分联动阻断）。

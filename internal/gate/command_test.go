@@ -239,3 +239,78 @@ func TestStrictWait_IF_017(t *testing.T) {
 		}
 	}
 }
+
+func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
+	s := load(t, project(t, map[string]string{"harness.lock": `{"version": 2}`, "docs/tasks.md": unapprovedTask}))
+	const sentinel = "sed-secret-sentinel-264"
+
+	confirmedCases := []struct {
+		cmd        string
+		wantRule   string
+		wantTarget string
+	}{
+		{`sed -i '' 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i "" 's/a.*/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i .bak 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i bak 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i'' 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -Ei '' 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i '' --file=x.sed other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i '' --file x.sed other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i '' -fx.sed other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i '' -es/a/` + sentinel + `/g other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i$EXT --quiet -l80 -- '/foo\/bar/s/a\/b/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i .bak -n --line-length 80 'y/ab/cd/' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i .bak 's/a/` + sentinel + `/g' ./harness.lock`, "gate.protect", "harness.lock"},
+	}
+	for _, tc := range confirmedCases {
+		d := Decide(s, Request{Kind: Command, Command: tc.cmd})
+		if d.Allow || d.Rule != tc.wantRule {
+			t.Errorf("%s: rule=%q allow=%v，期望 %q", tc.cmd, d.Rule, d.Allow, tc.wantRule)
+			continue
+		}
+		if d.Detail == nil || d.Detail.Target != tc.wantTarget {
+			t.Errorf("%s: Detail.Target=%+v，期望 %q", tc.cmd, d.Detail, tc.wantTarget)
+		}
+	}
+
+	// 无文件操作数的 BSD sed 不得把替换表达式当作写入目标误拦
+	for _, cmd := range []string{
+		`sed -i .bak 's/a/` + sentinel + `/g'`,
+		`sed -i '' 's/a/` + sentinel + `/g'`,
+	} {
+		if d := Decide(s, Request{Kind: Command, Command: cmd}); !d.Allow {
+			t.Errorf("%s 无目标文件时不应误拦：%+v", cmd, d)
+		}
+	}
+
+	// 无法静态确认目标时保持拦截结论不变，但 Detail.Target 留空（未知）
+	for _, cmd := range []string{
+		`sed -i "$EXT" 's/a/` + sentinel + `/g' other/b.go`,
+		`sed -i '' -e 's/a/b/' 's/old/` + sentinel + `/g'`,
+		`sed -i --unknown-opt 's/a/` + sentinel + `/g' other/b.go`,
+		`sed -i -X 's/a/` + sentinel + `/g' other/b.go`,
+		`sed -i '' "$EXPR" other/b.go`,
+		`sed -i '' -- "$EXPR" other/b.go`,
+	} {
+		d := Decide(s, Request{Kind: Command, Command: cmd})
+		if d.Allow || d.Rule != "gate.write" || d.Detail == nil || d.Detail.Target != "" {
+			t.Errorf("%s: 应被 gate.write 拦截且 Target 为空，实际 %+v", cmd, d)
+		}
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `sed -i '' --expression=s/a/b/ -l 80 other/b.go`}); d.Allow || d.Detail == nil || d.Detail.Target != "other/b.go" {
+		t.Errorf("expected other/b.go: %+v", d)
+	}
+	if parseSedWord(nil).static || isASCIIUint("") || isASCIIUint("1a") || isBSDInPlaceExt([]sedArg{{val: ".bak", static: true}}, 0, false) {
+		t.Error("sed helper boundary")
+	}
+	if !looksLikeSedScript("1,2s/a/b/w out") || looksLikeSedScript("sa/b/c") || looksLikeSedScript("s/a/b") || looksLikeSedScript("s/a/b/main.go") || looksLikeSedScript("y/a/b/x") {
+		t.Error("looksLikeSedScript boundary")
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `cd sub && touch b.go`}); d.Allow || d.Detail == nil || d.Detail.Target != "sub/b.go" {
+		t.Errorf("cd sub: %+v", d)
+	}
+	if d := Decide(s, Request{Kind: Command, Command: `cd - && touch b.go`}); !d.Allow {
+		t.Errorf("cd -: %+v", d)
+	}
+}

@@ -19,7 +19,49 @@ type Denial struct {
 var taskID = regexp.MustCompile(`^T-[0-9]+$`)
 
 func safeTarget(p string) bool {
-	return len(p) <= 1024 && p != "." && fs.ValidPath(p) && filepath.IsLocal(p) && !strings.ContainsAny(p, "\\:\r\n\t=\x00")
+	return len(p) <= 1024 && p != "." && fs.ValidPath(p) && filepath.IsLocal(p) && !strings.ContainsAny(p, "\\:\r\n\t=;\x00") && !looksLikeSedExpr(p)
+}
+
+func looksLikeSedExpr(s string) bool {
+	i := 0
+	for i < len(s) {
+		switch {
+		case s[i] == ' ' || s[i] == '\t' || s[i] == '!' || s[i] == '{' || s[i] == ',' || s[i] == '$':
+			i++
+		case s[i] >= '0' && s[i] <= '9':
+			for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+				i++
+			}
+		default:
+			goto op
+		}
+	}
+op:
+	if i+1 >= len(s) || (s[i] != 's' && s[i] != 'y') {
+		return false
+	}
+	op, delim := s[i], s[i+1]
+	if (delim >= 'a' && delim <= 'z') || (delim >= 'A' && delim <= 'Z') || (delim >= '0' && delim <= '9') || delim == '\\' || delim == ' ' || delim == '\t' {
+		return false
+	}
+	pos := i + 2
+	for sep := 0; sep < 2; sep++ {
+		idx := strings.IndexByte(s[pos:], delim)
+		if idx < 0 {
+			return false
+		}
+		pos += idx + 1
+	}
+	tail := s[pos:]
+	if op == 'y' {
+		return tail == ""
+	}
+	for j := 0; j < len(tail); j++ {
+		if !strings.ContainsRune("gipIemM0123456789", rune(tail[j])) {
+			return false
+		}
+	}
+	return true
 }
 func cleanDenials(e Event) []Denial {
 	var out []Denial

@@ -125,24 +125,60 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 		required = append(required, "单语言", "本地")
 	}
 	if source == "help" || strings.Contains(source, "formats.md") || strings.HasSuffix(source, "/SKILL.md") || strings.Contains(source, "docs/lang/") {
-		var id, root bool
-		for _, clause := range strings.FieldsFunc(body, func(r rune) bool { return r == '。' || r == '\n' }) {
-			id = id || strings.Contains(clause, "HARNESS_SHARD_ID") && strings.Contains(clause, "流水线")
-			root = root || strings.Contains(clause, "HARNESS_SHARD_ROOT") && strings.Contains(clause, "暂存") && strings.Contains(clause, "检出根目录")
+		var id, root, swapped bool
+		cleanBody := strings.ReplaceAll(body, "`", "")
+		negPipe := regexp.MustCompile(`(?:不替代|并非|不是)流水线`)
+		isPipe := func(s string) bool { return strings.Contains(s, "流水线") && !negPipe.MatchString(s) }
+		isRoot := func(s string) bool { return strings.Contains(s, "暂存") && strings.Contains(s, "根目录") }
+		for _, clause := range strings.FieldsFunc(cleanBody, func(r rune) bool { return r == '。' || r == '；' || r == '，' || r == '\n' }) {
+			hasID := strings.Contains(clause, "HARNESS_SHARD_ID")
+			hasRoot := strings.Contains(clause, "HARNESS_SHARD_ROOT")
+			switch {
+			case hasID && !hasRoot:
+				id = id || isPipe(clause)
+				swapped = swapped || isRoot(clause)
+			case hasRoot && !hasID:
+				root = root || isRoot(clause)
+				swapped = swapped || isPipe(clause)
+			case hasID && hasRoot:
+				pID, pRoot := strings.Index(clause, "HARNESS_SHARD_ID"), strings.Index(clause, "HARNESS_SHARD_ROOT")
+				first, second := clause[:max(pID, pRoot)], clause[max(pID, pRoot):]
+				if pID < pRoot {
+					id, root = id || isPipe(first), root || isRoot(second)
+					swapped = swapped || isRoot(first) || isPipe(second)
+				} else {
+					root, id = root || isRoot(first), id || isPipe(second)
+					swapped = swapped || isPipe(first) || isRoot(second)
+				}
+			}
 		}
-		if !id || !root {
+		if !id || !root || swapped {
 			return source + " 未区分 HARNESS_SHARD_ID 和 HARNESS_SHARD_ROOT"
 		}
-		required = append(required, shardRoot+"harness-reports-<语言>/", "干净检出", "check collect", "--json", "重跑分片")
+		required = append(required, shardRoot+"harness-reports-<语言>/", "干净检出", "check collect", "--json")
+		if !strings.Contains(body, "重跑分片") && !strings.Contains(body, "重新运行分片") && !strings.Contains(body, "重新生成分片") {
+			return source + " 缺少 重跑分片"
+		}
 		if !strings.Contains(body, "check collect --json") && !strings.Contains(body, "check collect [--json]") {
 			return source + " 缺少 collect --json"
 		}
-		if !before(body, "check collect", "harness check smoke") {
-			return source + " 缺少 collect 后的 smoke"
+		sec := cleanBody
+		if _, rest, ok := strings.Cut(cleanBody, "### 多语言 CI 汇总"); ok {
+			if cut, _, found := strings.Cut(rest, "\n##"); found {
+				sec = cut
+			} else {
+				sec = rest
+			}
 		}
-		_, tail, _ := strings.Cut(body, "harness check smoke")
+		if !before(sec, shardRoot+"harness-reports-<语言>/", "harness check collect") {
+			return source + " 步骤顺序错误：分片产出须在 harness check collect 之前"
+		}
+		if !before(sec, "harness check collect", "harness check smoke") {
+			return source + " 步骤顺序错误：缺少 collect 后的 smoke"
+		}
+		_, tail, _ := strings.Cut(sec, "harness check smoke")
 		if !strings.Contains(tail, "harness check") {
-			return source + " 缺少最终 harness check"
+			return source + " 步骤顺序错误：缺少最终 harness check"
 		}
 	}
 	for _, token := range required {
@@ -252,9 +288,16 @@ func TestCollectPolarity_AC_112_1_E1_AC_112_1_B1(t *testing.T) {
 				check(strings.Replace(doc, pair[0], pair[1], 1), pair[2])
 			}
 		}
-		alt := strings.NewReplacer("不支持", "禁止使用", "不重跑测试", "不会重新执行测试", "不运行语言工具", "无需运行语言工具").Replace(doc)
+		alt := strings.NewReplacer("不支持", "禁止使用", "不重跑测试", "不会重新执行测试", "不运行语言工具", "无需运行语言工具", "重跑分片", "重新生成分片").Replace(doc)
 		if issue := contractIssue(file, alt, langs); issue != "" {
 			t.Error(issue)
+		}
+		if strings.Contains(doc, "harness check collect") && strings.Contains(doc, shardRoot+"harness-reports-<语言>/") && strings.Contains(doc, "harness check smoke") {
+			inv := strings.Replace(doc, "harness check smoke", "harness check collect", 1)
+			inv = strings.Replace(inv, "harness check collect", "harness check smoke", 1)
+			if inv != doc && (strings.Contains(inv, "check collect --json") || strings.Contains(inv, "check collect [--json]")) {
+				check(inv, "步骤顺序")
+			}
 		}
 	}
 }

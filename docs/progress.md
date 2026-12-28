@@ -558,3 +558,7 @@
 ### 2026-12-28 T-442
 - 结论：Done。在 internal/workspace/integration_runner.go 放行 Bash 明确的无参长选项（--noprofile、--norc、--posix、--login、--restricted、--verbose、--noediting）并逐位解析 Python 附着与分立参数（-W...、-X...、--check-hash-based-pycs=... 及安全无参短选项），同时对未知带参选项、动态 -c/-m 参数与缺失脚本路径维持运行前阻断。补齐 integration_script_test.go 单测与 interpreter_options_integration_test.go（AC-114-3/N1、E1、B1，含同名干扰文件对照与 env/sh -c 转发）。默认无 GOFLAGS 集成运行 K5L3NJROI3SO2FF57LK76YJECC（5m37s）、lint、unit（8m04s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-443（未加引号环境展开、只读变量失败与输入文件描述符重定向的脚本选择核对）。
+
+### 2026-12-28 T-443
+- 结论：Done。分两笔不超过 400 行的提交（Slice 1 `2b256e8` + Slice 2 集成回归）封闭脚本选择的三处盲区：在 internal/workspace/integration_runner.go 实现按 POSIX 从左到右顺序合并输入文件描述符绑定（fdState、applyRedirs、fdDeviceNum），放行可唯一确定的 3< run.sh <&3、exec 3< run.sh、/dev/fd/3 与普通输出描述符 2>&1，并对倒序 <&3 3<、重复绑定、<>、条件 exec 与复合语句输入重定向一律拒绝；在 internal/workspace/integration_resources.go 收紧 chosenScript 与 hasUnsafeUnquoted 对未加引号环境变量展开（IFS 分词与通配歧义、含进程替换/扩展通配/花括号展开）的静态校验且不回显环境值，并追踪 readonly / declare -r / typeset -r / local -r 只读变量（覆盖赋值、printf -v、for、unset、read、算术/参数赋值）在只读重赋值失败时 fail-closed 同时不误拒无关只读变量。新增 integration_script_test.go 单测与 script_rebind_edge_integration_test.go（AC-114-2/N1、E1、B1）。默认无 GOFLAGS 集成运行 E6JZGENIUCF5AEVBAP2OBIW2OH（5m59s）、lint、unit（8m47s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-444（受影响脚本命令升级至 scripts-v2 摘要域并完成真实旧版历史回归）。

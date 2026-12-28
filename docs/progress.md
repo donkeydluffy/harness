@@ -566,3 +566,7 @@
 ### 2026-12-28 T-444
 - 结论：Done。在 internal/workspace/integration_inputs.go 将受脚本选择与重绑规则影响的命令摘要域从 `\x00scripts-v1\x00` 升级至 `\x00scripts-v2\x00`（未含脚本选择的普通测试命令保持原摘要算法兼容）。固化真实旧版 `f334515` 生成的 `scripts-v1` 离线样本（internal/app/testdata/evidence264/f334515-{rebind,wrapped,ordinary}.json），补齐 TestScriptsV2DigestDomain_IF_096 单测与 historical_scripts_v2_integration_test.go（AC-114-1/N1、E1、B1）：验证脚本字节未变时旧版 scripts-v1 重绑与包装样本在首次本地 test.02、task.08、全量检查及独立检出 check collect 均被拒绝且不可通过清空/改写摘要绕过，普通测试命令历史证据继续有效，重跑受影响命令后生成 scripts-v2 摘要并完成独立检出汇总与全量验收。默认无 GOFLAGS 集成运行 IUAFWGWU3NFIYEN56N6Z3C4YXB（5m59s）、lint、unit（8m46s）、smoke 与全量检查均 0 违规。
 - 遗留：下一步按序推进 T-445（拦截强制覆盖重定向绕行与缺失目录前缀折叠路径）。
+
+### 2026-12-28 T-445
+- 结论：Done。在 internal/workspace/integration_outputs.go 将强制覆盖重定向 `>|`（syntax.ClbOut）及读写重定向 `<>`（syntax.RdrInOut）纳入输出预检，直接调用与 env sh -c 内层均按真实路径校验；在 internal/workspace/integration_paths.go 的 checkedPath 中追踪 missing 状态，一旦经过尚不存在的目录前缀即拒绝后续 `..` 折叠，同时保留已存在普通子目录经 `..` 指向合法仓内报告及合法 `>|` 输出。新增 integration_test.go 单测与 clobber_and_prefix_path_integration_test.go（AC-115-1/N1、E1、B1），验证非法路径启动前即拒绝且无启动哨兵、仓内外原件与备份字节不变。默认无 GOFLAGS 集成运行 36P55Q7AFXZV3A2A6TBK5463WJ（6m06s）、lint、unit（8m46s）、smoke 与全量检查均 0 违规。
+- 遗留：下一步按序推进 T-446（保护跨语言大小写输入别名与新建未来输出不侵占 Go testdata / go:embed 资源范围）。

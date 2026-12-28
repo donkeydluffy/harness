@@ -29,7 +29,7 @@ func reportArguments(cmd string, add func(string, bool) error) error {
 			case *syntax.Redirect:
 				if v.Word != nil {
 					p := word(v.Word)
-					output := v.Op == syntax.RdrOut || v.Op == syntax.AppOut || v.Op == syntax.RdrAll || v.Op == syntax.AppAll
+					output := v.Op == syntax.RdrOut || v.Op == syntax.AppOut || v.Op == syntax.ClbOut || v.Op == syntax.RdrInOut || v.Op == syntax.RdrAll || v.Op == syntax.AppAll
 					if output && p == "" {
 						err = fmt.Errorf("无法确认动态输出，请显式配置报告路径")
 					} else {

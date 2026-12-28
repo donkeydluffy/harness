@@ -26,13 +26,14 @@ func checkedPath(root *os.Root, cwd, name string, output bool) (string, error) {
 		return "", bad
 	}
 	p := "."
+	missing := false
 	parts := strings.Split(raw, "/")
 	for i, part := range parts {
 		switch part {
 		case "", ".":
 			continue
 		case "..":
-			if p == "." {
+			if p == "." || missing {
 				return "", bad
 			}
 			p = path.Dir(p)
@@ -41,8 +42,15 @@ func checkedPath(root *os.Root, cwd, name string, output bool) (string, error) {
 				return "", bad
 			}
 			p = path.Join(p, part)
+			if missing {
+				if !output && i < len(parts)-1 {
+					return "", bad
+				}
+				continue
+			}
 			st, e := root.Lstat(p)
 			if os.IsNotExist(e) && (output || i == len(parts)-1) {
+				missing = true
 				continue
 			}
 			if e != nil || st.Mode()&os.ModeSymlink != 0 || i < len(parts)-1 && !st.IsDir() {

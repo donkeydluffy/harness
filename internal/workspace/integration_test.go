@@ -169,3 +169,58 @@ func TestInvalidDeclarations_IF_010(t *testing.T) {
 		}
 	}
 }
+
+func TestClobberAndMissingPrefixPath_IF_096(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	write(t, root, "app.go", "package a")
+	write(t, root, "sub/keep", "")
+	write(t, outside, "sub/file", "")
+	if err := os.Symlink(filepath.Join(outside, "sub"), filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	load := func(testCmd string) (*Snapshot, error) {
+		cfg, _ := json.Marshal(map[string]any{
+			"languages":   []string{"go"},
+			"testReports": []string{"out/**/*.xml", ".harness/reports/*.jsonl"},
+			"tools":       map[string]any{"go": map[string]string{"test": testCmd}},
+		})
+		write(t, root, "harness.json", string(cfg))
+		return Load(root, LoadOptions{WithSources: true})
+	}
+	// N1：已存在普通子目录经 .. 折叠及合法 >| 强制覆盖输出应放行并正确归属。
+	for _, okCmd := range []string{
+		"go test -json ./... >| out/nest/x.xml",
+		"go test -json ./... > sub/../out/nest/x.xml",
+		"go test -json ./... >| sub/../out/nest/x.xml",
+		"env sh -c 'go test -json ./... >| out/nest/x.xml'",
+	} {
+		s, err := load(okCmd)
+		if err != nil {
+			t.Fatal(okCmd, err)
+		}
+		owners, err := s.ReportOwners([]string{"out/nest/x.xml"})
+		if err != nil || owners["out/nest/x.xml"] != "go" {
+			t.Fatalf("应放行合法输出 %q：owners=%v err=%v", okCmd, owners, err)
+		}
+	}
+	// E1 & B1：>| 指向链接加 .. 绕行、越界路径、动态输出，以及不存在前缀后接 .. 均须拒绝。
+	for _, badCmd := range []string{
+		"echo x >| link/../out/nest/x.xml",
+		"env sh -c 'echo x >| link/../out/nest/x.xml'",
+		"echo x >| ../escape.xml",
+		`echo x >| "$OUT"`,
+		"echo x > missing/../out/nest/x.xml",
+		"echo x >| missing/../out/nest/x.xml",
+		"echo x > out/missing/../x.xml",
+		"env sh -c 'echo x >| missing/../out/nest/x.xml'",
+	} {
+		s, err := load(badCmd)
+		if err != nil {
+			t.Fatal(badCmd, err)
+		}
+		if _, err := s.ReportOwners(nil); err == nil {
+			t.Fatalf("应拒绝非法重定向/缺失前缀路径 %q", badCmd)
+		}
+	}
+}

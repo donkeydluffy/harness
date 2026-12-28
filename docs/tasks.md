@@ -1434,7 +1434,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 覆盖 AC-118-1 的 N1、E1、B1。复现升级指引与汇总契约检查对 HARNESS_SHARD_ID 和 HARNESS_SHARD_ROOT 用途互换、分片上传与汇总验收步骤倒置、正文与命令示例自相矛盾漏报，以及对等义改写误报的问题。按变量角色绑定、作业先后偏序和同文档正文示例一致性深化语义核对，在只读预演、正式升级与一致性回归中准确定位来源路径与差异主题，保留用户定制字节、旧批准、幂等升级与回退能力。
 
 ### T-452 串联 Release 26.4 非原生回归、私有诊断边界校验与演进告警复评
-- Status: Todo
+- Status: Done
 - Covers: AC-118-2, AC-114-1, AC-114-2, AC-114-3, AC-115-1, AC-115-2, AC-115-3, AC-116-1, AC-116-2, AC-117-1, AC-117-2, AC-117-3, AC-118-1, AC-119-1
 - Design: MOD-02, IF-038, IF-039, IF-044, IF-071, IF-078, IF-092, IF-096, IF-097, FLOW-47, FLOW-48, FLOW-49, FLOW-50, FLOW-51, ADR-061
 - Scope: internal/app/release264_integration_test.go

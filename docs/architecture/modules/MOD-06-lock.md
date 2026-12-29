@@ -6,6 +6,15 @@
 
 管理仓库锁文件、正文和事务恢复，提供进程间互斥。变更哪些单位由上层决定，命令是否合法由 MOD-11 判定。
 
+## 内部文件分层与事务实现边界（Release 26.4 核对）
+
+经 `T-436` 等价精简切片合入，MOD-06 全部 7 个对外接口（`IF-005`、`IF-006`、`IF-074`、`IF-081`、`IF-088`、`IF-098`、`IF-099`）签名、锚点、v1/v2/v3 锁文件同态字节确定性与零下游依赖（`Fan-Out = 0`）保持不变，内部按职责收敛为五组文件：
+
+1. **主锁与元数据读写**：`internal/lock/lock.go`（规范化哈希与主锁序列化）与 `internal/lock/metadata.go`（受保护元数据文件公共读写），支撑 `internal/lock/baseline.go`（`IF-081`）与 `internal/lock/manifest.go`（`IF-088`）。
+2. **正文快照与只读一致视图**：`internal/lock/textstore.go`（`IF-074` 固定零时间戳 gzip 确定性读写）与 `internal/lock/approval_view.go`（`IF-099` 非阻塞共享视图与历史正文降级判定）。
+3. **跨平台进程互斥**：`internal/lock/filelock_unix.go` 与 `internal/lock/filelock_windows.go` 统一提供工作区文件锁原语（替代此前分散在审批模块中的平台锁实现），供互斥写入、命令快照守卫与只读视图共用。
+4. **分阶段发布日志与恢复**：`internal/lock/journal.go` 独立承载主锁/正文成对暂存与归档六文件发布日志校验、fsync 落盘与原子替换，由 `internal/lock/approval.go` 与 `internal/lock/approval_tx.go` 编排 `IF-098` 的事务互斥、未决恢复、升级回滚备份核验与外部冲突现场保留。
+
 ## 接口
 
 ### IF-005 Normalize

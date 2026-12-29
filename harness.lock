@@ -8248,9 +8248,9 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-02-app.md#正文": {
-      "at": "2026-12-23T06:42:16Z",
+      "at": "2026-12-29T02:16:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:4500344e317d0cd8e924c2b71ff8751889224f828ee84929a96e3d644beb91a3",
+      "hash": "sha256:687b2d0b22a791b18e7fcc608afaa3ba9b025a9b2499790584b1d7ef9ec85ebc",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-03-model.md#正文": {
@@ -8272,9 +8272,9 @@
       "upstream": {}
     },
     "docs/architecture/modules/MOD-06-lock.md#正文": {
-      "at": "2026-12-23T06:42:21Z",
+      "at": "2026-12-29T02:16:52Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:8d2a2f119a587050a57b55b449278bf551bc3b36d362eee58570cabfc95aecd7",
+      "hash": "sha256:f1133551d5a6892bdad8e58ed504c81455a586815c7bf14a8d55c0b7068f2fc8",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-07-vcs.md#正文": {

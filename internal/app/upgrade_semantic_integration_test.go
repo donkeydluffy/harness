@@ -70,25 +70,28 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 			t.Fatal("正式升级不得改写用户等义改写的语言文档")
 		}
 
-		// 1b. 同子句前置定语双变量等义改写不得误报 guidance
-		dPre := initMultiLangUpgradeRepo(t, "github")
-		preNom := strings.Replace(orig,
-			"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
-			"所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存根目录 `HARNESS_SHARD_ROOT`。",
-			1)
-		if preNom == orig {
-			t.Fatal("前置定语同子句改写未生效")
-		}
-		writeFile(t, dPre, langDoc, preNom)
-		r23CommitAll(t, dPre, "prenominal-same-clause")
-		for _, flags := range [][]string{
-			{"upgrade", "--ci-version", "0.23.0", "--dry-run", "--json"},
-			{"upgrade", "--ci-version", "0.23.0", "--json"},
+		// 1b. 同子句前置定语双变量（含“合并”与修饰语顿号）及合规代码块/规则检查/注释不得误报 guidance
+		const varLine = "所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。"
+		for _, tc := range []struct{ name, body string }{
+			{"prenominal_same_clause", strings.Replace(orig, varLine, "所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存根目录 `HARNESS_SHARD_ROOT`。", 1)},
+			{"prenominal_merge_word", strings.Replace(orig, varLine, "所有作业共用流水线标识 `HARNESS_SHARD_ID` 和暂存合并分片的根目录 `HARNESS_SHARD_ROOT`。", 1)},
+			{"prenominal_modifier_comma", strings.Replace(orig, varLine, "所有作业共用流水线标识 `HARNESS_SHARD_ID` 和暂存、校验分片的根目录 `HARNESS_SHARD_ROOT`。", 1)},
+			{"fenced_rule_subset_and_comment", orig + "\n```bash\n# 本地可直接运行 harness check；多语言 CI 按以下顺序：\nharness check cfg.02\nharness check integration --lang go\nharness check collect --json\nharness check test\nharness check smoke\nharness check\n```\n"},
+			{"prose_rule_subset_before_smoke", strings.Replace(orig, "成功后依次运行 `harness check smoke` 和 `harness check`。", "汇总后可先运行 `harness check test.02`，再依次运行 `harness check smoke` 和 `harness check`。", 1)},
 		} {
-			r := r23MustRun(t, dPre, flags...)
-			res := decodeUpgradeGuidance(t, r.Stdout)
-			if len(res.Guidance) != 0 {
-				t.Fatalf("同子句前置定语双变量等义改写不应误报 guidance（flags=%v）：%+v", flags, res.Guidance)
+			if tc.body == orig {
+				t.Fatalf("%s 改写未生效", tc.name)
+			}
+			dPre := initMultiLangUpgradeRepo(t, "github")
+			writeFile(t, dPre, langDoc, tc.body)
+			r23CommitAll(t, dPre, tc.name)
+			for _, flags := range [][]string{
+				{"upgrade", "--ci-version", "0.23.0", "--dry-run", "--json"},
+				{"upgrade", "--ci-version", "0.23.0", "--json"},
+			} {
+				if res := decodeUpgradeGuidance(t, r23MustRun(t, dPre, flags...).Stdout); len(res.Guidance) != 0 {
+					t.Fatalf("%s 不应误报 guidance（flags=%v）：%+v", tc.name, flags, res.Guidance)
+				}
 			}
 		}
 
@@ -166,6 +169,9 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 				},
 				wantTopic: "流水线标识与暂存根目录",
 			},
+			{"var_role_swap_appended_merge_word", func(s string) string {
+				return s + "\n注意：`HARNESS_SHARD_ID` 用于暂存合并分片的根目录和 `HARNESS_SHARD_ROOT` 用于读取配置。\n"
+			}, "流水线标识与暂存根目录"},
 			{
 				name: "collect_before_shard_produce",
 				mutate: func(s string) string {
@@ -209,6 +215,18 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 				},
 				wantTopic: "步骤顺序",
 			},
+			{"multi_block_smoke_before_collect", func(s string) string {
+				return s + "\n```bash\nharness check smoke\n```\n\n```bash\nharness check collect\n```\n"
+			}, "步骤顺序"},
+			{"inline_smoke_before_collect", func(s string) string {
+				return s + "\n示例：依次执行 `harness check smoke`、`harness check collect` 和 `harness check`。\n"
+			}, "步骤顺序"},
+			{"inline_final_check_before_smoke", func(s string) string {
+				return s + "\n示例：先执行 `harness check`，再执行 `harness check smoke`。\n"
+			}, "步骤顺序"},
+			{"extra_section_inline_inversion", func(s string) string {
+				return s + "\n## 示例\n\n依次执行 `harness check smoke` 再执行 `harness check collect`。\n"
+			}, "步骤顺序"},
 			{
 				name: "prose_vs_command_example_lang_flag",
 				mutate: func(s string) string {

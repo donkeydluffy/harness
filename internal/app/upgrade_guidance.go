@@ -4,6 +4,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/donkeydluffy/harness/internal/scaffold"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -26,7 +27,6 @@ var (
 	guidancePosRun      = regexp.MustCompile(`(?:执行|重跑|运行|触发)(?:测试|语言工具)`)
 	guidanceNegPipeline = regexp.MustCompile(`(?:不替代|并非|不是)流水线`)
 	guidanceFinalCheck  = regexp.MustCompile(`harness\s+check\b`)
-	guidanceSubCmd      = regexp.MustCompile(`^(?:integration|lint|unit|collect|smoke|mutation|perf)\b`)
 )
 
 func collectGuidanceSection(body string) string {
@@ -39,13 +39,37 @@ func collectGuidanceSection(body string) string {
 	return body
 }
 
+func findSepPos(s, sep string, last bool) int {
+	if sep != "并" {
+		if last {
+			return strings.LastIndex(s, sep)
+		}
+		return strings.Index(s, sep)
+	}
+	best := -1
+	for off := 0; off < len(s); {
+		i := strings.Index(s[off:], sep)
+		if i < 0 {
+			break
+		}
+		pos := off + i
+		preR, _ := utf8.DecodeLastRuneInString(s[:pos])
+		sufR, _ := utf8.DecodeRuneInString(s[pos+len(sep):])
+		if !strings.ContainsRune("合归兼", preR) && !strings.ContainsRune("行非发列不且入存未无", sufR) {
+			if !last {
+				return pos
+			}
+			best = pos
+		}
+		off = pos + len(sep)
+	}
+	return best
+}
+
 func findDualVarBoundary(mid string, seps []string, last bool) (int, int) {
 	bestIdx, bestLen := -1, 0
 	for _, sep := range seps {
-		idx := strings.Index(mid, sep)
-		if last {
-			idx = strings.LastIndex(mid, sep)
-		}
+		idx := findSepPos(mid, sep, last)
 		if idx < 0 {
 			continue
 		}
@@ -58,11 +82,12 @@ func findDualVarBoundary(mid string, seps []string, last bool) (int, int) {
 
 func splitDualVarSegments(clause string, p1, e1, p2, e2 int, hasRole func(string) bool) (string, string) {
 	before, mid, after := clause[:p1], clause[e1:p2], clause[e2:]
-	tier1 := []string{"、", "并且", "以及", "且", "并", ",", ";", " and "}
+	tier1 := []string{"并且", "以及", "且", "并", ",", ";", " and "}
 	tier2 := []string{"和", "与", "及"}
+	tier3 := []string{"、"}
 	preNom := hasRole(before) && !hasRole(after)
 	postNom := !hasRole(before) && hasRole(after)
-	for _, tier := range [][]string{tier1, tier2} {
+	for _, tier := range [][]string{tier1, tier2, tier3} {
 		if idx, n := findDualVarBoundary(mid, tier, postNom); idx >= 0 {
 			return before + mid[:idx], mid[idx+n:] + after
 		}
@@ -126,34 +151,43 @@ func checkShardVarRoles(body string) bool {
 func findStandaloneChecks(s string) []int {
 	var pos []int
 	for _, m := range guidanceFinalCheck.FindAllStringIndex(s, -1) {
-		after := strings.TrimLeft(s[m[1]:], " \t")
-		if strings.HasPrefix(after, "--lang") || guidanceSubCmd.MatchString(after) {
-			continue
+		if commandStage(s[m[1]:]) == 4 {
+			pos = append(pos, m[0])
 		}
-		pos = append(pos, m[0])
 	}
 	return pos
 }
 
 func commandStage(rest string) int {
 	rest = strings.TrimLeft(rest, " \t")
-	for _, sep := range []string{"\n", "&&", "||", ";", "|"} {
+	for _, sep := range []string{"\n", "&&", "||", ";", "|", "`", "。", "，", "；", "、", "）", ")", "]", "\""} {
 		if i := strings.Index(rest, sep); i >= 0 {
 			rest = rest[:i]
 		}
 	}
 	rest = strings.TrimSpace(rest)
-	switch {
-	case strings.HasPrefix(rest, "collect"):
+	if rest == "" || rest[0] >= 0x80 {
+		return 4
+	}
+	fields := strings.Fields(rest)
+	tok := fields[0]
+	switch tok {
+	case "--json":
+		if len(fields) == 1 || fields[1][0] >= 0x80 {
+			return 4
+		}
+		return 0
+	case "collect":
 		return 2
-	case strings.HasPrefix(rest, "smoke"):
+	case "smoke":
 		return 3
-	case strings.HasPrefix(rest, "integration"), strings.HasPrefix(rest, "lint"), strings.HasPrefix(rest, "unit"):
+	case "integration", "lint", "unit":
 		if strings.Contains(rest, "--lang") {
 			return 1
 		}
 		return 0
-	case strings.HasPrefix(rest, "--lang"):
+	}
+	if tok == "--lang" || strings.HasPrefix(tok, "--lang=") {
 		if strings.Contains(rest, "collect") {
 			return 2
 		}
@@ -161,58 +195,83 @@ func commandStage(rest string) int {
 			return 1
 		}
 		return 0
-	case guidanceSubCmd.MatchString(rest):
-		return 0
-	default:
-		return 4
 	}
+	return 0
 }
 
-func checkFencedStepOrder(body string) bool {
-	inFence := false
-	var buf strings.Builder
-	flush := func() bool {
-		blk := buf.String()
-		buf.Reset()
-		prev := 0
-		for _, m := range guidanceFinalCheck.FindAllStringIndex(blk, -1) {
-			stage := commandStage(blk[m[1]:])
+func checkCommandSequenceOrder(body string) bool {
+	fenceMark := ""
+	bFirst, bPrev, crossPrev, pFirst, pPrev := 0, 0, 0, 0, 0
+	scan := func(s string, first, prev *int) bool {
+		for _, m := range guidanceFinalCheck.FindAllStringIndex(s, -1) {
+			stage := commandStage(s[m[1]:])
 			if stage == 0 {
 				continue
 			}
-			if stage < prev {
+			if stage < *prev {
 				return false
 			}
-			prev = stage
+			if *first == 0 {
+				*first = stage
+			}
+			*prev = stage
 		}
+		return true
+	}
+	closeFence := func() bool {
+		if bFirst > 0 {
+			if crossPrev > 0 && bFirst > 1 && bFirst < crossPrev {
+				return false
+			}
+			if bFirst <= 2 && bPrev == 4 {
+				crossPrev = 0
+			} else {
+				crossPrev = bPrev
+			}
+		}
+		bFirst, bPrev, fenceMark = 0, 0, ""
 		return true
 	}
 	for _, line := range strings.Split(body, "\n") {
 		trim := strings.TrimSpace(line)
-		if strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~") {
-			if inFence {
-				if !flush() {
+		if fenceMark != "" {
+			if strings.HasPrefix(trim, fenceMark) {
+				if !closeFence() {
 					return false
 				}
-				inFence = false
-			} else {
-				inFence = true
+				continue
+			}
+			if i := strings.Index(line, "#"); i >= 0 && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t') {
+				line = line[:i]
+			}
+			if !scan(line, &bFirst, &bPrev) {
+				return false
 			}
 			continue
 		}
-		if inFence {
-			buf.WriteString(line)
-			buf.WriteByte('\n')
+		if strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~") {
+			fenceMark, pFirst, pPrev = trim[:3], 0, 0
+			continue
+		}
+		if trim == "" || strings.HasPrefix(trim, "#") {
+			pFirst, pPrev = 0, 0
+			if strings.HasPrefix(trim, "#") {
+				crossPrev = 0
+			}
+			continue
+		}
+		if !scan(line, &pFirst, &pPrev) {
+			return false
+		}
+		if pFirst > 0 && pFirst <= 2 && pPrev == 4 {
+			pFirst, pPrev = 0, 0
 		}
 	}
-	if inFence {
-		return flush()
-	}
-	return true
+	return fenceMark == "" || closeFence()
 }
 
 func checkStepOrder(body string) bool {
-	if !checkFencedStepOrder(body) {
+	if !checkCommandSequenceOrder(body) {
 		return false
 	}
 	sec := strings.ReplaceAll(collectGuidanceSection(body), "`", "")

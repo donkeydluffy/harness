@@ -130,12 +130,19 @@ func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec
 			return cached
 		}
 		tplDir := filepath.Join(testCacheDir, "fixtures", key)
+		ok := false
+		defer func() {
+			if !ok {
+				os.RemoveAll(tplDir)
+			}
+		}()
 		if err := os.MkdirAll(tplDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
 		approved := materializeUpgradeFixtureInto(t, bin, bKey, spec, tplDir)
 		created := fixtureTemplate{dir: tplDir, approved: approved}
 		fixtureCache[key] = created
+		ok = true
 		return created
 	}()
 

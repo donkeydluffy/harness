@@ -1497,7 +1497,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 修复二次独立评审在 T-454 及相邻门禁路径定位的两项高危缺陷：第一，修正 isBSDInPlaceExt 在后续参数为 -- 或其他以短横开头选项时未先排除 sed 脚本即误跳当前词的漏洞，彻底封堵 sed -i 's/a/b/' -- harness.lock 与 sed -i '1d' -- other/b.go 绕过 gate.protect / gate.write 放行；第二，修正 hasAmbiguousBSDExt 单操作数分支对包含反斜杠、斜杠或点号的非替换脚本放行的缺陷，确保真实 BSD sed -i bak '1c\SECRET'、1,/SECRET/d、1c api.SECRET 与单点后缀均保持原拦截结论且 Target 维持未知、当前与轮转事件日志零哨兵泄漏。先复现绕过与泄漏，再补齐单测与集成回归并保留合法 GNU 单文件 sed 路径归属。
 
 ### T-458 修正升级指引命令阶段误判、多块与行内倒置漏报、双变量分词及测试边界
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-118-1, AC-116-2, AC-112-1, AC-094-2
 - Design: MOD-02, IF-038, IF-092, ADR-061

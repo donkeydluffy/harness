@@ -73,8 +73,10 @@ func buildInErr(dir string, extra ...string) (string, error) {
 	buildCacheMu.Lock()
 	defer buildCacheMu.Unlock()
 	if cached := buildCache[key]; cached != "" {
-		os.Remove(outPath)
-		return cached, nil
+		if st, err := os.Stat(cached); err == nil && !st.IsDir() {
+			os.Remove(outPath)
+			return cached, nil
+		}
 	}
 	if err := os.Rename(outPath, cachePath); err != nil {
 		os.Remove(outPath)

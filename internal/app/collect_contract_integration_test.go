@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/donkeydluffy/harness/internal/app"
 )
@@ -131,20 +132,44 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 		isPipe := func(s string) bool { return strings.Contains(s, "流水线") && !negPipe.MatchString(s) }
 		isRoot := func(s string) bool { return strings.Contains(s, "暂存") && strings.Contains(s, "根目录") }
 		hasRole := func(s string) bool { return isPipe(s) || isRoot(s) }
+		findSep := func(s, sep string, last bool) int {
+			if sep != "并" {
+				if last {
+					return strings.LastIndex(s, sep)
+				}
+				return strings.Index(s, sep)
+			}
+			best := -1
+			for off := 0; off < len(s); {
+				i := strings.Index(s[off:], sep)
+				if i < 0 {
+					break
+				}
+				pos := off + i
+				preR, _ := utf8.DecodeLastRuneInString(s[:pos])
+				sufR, _ := utf8.DecodeRuneInString(s[pos+len(sep):])
+				if !strings.ContainsRune("合归兼", preR) && !strings.ContainsRune("行非发列不且入存未无", sufR) {
+					if !last {
+						return pos
+					}
+					best = pos
+				}
+				off = pos + len(sep)
+			}
+			return best
+		}
 		splitDual := func(clause string, p1, e1, p2, e2 int) (string, string) {
 			before, mid, after := clause[:p1], clause[e1:p2], clause[e2:]
 			preNom := hasRole(before) && !hasRole(after)
 			postNom := !hasRole(before) && hasRole(after)
 			for _, tier := range [][]string{
-				{"、", "并且", "以及", "且", "并", ",", ";", " and "},
+				{"并且", "以及", "且", "并", ",", ";", " and "},
 				{"和", "与", "及"},
+				{"、"},
 			} {
 				best, bestLen := -1, 0
 				for _, sep := range tier {
-					idx := strings.Index(mid, sep)
-					if postNom {
-						idx = strings.LastIndex(mid, sep)
-					}
+					idx := findSep(mid, sep, postNom)
 					if idx >= 0 && (best < 0 || (!postNom && idx < best) || (postNom && idx > best)) {
 						best, bestLen = idx, len(sep)
 					}
@@ -193,11 +218,9 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 		}
 		sec := cleanBody
 		if _, rest, ok := strings.Cut(cleanBody, "### 多语言 CI 汇总"); ok {
-			if cut, _, found := strings.Cut(rest, "\n##"); found {
-				sec = cut
-			} else {
-				sec = rest
-			}
+			sec, _, _ = strings.Cut(rest, "\n##")
+		} else if _, rest, ok := strings.Cut(cleanBody, "**传输与汇总**"); ok {
+			sec = rest
 		}
 		if !before(sec, shardRoot+"harness-reports-<语言>/", "harness check collect") {
 			return source + " 步骤顺序错误：分片产出须在 harness check collect 之前"
@@ -205,8 +228,112 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 		if !before(sec, "harness check collect", "harness check smoke") {
 			return source + " 步骤顺序错误：缺少 collect 后的 smoke"
 		}
-		_, tail, _ := strings.Cut(sec, "harness check smoke")
-		if !strings.Contains(tail, "harness check") {
+		checkRe := regexp.MustCompile(`harness\s+check\b`)
+		stageOf := func(rest string) int {
+			rest = strings.TrimLeft(rest, " \t")
+			for _, sep := range []string{"\n", "&&", "||", ";", "|", "`", "。", "，", "；", "、", "）", ")", "]", "\""} {
+				if i := strings.Index(rest, sep); i >= 0 {
+					rest = rest[:i]
+				}
+			}
+			if rest = strings.TrimSpace(rest); rest == "" || rest[0] >= 0x80 {
+				return 4
+			}
+			f := strings.Fields(rest)
+			switch f[0] {
+			case "--json":
+				if len(f) == 1 || f[1][0] >= 0x80 {
+					return 4
+				}
+			case "collect":
+				return 2
+			case "smoke":
+				return 3
+			case "integration", "lint", "unit":
+				if strings.Contains(rest, "--lang") {
+					return 1
+				}
+			}
+			return 0
+		}
+		fence, bF, bP, cross, pF, pP := "", 0, 0, 0, 0, 0
+		scanOrder := func(line string, first, prev *int) bool {
+			for _, m := range checkRe.FindAllStringIndex(line, -1) {
+				if st := stageOf(line[m[1]:]); st > 0 {
+					if st < *prev {
+						return false
+					}
+					if *first == 0 {
+						*first = st
+					}
+					*prev = st
+				}
+			}
+			return true
+		}
+		closeFence := func() bool {
+			if bF > 0 {
+				if cross > 0 && bF > 1 && bF < cross {
+					return false
+				}
+				if bF <= 2 && bP == 4 {
+					cross = 0
+				} else {
+					cross = bP
+				}
+			}
+			bF, bP, fence = 0, 0, ""
+			return true
+		}
+		for _, line := range strings.Split(body, "\n") {
+			trim := strings.TrimSpace(line)
+			if fence != "" {
+				if strings.HasPrefix(trim, fence) {
+					if !closeFence() {
+						return source + " 步骤顺序错误：代码块命令顺序倒置"
+					}
+					continue
+				}
+				if i := strings.Index(line, "#"); i >= 0 && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t') {
+					line = line[:i]
+				}
+				if !scanOrder(line, &bF, &bP) {
+					return source + " 步骤顺序错误：代码块命令顺序倒置"
+				}
+				continue
+			}
+			if strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~") {
+				fence, pF, pP = trim[:3], 0, 0
+				continue
+			}
+			if trim == "" || strings.HasPrefix(trim, "#") {
+				pF, pP = 0, 0
+				if strings.HasPrefix(trim, "#") {
+					cross = 0
+				}
+				continue
+			}
+			if !scanOrder(line, &pF, &pP) {
+				return source + " 步骤顺序错误：行内命令顺序倒置"
+			}
+			if pF > 0 && pF <= 2 && pP == 4 {
+				pF, pP = 0, 0
+			}
+		}
+		if fence != "" && !closeFence() {
+			return source + " 步骤顺序错误：代码块命令顺序倒置"
+		}
+		idxSmoke := strings.Index(sec, "harness check smoke")
+		hasFinalAfterSmoke := false
+		for _, m := range checkRe.FindAllStringIndex(sec, -1) {
+			if stageOf(sec[m[1]:]) == 4 {
+				if m[0] < idxSmoke {
+					return source + " 步骤顺序错误：最终 harness check 不得出现在 smoke 之前"
+				}
+				hasFinalAfterSmoke = true
+			}
+		}
+		if !hasFinalAfterSmoke {
 			return source + " 步骤顺序错误：缺少最终 harness check"
 		}
 	}
@@ -325,12 +452,17 @@ func TestCollectPolarity_AC_112_1_E1_AC_112_1_B1(t *testing.T) {
 			"不运行语言工具", "无需运行语言工具",
 			"重跑分片", "重新生成分片",
 			"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
-			"所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存根目录 `HARNESS_SHARD_ROOT`。",
+			"所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存合并、校验分片的根目录 `HARNESS_SHARD_ROOT`。",
 		).Replace(doc)
 		if issue := contractIssue(file, alt, langs); issue != "" {
 			t.Error(issue)
 		}
 		if strings.Contains(doc, "harness check collect") && strings.Contains(doc, shardRoot+"harness-reports-<语言>/") && strings.Contains(doc, "harness check smoke") {
+			if issue := contractIssue(file, alt+"\n```bash\n# harness check\nharness check cfg.02\nharness check smoke\nharness check\n```\n", langs); issue != "" {
+				t.Error(issue)
+			}
+			check(doc+"\n```bash\nharness check smoke\n```\n\n```bash\nharness check collect\n```\n", "步骤顺序")
+			check(doc+"\n示例：`harness check` 再运行 `harness check smoke`。\n", "步骤顺序")
 			collectTok := "harness check collect --json"
 			for _, m := range collectCmdRe.FindAllString(doc, -1) {
 				if strings.Contains(m, "--json") {

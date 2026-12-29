@@ -117,11 +117,18 @@ func reportProject(t *testing.T, command string) string {
 			files["internal/a.go"] = "package a\n"
 			files["harness.json"] = fmt.Sprintf(`{"languages":["go"],"tools":{"go":{"test":%q}}}`, command)
 			dir := filepath.Join(testCacheDir, "report-projects", key)
+			ok := false
+			defer func() {
+				if !ok {
+					os.RemoveAll(dir)
+				}
+			}()
 			for rel, content := range files {
 				writeFile(t, dir, rel, content)
 			}
 			runReport(t, dir)
 			reportCache[key] = dir
+			ok = true
 			return dir
 		}()
 		dst := t.TempDir()

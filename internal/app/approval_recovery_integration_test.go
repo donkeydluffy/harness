@@ -193,11 +193,13 @@ func TestUpgradeRollback_AC_098_1_E1(t *testing.T) {
 			want = pair(t, root)
 			return errors.New("post-check")
 		}
-		if auto {
-			upgradePostCheckHook = later
-		}
-		res, e := Upgrade(root, UpgradeOptions{Version: "0.23.0", AllowDirty: true})
-		upgradePostCheckHook = nil
+		res, e := func() (UpgradeResult, error) {
+			if auto {
+				upgradePostCheckHook = later
+				defer func() { upgradePostCheckHook = nil }()
+			}
+			return Upgrade(root, UpgradeOptions{Version: "0.23.0", AllowDirty: true})
+		}()
 		if !auto {
 			if e != nil || !res.Applied {
 				t.Fatal(res, e)

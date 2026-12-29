@@ -18,28 +18,36 @@ const runDir = ".harness/session/integration"
 
 // 不删除锁文件。崩溃后尚存的子进程也可能继续写输出，不能只检查父进程。
 func withRunLock(root *os.Root, name string, fn func() error) error {
+	return withRunLockTarget(root, name, "", fn)
+}
+
+func withRunLockTarget(root *os.Root, name, platform string, fn func() error) error {
 	if name == "" || path.Base(name) != name || strings.ContainsAny(name, "\\:") || name == "." || name == ".." {
 		return fmt.Errorf("语言名无效 %q", name)
 	}
+	if platform != "" && !workspace.ValidPlatform(platform) {
+		return fmt.Errorf("平台标识无效 %q", platform)
+	}
+	target := targetKey(name, platform)
 	if err := root.MkdirAll(runDir, 0700); err != nil {
 		return err
 	}
-	f, err := root.OpenFile(path.Join(runDir, name+".lock"), os.O_CREATE|os.O_RDWR, 0600)
+	f, err := root.OpenFile(path.Join(runDir, target+".lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	if err := tryRunLock(f); err != nil {
-		return fmt.Errorf("%s 集成运行忙，请稍后重试：%w", name, err)
+		return fmt.Errorf("%s 集成运行忙，请稍后重试：%w", target, err)
 	}
-	marker := runMarker(name)
+	marker := runMarker(target)
 	b, err := root.ReadFile(marker)
 	if err == nil {
 		checkout, env := origin(root)
 		var rec workspace.IntegrationRun
-		data, readErr := root.ReadFile(workspace.IntegrationPath(name))
-		if readErr != nil || json.Unmarshal(data, &rec) != nil || rec.Language != name || rec.Complete || !canRecover(string(b), name, rec.RunID, checkout, env, previousExited) {
-			return fmt.Errorf("%s 运行忙，请核查遗留进程树和备份，确认退出后再清理 %s 或换独立检出重跑", name, marker)
+		data, readErr := root.ReadFile(workspace.IntegrationPathFor(name, platform))
+		if readErr != nil || json.Unmarshal(data, &rec) != nil || rec.Language != name || rec.Platform != platform || rec.Complete || !canRecover(string(b), target, rec.RunID, checkout, env, previousExited) {
+			return fmt.Errorf("%s 运行忙，请核查遗留进程树和备份，确认退出后再清理 %s 或换独立检出重跑", target, marker)
 		}
 		if e := releaseMarker(root, marker, string(b)); e != nil {
 			return e
@@ -72,8 +80,12 @@ func releaseMarker(root *os.Root, marker, expected string) error {
 }
 
 func executeIntegration(root *os.Root, name, id, dir, command string) (int, error) {
+	return executeIntegrationTarget(root, name, id, dir, command)
+}
+
+func executeIntegrationTarget(root *os.Root, target, id, dir, command string) (int, error) {
 	cmd := shell.Command(context.Background(), dir, command)
-	return guardedStart(root, name, id, cmd, runGroup)
+	return guardedStart(root, target, id, cmd, runGroup)
 }
 
 type groupStart func(*exec.Cmd, string, func(int) error) (int, bool, error)

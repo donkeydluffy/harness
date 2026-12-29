@@ -22,6 +22,7 @@ const shardPrefix = "harness-reports-"
 
 type shipment struct {
 	Job, Language, RunID string
+	Platform             string `json:"platform,omitempty"`
 	Files                []workspace.ReportDigest
 }
 
@@ -70,21 +71,26 @@ func shardJob(dir string) string {
 
 // 每步只暂存刚刚成功写入的文件。没有流水线编号时不产生传输副本。
 func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) error {
+	return stageCIPlatform(root, name, "", kind, files)
+}
+
+func stageCIPlatform(root *os.Root, name, platform, kind string, files []workspace.ReportDigest) error {
 	id := shardJob(root.Name())
 	if id == "" {
 		return nil
 	}
-	dir := path.Join(shardDir, shardPrefix+name)
+	target := targetKey(name, platform)
+	dir := path.Join(shardDir, shardPrefix+target)
 	if err := shardPath(root, dir); err != nil {
 		return err
 	}
-	rec := workspace.IntegrationPath(name)
+	rec := workspace.IntegrationPathFor(name, platform)
 	data, err := root.ReadFile(rec)
 	var r workspace.IntegrationRun
-	if err != nil || json.Unmarshal(data, &r) != nil || !r.Complete || r.Language != name || r.RunID == "" {
+	if err != nil || json.Unmarshal(data, &r) != nil || !r.Complete || r.Language != name || r.Platform != platform || r.RunID == "" {
 		return fmt.Errorf("无有效集成记录 %s", rec)
 	}
-	m := shipment{Job: id, Language: name, RunID: r.RunID}
+	m := shipment{Job: id, Language: name, Platform: platform, RunID: r.RunID}
 	if kind == "integration" {
 		s, e := workspace.Load(root.Name(), workspace.LoadOptions{WithSources: true})
 		if e != nil {
@@ -97,7 +103,7 @@ func stageCI(root *os.Root, name, kind string, files []workspace.ReportDigest) e
 		for i, f := range files {
 			paths[i] = f.Path
 		}
-		if e := validateReportOwners(s, name, paths); e != nil {
+		if e := validateReportTargets(s, target, paths); e != nil {
 			return e
 		}
 		files = append(slices.Clone(files), workspace.ReportDigest{Path: rec, Hash: workspace.Digest(data)})
@@ -164,18 +170,77 @@ func stageTool(s *workspace.Snapshot, only, kind, p string) error {
 	return stageCI(root, only, kind, []workspace.ReportDigest{{Path: filepath.ToSlash(p)}})
 }
 
-// 使用还原后的仓库路径核对，避免分片目录或工作目录扩大报告范围。
-func validateReportOwners(s *workspace.Snapshot, name string, paths []string) error {
-	owners, e := s.ReportOwners(paths)
+func validateReportTargets(s *workspace.Snapshot, target string, paths []string) error {
+	targets, e := s.ReportTargets(paths)
 	if e != nil {
 		return e
 	}
 	for _, p := range paths {
-		if owners[p] != name {
+		if targets[p] != target {
 			return fmt.Errorf("分片归属错误 %s", p)
 		}
 	}
 	return nil
+}
+
+func verifyPlatformShard(root *os.Root, s *workspace.Snapshot, name, platform string, out map[string][]byte) (string, error) {
+	target := targetKey(name, platform)
+	dir := path.Join(shardDir, shardPrefix+target)
+	if e := shardPath(root, dir); e != nil {
+		return "", e
+	}
+	files := map[string][]byte{}
+	if err := fs.WalkDir(root.FS(), dir, func(p string, d fs.DirEntry, e error) error {
+		if e != nil || !d.IsDir() && !d.Type().IsRegular() {
+			return fmt.Errorf("缺片或非法文件 %s", p)
+		}
+		if !d.IsDir() {
+			rel := strings.TrimPrefix(p, dir+"/")
+			if e := shardPath(root, rel); e != nil {
+				return e
+			}
+			files[rel], e = root.ReadFile(p)
+		}
+		return e
+	}); err != nil {
+		return "", err
+	}
+	rec := workspace.IntegrationPathFor(name, platform)
+	current, e := s.IntegrationRunFor(name, platform)
+	var r workspace.IntegrationRun
+	if e != nil || json.Unmarshal(files[rec], &r) != nil || r.Language != name || r.Platform != platform || r.Version != current.Version || r.CommandHash != current.CommandHash || r.Cwd != current.Cwd || r.IntegrationInputs != current.IntegrationInputs || strings.TrimSpace(r.RunID) == "" || !r.Complete || r.ExitCode == nil || *r.ExitCode != 0 || len(r.Reports) == 0 {
+		return "", fmt.Errorf("分片运行记录失效 %s", rec)
+	}
+	var paths []string
+	prev := ""
+	for _, f := range r.Reports {
+		if f.Path <= prev || workspace.Digest(files[f.Path]) != f.Hash || completeReport(f.Path, files[f.Path]) != nil {
+			return "", fmt.Errorf("分片报告不匹配 %s", f.Path)
+		}
+		paths = append(paths, f.Path)
+		prev = f.Path
+	}
+	if e := validateReportTargets(s, target, paths); e != nil {
+		return "", e
+	}
+	want := append(slices.Clone(paths), rec)
+	var m shipment
+	if json.Unmarshal(files["integration.manifest"], &m) != nil || m.Job != os.Getenv("HARNESS_SHARD_ID") || m.Language != name || m.Platform != platform || m.RunID != r.RunID || len(m.Files) != len(want) {
+		return "", fmt.Errorf("分片清单不匹配 %s/integration.manifest", target)
+	}
+	delete(files, "integration.manifest")
+	for i, p := range want {
+		b, ok := files[p]
+		if !ok || out[p] != nil || p != m.Files[i].Path || workspace.Digest(b) != m.Files[i].Hash {
+			return "", fmt.Errorf("缺失、重复或损坏的分片文件 %s", p)
+		}
+		out[p] = b
+		delete(files, p)
+	}
+	if len(files) != 0 {
+		return "", fmt.Errorf("%s 含未声明的分片文件", dir)
+	}
+	return r.RunID, nil
 }
 
 func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[string][]byte) (string, error) {
@@ -216,7 +281,7 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 		paths = append(paths, p)
 		prev = p
 	}
-	if e := validateReportOwners(s, name, paths); e != nil {
+	if e := validateReportTargets(s, name, paths); e != nil {
 		return "", e
 	}
 	only, hash := name, s.LangSourceHash(name)
@@ -239,7 +304,7 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 		}
 		key := kind + ".manifest"
 		var m shipment
-		if json.Unmarshal(files[key], &m) != nil || m.Job != os.Getenv("HARNESS_SHARD_ID") || m.Language != name || m.RunID != r.RunID || len(m.Files) != len(want) {
+		if json.Unmarshal(files[key], &m) != nil || m.Job != os.Getenv("HARNESS_SHARD_ID") || m.Language != name || m.Platform != "" || m.RunID != r.RunID || len(m.Files) != len(want) {
 			return "", fmt.Errorf("分片清单不匹配 %s/%s", name, key)
 		}
 		delete(files, key)
@@ -272,8 +337,21 @@ func Collect(s *workspace.Snapshot) error {
 	if e != nil {
 		return e
 	}
+	type platShard struct{ lang, plat string }
+	var extra []platShard
 	for _, d := range entries {
-		if !d.IsDir() || !strings.HasPrefix(d.Name(), shardPrefix) || !slices.Contains(s.Config.Languages, strings.TrimPrefix(d.Name(), shardPrefix)) {
+		if !d.IsDir() || !strings.HasPrefix(d.Name(), shardPrefix) {
+			return fmt.Errorf("未知分片 %s", d.Name())
+		}
+		suffix := strings.TrimPrefix(d.Name(), shardPrefix)
+		if l, p, hasPlat := strings.Cut(suffix, "--"); hasPlat {
+			if !slices.Contains(s.Config.Languages, l) || !workspace.ValidPlatform(p) {
+				return fmt.Errorf("未知分片 %s", d.Name())
+			}
+			extra = append(extra, platShard{l, p})
+			continue
+		}
+		if !slices.Contains(s.Config.Languages, suffix) {
 			return fmt.Errorf("未知分片 %s", d.Name())
 		}
 	}
@@ -289,6 +367,16 @@ func Collect(s *workspace.Snapshot) error {
 		}
 		if seen[id] {
 			return fmt.Errorf("重复运行 %s", name)
+		}
+		seen[id] = true
+	}
+	for _, ep := range extra {
+		id, err := verifyPlatformShard(root, s, ep.lang, ep.plat, out)
+		if err != nil {
+			return err
+		}
+		if seen[id] {
+			return fmt.Errorf("重复运行 %s", targetKey(ep.lang, ep.plat))
 		}
 		seen[id] = true
 	}

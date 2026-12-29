@@ -1532,11 +1532,11 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 在 `internal/workspace/lang.go` 与 `internal/workspace/workspace.go` 为语言工具配置新增可选 `PlatformTests map[string]string`（JSON 标签 `platformTests,omitempty`）；在 `internal/workspace/integration.go` 与关联文件实现可移植平台标识校验、`IntegrationPathFor(language, platform)`（主记录仍为 `.harness/reports/integration-<语言>.json`，平台补充记录为 `.harness/reports/integration-<语言>--<平台>.json`）、`IntegrationRun.Platform` 字段与 `IntegrationRunFor(language, platform)`（共用同一 `IntegrationInputs(language)`，绑定该平台命令摘要与脚本/输出路径校验）；扩展 `loadReports()` 同时校验并加载全部主记录与平台补充记录，拒绝非法平台名、跨记录重复 `RunID`、报告路径重叠及输入或命令过期，将全部有效报告用例并入 `Snapshot.Tests`，并在 integration_platform_test.go 补充单元测试。
 
 ### T-461 实现 MOD-16 同语言跨平台集成执行、平台分片暂存与原子汇总
-- Status: Todo
+- Status: Done
 - Covers: AC-120-1, AC-120-2
 - Design: MOD-16, IF-097, IF-096, IF-062, IF-061, IF-008, ADR-062
 - Flow: FLOW-52
-- Scope: internal/toolrun/integration.go, internal/toolrun/integration_guard.go, internal/toolrun/integration_shard.go, internal/toolrun/integration_platform_test.go
+- Scope: internal/toolrun/integration.go, internal/toolrun/integration_guard.go, internal/toolrun/integration_retire.go, internal/toolrun/integration_shard.go, internal/toolrun/integration_platform_test.go
 - Depends: T-460
 
 在 `internal/toolrun/` 实现 `IntegrationPlatform(s *workspace.Snapshot, only, platform string) error`：当 `platform != ""` 时校验 `only != ""`、平台标识合法、`platform == runtime.GOOS`（禁止在非目标操作系统伪造平台证据）且已配置对应 `platformTests` 命令；使用独立平台锁与活动标记（`<语言>--<平台>`），隔离旧输出时仅移动本平台先前报告或命令输出路径、绝不误删主平台或其他平台的有效报告，且拒绝产出与其他平台记录重叠的报告路径。扩展 `stageCI` 与 `Collect` 支持平台补充分片目录 `.harness/session/shards/harness-reports-<语言>--<平台>/` 及带 `Platform` 字段的 `integration.manifest`（无需重复上传 `lint`/`unit`），整组核验流水线标识、跨片唯一 `RunID`、当前输入摘要与目标/祖先路径无冲突后原子排他落盘；在 integration_platform_test.go 补充单元测试。

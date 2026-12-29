@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"runtime"
 	"slices"
 
 	"github.com/donkeydluffy/harness/internal/testreport"
@@ -17,6 +18,22 @@ import (
 //
 // harness:IF-097
 func Integration(s *workspace.Snapshot, only string) error {
+	return IntegrationPlatform(s, only, "")
+}
+
+// IntegrationPlatform 执行主平台或指定目标操作系统的补充集成测试并发布对应运行记录（FR-120，ADR-062）。
+func IntegrationPlatform(s *workspace.Snapshot, only, platform string) error {
+	if platform != "" {
+		if only == "" {
+			return fmt.Errorf("--platform 需要同时指定 --lang")
+		}
+		if !workspace.ValidPlatform(platform) {
+			return fmt.Errorf("平台标识无效 %q", platform)
+		}
+		if platform != runtime.GOOS {
+			return fmt.Errorf("平台 %s 与当前运行系统 %s 不一致，禁止跨平台伪造集成证据", platform, runtime.GOOS)
+		}
+	}
 	langs, err := selectLangs(s, only)
 	if err != nil {
 		return err
@@ -26,8 +43,10 @@ func Integration(s *workspace.Snapshot, only string) error {
 		return err
 	}
 	defer root.Close()
-	if err := retireRemoved(root, s); err != nil {
-		return err
+	if platform == "" {
+		if err := retireRemoved(root, s); err != nil {
+			return err
+		}
 	}
 	ran := false
 	for _, name := range langs {
@@ -35,7 +54,7 @@ func Integration(s *workspace.Snapshot, only string) error {
 			continue
 		}
 		ran = true
-		if err := withRunLock(root, name, func() error {
+		if err := withRunLockTarget(root, name, platform, func() error {
 			fresh, e := workspace.Load(s.Root, workspace.LoadOptions{WithSources: true})
 			if e != nil {
 				return e
@@ -43,9 +62,13 @@ func Integration(s *workspace.Snapshot, only string) error {
 			if !slices.Contains(fresh.Config.Languages, name) {
 				return fmt.Errorf("%s 语言配置已变化", name)
 			}
-			return integrate(root, fresh, name)
+			return integrateTarget(root, fresh, name, platform)
 		}); err != nil {
-			return fmt.Errorf("%s 集成测试失败：%w，请运行 harness check integration --lang %s", name, err, name)
+			rerun := fmt.Sprintf("harness check integration --lang %s", name)
+			if platform != "" {
+				rerun += " --platform " + platform
+			}
+			return fmt.Errorf("%s 集成测试失败：%w，请运行 %s", name, err, rerun)
 		}
 	}
 	if !ran {
@@ -55,7 +78,7 @@ func Integration(s *workspace.Snapshot, only string) error {
 }
 
 func publishRun(root *os.Root, r workspace.IntegrationRun) error {
-	p := workspace.IntegrationPath(r.Language)
+	p := workspace.IntegrationPathFor(r.Language, r.Platform)
 	if err := root.MkdirAll(path.Dir(p), 0755); err != nil {
 		return err
 	}
@@ -68,21 +91,34 @@ func publishRun(root *os.Root, r workspace.IntegrationRun) error {
 	return root.Rename(tmp, p)
 }
 
-func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error) {
+func targetKey(name, platform string) string {
+	if platform == "" {
+		return name
+	}
+	return name + "--" + platform
+}
+
+func integrate(root *os.Root, s *workspace.Snapshot, name string) error {
+	return integrateTarget(root, s, name, "")
+}
+
+func integrateTarget(root *os.Root, s *workspace.Snapshot, name, platform string) (result error) {
 	id := rand.Text()
-	r := workspace.IntegrationRun{Version: workspace.IntegrationVersion, Language: name, RunID: id}
+	target := targetKey(name, platform)
+	recPath := workspace.IntegrationPathFor(name, platform)
+	r := workspace.IntegrationRun{Version: workspace.IntegrationVersion, Language: name, Platform: platform, RunID: id}
 	if err := publishRun(root, r); err != nil {
 		return err
 	}
 	publish := func(rec workspace.IntegrationRun) error {
-		raw, err := root.ReadFile(workspace.IntegrationPath(name))
+		raw, err := root.ReadFile(recPath)
 		var current workspace.IntegrationRun
-		if err != nil || json.Unmarshal(raw, &current) != nil || current.RunID != id || current.Complete || current.Language != name || current.Version != workspace.IntegrationVersion {
+		if err != nil || json.Unmarshal(raw, &current) != nil || current.RunID != id || current.Complete || current.Language != name || current.Platform != platform || current.Version != workspace.IntegrationVersion {
 			return fmt.Errorf("运行标识不符，保留现场")
 		}
 		return publishRun(root, rec)
 	}
-	r, err := s.IntegrationRun(name)
+	r, err := s.IntegrationRunFor(name, platform)
 	r.RunID = id
 	if err != nil {
 		return err
@@ -98,14 +134,14 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	if err != nil {
 		return err
 	}
-	owners, err := s.ReportOwners(paths)
+	targets, err := s.ReportTargets(paths)
 	if err != nil {
 		return err
 	}
 	backup := path.Join(".harness/session", "reports-"+rand.Text())
 	var move []string
 	for _, p := range paths {
-		if owners[p] != name {
+		if targets[p] != target {
 			continue
 		}
 		move = append(move, p)
@@ -126,10 +162,14 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 			return fmt.Errorf("隔离 %s 至 %s：%w", p, dst, err)
 		}
 	}
-	if _, err := s.ReportOwners(paths); err != nil {
+	if _, err := s.ReportTargets(paths); err != nil {
 		return err
 	}
-	exit, err := executeIntegration(root, name, id, dir, s.Config.Lang(name).Test)
+	cmd := s.Config.Lang(name).Test
+	if platform != "" {
+		cmd = s.Config.Lang(name).PlatformTests[platform]
+	}
+	exit, err := executeIntegrationTarget(root, target, id, dir, cmd)
 	if err != nil {
 		return err
 	}
@@ -138,7 +178,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 		if err := publish(r); err != nil {
 			return err
 		}
-		if name == "rust" && s.Config.Lang(name).Test == "cargo nextest run --profile ci" {
+		if platform == "" && name == "rust" && cmd == "cargo nextest run --profile ci" {
 			return fmt.Errorf("tools.rust.test 退出码 %d，请检查测试输出和 Rust 工具链，缺少 nextest 时运行 cargo install --locked cargo-nextest", exit)
 		}
 		return fmt.Errorf("tools.%s.test 退出码 %d，请检查工具是否已安装及测试输出", name, exit)
@@ -147,7 +187,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	if err != nil {
 		return err
 	}
-	latest, err := after.IntegrationRun(name)
+	latest, err := after.IntegrationRunFor(name, platform)
 	if err != nil || latest.IntegrationInputs != r.IntegrationInputs {
 		return fmt.Errorf("执行期间测试输入已变化")
 	}
@@ -155,12 +195,12 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	if err != nil {
 		return err
 	}
-	owners, err = after.ReportOwners(paths)
+	targets, err = after.ReportTargets(paths)
 	if err != nil {
 		return err
 	}
 	for _, p := range paths {
-		if owners[p] != name {
+		if targets[p] != target {
 			continue
 		}
 		if fi, e := root.Lstat(p); e != nil || !fi.Mode().IsRegular() {
@@ -183,7 +223,7 @@ func integrate(root *os.Root, s *workspace.Snapshot, name string) (result error)
 	if err := publish(r); err != nil {
 		return err
 	}
-	return stageCI(root, name, "integration", r.Reports)
+	return stageCIPlatform(root, name, platform, "integration", r.Reports)
 }
 
 func completeReport(p string, b []byte) error {

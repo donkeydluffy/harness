@@ -22,7 +22,16 @@ func retireRemoved(root *os.Root, s *workspace.Snapshot) error {
 		return err
 	}
 	for _, p := range records {
-		name := strings.TrimSuffix(strings.TrimPrefix(path.Base(p), "integration-"), ".json")
+		name, plat, ok := workspace.ParseIntegrationRecordName(path.Base(p))
+		if !ok {
+			return fmt.Errorf("请核对未知记录 %s", p)
+		}
+		if plat != "" {
+			if slices.Contains(s.Config.Languages, name) && strings.TrimSpace(s.Config.Lang(name).PlatformTests[plat]) != "" {
+				continue
+			}
+			return fmt.Errorf("请核对未知记录 %s", p)
+		}
 		if slices.Contains(s.Config.Languages, name) {
 			continue
 		}

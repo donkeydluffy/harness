@@ -1475,7 +1475,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 修复独立评审与全量实跑暴露的测试并发与语义边界问题：buildInErr 改用独立临时产物路径避免并发冷构建竞争同一 .tmp 文件，materializeUpgradeFixture 与 reportProject 加锁区改用 defer 释放避免失败死锁；移除 approval_recovery_integration_test.go 的并行标记消除全局钩子竞争与 flock 继承偶现，并将 checkReady 的 wait-approve 超时由 100ms 放宽至 2s；修正 upgrade_guidance.go 对同子句前置定语双变量的误报与代码块内步骤倒置漏报，加固契约变异测试并补充回归。
 
 ### T-456 封闭前导零与移动关闭描述符、合并重定向及 Bash 短选项和只读内建绕过
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-114-2, AC-114-3
 - Design: MOD-09, MOD-02, IF-096, IF-038, ADR-061

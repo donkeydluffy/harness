@@ -185,6 +185,15 @@ func TestInterpreterLongAndAttachedOptions_IF_096(t *testing.T) {
 	for _, cmd := range []string{
 		"sh --noprofile run.sh",
 		"bash --login run.sh",
+		"bash -l run.sh",
+		"bash -i run.sh",
+		"bash -n run.sh",
+		"sh -n run.sh",
+		"bash -D run.sh",
+		"sh -o noexec run.sh",
+		"bash +s < run.sh",
+		"bash +c 'sh run.sh'",
+		"sh -r run.sh",
 		"bash --noprofile --rcfile other.sh run.sh",
 		"bash --noprofile --unknown run.sh",
 		"bash --noprofile --norc",
@@ -215,8 +224,13 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 		"sh -s 3< run.sh 0<&3 2>&1",
 		"bash -c 'exec 3< run.sh; sh -s <&3'",
 		"bash /dev/fd/3 3< run.sh",
+		"bash /dev/fd/03 3< run.sh",
+		"bash -r run.sh",
 		"bash -c 'readonly UNRELATED=1; sh run.sh 2>&1'",
+		"bash -c 'readonly UNRELATED=1; builtin export OTHER=2; sh run.sh &>/dev/null'",
 		"bash -c 'exec 3>&1; sh run.sh 2>&1'",
+		"bash -eu run.sh",
+		"sh -e -u run.sh",
 	} {
 		t.Run("ok/"+cmd, func(t *testing.T) {
 			d, inputs := scriptProject(t, cmd)
@@ -268,6 +282,16 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 		`bash -c 'readonly FLAG=1; printf -v FLAG %s 2 || sh evil.sh; sh run.sh'`,
 		`bash -c 'readonly FLAG=1; unset FLAG; sh run.sh'`,
 		`bash -c 'readonly FLAG=1; let FLAG=2; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; builtin export FLAG=2; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; builtin declare FLAG=2; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; builtin readonly FLAG=2; sh run.sh'`,
+		`bash -c 'builtin readonly FLAG=1; FLAG=2; sh run.sh'`,
+		`bash -c 'builtin declare -r FLAG=1; FLAG=2; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; builtin declare +r FLAG; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; mapfile -t FLAG; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; mapfile -n 1 FLAG; sh run.sh'`,
+		`bash -c 'readonly FLAG=1; mapfile -- FLAG; sh run.sh'`,
+		`bash -c 'readonly MAPFILE=1; mapfile; sh run.sh'`,
 	} {
 		t.Run("readonly/"+cmd, func(t *testing.T) {
 			d, inputs := scriptProject(t, cmd, "sub/*.sh")
@@ -292,6 +316,20 @@ func TestScriptRebindEdges_IF_096(t *testing.T) {
 		"bash -c 'exec 3< run.sh; exec 4< evil.sh; exec 3>&4; sh -s <&3'",
 		"bash /dev/fd/3 3< run.sh 4< evil.sh 3>&4",
 		"sh -s 3< run.sh 3>&- <&3",
+		"sh -s 3< run.sh 4< evil.sh 03>&4 <&3",
+		"bash -c 'exec 3< run.sh; exec 4< evil.sh; exec 03>&4; sh -s <&3'",
+		"bash /dev/fd/3 3< run.sh 4< evil.sh 03>&4",
+		"sh -s < run.sh 00< evil.sh",
+		"sh -s 4< evil.sh < run.sh 00>&4",
+		"bash -c 'sh -s < run.sh 4<&0-'",
+		"bash -c 'sh -s 3< run.sh 4>&3- <&3'",
+		"bash -c 'exec 3< run.sh; exec 4>&3-; sh -s <&3'",
+		"bash /dev/fd/3 3< run.sh 4>&3-",
+		"bash -c 'sh -s 2< run.sh &>/dev/null <&2'",
+		"bash -c 'exec 2< run.sh; exec &>/dev/null; sh -s <&2'",
+		"bash -c 'fd=3; exec 3< run.sh; exec {fd}>&-; sh -s <&3'",
+		"bash -c 'fd=0; sh -s < run.sh {fd}>&-'",
+		"sh -s 3< run.sh 4>&$FD <&3",
 	} {
 		t.Run("fd_reject/"+cmd, func(t *testing.T) {
 			d, inputs := scriptProject(t, cmd)

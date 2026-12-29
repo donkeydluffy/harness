@@ -616,16 +616,90 @@ func scanRunner(cmd, language string, depth int, add func(string, bool) error, s
 				}
 			}
 		}
-		if base == "read" || base == "unset" || base == "export" || base == "let" || base == "readarray" {
+		if base == "readonly" || base == "declare" || base == "typeset" || base == "local" || base == "export" {
+			isRO := base == "readonly"
+			unRO := false
+			afterDash := false
+			for _, arg := range words[1:] {
+				if !afterDash && arg == "--" {
+					afterDash = true
+					continue
+				}
+				if !afterDash && strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && strings.Contains(arg[1:], "r") {
+					isRO = true
+				}
+				if !afterDash && strings.HasPrefix(arg, "+") && strings.Contains(arg[1:], "r") {
+					unRO = true
+				}
+			}
+			afterDash = false
+			for _, arg := range words[1:] {
+				if !afterDash && arg == "--" {
+					afterDash = true
+					continue
+				}
+				if !afterDash && (strings.HasPrefix(arg, "-") || strings.HasPrefix(arg, "+")) {
+					continue
+				}
+				if arg == "" {
+					if isRO {
+						ro[""] = true
+					}
+					if len(ro) > 0 {
+						err = errScript
+						return false
+					}
+					shadow[""] = true
+					continue
+				}
+				name, _, hasEq := strings.Cut(arg, "=")
+				name = strings.TrimSuffix(name, "+")
+				name, _, _ = strings.Cut(name, "[")
+				if (hasEq || unRO) && checkROMutate(name) {
+					return false
+				}
+				if isRO && name != "" {
+					ro[name] = true
+				}
+				if name != "" {
+					shadow[name] = true
+				} else {
+					shadow[""] = true
+				}
+			}
+			shadow[""] = true
+		}
+		if base == "read" || base == "unset" || base == "let" || base == "readarray" || base == "mapfile" {
 			if base == "let" && len(ro) > 0 {
 				err = errScript
 				return false
 			}
-			if base == "read" || base == "readarray" {
-				for _, arg := range words[1:] {
-					if !strings.HasPrefix(arg, "-") && (arg == "" && len(ro) > 0 || checkROMutate(arg)) {
+			if base == "read" || base == "readarray" || base == "mapfile" {
+				hasVar := false
+				for i := 1; i < len(words); i++ {
+					arg := words[i]
+					if arg == "--" {
+						for _, v := range words[i+1:] {
+							hasVar = true
+							if v == "" && len(ro) > 0 || checkROMutate(v) {
+								return false
+							}
+						}
+						break
+					}
+					if strings.HasPrefix(arg, "-") {
+						if (base == "readarray" || base == "mapfile") && len(arg) == 2 && strings.ContainsAny(arg[1:], "dnOsuCc") && i+1 < len(words) {
+							i++
+						}
+						continue
+					}
+					hasVar = true
+					if arg == "" && len(ro) > 0 || checkROMutate(arg) {
 						return false
 					}
+				}
+				if (base == "readarray" || base == "mapfile") && !hasVar && checkROMutate("MAPFILE") {
+					return false
 				}
 			}
 			shadow[""] = true

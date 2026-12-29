@@ -310,3 +310,30 @@ func TestNestedTasks_IF_007(t *testing.T) {
 		}
 	}
 }
+
+func TestMountBoundaryNotRepo_IF_007(t *testing.T) {
+	for _, msg := range []string{
+		"fatal: not a git repository (or any of the parent directories): .git",
+		"fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).",
+	} {
+		if !isNotGitRepoMessage(msg) {
+			t.Fatalf("应识别为非 Git 仓库提示：%q", msg)
+		}
+	}
+	for _, msg := range []string{
+		"fatal: dubious ownership in repository",
+		"fatal: unable to read current working directory",
+		"",
+	} {
+		if isNotGitRepoMessage(msg) {
+			t.Fatalf("不应将真实异常误判为非 Git 仓库：%q", msg)
+		}
+	}
+	broken := t.TempDir()
+	if err := os.WriteFile(filepath.Join(broken, ".git"), []byte("gitdir: /nonexistent\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(broken); err == nil || errors.Is(err, ErrNotRepo) {
+		t.Fatalf("损坏的 .git 必须保留失败而非返回 ErrNotRepo：%v", err)
+	}
+}

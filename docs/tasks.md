@@ -1512,7 +1512,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 按 CHG-091、ADR-062 与 FLOW-52 执行。先补齐跨文件系统挂载点 Git 识别修复与同语言跨平台集成测试证据分片及汇总能力，使共享检出与远端双平台 CI 均可严格通过 `task.08` 与 `test.02`，随后顺次完成 `T-431`、`T-410` 与 `T-432`。每项任务非文档/非生成改动不超过 400 行，保持 `Current-Release: 26` 与既有模块扇出上限不变。
 
 ### T-459 修复 MOD-07 vcs.Open 跨文件系统挂载点误判非 Git 目录
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-013-1
 - Design: MOD-07, IF-007

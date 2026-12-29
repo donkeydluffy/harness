@@ -60,12 +60,17 @@ func (r *repo) query(args ...string) (string, error) {
 	b, e := r.output(args...)
 	return strings.TrimSpace(string(b)), e
 }
+func isNotGitRepoMessage(msg string) bool {
+	return strings.Contains(msg, "fatal: not a git repository (or any of the parent directories)") ||
+		strings.Contains(msg, "fatal: not a git repository (or any parent up to mount point ")
+}
+
 func Open(dir string) (Repo, error) {
 	root, failure := (&repo{dir}).query("rev-parse", "--show-toplevel")
 	if failure == nil {
 		return &repo{root}, nil
 	}
-	if os.Getenv("GIT_DIR") != "" || !strings.Contains(failure.Error(), "fatal: not a git repository (or any of the parent directories)") {
+	if os.Getenv("GIT_DIR") != "" || !isNotGitRepoMessage(failure.Error()) {
 		return nil, fmt.Errorf("无法确认 Git 仓库，请检查 Git 安装、权限与工作目录：%w", failure)
 	}
 	here, e := filepath.Abs(dir)

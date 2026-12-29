@@ -52,4 +52,12 @@ func TestDomain_IF_097(t *testing.T) {
 			t.Fatal(s)
 		}
 	}
+	root, e := os.OpenRoot(t.TempDir())
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer root.Close()
+	if checkout, hostEnv := origin(root); checkout == "" || hostEnv == "" {
+		t.Fatalf("当前平台无法获取非空执行环境身份：checkout=%q env=%q", checkout, hostEnv)
+	}
 }

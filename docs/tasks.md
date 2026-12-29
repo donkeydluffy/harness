@@ -893,12 +893,12 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 - Covers: AC-104-1, AC-104-2
 - Design: MOD-02, MOD-16, IF-038, IF-097, ADR-059
 - Flow: FLOW-46
-- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_recovery_integration_test.go
+- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_tree_integration_test.go, internal/app/windows_recovery_integration_test.go
 - Depends: T-400
 
 覆盖两条标准各自的 N1、E1、B1。用真实 CLI、子孙进程和同步信号控制迟到写入，父进程分别退出 0、7，另起同语言无输出命令，断言无法借用旧结果。分别终止 Harness 和测试父进程，核对忙、连续恢复、原件找回和新编号。验证独立工作区及无冲突语言可并行。保留原生系统与测试日志，跳过或仅交叉编译不能计为通过。
 
-原生验收仍阻断。Release 26.3 将进程保护和迟到写入测试的修正移至独立任务，原生命令须覆盖修正后的测试。此处仅保留原生恢复与并行验证的补充范围，原六例全部保留。
+原生验收仍阻断。保留 `internal/app/windows_tree_integration_test.go` 在本任务 Scope 内以对齐历史提交 `5df2e2e3` 及 AC-104 六例原生回归（与 `T-431` 通过 `Depends: T-401` 显式排序），执行原生命令须包含 `T-422` 与 `T-441` 补强后的独立完成信号与故障分支。
 
 ### T-402 统一报告递归枚举与匹配范围
 - Status: Done
@@ -1228,14 +1228,14 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 
 原生 Windows 与 WSL 共享检出实测。覆盖 AC-110-1 的 N1、E1、E2、B1 及 AC-110-2 的 N1、E1、B1。分别中断 Harness 与父进程，覆盖子孙迟到写、父进程退出 0 或 7、空跑接管、重复恢复、旧标记与身份不明。核对忙或安全隔离的实际证据、新旧字节、编号、备份、其他语言和工作区。保留环境、步骤、信号与进程状态。缺原生或共享检出证据保持阻断，交叉编译与模拟不计通过。
 
-### T-432 核对四批验收证据与发布阻断
+### T-432 核对五批验收证据、性能基线与发布阻断
 - Status: Todo
-- Covers: FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113
-- Design: MOD-02, IF-038, IF-096, IF-097, IF-092, IF-044, FLOW-47, FLOW-48, FLOW-49, FLOW-50, ADR-060
+- Covers: FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, FR-118, FR-119
+- Design: MOD-02, IF-038, IF-039, IF-096, IF-097, IF-092, IF-044, IF-071, IF-078, FLOW-47, FLOW-48, FLOW-49, FLOW-50, FLOW-51, ADR-060, ADR-061
 - Scope: internal/app/release263_acceptance_integration_test.go
-- Depends: T-410, T-430, T-431
+- Depends: T-410, T-430, T-431, T-452, T-458
 
-完整重跑并按编号对照 Release 26 至 26.3 四批 29、50、26、42 例，共 147 例。按相同版本的实际报告分别记录平台、运行编号、通过、失败、跳过和未执行。缺证、版本不符或原生场景仅有模拟时阻断。复跑 T-430 的测试和门禁，按最终提交复核八条告警、doc.05 与提交范围。独立评审通过后另行按 change 审批版本切换，本任务保持 Current-Release 为 26。
+在同一个候选提交上完整重跑并按编号分列对照 Release 26 至 26.4 五批用例：原四批基线 29、50、26、42 共 147 例，以及 Release 26.4 新增 42 例，合计 189 例（并核对 T-453 至 T-458 评审整改回归）。按相同版本的实际报告分别记录平台、运行编号、通过、失败、跳过和未执行，缺证、版本不符或原生场景仅有模拟时阻断。在默认无外部 GOFLAGS 超时条件下复跑 integration、lint、unit、smoke、全量检查、相关包竞态检测与完整提交区间检查，重测 NFR-003 性能基线并记录完整测试套件耗时，按最终提交同口径复核七条 evo.02 告警、doc.05 与远端 CI 验证边界。独立评审通过后另行按 change 审批切换 Current-Release，本任务保持 Current-Release 为 26。
 
 ## Release 26.4（批次 30）
 
@@ -1473,3 +1473,36 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-454
 
 修复独立评审与全量实跑暴露的测试并发与语义边界问题：buildInErr 改用独立临时产物路径避免并发冷构建竞争同一 .tmp 文件，materializeUpgradeFixture 与 reportProject 加锁区改用 defer 释放避免失败死锁；移除 approval_recovery_integration_test.go 的并行标记消除全局钩子竞争与 flock 继承偶现，并将 checkReady 的 wait-approve 超时由 100ms 放宽至 2s；修正 upgrade_guidance.go 对同子句前置定语双变量的误报与代码块内步骤倒置漏报，加固契约变异测试并补充回归。
+
+### T-456 封闭前导零与移动关闭描述符、合并重定向及 Bash 短选项和只读内建绕过
+- Status: Todo
+- Kind: fix
+- Covers: AC-114-2, AC-114-3
+- Design: MOD-09, MOD-02, IF-096, IF-038, ADR-061
+- Flow: FLOW-47
+- Scope: internal/workspace/integration_runner.go, internal/workspace/integration_resources.go, internal/workspace/integration_script_test.go, internal/app/script_rebind_edge_integration_test.go, internal/app/interpreter_options_integration_test.go
+- Depends: T-455
+
+修复二次独立评审在 T-453 及相邻路径定位的脚本选择绕过问题：在 redirTargetFD 与 applyRedirs 中规范化前导零数字描述符（如 03>&4、00<），对移动并关闭源描述符（如 4<&0-、4>&3-）同步失效被关闭源 FD，对合并重定向（&>、&>>）同步失效 fd 2，对命名变量描述符关闭（如 {fd}>&-）保守失效已知 FD；收紧 sh/bash 短选项白名单阻断 -l、-i、-n、-D 等读取仓外配置或跳过执行的选项，并补齐 builtin 封装与 mapfile 的只读变量修改阻断。先以反例复现放行，再补齐单测与集成回归并保持合法选项与普通重定向兼容。
+
+### T-457 封堵 sed 选项终止符门禁绕过并消除 BSD 含分隔符脚本隐私泄漏
+- Status: Todo
+- Kind: fix
+- Covers: AC-117-1, AC-012-2
+- Design: MOD-11, MOD-02, IF-017, IF-025, ADR-061
+- Flow: FLOW-50
+- Scope: internal/gate/command.go, internal/gate/command_test.go, internal/app/sed_denial_privacy_integration_test.go
+- Depends: T-456
+
+修复二次独立评审在 T-454 及相邻门禁路径定位的两项高危缺陷：第一，修正 isBSDInPlaceExt 在后续参数为 -- 或其他以短横开头选项时未先排除 sed 脚本即误跳当前词的漏洞，彻底封堵 sed -i 's/a/b/' -- harness.lock 与 sed -i '1d' -- other/b.go 绕过 gate.protect / gate.write 放行；第二，修正 hasAmbiguousBSDExt 单操作数分支对包含反斜杠、斜杠或点号的非替换脚本放行的缺陷，确保真实 BSD sed -i bak '1c\SECRET'、1,/SECRET/d、1c api.SECRET 与单点后缀均保持原拦截结论且 Target 维持未知、当前与轮转事件日志零哨兵泄漏。先复现绕过与泄漏，再补齐单测与集成回归并保留合法 GNU 单文件 sed 路径归属。
+
+### T-458 修正升级指引命令阶段误判、多块与行内倒置漏报、双变量分词及测试边界
+- Status: Todo
+- Kind: fix
+- Covers: AC-118-1, AC-116-2, AC-112-1, AC-094-2
+- Design: MOD-02, IF-038, IF-092, ADR-061
+- Flow: FLOW-49
+- Scope: internal/app/upgrade_guidance.go, internal/app/collect_contract_integration_test.go, internal/app/upgrade_semantic_integration_test.go, internal/app/version_integration_test.go, internal/app/upgrade_fixtures_test.go, internal/app/evidence_integration_test.go, internal/app/approval_recovery_integration_test.go
+- Depends: T-457
+
+修复二次独立评审在 T-455 定位的语义与测试边界问题：在 upgrade_guidance.go 中区分最终全量 harness check 与规则子集检查（如 harness check cfg.02、harness check test）并过滤代码块内的 shell 注释行，避免将合规自定义代码块或汇总章节误判为步骤倒置；同时补齐跨多个围栏代码块及行内代码示例的倒置顺序检出并同步 collect_contract_integration_test.go 的 contractIssue 契约口径；修正 splitDualVarSegments 避免在“合并”“并行”等词内“并”字或修饰语顿号处拆散“暂存…根目录”；顺手收口 buildInErr 缓存重建回写检查、夹具失败目录清理及 upgradePostCheckHook 的 defer 复位，补齐正反例回归。

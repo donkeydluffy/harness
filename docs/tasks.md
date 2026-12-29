@@ -889,11 +889,11 @@ Release 1 的任务，按执行顺序编号。字段格式见 `docs/architecture
 实现 AC-104-2 所需的中断保护。此项验证恢复状态与互斥，原生中断和后代写入由 T-401 单独验收。修复父进程退出后过早移除活动标记的问题。按工作区、语言和本轮身份保护登记、交接与重复恢复。注入启动中断、等待失败、旧标记和标记换代，在丢失进程状态时拒绝复用，给出核查、找回和重跑指引。验证不能误清活动轮次、误杀无关进程或删除用户原件，确认安全后用新编号恢复，复跑非 Windows 互斥与中断测试。
 
 ### T-401 在原生 Windows 验证迟到写入和跨进程恢复
-- Status: Blocked
+- Status: Done
 - Covers: AC-104-1, AC-104-2
 - Design: MOD-02, MOD-16, IF-038, IF-097, ADR-059
 - Flow: FLOW-46
-- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_tree_integration_test.go, internal/app/windows_recovery_integration_test.go
+- Scope: internal/app/integration_concurrency_integration_test.go, internal/app/windows_tree_integration_test.go, internal/app/windows_recovery_integration_test.go, internal/app/foundation_simplification_integration_test.go, internal/app/release264_integration_test.go
 - Depends: T-400
 
 覆盖两条标准各自的 N1、E1、B1。用真实 CLI、子孙进程和同步信号控制迟到写入，父进程分别退出 0、7，另起同语言无输出命令，断言无法借用旧结果。分别终止 Harness 和测试父进程，核对忙、连续恢复、原件找回和新编号。验证独立工作区及无冲突语言可并行。保留原生系统与测试日志，跳过或仅交叉编译不能计为通过。

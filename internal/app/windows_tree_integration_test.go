@@ -37,7 +37,8 @@ func main(){
   }
   child:="leaf"
   if mode!="middle"&&exists("deep"){child="middle"}
-  c:=exec.Command(os.Args[0],child)
+  exe,e:=os.Executable();if e!=nil{panic(e)}
+  c:=exec.Command(exe,child)
   if e:=c.Start();e!=nil{panic(e)}
   if mode=="middle"{return}
   wait("started")
@@ -48,14 +49,19 @@ func main(){
   if mode=="fail"{os.Exit(7)}
 }`
 
-func winTree(t *testing.T, mode string, deep bool) string {
+func ensureWinHarnessBin(t *testing.T) {
 	t.Helper()
 	// TestMain 输出的是无扩展名的 PE 文件，供 Windows LookPath 解析同一构建。
-	if filepath.Ext(harnessBin) == "" {
+	if runtime.GOOS == "windows" && filepath.Ext(harnessBin) == "" {
 		if e := os.Link(harnessBin, harnessBin+".exe"); e != nil && !os.IsExist(e) {
 			t.Fatal(e)
 		}
 	}
+}
+
+func winTree(t *testing.T, mode string, deep bool) string {
+	t.Helper()
+	ensureWinHarnessBin(t)
 	d := t.TempDir()
 	source := filepath.Join(t.TempDir(), "main.go")
 	if e := os.WriteFile(source, []byte(treeWriter), 0600); e != nil {

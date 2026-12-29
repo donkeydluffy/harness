@@ -17,6 +17,7 @@ import (
 const emitXML = `printf '%s' '<testsuite><testcase name="good"/></testsuite>' > .harness/reports/python.xml`
 
 func concurrentProject(t *testing.T) string {
+	ensureWinHarnessBin(t)
 	cfg, _ := json.Marshal(map[string]any{"languages": []string{"python", "go"}, "tools": map[string]any{"python": map[string]string{"test": "sh run.sh"}}})
 	return writeTree(t, map[string]string{"harness.json": string(cfg), "test_x.py": "pass", "go.mod": "module sample\n\ngo 1.22\n", "x_integration_test.go": goTests("TestX"), "run.sh": `touch started
 while ! test -f release; do sleep .02; done

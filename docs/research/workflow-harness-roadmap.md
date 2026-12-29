@@ -118,7 +118,7 @@
    - **脚本与 FD 绕过（高）**：`applyRedirs`/`redirTargetFD` 未规范化前导零 FD（`03>&4`、`00<`）、未对移动关闭（`4<&0-`/`4>&3-`）失效源 FD、未对 `&>`/`&>>` 失效 fd 2、未对 `{fd}>&-` 失效已知 FD；相邻既有 `interpreterArg` 未阻断 `bash -l`/`-i`/`-n`/`-D` 及 `builtin` 写只读变量与 `mapfile`。
    - **`sed` 门禁绕过与隐私泄漏（高）**：相邻既有 `isBSDInPlaceExt` 见后续 `--` 即误跳脚本导致 `sed -i 's/a/b/' -- harness.lock` 放行；`hasAmbiguousBSDExt` 单操作数过滤 `\`/`/`/`. ` 导致真实 BSD `sed -i bak '1c\SECRET'`、`1,/SECRET/d`、`1c a.SECRET` 仍将敏感脚本写入 `Target` 与事件日志。
    - **升级指引语义误报/漏报（中）**：`commandStage` 将围栏内 `harness check cfg.02`/`test` 及 `#` 注释误判为阶段 4 全量检查，且每块重置状态漏报跨块/行内倒置；`splitDualVarSegments` 的 `tier1` 子串匹配 `"并"`/`"、"` 会在 `"合并"` 或修饰语顿号处拆散 `"暂存...根目录"`。
-4. **环境与审计卫生**：重装本机 `harness` 二进制至 `HEAD`（替换停留在 `af48a37` 的旧副本）；清理 `docs/.DS_Store` 与失效 worktree；`harness prune` 报告的 2 条 `dead-test` 经核对均为活跃用例假阳性（见第 4 节），保留不删。
+4. **环境与审计卫生**：重装本机 `harness` 二进制至 `HEAD`（替换停留在 `af48a37` 的旧副本）；清理残留的 docs/.DS_Store 与失效 worktree；`harness prune` 报告的 2 条 `dead-test` 经核对均为活跃用例假阳性（见第 4 节），保留不删。
 
 ### 3.3 阶段 1–3：原生 Windows/WSL 验收、全量汇合与受控发布
 

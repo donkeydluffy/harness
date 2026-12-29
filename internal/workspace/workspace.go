@@ -238,6 +238,8 @@ type Config struct {
 	IntegrationInputs map[string][]string `json:"integrationInputs,omitempty"`
 	// Tools 按语言覆盖格式化检查（format）与静态检查（lint）命令（AC-014-3）。
 	Tools map[string]map[string]string `json:"tools"`
+	// PlatformTests 按语言与目标平台声明可选的补充集成测试命令（FR-120，ADR-062）。
+	PlatformTests map[string]map[string]string `json:"-"`
 	// Stability 是依赖稳定性与扇出的阈值（规则 deps.05、deps.06，AC-036-2、AC-036-3）。
 	Stability Stability `json:"stability"`
 	// Baseline 是基线分支；test.06 与变异测试取 HEAD 与它的合并基点（AC-022-3、AC-023-1）。
@@ -305,6 +307,48 @@ func DefaultConfig() *Config {
 	return cfg
 }
 
+func parseConfigJSON(src []byte, cfg *Config) error {
+	type configAlias Config
+	aux := struct {
+		*configAlias
+		Tools map[string]map[string]json.RawMessage `json:"tools"`
+	}{configAlias: (*configAlias)(cfg)}
+	if err := json.Unmarshal(src, &aux); err != nil {
+		return err
+	}
+	if aux.Tools == nil {
+		return nil
+	}
+	cfg.Tools = map[string]map[string]string{}
+	for name, fields := range aux.Tools {
+		strMap := map[string]string{}
+		for k, raw := range fields {
+			if k == "platformTests" {
+				var pm map[string]string
+				if err := json.Unmarshal(raw, &pm); err != nil {
+					return fmt.Errorf("tools.%s.platformTests 须为平台到命令的字符串映射：%w", name, err)
+				}
+				if len(pm) > 0 {
+					if cfg.PlatformTests == nil {
+						cfg.PlatformTests = map[string]map[string]string{}
+					}
+					cfg.PlatformTests[name] = pm
+				}
+				continue
+			}
+			var v string
+			if err := json.Unmarshal(raw, &v); err != nil {
+				return fmt.Errorf("tools.%s.%s 须为字符串：%w", name, k, err)
+			}
+			strMap[k] = v
+		}
+		if len(strMap) > 0 {
+			cfg.Tools[name] = strMap
+		}
+	}
+	return nil
+}
+
 // LoadConfig 读取配置，缺省字段填默认值；文件不存在时返回默认配置（IF-010）。
 //
 // harness:IF-010
@@ -318,7 +362,7 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("读取配置 %s：%w", path, err)
 	}
 	// 只覆盖文件中出现的字段，其余保持默认值。
-	if err := json.Unmarshal(src, cfg); err != nil {
+	if err := parseConfigJSON(src, cfg); err != nil {
 		return nil, fmt.Errorf("解析配置 %s：%w", path, err)
 	}
 	if err := cfg.validateInputs(); err != nil {

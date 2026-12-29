@@ -9,9 +9,10 @@ import (
 
 // LangSetting 是一种语言合并后的设置（AC-061-1，ADR-033）。
 type LangSetting struct {
-	Format, Lint, Test, Mutation string // 命令
-	Cwd                          string // 相对项目根的工作目录，缺省为 "."
-	Runner                       string // CI 运行该语言任务的机器，缺省为语言配置包的 Runner，再缺省为 ubuntu-latest
+	Format, Lint, Test, Mutation string            // 命令
+	Cwd                          string            // 相对项目根的工作目录，缺省为 "."
+	Runner                       string            // CI 运行该语言任务的机器，缺省为语言配置包的 Runner，再缺省为 ubuntu-latest
+	PlatformTests                map[string]string // 可选的按目标平台补充集成测试命令（FR-120，ADR-062）
 }
 
 // Lang 返回语言 name 的设置：项目配置 tools.<name> 中非空的字段优先，其余取语言配置包（IF-034）的默认值。
@@ -46,6 +47,14 @@ func (c *Config) Lang(name string) LangSetting {
 			}
 			if v := strings.TrimSpace(ov["runner"]); v != "" {
 				set.Runner = v
+			}
+		}
+		if pm := c.PlatformTests[name]; len(pm) > 0 {
+			set.PlatformTests = map[string]string{}
+			for plat, cmd := range pm {
+				if v := strings.TrimSpace(cmd); v != "" {
+					set.PlatformTests[plat] = v
+				}
 			}
 		}
 	}

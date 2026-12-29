@@ -1522,7 +1522,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 复现 Linux/WSL2 下 `/tmp` 位于独立挂载点时 `git rev-parse --show-toplevel` 输出 `fatal: not a git repository (or any parent up to mount point ` 导致 `vcs.Open` 误报 `无法确认 Git 仓库` 而非 `ErrNotRepo` 的缺陷；兼容两类标准非仓库提示并在向上核查 `.git` 后返回 `ErrNotRepo`，在 `internal/vcs/vcs_test.go` 补充跨挂载点提示解析与真实非 Git 目录回归测试。
 
 ### T-460 扩展 MOD-09 配置与快照支持同语言多平台集成记录加载与校验
-- Status: Todo
+- Status: Done
 - Covers: AC-120-1
 - Design: MOD-09, IF-062, IF-096, ADR-062
 - Flow: FLOW-52

@@ -26,6 +26,19 @@ func (c *Config) validateInputs() error {
 			}
 		}
 	}
+	for language, pm := range c.PlatformTests {
+		if _, ok := lang.PackFor(language); !ok || len(c.Languages) > 0 && !slices.Contains(c.Languages, language) {
+			return fmt.Errorf("tools.%s.platformTests 未知或未启用的语言", language)
+		}
+		for plat, cmd := range pm {
+			if !ValidPlatform(plat) {
+				return fmt.Errorf("tools.%s.platformTests.%s 平台标识无效", language, plat)
+			}
+			if strings.TrimSpace(cmd) == "" {
+				return fmt.Errorf("tools.%s.platformTests.%s 命令不能为空", language, plat)
+			}
+		}
+	}
 	return nil
 }
 
@@ -52,7 +65,14 @@ func sortedPatterns(patterns []string) []string {
 }
 
 func (s *Snapshot) inputConfigHash(language string) (string, error) {
+	return s.inputConfigHashFor(language, "")
+}
+
+func (s *Snapshot) inputConfigHashFor(language, cmdOverride string) (string, error) {
 	set := s.Config.Lang(language)
+	if cmdOverride != "" {
+		set.Test = cmdOverride
+	}
 	patterns := sortedPatterns(s.Config.IntegrationInputs[language])
 	cfg, _ := json.Marshal([]any{language, set.Test, set.Cwd, patterns, s.Config.SourcePaths, s.Config.TestReports})
 	h := sha256.New()
@@ -64,7 +84,7 @@ func (s *Snapshot) inputConfigHash(language string) (string, error) {
 	}
 	defer root.Close()
 	var selections []string
-	if e := s.inputFiles(root, language, files, &selections); e != nil {
+	if e := s.inputResourcesFor(root, language, set, files, &selections, nil, nil); e != nil {
 		return "", e
 	}
 	if len(selections) > 0 {
@@ -102,7 +122,10 @@ func (s *Snapshot) inputFiles(root *os.Root, language string, files map[string]b
 }
 
 func (s *Snapshot) inputResources(root *os.Root, language string, files map[string]bool, selections *[]string, goPkgs map[string]bool, goEmbeds *[]embedScope) error {
-	set := s.Config.Lang(language)
+	return s.inputResourcesFor(root, language, s.Config.Lang(language), files, selections, goPkgs, goEmbeds)
+}
+
+func (s *Snapshot) inputResourcesFor(root *os.Root, language string, set LangSetting, files map[string]bool, selections *[]string, goPkgs map[string]bool, goEmbeds *[]embedScope) error {
 	patterns := sortedPatterns(s.Config.IntegrationInputs[language])
 	names := languageConfigs(language)
 	matched := map[string]bool{}

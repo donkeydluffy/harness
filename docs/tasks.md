@@ -1506,3 +1506,47 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-457
 
 修复二次独立评审在 T-455 定位的语义与测试边界问题：在 upgrade_guidance.go 中区分最终全量 harness check 与规则子集检查（如 harness check cfg.02、harness check test）并过滤代码块内的 shell 注释行，避免将合规自定义代码块或汇总章节误判为步骤倒置；同时补齐跨多个围栏代码块及行内代码示例的倒置顺序检出并同步 collect_contract_integration_test.go 的 contractIssue 契约口径；修正 splitDualVarSegments 避免在“合并”“并行”等词内“并”字或修饰语顿号处拆散“暂存…根目录”；顺手收口 buildInErr 缓存重建回写检查、夹具失败目录清理及 upgradePostCheckHook 的 defer 复位，补齐正反例回归。
+
+## Release 26.5（批次 31）
+
+按 CHG-091、ADR-062 与 FLOW-52 执行。先补齐跨文件系统挂载点 Git 识别修复与同语言跨平台集成测试证据分片及汇总能力，使共享检出与远端双平台 CI 均可严格通过 `task.08` 与 `test.02`，随后顺次完成 `T-431`、`T-410` 与 `T-432`。每项任务非文档/非生成改动不超过 400 行，保持 `Current-Release: 26` 与既有模块扇出上限不变。
+
+### T-459 修复 MOD-07 vcs.Open 跨文件系统挂载点误判非 Git 目录
+- Status: Todo
+- Kind: fix
+- Covers: AC-013-1
+- Design: MOD-07, IF-007
+- Scope: internal/vcs/vcs.go, internal/vcs/vcs_test.go
+- Depends:
+
+复现 Linux/WSL2 下 `/tmp` 位于独立挂载点时 `git rev-parse --show-toplevel` 输出 `fatal: not a git repository (or any parent up to mount point ` 导致 `vcs.Open` 误报 `无法确认 Git 仓库` 而非 `ErrNotRepo` 的缺陷；兼容两类标准非仓库提示并在向上核查 `.git` 后返回 `ErrNotRepo`，在 `internal/vcs/vcs_test.go` 补充跨挂载点提示解析与真实非 Git 目录回归测试。
+
+### T-460 扩展 MOD-09 配置与快照支持同语言多平台集成记录加载与校验
+- Status: Todo
+- Covers: AC-120-1
+- Design: MOD-09, IF-062, IF-096, ADR-062
+- Flow: FLOW-52
+- Scope: internal/workspace/lang.go, internal/workspace/workspace.go, internal/workspace/integration.go, internal/workspace/integration_inputs.go, internal/workspace/integration_outputs.go, internal/workspace/integration_test.go, internal/workspace/integration_platform_test.go
+- Depends:
+
+在 `internal/workspace/lang.go` 与 `internal/workspace/workspace.go` 为语言工具配置新增可选 `PlatformTests map[string]string`（JSON 标签 `platformTests,omitempty`）；在 `internal/workspace/integration.go` 与关联文件实现可移植平台标识校验、`IntegrationPathFor(language, platform)`（主记录仍为 `.harness/reports/integration-<语言>.json`，平台补充记录为 `.harness/reports/integration-<语言>--<平台>.json`）、`IntegrationRun.Platform` 字段与 `IntegrationRunFor(language, platform)`（共用同一 `IntegrationInputs(language)`，绑定该平台命令摘要与脚本/输出路径校验）；扩展 `loadReports()` 同时校验并加载全部主记录与平台补充记录，拒绝非法平台名、跨记录重复 `RunID`、报告路径重叠及输入或命令过期，将全部有效报告用例并入 `Snapshot.Tests`，并在 integration_platform_test.go 补充单元测试。
+
+### T-461 实现 MOD-16 同语言跨平台集成执行、平台分片暂存与原子汇总
+- Status: Todo
+- Covers: AC-120-1, AC-120-2
+- Design: MOD-16, IF-097, IF-096, IF-062, IF-061, IF-008, ADR-062
+- Flow: FLOW-52
+- Scope: internal/toolrun/integration.go, internal/toolrun/integration_guard.go, internal/toolrun/integration_shard.go, internal/toolrun/integration_platform_test.go
+- Depends: T-460
+
+在 `internal/toolrun/` 实现 `IntegrationPlatform(s *workspace.Snapshot, only, platform string) error`：当 `platform != ""` 时校验 `only != ""`、平台标识合法、`platform == runtime.GOOS`（禁止在非目标操作系统伪造平台证据）且已配置对应 `platformTests` 命令；使用独立平台锁与活动标记（`<语言>--<平台>`），隔离旧输出时仅移动本平台先前报告或命令输出路径、绝不误删主平台或其他平台的有效报告，且拒绝产出与其他平台记录重叠的报告路径。扩展 `stageCI` 与 `Collect` 支持平台补充分片目录 `.harness/session/shards/harness-reports-<语言>--<平台>/` 及带 `Platform` 字段的 `integration.manifest`（无需重复上传 `lint`/`unit`），整组核验流水线标识、跨片唯一 `RunID`、当前输入摘要与目标/祖先路径无冲突后原子排他落盘；在 integration_platform_test.go 补充单元测试。
+
+### T-462 接入 MOD-01/MOD-02 --platform 命令行入口与 FR-120 端到端集成验收
+- Status: Todo
+- Covers: FR-120
+- Design: MOD-01, MOD-02, MOD-09, MOD-16, IF-038, IF-096, IF-097, FLOW-52, ADR-062
+- Flow: FLOW-52
+- Scope: internal/app/run.go, internal/app/run_test.go, internal/cli/cli.go, internal/cli/cli_test.go, internal/app/platform_integration_test.go
+- Depends: T-459, T-461
+
+在 `internal/app/run.go` 新增 `RunPlatform(root, kind, lang, platform string)` 并在 `internal/cli/cli.go` 为 `harness check integration` 接入 `--platform <平台>` 参数解析与帮助说明（对 `collect` 及非 `integration` 种类或缺少 `--lang` 时明确报错拒绝）；在 platform_integration_test.go 完整覆盖 `FR-120` 全部 6 例（`AC-120-1/N1,E1,B1` 与 `AC-120-2/N1,E1,B1`），验证多平台有效报告按用例合并通过 `test.02` 与 `task.08`、非目标 OS 伪造执行/路径重叠/任一平台失败/单侧过期/全平台跳过均阻断、主分片与平台补充分片正反序 `collect` 与全量 `harness check` 0 违规、非法分片冲突零写入及单平台/多语言/产品模式兼容。

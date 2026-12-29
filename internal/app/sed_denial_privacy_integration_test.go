@@ -78,14 +78,20 @@ func TestSedDenialPrivacy_AC_117_1_N1_AC_117_1_E1_AC_117_1_B1(t *testing.T) {
 			t.Fatalf("越界事件 files 应含规范化路径 other/b.go：%+v", ev.Files)
 		}
 
-		// 指向受保护文件时应拒绝并记录规范化相对路径
-		code, stdout, stderr = runGateRaw(t, d, "claudecode", "PreToolUse", claudeBash(d, `sed -i .bak 's/old/new/g' ./harness.lock`))
-		if code != 0 || !strings.Contains(stdout, `"permissionDecision":"deny"`) || !strings.Contains(stderr, "[gate.protect]") {
-			t.Fatalf("受保护文件 BSD sed 应返回拒绝输出且退出码 0，实际 code=%d stdout=%s stderr=%s", code, stdout, stderr)
-		}
-		evProtect := latestDenial(t, d)
-		if !evProtect.Blocked || !contains(evProtect.Rules, "gate.protect") || !contains(evProtect.Files, "harness.lock") {
-			t.Fatalf("受保护文件事件应记录 harness.lock：%+v", evProtect)
+		// 指向受保护文件时应拒绝并记录规范化相对路径（含 -- 选项终止符）
+		for _, cmd := range []string{
+			`sed -i .bak 's/old/new/g' ./harness.lock`,
+			`sed -i 's/old/new/g' -- harness.lock`,
+			`sed -i '1d' -- harness.lock`,
+		} {
+			code, stdout, stderr = runGateRaw(t, d, "claudecode", "PreToolUse", claudeBash(d, cmd))
+			if code != 0 || !strings.Contains(stdout, `"permissionDecision":"deny"`) || !strings.Contains(stderr, "[gate.protect]") {
+				t.Fatalf("受保护文件 sed（%s）应返回拒绝输出且退出码 0，实际 code=%d stdout=%s stderr=%s", cmd, code, stdout, stderr)
+			}
+			evProtect := latestDenial(t, d)
+			if !evProtect.Blocked || !contains(evProtect.Rules, "gate.protect") || !contains(evProtect.Files, "harness.lock") {
+				t.Fatalf("受保护文件事件（%s）应记录 harness.lock：%+v", cmd, evProtect)
+			}
 		}
 
 		// 统计与历史回查正常
@@ -182,6 +188,11 @@ func TestSedDenialPrivacy_AC_117_1_N1_AC_117_1_E1_AC_117_1_B1(t *testing.T) {
 			{"unknown_sed_flag", `sed -i --unknown-opt 's/old/` + sentinel + `/g' other/b.go`},
 			{"bare_suffix_non_subst", `sed -i bak '1c` + sentinel + `' other/b.go`},
 			{"bare_suffix_non_subst_no_file", `sed -i bak '1c` + sentinel + `'`},
+			{"bsd_backslash_cmd", `sed -i bak '1c\` + sentinel + `'`},
+			{"bsd_regex_address_slash", `sed -i bak '1,/` + sentinel + `/d'`},
+			{"bsd_dotted_token", `sed -i bak '1c token.` + sentinel + `'`},
+			{"bsd_single_dot_suffix", `sed -i . '1c token.` + sentinel + `'`},
+			{"bsd_dash_dash_non_subst", `sed -i bak -- '1c\` + sentinel + `' other/b.go`},
 		}
 
 		for _, tc := range cases {

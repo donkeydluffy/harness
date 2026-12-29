@@ -262,6 +262,15 @@ func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
 		{`sed -i$EXT --quiet -l80 -- '/foo\/bar/s/a\/b/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
 		{`sed -i .bak -n --line-length 80 'y/ab/cd/' other/b.go`, "gate.write", "other/b.go"},
 		{`sed -i .bak 's/a/` + sentinel + `/g' ./harness.lock`, "gate.protect", "harness.lock"},
+		{`sed -i 's/a/b/' -- harness.lock`, "gate.protect", "harness.lock"},
+		{`sed -i '1d' -- harness.lock`, "gate.protect", "harness.lock"},
+		{`sed -i '1d' -- other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i '1d' -n harness.lock`, "gate.protect", "harness.lock"},
+		{`sed -i bak -- 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i bak -e 's/a/` + sentinel + `/g' other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i bak --expression '1d' -l80 other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i bak --file=x.sed --line-length 80 other/b.go`, "gate.write", "other/b.go"},
+		{`sed -i .bak -- '1c\` + sentinel + `' other/b.go`, "gate.write", "other/b.go"},
 	}
 	for _, tc := range confirmedCases {
 		d := Decide(s, Request{Kind: Command, Command: tc.cmd})
@@ -294,6 +303,12 @@ func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
 		`sed -i '' -- "$EXPR" other/b.go`,
 		`sed -i bak '1c` + sentinel + `' other/b.go`,
 		`sed -i bak '1c` + sentinel + `'`,
+		`sed -i bak '1c\` + sentinel + `'`,
+		`sed -i bak '1,/` + sentinel + `/d'`,
+		`sed -i bak '1c token.` + sentinel + `'`,
+		`sed -i . '1c token.` + sentinel + `'`,
+		`sed -i 1d '1c\` + sentinel + `'`,
+		`sed -i bak -- '1c\` + sentinel + `' other/b.go`,
 		`sed -e '1d' -i bak other/b.go`,
 	} {
 		d := Decide(s, Request{Kind: Command, Command: cmd})
@@ -310,11 +325,19 @@ func TestSedWriteTargetsAndPrivacy_IF_017(t *testing.T) {
 	if d := Decide(s, Request{Kind: Command, Command: `sed -i '1d' other/b.go src/a.go`}); d.Allow || d.Rule != "gate.write" || d.Detail == nil || d.Detail.Target != "" {
 		t.Errorf("multi-file ambiguous GNU sed must still block with unknown target: %+v", d)
 	}
+	if d := Decide(s, Request{Kind: Command, Command: `sed -i '' -- harness.lock`}); d.Allow || d.Rule != "gate.protect" || d.Detail == nil || d.Detail.Target != "" {
+		t.Errorf("ambiguous empty-ext -- harness.lock must block with gate.protect and unknown target: %+v", d)
+	}
 	if d := Decide(s, Request{Kind: Command, Command: `sed -i --no-file-after`}); !d.Allow {
 		t.Errorf("no operand after -i: %+v", d)
 	}
-	if hasAmbiguousBSDExt([]sedArg{{val: "a/b", static: true}, {val: "c", static: true}}, 0, false) {
-		t.Error("path with slash is not bare suffix")
+	if hasAmbiguousBSDExt([]sedArg{{val: "a/b", static: true}, {val: "c", static: true}}, 0, false) ||
+		hasAmbiguousBSDExt([]sedArg{{val: "bak", static: true}, {val: "--quiet", static: true}}, 0, false) {
+		t.Error("hasAmbiguousBSDExt boundary")
+	}
+	if isSimpleSedCommand("") || !isSimpleSedCommand("1,2d") || !isSimpleSedCommand("$d") || isSimpleSedCommand("1z") ||
+		isPlainTargetPath(sedArg{val: "/abs/p", static: true}) || isPlainTargetPath(sedArg{val: "bare", static: true}) || isPlainTargetPath(sedArg{val: "a\\b.go", static: true}) {
+		t.Error("sed command/path helper boundary")
 	}
 	if parseSedWord(nil).static || isASCIIUint("") || isASCIIUint("1a") || isBSDInPlaceExt([]sedArg{{val: ".bak", static: true}}, 0, false) {
 		t.Error("sed helper boundary")

@@ -540,7 +540,7 @@ func sedTargets(args []sedArg) []cmdTarget {
 						if !hasScript && !(i+1 < len(args) && args[i+1].static && (strings.HasPrefix(args[i+1].val, "-") || looksLikeSedScript(args[i+1].val))) {
 							hasScript = true
 						}
-					case next.val == "" || (!strings.HasPrefix(next.val, "-") && isBSDInPlaceExt(args, i+1, hasScript)):
+					case (next.val == "" && isEmptyBSDExt(args, i+1, hasScript)) || (!strings.HasPrefix(next.val, "-") && isBSDInPlaceExt(args, i+1, hasScript)):
 						i++
 					case !strings.HasPrefix(next.val, "-") && !looksLikeSedScript(next.val) && hasAmbiguousBSDExt(args, i+1, hasScript):
 						uncertain = true
@@ -576,40 +576,144 @@ func isKnownSedLongNoArg(a string) bool {
 	return strings.HasPrefix(a, "--line-length=")
 }
 
+func isEmptyBSDExt(args []sedArg, idx int, hasScript bool) bool {
+	if hasScript || idx+1 >= len(args) || !args[idx+1].static || args[idx+1].val != "--" {
+		return true
+	}
+	optScript, firstNonOpt, nonOpt := scanSedTail(args[idx+1:])
+	if optScript || nonOpt != 1 {
+		return true
+	}
+	return firstNonOpt.static && looksLikeSedScript(firstNonOpt.val)
+}
+
+func scanSedTail(tail []sedArg) (optScript bool, firstNonOpt sedArg, nonOpt int) {
+	afterDash := false
+	for i := 0; i < len(tail); i++ {
+		a := tail[i]
+		if !afterDash && a.static {
+			if a.val == "--" {
+				afterDash = true
+				continue
+			}
+			if strings.HasPrefix(a.val, "--") {
+				switch {
+				case a.val == "--expression" || a.val == "--file":
+					optScript = true
+					i++
+				case strings.HasPrefix(a.val, "--expression=") || strings.HasPrefix(a.val, "--file="):
+					optScript = true
+				case a.val == "--line-length":
+					i++
+				}
+				continue
+			}
+			if strings.HasPrefix(a.val, "-") && len(a.val) > 1 {
+				skipNext := false
+			cluster:
+				for k := 1; k < len(a.val); k++ {
+					switch a.val[k] {
+					case 'e', 'f':
+						optScript = true
+						skipNext = k == len(a.val)-1 && !a.attachedEmpty
+						break cluster
+					case 'l':
+						if k == len(a.val)-1 && !a.attachedEmpty {
+							skipNext = i+1 < len(tail) && tail[i+1].static && isASCIIUint(tail[i+1].val)
+						} else if isASCIIUint(a.val[k+1:]) {
+							break cluster
+						}
+					}
+				}
+				if skipNext {
+					i++
+				}
+				continue
+			}
+		}
+		if nonOpt == 0 {
+			firstNonOpt = a
+		}
+		nonOpt++
+	}
+	return optScript, firstNonOpt, nonOpt
+}
+
 func isBSDInPlaceExt(args []sedArg, idx int, hasScript bool) bool {
 	if idx+1 >= len(args) {
 		return false
 	}
 	cur, nxt := args[idx].val, args[idx+1]
+	if looksLikeSedScript(cur) || strings.ContainsAny(cur, "/\\") {
+		return false
+	}
+	dotExt := len(cur) > 1 && cur[0] == '.' && cur != ".."
 	if nxt.static && strings.HasPrefix(nxt.val, "-") {
+		optScript, firstNonOpt, nonOpt := scanSedTail(args[idx+1:])
+		if hasScript || optScript {
+			return nonOpt >= 1
+		}
+		if firstNonOpt.static && looksLikeSedScript(firstNonOpt.val) {
+			return true
+		}
+		return dotExt && nonOpt >= 2
+	}
+	if dotExt {
 		return true
 	}
-	if len(cur) > 1 && cur[0] == '.' && cur != ".." && !strings.ContainsAny(cur, "/\\") {
-		return true
-	}
-	return !hasScript && !looksLikeSedScript(cur) && nxt.static && looksLikeSedScript(nxt.val)
+	return !hasScript && nxt.static && looksLikeSedScript(nxt.val)
 }
 
-// hasAmbiguousBSDExt 判断 -i 后接非点号裸词时是否存在 BSD 后缀与 GNU 脚本/文件操作数歧义。
+func isSimpleSedCommand(s string) bool {
+	if s == "" {
+		return false
+	}
+	cmd := s[len(s)-1]
+	switch cmd {
+	case 'd', 'p', 'q', 'Q', 'n', 'N', 'h', 'H', 'g', 'G', 'x', 'l', '=':
+	default:
+		return false
+	}
+	addr := s[:len(s)-1]
+	if addr == "" || addr == "$" || isASCIIUint(addr) {
+		return true
+	}
+	left, right, ok := strings.Cut(addr, ",")
+	return ok && isASCIIUint(left) && (right == "$" || isASCIIUint(right))
+}
+
+func isPlainTargetPath(a sedArg) bool {
+	if !a.static || a.glob || a.val == "" || strings.HasPrefix(a.val, "/") || strings.HasPrefix(a.val, "-") {
+		return false
+	}
+	if !strings.ContainsAny(a.val, "/.") {
+		return false
+	}
+	for i := 0; i < len(a.val); i++ {
+		c := a.val[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == '/') {
+			return false
+		}
+	}
+	return true
+}
+
+// hasAmbiguousBSDExt 判断 -i 后接非点号裸词（或单点）时是否存在 BSD 后缀与 GNU 脚本/文件操作数歧义。
 func hasAmbiguousBSDExt(args []sedArg, idx int, hasScript bool) bool {
 	if idx+1 >= len(args) || strings.ContainsAny(args[idx].val, "/\\") {
 		return false
 	}
-	nonOpt := 0
-	for _, a := range args[idx+1:] {
-		if a.static && strings.HasPrefix(a.val, "-") {
-			continue
-		}
-		nonOpt++
-	}
-	if hasScript {
+	optScript, firstNonOpt, nonOpt := scanSedTail(args[idx+1:])
+	if hasScript || optScript {
 		return nonOpt >= 1
 	}
 	if nonOpt >= 2 {
 		return true
 	}
-	nxt := args[idx+1]
-	return nonOpt == 1 && nxt.static && !strings.ContainsAny(nxt.val, "/\\.")
+	if nonOpt != 1 {
+		return false
+	}
+	return !(isSimpleSedCommand(args[idx].val) && isPlainTargetPath(firstNonOpt))
 }
 
 func isASCIIUint(s string) bool {

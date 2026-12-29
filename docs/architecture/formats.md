@@ -255,6 +255,7 @@ Release 16 领域事件锚点与快照（FR-072，ADR-044）：在 8 种已注�
 - 每个作业依次执行 `harness check integration --lang <语言>`、`harness check lint --lang <语言>`、`harness check unit --lang <语言>`。仅传输本次新建的 `.harness/session/shards/harness-reports-<语言>/`。单语言单作业省略 --lang，无须另行汇总。
 - 每片含 `integration.manifest`、`lint.manifest`、`unit.manifest` 三份 JSON，字段为 Job、Language、RunID、Files。Job 等于流水线标识，RunID 与本片记录的 runId 一致且跨片唯一。Files 逐项给出 path 和 hash。集成清单依次列出已排序的原始报告及运行记录，另两份分别列出本轮 lint 和 unit 文件。各文件保留仓库相对路径。
 - 多语言作业完成后，在同一提交的干净检出下载至上述独立目录，执行 `harness check collect [--json]`。它拒绝 --lang，不运行语言工具。先在内存中统一核对配置语言全集、输入、来源、清单、归属、全部目标路径与祖先目录的等价及文件—父目录冲突、以及文件字节，全部通过后再排他创建文件；任一分片（含末片）冲突时零写入退出。缺片、多片、编号不符、额外文件、父子路径冲突或目标已存在均非零退出。保留现场，核对标识，重跑分片后在新检出重试。汇总成功再执行 `harness check smoke` 和 `harness check`。
+- **同语言跨平台补充分片**（FLOW-52，ADR-062）：语言配置可声明可选的 `platformTests.<平台>` 命令。在对应目标操作系统上运行 `harness check integration --lang <语言> --platform <平台>`（要求 `<平台>` 仅含可移植字符 `[a-z0-9-]+` 且等于 `runtime.GOOS`），产出 `.harness/reports/integration-<语言>--<平台>.json`（`version: 2`，附带 `"platform": "<平台>"` 字段，与主记录共享同一份 `IntegrationInputs` 但各自绑定命令摘要与互不重叠的报告路径）。启用 `HARNESS_SHARD_ID` 时，补充分片暂存至 `.harness/session/shards/harness-reports-<语言>--<平台>/` 并仅写出带 `Platform` 字段的 `integration.manifest`（无需重复上传 `lint`/`unit`）。`harness check collect` 拒绝 `--platform`，自动识别并整组校验主语言分片与全部平台补充分片后原子还原。只读验收合并同一语言全部有效记录的报告，按用例判定“至少一平台通过且全平台零失败”方为覆盖，全部平台均为 skipped 时仍阻断。
 
 非功能需求可声明测量（AC-027-2）：
 

@@ -1424,6 +1424,7 @@
     "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
     "ADR-060": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
     "ADR-061": "sha256:8b5f5075bb7656b1b2cd198aeac11d0a4c5057f6ad5af16b0ae0077b24c74baf",
+    "ADR-062": "sha256:aa5533c47cbc6b831ba3a59916c42d66a665c08d932e296d0b3be8b08135f648",
     "CHG-001": "sha256:5226a6da8954f94bedfecedde9d4567415507233bb6b9ba570679b3198b099f4",
     "CHG-002": "sha256:3bc37a559f863e46003df42921748e725ee77ed64a2e83bf18c064c5d72cf117",
     "CHG-003": "sha256:0ce85cdae4b10648ac115017008f04197561a5e1b9fcf4de1b4164dd08bf4f80",
@@ -1672,7 +1673,7 @@
     "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
     "IF-036": "sha256:af97130d728b45acec7590afd188d5bfa43856e8ad5918cc644c4f9f7d30f9ab",
     "IF-037": "sha256:16245cb12efaea30a5bda7cef503e0cbd127ec026b2d7e5f5181229353adfe73",
-    "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+    "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
     "IF-039": "sha256:7987edf5cc222fc7da64f9c1c632757401f0f23827dbb2574ecf10cb04c12cf2",
     "IF-040": "sha256:db562ff67d56e41b7ec84de2c14b714c9ab2850e23c1ef335f708990fa60528e",
     "IF-041": "sha256:4d808ee2e88b41a59e4e5a6d24129feca9732381e3f043de6a4013f526dd4657",
@@ -1730,8 +1731,8 @@
     "IF-093": "sha256:7d6f41c1f875f0e8c0da8359843f444f575beac5879199a64042c9f9ced5662d",
     "IF-094": "sha256:ebe81c21152ea1bcecde2deca5e9cdf9b70babfcea12601842c29d9b90da1a0d",
     "IF-095": "sha256:728dd3275a7e24012bb805f8251a6068089eba931daa097a3142bd15095abb30",
-    "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-    "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
+    "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+    "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
     "IF-098": "sha256:ccb5cb9f5a4c3e985550efd676857a655f09d969649265f8be60c65ab5865b9c",
     "IF-099": "sha256:dcd5a432a59d094961df7f2410e7af7e86011e1775b92ea3c26597c2cdd1e6e1",
     "NFR-001": "sha256:e84888edd5ea355775910f97c888e0cea30e801c52713d1b87dc6dcead05ade9",
@@ -1845,24 +1846,24 @@
   },
   "units": {
     "ADR-001": {
-      "at": "2026-12-26T07:15:39Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:28Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:7163bb89a9c9ec64cc94c66f2ad507b3e9387b135da21584b9bc4e1a9ca44c2b",
       "upstream": {
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
         "NFR-001": "sha256:16ece13bf07aa4984deea4e210fae799b0723538938cf2de3c98a02da05576f5",
         "NFR-002": "sha256:82738bf54f1cb55a353165438ec43f5742d0e5ec581329721734e93d06a6a886"
       }
     },
     "ADR-002": {
-      "at": "2026-12-26T07:15:40Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:31Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:8e10529630e6b8606ddaeddebf6948907c2d7f3fcb0008b0fc6e63a9ca1ed311",
       "upstream": {
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
         "FR-006": "sha256:9ada3a326d4333e1185fb2a06684196e93dcd4df1dc737b30c387857ce8c7fb1",
         "MOD-03": "sha256:ce19fbdb24773cafd624e4775765a894d54686d80e5bce9393dd363c1614925c",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "NFR-005": "sha256:4cd120220be6a4eca030c530c838307e72ed864eb3ffd8003e8e5469350f6c96"
       }
     },
@@ -1915,26 +1916,26 @@
       }
     },
     "ADR-007": {
-      "at": "2026-12-26T07:16:00Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:54Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:9e5f951e4faf426d8c2ea7596611674146c45233e590fdc1dffb1cf2ee062a18",
       "upstream": {
         "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "MOD-04": "sha256:2c1a5c9fa30302b64ee5f46d8379fba7e4b6d42bcb61d040a399b304ebd4c997",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "NFR-003": "sha256:d1bf4705e9ca55bfd51649526c6422bec41bd010db213bfc94b58d8a9bcd8b6e"
       }
     },
     "ADR-008": {
-      "at": "2026-12-26T07:15:45Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:33Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:6281afdaad97da7f54384b77e8c7ae719d11fb814385914f1d3e703cf98c319f",
       "upstream": {
         "FLOW-01": "sha256:b077d4951a8c95d76aefee5b5beb34c389ed2b0ae2a2467b3a53be64c60e223a",
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
         "FR-039": "sha256:b91b973e0e29320e0d4fe7fbe9a7d6bc724eabd6e6df06f3dd57945cb2cedb60",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1"
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2"
       }
     },
     "ADR-009": {
@@ -1966,22 +1967,22 @@
       }
     },
     "ADR-011": {
-      "at": "2026-12-26T07:15:47Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:35Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:6875353fe3ff79d778cacea819bc93d00810d44e8ddb8aea26203a03817924b9",
       "upstream": {
         "FLOW-11": "sha256:a44f6a1b40df3489415ac3088a26b08ab072106fd49329afcd982407f7db9986",
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-021": "sha256:80d475f0f2ac93c6ae093a91b29083a61b1c2285b826990ee83b17ec315aec23",
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-08": "sha256:bcd9bbbd7f995a7c83845817990aea33e7fe19f7b5aec216b3d9dd781f23d503",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406"
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
     "ADR-012": {
-      "at": "2026-12-26T07:15:48Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:37Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:c53cab7a410a2099680b259efed231858a7784246eb1257b9c375e8c8f08b640",
       "upstream": {
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
@@ -1990,7 +1991,7 @@
         "FR-051": "sha256:7bd0934620e541924ec843442af2ebd874f9c0b6d44be1be61f3a3659a3e8b84",
         "FR-052": "sha256:8489677566027f291fd7cd00fa595d467c7d366834c42251dbde7a8f8fa06cfb",
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
         "MOD-18": "sha256:516b0bd4af36e9c2f401794d0f00986b413f8447561eb5337ceea9848b5cf31a"
@@ -2017,13 +2018,13 @@
       }
     },
     "ADR-015": {
-      "at": "2026-12-26T07:15:49Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:39Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:e0148eac4c186e5a36c037d88ce5ce6b1ac1f2df5e6c2e2da8dd0fd3e6b3a46c",
       "upstream": {
         "FR-053": "sha256:cc50039cd3243ab909132397cdc4c457a2bceb209f80df4ce78d85e1c64e4b7b",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-17": "sha256:687246b337364e486d619932bc69b990c1132d22256776680e5f08aeeea6d069"
@@ -2039,26 +2040,26 @@
       }
     },
     "ADR-017": {
-      "at": "2026-12-26T07:15:49Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:42Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:abe8c5ea25b0f2bcbb793eb1479bc3605ed18aaca61654a0f7bfc8aae3d9ecf3",
       "upstream": {
         "EXT-02": "sha256:f72541ec4289e6294a6367568b7b86660ff081487d1dc820eba9be1c47a372c8",
         "EXT-03": "sha256:e3cf7c2f58224827585b5d8b6b747bd04bcfb8bc13098d30d78d8eb0505f800d",
         "EXT-04": "sha256:5dc45dfc561df1874bf98fdd23b6e5a88c66a850a3cb6765895018b8e9b637b8",
         "FR-048": "sha256:d5976659ffb61d8f3eccb9b6485c47a203e34d6851cfed05a049a7e1eee21189",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f"
       }
     },
     "ADR-018": {
-      "at": "2026-12-26T07:15:50Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:44Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:d77fc9b069abcf6b38ec168a9c12a8d6fc035f75589b49568751d216acade9f4",
       "upstream": {
         "FR-056": "sha256:80652549b77c1c4f32db15dd3e6155eaa84aead029266f17aefd1bb9cb3ea047",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f"
       }
     },
@@ -2077,8 +2078,8 @@
       }
     },
     "ADR-020": {
-      "at": "2026-12-26T07:15:52Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:47Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:bd48598ad871a8761005d74f6e3072525efd6a305bf742370dc7feeb71fd5c81",
       "upstream": {
         "FR-022": "sha256:ec9c0cdae6b981a7db5f1e43a2da8b7963c0deeacb9125036d40c49eefc94bbb",
@@ -2086,7 +2087,7 @@
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-07": "sha256:a38d726c6cc54d54ce39c55a26a7d825af6273d0fe8fe5d3db1786cb20f4b5f6",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406"
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
     "ADR-021": {
@@ -2100,12 +2101,12 @@
       }
     },
     "ADR-022": {
-      "at": "2026-12-26T07:15:54Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:49Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:e3f13e51c7756f318b6e66fda910eb4980fdb2e767a9f253cf18255e0a839539",
       "upstream": {
         "FR-036": "sha256:14b7f16d009729b9780d9472930e35985f8d782136b7df76cedea1bd80ab3668",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640"
       }
     },
@@ -2122,60 +2123,60 @@
       }
     },
     "ADR-024": {
-      "at": "2026-12-26T07:16:03Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:57Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:a177636204e25206b85058f9893e3ce8fe7020de53227efa78629064d8b54ce2",
       "upstream": {
         "FR-028": "sha256:ad9714699e00b4c691a320aa5b2867c36502a91c3078009597552a6f439a8506",
         "FR-032": "sha256:5fd1e24a792f21c83419545233cb0e279c08dfea19c8a42e076e36faeb58d7d9",
         "IF-044": "sha256:d24e4036ec5ee7b60b0588d1dbf8af3aa3aee2ffc4b00b8ccb1937b07f103154",
         "IF-045": "sha256:73e4b012da6c49a557e75955daeb8b8852f8173a5bac5831758c340b391bc7f0",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-19": "sha256:e7ceeac24e27b59d216989c3b539651c744629ec1a01facbffbfc4bf1268406b"
       }
     },
     "ADR-025": {
-      "at": "2026-12-26T07:16:04Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:29:59Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:437f192da69210265c329ed5e2049730232589b784be08c6981fd94878a3848a",
       "upstream": {
         "FR-026": "sha256:6aaefd0079f44c0918fe0c48edd112a51151b4ae13d5dafd6f4d1ccecdde4bb9",
         "IF-046": "sha256:6809c35f50f5e47d12a3d70f2f84c0fbea4521a012559d21eb3444f50b014168",
         "IF-047": "sha256:3e5f146a77179fbfe772561262f48e2ba3e30c9490244651cf2f9435371d6e7b",
         "IF-051": "sha256:6205a0da1bf0faf60f36ddc7aee2b70f9155a260559c238b424e9d8bf604cced",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
         "MOD-03": "sha256:ce19fbdb24773cafd624e4775765a894d54686d80e5bce9393dd363c1614925c",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
         "MOD-20": "sha256:f683426ae6c982e573f170db7480b037eb71ca3c812561a4b22ebccff793acad",
         "NFR-001": "sha256:16ece13bf07aa4984deea4e210fae799b0723538938cf2de3c98a02da05576f5",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
     "ADR-026": {
-      "at": "2026-12-26T07:16:05Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:01Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:3c0cc7fdb7240b8dfe813786e69d7369fae2e5b7b0e2d85e6752eeb8c73c57b0",
       "upstream": {
         "FR-027": "sha256:8b8fbc2ad648f1865cd0a5066712312f09491012c1aaea77a9f8f9d32a77bfae",
         "IF-048": "sha256:d1cc0626979a0a10c17733242f173c9f6c5b43a925a10aef2d19c08fb84f2109",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-08": "sha256:bcd9bbbd7f995a7c83845817990aea33e7fe19f7b5aec216b3d9dd781f23d503",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406"
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
     "ADR-027": {
-      "at": "2026-12-26T07:16:06Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:03Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:118c38967d873b143ea949db281a3bcdae886fc9756c71f60efa38226a3442ce",
       "upstream": {
         "EXT-02": "sha256:f72541ec4289e6294a6367568b7b86660ff081487d1dc820eba9be1c47a372c8",
         "FR-029": "sha256:ebe337f8439c4579a2066f9ae428f52096f20b018659e447b2e0be27bd55e032",
         "FR-044": "sha256:9f96d1f6f89f94e774ee1e7feae90f6960063bb22d7f0b8881eadea299e8b41b",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-12": "sha256:c86b7ee0cc1c2212e29430b16b6bd3f665b975cda007fb42f310440575523651",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
@@ -2197,8 +2198,8 @@
       }
     },
     "ADR-029": {
-      "at": "2026-12-26T07:16:09Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:05Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:d195f6cdd9912f634377f4b05e3bc22841c1a945115736b924adb7fd5d4b7dfc",
       "upstream": {
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
@@ -2209,7 +2210,7 @@
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
         "IF-057": "sha256:11c40463e6673b0541cb02da036105b7a509aecec87294d2875e93e73c4a56f5",
         "IF-058": "sha256:2c90c658c09790b63a7e1e4c46bb2200d4faef91dd013c98beab616ae2cbe781",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-21": "sha256:8c586286c665f8c0088264c47c6ef2dc02af8fae277f11d4b45778771dee7b6f",
@@ -2218,21 +2219,21 @@
       }
     },
     "ADR-030": {
-      "at": "2026-12-26T07:16:10Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:07Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:eca92b784224458fce9771e2ed13de681035065211862932275272325b297d1e",
       "upstream": {
         "FR-012": "sha256:1c2216e0486b89e089719c349b638ed0007d440a46a54bfed3f44c15078d3cd6",
         "FR-025": "sha256:e36356939ca670e4d6a9f843d60e6fcf8f7d5ab522f51a4a9d059c5776278b27",
         "IF-025": "sha256:3bdaf767f02b3879bea97589ddf5de510408aae1c245073c3e82050813d7b6d0",
         "IF-059": "sha256:3585e74e8dfeef4d87d150514f5e0e81e77052d51697ccf4fb83553c7ce2046b",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f"
       }
     },
     "ADR-031": {
-      "at": "2026-12-26T07:16:11Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:09Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:20cd47bef29770bd8b87a672955dc7e503fb1a0f7a2e6583af602ffd10cb9c2f",
       "upstream": {
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
@@ -2242,7 +2243,7 @@
         "IF-030": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
         "IF-040": "sha256:db562ff67d56e41b7ec84de2c14b714c9ab2850e23c1ef335f708990fa60528e",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
@@ -2262,8 +2263,8 @@
       }
     },
     "ADR-033": {
-      "at": "2026-12-26T07:16:13Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:11Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:33d3a52d515df4f3f714cfcd4ae2d07dbd2f54194e44337da92724e4ed6d8c02",
       "upstream": {
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
@@ -2275,13 +2276,13 @@
         "IF-030": "sha256:9fbea787340235b1dbe715d6a95cacb5fdbcf2d992cfb0a64026282b565adcae",
         "IF-031": "sha256:416201ee72669466a303996c35d5df5589d117b89687fa440b717cef8b70fe8a",
         "IF-033": "sha256:eb43d45dbd1ee379b4965f7714266c6730826f4cd918d4d58fa30e58005e034d",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
         "IF-061": "sha256:bb8ac72c2ce1823db953936f017f6c9d2c4684da28f1e2acf1f4509817e456fe",
         "IF-062": "sha256:8ccf2a10cb3c434753d92c0b877d955f82361ff508e7a152388df85f72633e25",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
         "MOD-17": "sha256:687246b337364e486d619932bc69b990c1132d22256776680e5f08aeeea6d069",
         "MOD-23": "sha256:fc6829302aa9d2531c9aa337f519b18559a90e6bc39fb20a79a310195ec51fc8"
       }
@@ -2307,8 +2308,8 @@
       }
     },
     "ADR-035": {
-      "at": "2026-12-26T07:16:15Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:12Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:372360206cc4ce99c63318628eec85333ef93d9c2b48a2cf3475ae5d928431f0",
       "upstream": {
         "EXT-01": "sha256:b6da69e42eca8e5d262cfe5561f63dab65f61ed1e2ae73293a38113333887d8e",
@@ -2325,13 +2326,13 @@
         "IF-046": "sha256:6809c35f50f5e47d12a3d70f2f84c0fbea4521a012559d21eb3444f50b014168",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
         "NFR-006": "sha256:82b9850a82fdbfd748a82757ca1c6fac9a9306fa26d662fc704d0e5f8b0d03a4"
       }
     },
     "ADR-036": {
-      "at": "2026-12-26T07:16:16Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:14Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:a73c69ac44305d188913c93d19a3a8dd6119850699c84dd24c85039046cd1d3c",
       "upstream": {
         "FR-013": "sha256:ae1f0e29aee562bbe437a1fb28246e935423966da67c8af35f7f31132da36361",
@@ -2340,13 +2341,13 @@
         "FR-065": "sha256:b80e124dd1c0059d2a75e9a228749ff3867616076483393078c16e6d85184180",
         "IF-014": "sha256:20595aa1bdf9929971f8700a3b56d30ac8e99b4f012b9a9c549f27b15ab877a6",
         "IF-024": "sha256:5795ec661970936f6aae33e512ca2c950bdbe21ec3d07b2bb8dea4eca2097c6a",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640"
       }
     },
     "ADR-037": {
-      "at": "2026-12-26T07:16:18Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:16Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:c4d32fb391afc75564270e2d6ecc2a3a960655a3aa84bb0a7d50dd63b3103749",
       "upstream": {
         "EXT-05": "sha256:18ae9031bfa87b264dd7c6b06986d15eee4c87611de5f96223f292ca44adc73e",
@@ -2358,9 +2359,9 @@
         "IF-055": "sha256:0487a60e40c22ff787ad9be1d19411b6c45e90e37123c18849b1e55753cf9f7f",
         "IF-056": "sha256:e597e8699ff8a9cd593d8e28a660d65f7fc127e76d110335f5c5dca7af0d8676",
         "IF-057": "sha256:11c40463e6673b0541cb02da036105b7a509aecec87294d2875e93e73c4a56f5",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-21": "sha256:8c586286c665f8c0088264c47c6ef2dc02af8fae277f11d4b45778771dee7b6f",
         "MOD-22": "sha256:072effb964fc52ae7db5f8c2fc77ff376656304f8e5b9fa0784815313f246e07",
         "NFR-010": "sha256:d4ac03ded517da20f6bbd1c306d62f00c0ca8dd889479fac3a717b8f45f4a59b"
@@ -2396,8 +2397,8 @@
       }
     },
     "ADR-040": {
-      "at": "2026-12-26T07:16:26Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:19Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:7e6d83e187f2b791743d95fa3c25cfcb09f71268a23addc14abc45c1946b38df",
       "upstream": {
         "FR-011": "sha256:cad0b788485a655d3d2a8c3a0a66528488e321ed644bf05be0209f62223b5e0b",
@@ -2412,18 +2413,18 @@
         "IF-027": "sha256:00e5b4378b0ddea71745e4655bfee554ace206cbf492d0b48f2ce97c23d0a2e4",
         "IF-029": "sha256:6cd78a1a031e252337e3913d0638a49a28cb461f5f67366561dc284da1f3ea68",
         "IF-064": "sha256:a662ba3d17a4a47871e5962c944ebeb39c8b9ed9bfdb4e167cb037a01b966935",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b"
       }
     },
     "ADR-041": {
-      "at": "2026-12-26T07:16:28Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:20Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:bca6a904d27fb1d534c70f1de23bf4e14cf88e081ed8a3ea8087b8c5baa4bfbe",
       "upstream": {
         "FR-069": "sha256:3b989c01b3b40dde55f3a41f8d207ebd856829d1faa5dd4cc5f7675a166f9f2e",
@@ -2433,44 +2434,44 @@
         "IF-066": "sha256:15921d1631771e9422087b078898f4ea911378bcbd42fc366ebca3146b03a758",
         "IF-067": "sha256:ead13b4c78bc8e8fb29b3cb5eeb42408e02e0feef2488a223312c6a342ef4770",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406"
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
     "ADR-042": {
-      "at": "2026-12-26T07:16:30Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:22Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
       "upstream": {
         "FLOW-18": "sha256:2c16f75d3e622c4ae9d643a4256d34efd7237981e2ea1bc095c816993e8c2f36",
         "FR-070": "sha256:906bdd6a27204da0d83d62ded7498763f82832b047abe26ed809706cb1614e83",
         "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-24": "sha256:4f18238bd68e7f79c1e9f2c2a01073010399e6582f60543f8c9e0f036fbde95e"
       }
     },
     "ADR-043": {
-      "at": "2026-12-26T07:16:31Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:23Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
       "upstream": {
         "FLOW-19": "sha256:4f390adb7319c5d62804726cb0e9b1fdc4516bf294f9bf679680d64725222bc9",
         "FR-071": "sha256:ba46412d9dd2dd360e9435f6696fc50acf4d4cc6238038f02619c05eaf715244",
         "IF-069": "sha256:b732ca37dba389412df36399ccc51eeb0eb31668dc722299fa86448a04f8ed72",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-17": "sha256:687246b337364e486d619932bc69b990c1132d22256776680e5f08aeeea6d069",
         "MOD-24": "sha256:4f18238bd68e7f79c1e9f2c2a01073010399e6582f60543f8c9e0f036fbde95e"
       }
     },
     "ADR-044": {
-      "at": "2026-12-26T07:16:33Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:25Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:3e85662801ae32cc295203bb3407180fc29b5bca70affdbc1b23c7d3ca5c3dd6",
       "upstream": {
         "FLOW-12": "sha256:ca90542c05409d9e7821059dfaf4a5fbe53b94de57bf917da54edb3dd5d3f839",
@@ -2478,36 +2479,36 @@
         "FR-072": "sha256:41b556b6a9af8ed79960a26d3194a543ca48b2b01d90d809ecfbea6f11456448",
         "IF-035": "sha256:3eb5fdd271cc696ae931803f4141f41a5839f4276a11dcdb2d1cf9cab3024d32",
         "IF-039": "sha256:7987edf5cc222fc7da64f9c1c632757401f0f23827dbb2574ecf10cb04c12cf2",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-03": "sha256:ce19fbdb24773cafd624e4775765a894d54686d80e5bce9393dd363c1614925c",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b",
         "MOD-24": "sha256:4f18238bd68e7f79c1e9f2c2a01073010399e6582f60543f8c9e0f036fbde95e"
       }
     },
     "ADR-045": {
-      "at": "2026-12-26T07:16:34Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:26Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
       "upstream": {
         "FLOW-21": "sha256:ea827e8f90114c63e551b32e540cfab4923b2812d02b3693befbef5d4d8045e5",
         "FR-073": "sha256:45bdb19ffee7bcd00aa56afcaa2f02283251e547e8802f436a2457cd52ddd0a0",
         "IF-070": "sha256:943354e6737c74a4380bba71603a4f8a6ca3e103a2276ade098e44e071428ec8",
         "IF-071": "sha256:7e050e7057c0be2f7c707392f2e30caf5a3589e3d8a2d31c70e8214caf874b02",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-07": "sha256:a38d726c6cc54d54ce39c55a26a7d825af6273d0fe8fe5d3db1786cb20f4b5f6",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
         "MOD-19": "sha256:e7ceeac24e27b59d216989c3b539651c744629ec1a01facbffbfc4bf1268406b",
         "MOD-24": "sha256:4f18238bd68e7f79c1e9f2c2a01073010399e6582f60543f8c9e0f036fbde95e"
       }
     },
     "ADR-046": {
-      "at": "2026-12-26T07:16:35Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:27Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:2157de041ca660b14d2abe9f39509117a233f7c56c4d00f081b2ca3dd7322e5a",
       "upstream": {
         "FLOW-22": "sha256:12587f2742de07e5cd33a901ed834ba7685c337d946fb2c8fd383bccfd36d334",
@@ -2516,8 +2517,8 @@
         "IF-068": "sha256:7534a9b8d601b378bb5c19cbdbffcb48e63f873555e6faed7c30725f5902a057",
         "IF-072": "sha256:09c9f8a0ced7ceef4665e750704a9199aa6b3a2cb572064a764f81539c4b990b",
         "IF-073": "sha256:aa44c3609d773d8b4420b249475571f639376fb65fc518a625c07310d7a34e23",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b",
@@ -2525,8 +2526,8 @@
       }
     },
     "ADR-047": {
-      "at": "2026-12-26T07:16:35Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:29Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:23500701b6a6a1ceded451aa45fb9843f423543634b5a7367f27d9d91851e37b",
       "upstream": {
         "FLOW-23": "sha256:86ccc558842782cd314bea81fab2404665abe29fe65d59062aae05784630c4c5",
@@ -2539,19 +2540,19 @@
         "IF-075": "sha256:fa50620562523321d084385a4453b705e9a7b695add4d686cf662e48afd81632",
         "IF-076": "sha256:11069c1f888638752e3ba85378d4e13338ca4ad906e9e8a165f434031c4b3f1f",
         "IF-077": "sha256:155817dc5ea441212ab9dfc6a5754315a8037d4085562a38fff6e3f7c5edfcf6",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b"
       }
     },
     "ADR-048": {
-      "at": "2026-12-26T07:16:36Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:30Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:b2a4350e7776a5086e435dfb588b286ea72adddee02f690ecc8c24e3c563bc14",
       "upstream": {
         "FLOW-24": "sha256:b3dd1a3650ead90ec15a9cdb5327975942f6a60484a6bbecae488cb27bd0d775",
@@ -2564,15 +2565,15 @@
         "IF-078": "sha256:a2a1aa3aac79d15f55d4767f183542a0b2d1c315e4d50cc434c37544e363f89d",
         "IF-079": "sha256:6240d0e47f901be21805ae4668e067aee655da1491ebb92212ae1f9d13ab35eb",
         "IF-080": "sha256:e1cb6e53da09f3c809e6bf460bb377b87c7996fedcc5c4ffb3ad417852b1c39f",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-19": "sha256:e7ceeac24e27b59d216989c3b539651c744629ec1a01facbffbfc4bf1268406b"
       }
     },
     "ADR-049": {
-      "at": "2026-12-26T07:16:37Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:31Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:66a1d24e58f9d550f94af5564c8f6121833465ecf8d9709df7ea387a96b82f66",
       "upstream": {
         "FLOW-27": "sha256:3b0546ad2661ec71899855f8c92cd7ad27da826167bdd743a8350ad9dde3de6d",
@@ -2585,18 +2586,18 @@
         "IF-082": "sha256:03247c3dc189126b00853edf3830f2e849f9a9e04110ba0eb4046858bde22b00",
         "IF-083": "sha256:aa3c09ef281b967d9eb5d96255d75de1097a2723a8611a520ecbdb780fa66961",
         "IF-084": "sha256:d9d759ae2b359a1c70924f63f7385c68d07d3c5ebf424400750121798f2f1939",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6"
       }
     },
     "ADR-050": {
-      "at": "2026-12-26T07:16:38Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:32Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:6167d5f80e16eb61dddd297410a1602b6082664d29b2c04368b4b71c1e081b35",
       "upstream": {
         "ADR-042": "sha256:c5fb76cc2a438b8f842c39afd08c047dd87715acd8db10800841fe050cf5429b",
@@ -2617,9 +2618,9 @@
         "IF-085": "sha256:06b2a36617abef41cacc658feb0786011e8c79ff4dc4350d0e3d058d093cc2c1",
         "IF-086": "sha256:d399bb02d7794090b2fc41825f142c4d0a4755bec94bbd1a31c857959789182e",
         "IF-087": "sha256:e070a6686fbadb74db54c4933dad0e950780c9b481d1540083957de980c23136",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b",
@@ -2668,15 +2669,15 @@
       }
     },
     "ADR-053": {
-      "at": "2026-12-26T07:16:41Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:35Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:1450138fbe8cae7b776b243760311c028407b6a416973fcce8716879df97c85f",
       "upstream": {
         "ADR-043": "sha256:af5d23d8168348d73102f11ff0d35508318211167d4cb2e83339ed366cb2dda3",
         "ADR-045": "sha256:efe5f8d0df05266a094de3e4a0426319f9d7699456d63e24a9733ab87046e6a3",
         "ADR-048": "sha256:b2a4350e7776a5086e435dfb588b286ea72adddee02f690ecc8c24e3c563bc14",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-14": "sha256:6b01518126141eaeb05f142e283273d11639b27ae7cb51c1843378b0983fd114",
@@ -2688,8 +2689,8 @@
       }
     },
     "ADR-054": {
-      "at": "2026-12-26T07:16:42Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:37Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:e0d3839cbb33ed9b83e68a4f5de01fde3283c7289995753b33ed41d60a68affe",
       "upstream": {
         "ADR-001": "sha256:7163bb89a9c9ec64cc94c66f2ad507b3e9387b135da21584b9bc4e1a9ca44c2b",
@@ -2710,10 +2711,10 @@
         "IF-090": "sha256:88b61ebd8e69a9d7e7b45a3cbeb3cf49067d80ed42fe3bfd7fd275892c0f54ce",
         "IF-091": "sha256:91f1d93b17cfe3006f0d6641f41748dd3bbf959296f39c0149af83480771c93c",
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
         "MOD-15": "sha256:7ddc0a5ef852ebd270eaa4f705d206ed7454f73ad96a191f0875262174c2d03b",
@@ -2723,8 +2724,8 @@
       }
     },
     "ADR-055": {
-      "at": "2026-12-26T07:16:43Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:38Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:e59359e594723fdb0d8935870e04eded09bdb6e8ee9936dd7261fe37720ba164",
       "upstream": {
         "ADR-027": "sha256:118c38967d873b143ea949db281a3bcdae886fc9756c71f60efa38226a3442ce",
@@ -2743,8 +2744,8 @@
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
         "IF-093": "sha256:7d6f41c1f875f0e8c0da8359843f444f575beac5879199a64042c9f9ced5662d",
         "IF-094": "sha256:ebe81c21152ea1bcecde2deca5e9cdf9b70babfcea12601842c29d9b90da1a0d",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
         "MOD-07": "sha256:a38d726c6cc54d54ce39c55a26a7d825af6273d0fe8fe5d3db1786cb20f4b5f6",
         "MOD-12": "sha256:c86b7ee0cc1c2212e29430b16b6bd3f665b975cda007fb42f310440575523651",
@@ -2755,8 +2756,8 @@
       }
     },
     "ADR-056": {
-      "at": "2026-12-26T07:16:44Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:39Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:b51ff7fc6a2add45b464a2e3b1825b69555e6f6d2e5102ad21b25eafb14bd1ed",
       "upstream": {
         "ADR-013": "sha256:7bd7978f791945f78f5684375309e5202e812d1c73312c2a4c4b35c6ba2d4f65",
@@ -2769,18 +2770,18 @@
         "IF-079": "sha256:6240d0e47f901be21805ae4668e067aee655da1491ebb92212ae1f9d13ab35eb",
         "IF-090": "sha256:88b61ebd8e69a9d7e7b45a3cbeb3cf49067d80ed42fe3bfd7fd275892c0f54ce",
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "NFR-001": "sha256:16ece13bf07aa4984deea4e210fae799b0723538938cf2de3c98a02da05576f5",
         "NFR-002": "sha256:82738bf54f1cb55a353165438ec43f5742d0e5ec581329721734e93d06a6a886"
       }
     },
     "ADR-057": {
-      "at": "2026-12-26T07:16:45Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:40Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:a8edb3ee6a88ba8404d578dde25932e01629841be3962be57809a9fb6d30ccf4",
       "upstream": {
         "FLOW-35": "sha256:157a6a436868e911f5fb5a7906543d4beae100b4678d2cd432fda3fe1bfb5786",
@@ -2792,14 +2793,14 @@
         "FR-094": "sha256:bbf0da417da949e71f8de1937bfaaf70650113c4ed153e017380920d6882d13e",
         "FR-095": "sha256:85a1dccac8df47e60e506292eab6e3865079db23c13d9018b10885131458af5c",
         "IF-095": "sha256:728dd3275a7e24012bb805f8251a6068089eba931daa097a3142bd15095abb30",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
         "IF-098": "sha256:ccb5cb9f5a4c3e985550efd676857a655f09d969649265f8be60c65ab5865b9c"
       }
     },
     "ADR-058": {
-      "at": "2026-12-26T07:16:46Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:41Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:53850ec935a28fb5d73f893b62162bec60227d3cc6b8b6693620bbb3212b4031",
       "upstream": {
         "FLOW-39": "sha256:bde141624653affc10d19872348bbdaf649f34cace3176d846fa663df013c343",
@@ -2819,15 +2820,15 @@
         "IF-025": "sha256:3bdaf767f02b3879bea97589ddf5de510408aae1c245073c3e82050813d7b6d0",
         "IF-086": "sha256:d399bb02d7794090b2fc41825f142c4d0a4755bec94bbd1a31c857959789182e",
         "IF-095": "sha256:728dd3275a7e24012bb805f8251a6068089eba931daa097a3142bd15095abb30",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
         "IF-098": "sha256:ccb5cb9f5a4c3e985550efd676857a655f09d969649265f8be60c65ab5865b9c",
         "IF-099": "sha256:dcd5a432a59d094961df7f2410e7af7e86011e1775b92ea3c26597c2cdd1e6e1"
       }
     },
     "ADR-059": {
-      "at": "2026-12-26T07:16:47Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:43Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
       "upstream": {
         "FLOW-40": "sha256:359575897efc4f734a579dfa192b17b0c1f066dc7575bdf3d88b3132cd9efd1b",
@@ -2839,15 +2840,15 @@
         "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
         "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
         "IF-020": "sha256:fe71a68ca2dc9dfb1f4e10bd1d0d17df8b08a2f22865f8dda86f83b02e293995",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
         "IF-091": "sha256:91f1d93b17cfe3006f0d6641f41748dd3bbf959296f39c0149af83480771c93c",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d"
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857"
       }
     },
     "ADR-060": {
-      "at": "2026-12-26T07:16:49Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:44Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
       "upstream": {
         "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
@@ -2869,17 +2870,17 @@
         "IF-020": "sha256:fe71a68ca2dc9dfb1f4e10bd1d0d17df8b08a2f22865f8dda86f83b02e293995",
         "IF-022": "sha256:f8ee1aa47063e618c1b658de1772829788fab113df4c6e2b930ad133589d2244",
         "IF-025": "sha256:3bdaf767f02b3879bea97589ddf5de510408aae1c245073c3e82050813d7b6d0",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
         "IF-044": "sha256:d24e4036ec5ee7b60b0588d1dbf8af3aa3aee2ffc4b00b8ccb1937b07f103154",
         "IF-091": "sha256:91f1d93b17cfe3006f0d6641f41748dd3bbf959296f39c0149af83480771c93c",
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d"
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857"
       }
     },
     "ADR-061": {
-      "at": "2026-12-26T07:17:03Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:45Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:8b5f5075bb7656b1b2cd198aeac11d0a4c5057f6ad5af16b0ae0077b24c74baf",
       "upstream": {
         "ADR-060": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
@@ -2898,23 +2899,23 @@
         "IF-017": "sha256:7a518bf27a1fc38aabf1a18f16e0affda543f2d4566ac85d0ac2bee75c6bfbe7",
         "IF-020": "sha256:fe71a68ca2dc9dfb1f4e10bd1d0d17df8b08a2f22865f8dda86f83b02e293995",
         "IF-025": "sha256:3bdaf767f02b3879bea97589ddf5de510408aae1c245073c3e82050813d7b6d0",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
         "IF-044": "sha256:d24e4036ec5ee7b60b0588d1dbf8af3aa3aee2ffc4b00b8ccb1937b07f103154",
         "IF-045": "sha256:73e4b012da6c49a557e75955daeb8b8852f8173a5bac5831758c340b391bc7f0",
         "IF-091": "sha256:91f1d93b17cfe3006f0d6641f41748dd3bbf959296f39c0149af83480771c93c",
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
-        "MOD-01": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
         "MOD-03": "sha256:ce19fbdb24773cafd624e4775765a894d54686d80e5bce9393dd363c1614925c",
         "MOD-05": "sha256:050fe3073c52d892d4601434563d971de16ad99fbc46ada41a241e0ac179f640",
         "MOD-06": "sha256:925dbfed3f30740828edc83cf601257b1caa4ca3f5f0d6d23c5938eaededc691",
         "MOD-07": "sha256:a38d726c6cc54d54ce39c55a26a7d825af6273d0fe8fe5d3db1786cb20f4b5f6",
-        "MOD-09": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
         "MOD-11": "sha256:043306f2ebe825846c20413cc727eb3014637fd365b76aa31a2557317183045f",
         "MOD-13": "sha256:972e9e08e20580c17905e4078c0cee421f71f04c1ae36be6a9fd3bf50f7d05d6",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
         "MOD-17": "sha256:687246b337364e486d619932bc69b990c1132d22256776680e5f08aeeea6d069",
         "MOD-18": "sha256:516b0bd4af36e9c2f401794d0f00986b413f8447561eb5337ceea9848b5cf31a",
         "MOD-19": "sha256:e7ceeac24e27b59d216989c3b539651c744629ec1a01facbffbfc4bf1268406b",
@@ -2922,6 +2923,18 @@
         "MOD-21": "sha256:8c586286c665f8c0088264c47c6ef2dc02af8fae277f11d4b45778771dee7b6f",
         "MOD-22": "sha256:072effb964fc52ae7db5f8c2fc77ff376656304f8e5b9fa0784815313f246e07",
         "MOD-23": "sha256:fc6829302aa9d2531c9aa337f519b18559a90e6bc39fb20a79a310195ec51fc8"
+      }
+    },
+    "ADR-062": {
+      "at": "2026-12-29T11:30:46Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:aa5533c47cbc6b831ba3a59916c42d66a665c08d932e296d0b3be8b08135f648",
+      "upstream": {
+        "FLOW-52": "sha256:8e0b600f1a1f8d46ed728a7e29f6e763edbc4291db5480786d9823ff862a50d3",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857"
       }
     },
     "EXT-01": {
@@ -3432,6 +3445,14 @@
       "hash": "sha256:40f1c392f122c45b25a44a18bb24bcb0b6d25b94c9f9f161d091b51224d0e836",
       "upstream": {
         "FR-119": "sha256:89513ab54497e6b6ceec7d4a5ee47e32851741c0397de70c6e00eca8e2a8628b"
+      }
+    },
+    "FLOW-52": {
+      "at": "2026-12-29T11:29:12Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:8e0b600f1a1f8d46ed728a7e29f6e763edbc4291db5480786d9823ff862a50d3",
+      "upstream": {
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "FR-001": {
@@ -4592,9 +4613,9 @@
       }
     },
     "IF-038": {
-      "at": "2026-12-26T07:15:27Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+      "at": "2026-12-29T11:29:19Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
       "upstream": {
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-021": "sha256:80d475f0f2ac93c6ae093a91b29083a61b1c2285b826990ee83b17ec315aec23",
@@ -4614,7 +4635,8 @@
         "FR-112": "sha256:8fec3a6323629846daa5cfa3e348665683a473393ac0ba073ff20c7542baf9d9",
         "FR-114": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
         "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
-        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e"
+        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "IF-039": {
@@ -5116,9 +5138,9 @@
       }
     },
     "IF-096": {
-      "at": "2026-12-26T07:15:30Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
+      "at": "2026-12-29T11:29:22Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
       "upstream": {
         "FR-093": "sha256:591fe3a4ea1a6c7dc9544771c8ef39057fdabdf5f039342e19be4cbdcc8a2e35",
         "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
@@ -5131,13 +5153,14 @@
         "FR-109": "sha256:ed2d60fd0ee2add76f32526f4d6760e9316c5c22d7bfaf5db0af616a28b543c4",
         "FR-111": "sha256:fde12e4d481fabac96ad190bd2ac2d3dd51b72ca4df98be723170b1e5b2a1692",
         "FR-114": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
-        "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5"
+        "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "IF-097": {
-      "at": "2026-12-26T07:15:34Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
+      "at": "2026-12-29T11:29:24Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
       "upstream": {
         "FR-093": "sha256:591fe3a4ea1a6c7dc9544771c8ef39057fdabdf5f039342e19be4cbdcc8a2e35",
         "FR-097": "sha256:8c1d7a412f60c7a4bb93e0af6e9a6b38d6d5fe7730604a24c4ee6f4cc87a630d",
@@ -5154,7 +5177,8 @@
         "FR-111": "sha256:fde12e4d481fabac96ad190bd2ac2d3dd51b72ca4df98be723170b1e5b2a1692",
         "FR-114": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
         "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
-        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e"
+        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "IF-098": {
@@ -5176,9 +5200,9 @@
       }
     },
     "MOD-01": {
-      "at": "2026-12-26T07:15:37Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:e55c784c02d4b6610b7022bb1b1b474c36d656d651fa18910146ab46df79a4e1",
+      "at": "2026-12-29T11:29:26Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-007": "sha256:d863073ba654aa998b476cd992e918c477e310111ea76cfad4af7602172db7f1",
@@ -5216,13 +5240,14 @@
         "FR-113": "sha256:31e888988787204e9b8a706b132ae0ec58f3c1e83574471f6f3ddf95845e22b9",
         "FR-117": "sha256:52857f164a2b9342ee1616f1e347b541ab2d74b88f050aa0f23d6472221a5a4d",
         "FR-118": "sha256:e0eca6cf0bdc74f76952c2b06ffbd83c3eb6cd7ff88c648317cb4c72f1656313",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919",
         "NFR-002": "sha256:82738bf54f1cb55a353165438ec43f5742d0e5ec581329721734e93d06a6a886"
       }
     },
     "MOD-02": {
-      "at": "2026-12-26T07:15:37Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
+      "at": "2026-12-29T11:29:26Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
       "upstream": {
         "FR-001": "sha256:bcf8817cb290c6fff9338fa6c2e441a857f3b5b3d9e39a73896ade4cdfa0457c",
         "FR-004": "sha256:d4f54a5653dbf5fa9a72b15399e4c8f7b3bc8b51dc5e376c90db32f60adbede3",
@@ -5275,7 +5300,8 @@
         "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
         "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e",
         "FR-117": "sha256:52857f164a2b9342ee1616f1e347b541ab2d74b88f050aa0f23d6472221a5a4d",
-        "FR-118": "sha256:e0eca6cf0bdc74f76952c2b06ffbd83c3eb6cd7ff88c648317cb4c72f1656313"
+        "FR-118": "sha256:e0eca6cf0bdc74f76952c2b06ffbd83c3eb6cd7ff88c648317cb4c72f1656313",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "MOD-03": {
@@ -5425,9 +5451,9 @@
       }
     },
     "MOD-09": {
-      "at": "2026-12-26T07:15:37Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1568305f07a9203c45a8183f2d1e8568d488609dd5529da2f5823142e614717c",
+      "at": "2026-12-29T11:29:26Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
       "upstream": {
         "FR-003": "sha256:311889ffbb147673106c37d513855ddb1c1c4b4dfd0876bf499df2eea340183a",
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
@@ -5462,7 +5488,8 @@
         "FR-109": "sha256:ed2d60fd0ee2add76f32526f4d6760e9316c5c22d7bfaf5db0af616a28b543c4",
         "FR-111": "sha256:fde12e4d481fabac96ad190bd2ac2d3dd51b72ca4df98be723170b1e5b2a1692",
         "FR-114": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
-        "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5"
+        "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "MOD-10": {
@@ -5610,9 +5637,9 @@
       }
     },
     "MOD-16": {
-      "at": "2026-12-26T07:15:37Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406",
+      "at": "2026-12-29T11:29:26Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990",
       "upstream": {
         "FR-014": "sha256:06f3cc79e1fb8e42beec48df5970232aadc1aba53e6c1e846382aadf5618eb80",
         "FR-021": "sha256:80d475f0f2ac93c6ae093a91b29083a61b1c2285b826990ee83b17ec315aec23",
@@ -5639,7 +5666,8 @@
         "FR-111": "sha256:fde12e4d481fabac96ad190bd2ac2d3dd51b72ca4df98be723170b1e5b2a1692",
         "FR-114": "sha256:9ffb38744f8b517acbc5350a5391c592bf80c2902d75f1bffcbb46205b668dd5",
         "FR-115": "sha256:e4781ec519d7e404e00f57bf4f8bb794d386f32271d5f083096dfb017965bcb5",
-        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e"
+        "FR-116": "sha256:546967d4da7da09c714fb99c4a3a5d9835a53f618e7489431d6bcae665794f9e",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919"
       }
     },
     "MOD-17": {
@@ -7252,8 +7280,8 @@
       }
     },
     "T-410": {
-      "at": "2026-12-26T07:17:05Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:47Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:faabc8c72d7df73af1017cb09cc81ec304a2266ea5fbc0db55ac8da459f722b6",
       "upstream": {
         "ADR-059": "sha256:088677fccdd0a74803e1f0d390eb4a633cf34539b968d932b2778ab6611ea846",
@@ -7264,10 +7292,10 @@
         "FR-104": "sha256:c27265b2d430d728bc3c374cbbe4937f345242b7eb152e6d570d04d84d062547",
         "FR-105": "sha256:2cd95fb6533d30835aaa4b7a2b13005b9283d53463a44cd636a68df4c648addc",
         "FR-106": "sha256:6b4271c75d3b798d63465fae3717d3586668aff9886941db3f6afb8b87d38384",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff"
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8"
       }
     },
     "T-411": {
@@ -7584,22 +7612,22 @@
       }
     },
     "T-431": {
-      "at": "2026-12-26T07:48:53Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:47Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:cd1ebf77fdeee07c082c2f3fd6bf64128d986d578223f3f3820462d71048fd09",
       "upstream": {
         "ADR-060": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
         "FLOW-48": "sha256:8d856e0388b70c2b860190a7b91a5045966c9f781323932c896bd600095df63a",
         "FR-110": "sha256:bdb00005310a7255224c7d5008f8bf846026a58c93089c5abbce9d2bbcdeecce",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff",
-        "MOD-16": "sha256:855ba941153bb0223cca9f8d30ec52eacce4e13d81c02eb6811d8db9fe27c406"
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
     "T-432": {
-      "at": "2026-12-29T02:33:03Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
+      "at": "2026-12-29T11:30:47Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
       "hash": "sha256:44148ad4b7be0646697b0fc354e5b87e11b22036ac3f20f4ef03cab23131a13e",
       "upstream": {
         "ADR-060": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
@@ -7622,15 +7650,15 @@
         "FR-117": "sha256:52857f164a2b9342ee1616f1e347b541ab2d74b88f050aa0f23d6472221a5a4d",
         "FR-118": "sha256:e0eca6cf0bdc74f76952c2b06ffbd83c3eb6cd7ff88c648317cb4c72f1656313",
         "FR-119": "sha256:89513ab54497e6b6ceec7d4a5ee47e32851741c0397de70c6e00eca8e2a8628b",
-        "IF-038": "sha256:7515367945f1f54d125efc2e4ca446f1efd2867a33de4ee0d719ab2f546eda11",
+        "IF-038": "sha256:9be5bf6514206b351864ea3269e060581d77501d975781c2393576695276d5e7",
         "IF-039": "sha256:7987edf5cc222fc7da64f9c1c632757401f0f23827dbb2574ecf10cb04c12cf2",
         "IF-044": "sha256:d24e4036ec5ee7b60b0588d1dbf8af3aa3aee2ffc4b00b8ccb1937b07f103154",
         "IF-071": "sha256:7e050e7057c0be2f7c707392f2e30caf5a3589e3d8a2d31c70e8214caf874b02",
         "IF-078": "sha256:a2a1aa3aac79d15f55d4767f183542a0b2d1c315e4d50cc434c37544e363f89d",
         "IF-092": "sha256:fbd11ee4d9bb79a4f1ed47e5bb16dcc7601f06123f6e227e9d43df8208313bbe",
-        "IF-096": "sha256:76e45446d515c892988ff2c205008b30e76ebf04ea9d637dce412d903c13088d",
-        "IF-097": "sha256:4156ca63a1d4854a19e0814e9f972f20f52d253b0fa8164122f5e9d503c8774d",
-        "MOD-02": "sha256:1d7b2e008966a192fd7e6a92c726fe55da6112d1bca2d6b08db71afa79679aff"
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8"
       }
     },
     "T-433": {
@@ -8356,9 +8384,9 @@
       "upstream": {}
     },
     "docs/architecture/formats.md#正文": {
-      "at": "2026-12-26T07:15:25Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:1d8635af59c5f3fccda702034d5c9a2432152e26641ca79d750f8bcf15ea6e1d",
+      "at": "2026-12-29T11:29:16Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:ac027e6e4f83e9dc4f15fd92e57780d428910af40e66f87a8dd2594addc29c76",
       "upstream": {}
     },
     "docs/architecture/modules/MOD-01-cli.md#正文": {

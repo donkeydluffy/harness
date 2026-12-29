@@ -167,7 +167,9 @@ func UpgradeHint(m *lock.Manifest, currentVer string) string
 
 ### IF-096 IntegrationInputs
 - Module: MOD-09
-- Covers: FR-093, FR-097, FR-100, FR-102, FR-103, FR-105, FR-107, FR-108, FR-109, FR-111, FR-114, FR-115
+- Covers: FR-093, FR-097, FR-100, FR-102, FR-103, FR-105, FR-107, FR-108, FR-109, FR-111, FR-114, FR-115, FR-120
+
+FLOW-52（ADR-062）在语言工具配置中新增可选 `platformTests`（`map[string]string`，按可移植平台标识声明该平台的补充集成测试命令，未配置时与既有行为完全一致），并提供配套路径与运行构造辅助 `IntegrationPathFor(language, platform)`（主记录仍为 `.harness/reports/integration-<语言>.json`，平台补充记录为 `.harness/reports/integration-<语言>--<平台>.json`）与 `IntegrationRunFor(language, platform)`（与主记录共用同一份 `IntegrationInputs(language)`，仅将 `Platform` 与 `CommandHash` 绑定至该平台命令，且平台命令的脚本与输出路径同样纳入 `scripts-v2` 与路径安全核对）。`loadReports()` 同时加载全部主记录与平台补充记录，校验 `Platform` 合法性、跨记录 `RunID` 唯一性、报告路径互不重叠及各自输入与命令摘要一致，将全部有效报告并入 `Snapshot.Tests` 供规则引擎按用例合并。
 
 FLOW-47 分两步构建只读证据。先按每种已启用语言收集显式与自动输入，保留来源，另按命令位置记录实际选中的脚本并以 `scripts-v2` 摘要域隔离跨版本重绑证据（与旧版 `scripts-v1` 区分）。再将候选、强制覆盖重定向 `>|` 输出与尚不存在的新建未来输出同所有启用语言的输入及资源范围对照，复用相同规则判定本地、分片与还原路径。单语言运行只执行所选工具，不把无关语言的文件内容混入本语言摘要。
 

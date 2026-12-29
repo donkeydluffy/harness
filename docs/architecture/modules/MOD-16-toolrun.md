@@ -87,7 +87,9 @@ func Perf(s *workspace.Snapshot) (*testreport.PerfReport, error)
 
 ### IF-097 Integration
 - Module: MOD-16
-- Covers: FR-093, FR-097, FR-100, FR-102, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-114, FR-115, FR-116
+- Covers: FR-093, FR-097, FR-100, FR-102, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-114, FR-115, FR-116, FR-120
+
+FLOW-52（ADR-062）提供配套入口 `IntegrationPlatform(s *workspace.Snapshot, only, platform string) error`：当 `platform == ""` 时退化为原有 `Integration(s, only)`；当 `platform != ""` 时要求 `only != ""`、平台标识合法、`platform == runtime.GOOS`（禁止在非目标操作系统伪造平台证据）且已配置对应 `platformTests[platform]` 命令，使用独立平台锁与活动标记（`<语言>--<平台>`），隔离旧输出时仅移动本平台先前记录或本平台命令输出路径、不误删同语言主平台或其他平台的有效报告，且拒绝产出与其他平台记录重叠的报告路径。启用 `HARNESS_SHARD_ID` 时，平台补充运行暂存至 `.harness/session/shards/harness-reports-<语言>--<平台>/` 并写出带 `Platform` 字段的 `integration.manifest`（不要求重复上传 `lint`/`unit`）；`Collect` 同步核验主语言分片与全部平台补充分片的流水线标识、跨片唯一 `RunID`、输入摘要与目标/祖先路径无冲突后一次性原子落盘。
 
 FLOW-47 在语言锁内调用 IF-096 完成全量候选与新建输出预检（覆盖 `>|` 强制覆盖重定向、缺失前缀折叠、跨语言大小写输入别名与 `scripts-v2` 摘要域），核对实际对象后再隔离。执行结束重新核对，发布、暂存与 Collect 验证相同的输入、报告、平台约束及来源。汇总须在内存中对所有分片的目标路径、祖先目录和内部记录完成等价及文件—父目录冲突预检后再排他创建，末片冲突亦保证目标工作区零写入（AC-115-3，ADR-061）。失败保留用户文件和可追溯的隔离副本。
 

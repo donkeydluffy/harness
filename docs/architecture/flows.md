@@ -355,3 +355,12 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 
 1. 按 AC-119-1 对产物模型（MOD-03）、锁与批准事务（MOD-06）、Git 与版本及 shell（MOD-07、MOD-18、MOD-23）、设计 token 解析与格式输出（MOD-21、MOD-22）、自定义规则（MOD-17）及依赖审计（MOD-20）按任务范围与 400 行提交上限分批合入等价精简实现。
 2. 每次切片经 IF-039 核对接口快照无未登记签名漂移，经 IF-009、IF-057、IF-049 与 IF-022 验证锁文件同态字节确定性、token 生成与扫描、自定义规则加载执行、跨平台构建及核心模块覆盖率阈值不退化。
+
+### FLOW-52 同语言跨平台集成测试证据分片与汇总
+- Covers: FR-120
+- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-097, MOD-16 -> IF-096, MOD-16 -> IF-062, MOD-16 -> IF-061, MOD-16 -> IF-008, MOD-01 -> IF-022, MOD-02 -> IF-014, MOD-02 -> IF-012
+
+1. 主平台运行 `harness check integration --lang <语言>` 生成主运行记录与报告；目标补充平台运行 `harness check integration --lang <语言> --platform <平台>`，MOD-01 校验参数并经 IF-038 调用 MOD-16 `IntegrationPlatform`。
+2. MOD-16 校验平台标识合法且等于 `runtime.GOOS`，经 IF-096 绑定同一语言的当前源码、测试、配置输入摘要及该平台的 `platformTests` 命令摘要，在独立平台锁内仅隔离本平台旧报告并通过 IF-061 运行平台命令，经 IF-008 核验本轮报告后发布 `.harness/reports/integration-<语言>--<平台>.json`（互不覆盖主平台报告）。
+3. 启用 `HARNESS_SHARD_ID` 时，平台补充运行暂存至独立分片目录并写入带 `Platform` 字段的 `integration.manifest`；在干净检出调用 `harness check collect` 时，MOD-16 一次性校验主分片与全部平台补充分片的流水线标识、跨片唯一 `RunID`、输入摘要与目标/祖先无冲突后原子还原。
+4. MOD-01 经 IF-022 执行只读全量检查，MOD-09 同时验证并加载全部主记录与平台补充记录至 `Snapshot.Tests`，MOD-05 的 `test.02` 与 `task.08` 按用例合并多平台通过结果（任一平台失败或全部平台跳过仍阻断）。

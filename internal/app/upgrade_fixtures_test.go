@@ -123,19 +123,21 @@ func materializeUpgradeFixture(t *testing.T, bin string, spec upgradeFixtureSpec
 	sum := sha256.Sum256(append([]byte(bKey+"\x00"), specRaw...))
 	key := hex.EncodeToString(sum[:8])
 
-	fixtureCacheMu.Lock()
-	tpl, ok := fixtureCache[key]
-	if !ok {
+	tpl := func() fixtureTemplate {
+		fixtureCacheMu.Lock()
+		defer fixtureCacheMu.Unlock()
+		if cached, ok := fixtureCache[key]; ok {
+			return cached
+		}
 		tplDir := filepath.Join(testCacheDir, "fixtures", key)
 		if err := os.MkdirAll(tplDir, 0o755); err != nil {
-			fixtureCacheMu.Unlock()
 			t.Fatal(err)
 		}
 		approved := materializeUpgradeFixtureInto(t, bin, bKey, spec, tplDir)
-		tpl = fixtureTemplate{dir: tplDir, approved: approved}
-		fixtureCache[key] = tpl
-	}
-	fixtureCacheMu.Unlock()
+		created := fixtureTemplate{dir: tplDir, approved: approved}
+		fixtureCache[key] = created
+		return created
+	}()
 
 	dst := t.TempDir()
 	copyTreeWritable(t, tpl.dir, dst)

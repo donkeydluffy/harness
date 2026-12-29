@@ -1465,7 +1465,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 修复独立评审发现的 BSD sed -i 裸后缀叠加非 s/y 编辑命令（如 sed -i bak '1cSECRET' other/b.go）导致脚本正文写入 Target 与事件日志的隐私缺口。当 -i 后接非点号裸词且后方仍有至少两个非选项操作数时将目标判定置为不确定，保持原拒绝结论与退出码并令 Target 维持未知，补齐单测与集成回归。
 
 ### T-455 消除并行测试缓存与锁竞争并补强升级指引语义边界
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-116-2, AC-118-1, AC-098-1, AC-101-2, AC-092-1
 - Design: MOD-02, IF-038, IF-092, ADR-061

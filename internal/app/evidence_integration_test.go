@@ -105,22 +105,25 @@ func reportProject(t *testing.T, command string) string {
 	if testCacheDir != "" {
 		sum := sha256.Sum256([]byte(command))
 		key := hex.EncodeToString(sum[:8])
-		reportCacheMu.Lock()
-		tpl := reportCache[key]
-		if tpl == "" {
+		tpl := func() string {
+			reportCacheMu.Lock()
+			defer reportCacheMu.Unlock()
+			if cached := reportCache[key]; cached != "" {
+				return cached
+			}
 			files := covered()
 			delete(files, goOutput)
 			files["go.mod"] = "module m\n\ngo 1.22\n"
 			files["internal/a.go"] = "package a\n"
 			files["harness.json"] = fmt.Sprintf(`{"languages":["go"],"tools":{"go":{"test":%q}}}`, command)
-			tpl = filepath.Join(testCacheDir, "report-projects", key)
+			dir := filepath.Join(testCacheDir, "report-projects", key)
 			for rel, content := range files {
-				writeFile(t, tpl, rel, content)
+				writeFile(t, dir, rel, content)
 			}
-			runReport(t, tpl)
-			reportCache[key] = tpl
-		}
-		reportCacheMu.Unlock()
+			runReport(t, dir)
+			reportCache[key] = dir
+			return dir
+		}()
 		dst := t.TempDir()
 		copyTreeWritable(t, tpl, dst)
 		return dst

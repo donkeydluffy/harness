@@ -45,7 +45,6 @@ func transactionCases(t *testing.T, modes string) {
 }
 
 func TestApprovalPublish_AC_094_2_E1(t *testing.T) {
-	t.Parallel()
 	transactionCases(t, "failure|first|markfail")
 	root := concurrentRoot(t)
 	term := &defTerm{interactive: true, identity: "human", confirm: true}
@@ -69,7 +68,6 @@ func TestApprovalPublish_AC_094_2_E1(t *testing.T) {
 }
 
 func TestApprovalPublish_AC_094_2_B1(t *testing.T) {
-	t.Parallel()
 	transactionCases(t, "interrupted|completed|foreign|corrupt")
 }
 
@@ -96,7 +94,6 @@ func interruptedApproval(t *testing.T) string {
 }
 
 func TestApprovalReader_AC_101_2_E1(t *testing.T) {
-	t.Parallel()
 	dir := interruptedApproval(t)
 	snapshot := func() map[string]string {
 		files := map[string]string{}
@@ -130,7 +127,6 @@ func TestApprovalReader_AC_101_2_E1(t *testing.T) {
 }
 
 func TestApprovalReader_AC_101_2_N1(t *testing.T) {
-	t.Parallel()
 	dir := interruptedApproval(t)
 	if _, err := PreflightAll(dir, false); err == nil {
 		t.Fatal("reader recovered")
@@ -162,7 +158,6 @@ func TestApprovalReader_AC_101_2_N1(t *testing.T) {
 }
 
 func TestApprovalReader_AC_101_2_B1(t *testing.T) {
-	t.Parallel()
 	dir := concurrentRoot(t)
 	if e := os.MkdirAll(filepath.Join(dir, ".harness"), 0700); e != nil {
 		t.Fatal(e)
@@ -178,7 +173,6 @@ func TestApprovalReader_AC_101_2_B1(t *testing.T) {
 }
 
 func TestUpgradeRollback_AC_098_1_E1(t *testing.T) {
-	t.Parallel()
 	for _, auto := range []bool{false, true} {
 		root := t.TempDir()
 		upgradeGit(t, root, "init", "-q", "-b", "main")
@@ -221,7 +215,6 @@ func TestUpgradeRollback_AC_098_1_E1(t *testing.T) {
 }
 
 func TestMaintenanceRecovery_AC_098_1_B1(t *testing.T) {
-	t.Parallel()
 	transactionCases(t, "failure|interrupted|completed|foreign|corrupt|markfail")
 	root := interruptedApproval(t)
 	for range 2 {

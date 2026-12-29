@@ -39,6 +39,40 @@ func collectGuidanceSection(body string) string {
 	return body
 }
 
+func findDualVarBoundary(mid string, seps []string, last bool) (int, int) {
+	bestIdx, bestLen := -1, 0
+	for _, sep := range seps {
+		idx := strings.Index(mid, sep)
+		if last {
+			idx = strings.LastIndex(mid, sep)
+		}
+		if idx < 0 {
+			continue
+		}
+		if bestIdx < 0 || (!last && idx < bestIdx) || (last && idx > bestIdx) {
+			bestIdx, bestLen = idx, len(sep)
+		}
+	}
+	return bestIdx, bestLen
+}
+
+func splitDualVarSegments(clause string, p1, e1, p2, e2 int, hasRole func(string) bool) (string, string) {
+	before, mid, after := clause[:p1], clause[e1:p2], clause[e2:]
+	tier1 := []string{"、", "并且", "以及", "且", "并", ",", ";", " and "}
+	tier2 := []string{"和", "与", "及"}
+	preNom := hasRole(before) && !hasRole(after)
+	postNom := !hasRole(before) && hasRole(after)
+	for _, tier := range [][]string{tier1, tier2} {
+		if idx, n := findDualVarBoundary(mid, tier, postNom); idx >= 0 {
+			return before + mid[:idx], mid[idx+n:] + after
+		}
+	}
+	if preNom {
+		return before, mid + after
+	}
+	return before + mid, after
+}
+
 func checkShardVarRoles(body string) bool {
 	if !strings.Contains(body, "HARNESS_SHARD_ID") || !strings.Contains(body, "HARNESS_SHARD_ROOT") {
 		return false
@@ -49,6 +83,7 @@ func checkShardVarRoles(body string) bool {
 	isRoot := func(s string) bool {
 		return strings.Contains(s, "暂存") && strings.Contains(s, "根目录")
 	}
+	hasRole := func(s string) bool { return isPipe(s) || isRoot(s) }
 	idOK, rootOK, swapped := false, false, false
 	clean := strings.ReplaceAll(body, "`", "")
 	for _, clause := range strings.FieldsFunc(clean, func(r rune) bool { return r == '。' || r == '；' || r == '，' || r == '\n' }) {
@@ -72,12 +107,13 @@ func checkShardVarRoles(body string) bool {
 		case hasID && hasRoot:
 			pID := strings.Index(clause, "HARNESS_SHARD_ID")
 			pRoot := strings.Index(clause, "HARNESS_SHARD_ROOT")
-			first, second := clause[:max(pID, pRoot)], clause[max(pID, pRoot):]
 			if pID < pRoot {
+				first, second := splitDualVarSegments(clause, pID, pID+len("HARNESS_SHARD_ID"), pRoot, pRoot+len("HARNESS_SHARD_ROOT"), hasRole)
 				idOK = idOK || isPipe(first)
 				rootOK = rootOK || isRoot(second)
 				swapped = swapped || isRoot(first) || isPipe(second)
 			} else {
+				first, second := splitDualVarSegments(clause, pRoot, pRoot+len("HARNESS_SHARD_ROOT"), pID, pID+len("HARNESS_SHARD_ID"), hasRole)
 				rootOK = rootOK || isRoot(first)
 				idOK = idOK || isPipe(second)
 				swapped = swapped || isPipe(first) || isRoot(second)
@@ -99,7 +135,86 @@ func findStandaloneChecks(s string) []int {
 	return pos
 }
 
+func commandStage(rest string) int {
+	rest = strings.TrimLeft(rest, " \t")
+	for _, sep := range []string{"\n", "&&", "||", ";", "|"} {
+		if i := strings.Index(rest, sep); i >= 0 {
+			rest = rest[:i]
+		}
+	}
+	rest = strings.TrimSpace(rest)
+	switch {
+	case strings.HasPrefix(rest, "collect"):
+		return 2
+	case strings.HasPrefix(rest, "smoke"):
+		return 3
+	case strings.HasPrefix(rest, "integration"), strings.HasPrefix(rest, "lint"), strings.HasPrefix(rest, "unit"):
+		if strings.Contains(rest, "--lang") {
+			return 1
+		}
+		return 0
+	case strings.HasPrefix(rest, "--lang"):
+		if strings.Contains(rest, "collect") {
+			return 2
+		}
+		if strings.Contains(rest, "integration") || strings.Contains(rest, "lint") || strings.Contains(rest, "unit") {
+			return 1
+		}
+		return 0
+	case guidanceSubCmd.MatchString(rest):
+		return 0
+	default:
+		return 4
+	}
+}
+
+func checkFencedStepOrder(body string) bool {
+	inFence := false
+	var buf strings.Builder
+	flush := func() bool {
+		blk := buf.String()
+		buf.Reset()
+		prev := 0
+		for _, m := range guidanceFinalCheck.FindAllStringIndex(blk, -1) {
+			stage := commandStage(blk[m[1]:])
+			if stage == 0 {
+				continue
+			}
+			if stage < prev {
+				return false
+			}
+			prev = stage
+		}
+		return true
+	}
+	for _, line := range strings.Split(body, "\n") {
+		trim := strings.TrimSpace(line)
+		if strings.HasPrefix(trim, "```") || strings.HasPrefix(trim, "~~~") {
+			if inFence {
+				if !flush() {
+					return false
+				}
+				inFence = false
+			} else {
+				inFence = true
+			}
+			continue
+		}
+		if inFence {
+			buf.WriteString(line)
+			buf.WriteByte('\n')
+		}
+	}
+	if inFence {
+		return flush()
+	}
+	return true
+}
+
 func checkStepOrder(body string) bool {
+	if !checkFencedStepOrder(body) {
+		return false
+	}
 	sec := strings.ReplaceAll(collectGuidanceSection(body), "`", "")
 	if !strings.Contains(sec, "干净检出") {
 		return false
@@ -135,8 +250,8 @@ func checkStepOrder(body string) bool {
 	finalChecks := findStandaloneChecks(sec)
 	hasAfterSmoke := false
 	for _, p := range finalChecks {
-		if p < idxCollect {
-			return false // 不得在汇总之前出现最终全量 harness check
+		if p < idxSmoke {
+			return false // 不得在汇总或 smoke 之前出现最终全量 harness check
 		}
 		if p > idxSmoke {
 			hasAfterSmoke = true

@@ -28,7 +28,7 @@ func dependencyRepo(t *testing.T, doc string) string {
 
 func checkReady(t *testing.T, dir string, want bool) {
 	t.Helper()
-	r := runHarness(t, dir, "wait-approve", "--json", "--timeout=100ms")
+	r := runHarness(t, dir, "wait-approve", "--json", "--timeout=2s")
 	var rep struct{ Ready []string }
 	if r.Code != 0 || json.Unmarshal([]byte(r.Stdout), &rep) != nil || slices.Contains(rep.Ready, "T-002") != want {
 		t.Errorf("wait: %+v", r)

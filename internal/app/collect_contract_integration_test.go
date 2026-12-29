@@ -130,6 +130,34 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 		negPipe := regexp.MustCompile(`(?:不替代|并非|不是)流水线`)
 		isPipe := func(s string) bool { return strings.Contains(s, "流水线") && !negPipe.MatchString(s) }
 		isRoot := func(s string) bool { return strings.Contains(s, "暂存") && strings.Contains(s, "根目录") }
+		hasRole := func(s string) bool { return isPipe(s) || isRoot(s) }
+		splitDual := func(clause string, p1, e1, p2, e2 int) (string, string) {
+			before, mid, after := clause[:p1], clause[e1:p2], clause[e2:]
+			preNom := hasRole(before) && !hasRole(after)
+			postNom := !hasRole(before) && hasRole(after)
+			for _, tier := range [][]string{
+				{"、", "并且", "以及", "且", "并", ",", ";", " and "},
+				{"和", "与", "及"},
+			} {
+				best, bestLen := -1, 0
+				for _, sep := range tier {
+					idx := strings.Index(mid, sep)
+					if postNom {
+						idx = strings.LastIndex(mid, sep)
+					}
+					if idx >= 0 && (best < 0 || (!postNom && idx < best) || (postNom && idx > best)) {
+						best, bestLen = idx, len(sep)
+					}
+				}
+				if best >= 0 {
+					return before + mid[:best], mid[best+bestLen:] + after
+				}
+			}
+			if preNom {
+				return before, mid + after
+			}
+			return before + mid, after
+		}
 		for _, clause := range strings.FieldsFunc(cleanBody, func(r rune) bool { return r == '。' || r == '；' || r == '，' || r == '\n' }) {
 			hasID := strings.Contains(clause, "HARNESS_SHARD_ID")
 			hasRoot := strings.Contains(clause, "HARNESS_SHARD_ROOT")
@@ -142,11 +170,12 @@ func contractIssue(source, body string, perLang map[string]bool) string {
 				swapped = swapped || isPipe(clause)
 			case hasID && hasRoot:
 				pID, pRoot := strings.Index(clause, "HARNESS_SHARD_ID"), strings.Index(clause, "HARNESS_SHARD_ROOT")
-				first, second := clause[:max(pID, pRoot)], clause[max(pID, pRoot):]
 				if pID < pRoot {
+					first, second := splitDual(clause, pID, pID+len("HARNESS_SHARD_ID"), pRoot, pRoot+len("HARNESS_SHARD_ROOT"))
 					id, root = id || isPipe(first), root || isRoot(second)
 					swapped = swapped || isRoot(first) || isPipe(second)
 				} else {
+					first, second := splitDual(clause, pRoot, pRoot+len("HARNESS_SHARD_ROOT"), pID, pID+len("HARNESS_SHARD_ID"))
 					root, id = root || isRoot(first), id || isPipe(second)
 					swapped = swapped || isPipe(first) || isRoot(second)
 				}
@@ -268,6 +297,8 @@ func TestCollectContract_AC_106_2_E1(t *testing.T) {
 
 func TestCollectPolarity_AC_112_1_E1_AC_112_1_B1(t *testing.T) {
 	sources, langs := collectSources(t)
+	collectCmdRe := regexp.MustCompile(`harness check collect(?: (?:\[--json\]|--json))?`)
+	invChecked := 0
 	for file, doc := range sources {
 		check := func(changed, issue string) {
 			t.Helper()
@@ -288,16 +319,32 @@ func TestCollectPolarity_AC_112_1_E1_AC_112_1_B1(t *testing.T) {
 				check(strings.Replace(doc, pair[0], pair[1], 1), pair[2])
 			}
 		}
-		alt := strings.NewReplacer("不支持", "禁止使用", "不重跑测试", "不会重新执行测试", "不运行语言工具", "无需运行语言工具", "重跑分片", "重新生成分片").Replace(doc)
+		alt := strings.NewReplacer(
+			"不支持", "禁止使用",
+			"不重跑测试", "不会重新执行测试",
+			"不运行语言工具", "无需运行语言工具",
+			"重跑分片", "重新生成分片",
+			"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
+			"所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存根目录 `HARNESS_SHARD_ROOT`。",
+		).Replace(doc)
 		if issue := contractIssue(file, alt, langs); issue != "" {
 			t.Error(issue)
 		}
 		if strings.Contains(doc, "harness check collect") && strings.Contains(doc, shardRoot+"harness-reports-<语言>/") && strings.Contains(doc, "harness check smoke") {
-			inv := strings.Replace(doc, "harness check smoke", "harness check collect", 1)
-			inv = strings.Replace(inv, "harness check collect", "harness check smoke", 1)
-			if inv != doc && (strings.Contains(inv, "check collect --json") || strings.Contains(inv, "check collect [--json]")) {
-				check(inv, "步骤顺序")
+			collectTok := "harness check collect --json"
+			for _, m := range collectCmdRe.FindAllString(doc, -1) {
+				if strings.Contains(m, "--json") {
+					collectTok = m
+				}
 			}
+			inv := strings.ReplaceAll(doc, "harness check smoke", "__HARNESS_SWAP_SMOKE__")
+			inv = collectCmdRe.ReplaceAllString(inv, "harness check smoke")
+			inv = strings.ReplaceAll(inv, "__HARNESS_SWAP_SMOKE__", collectTok)
+			check(inv, "步骤顺序")
+			invChecked++
 		}
+	}
+	if invChecked == 0 {
+		t.Fatal("步骤顺序倒置变异未覆盖任何契约文档")
 	}
 }

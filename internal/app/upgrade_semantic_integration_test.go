@@ -70,6 +70,28 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 			t.Fatal("正式升级不得改写用户等义改写的语言文档")
 		}
 
+		// 1b. 同子句前置定语双变量等义改写不得误报 guidance
+		dPre := initMultiLangUpgradeRepo(t, "github")
+		preNom := strings.Replace(orig,
+			"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
+			"所有作业使用流水线标识 `HARNESS_SHARD_ID` 和暂存根目录 `HARNESS_SHARD_ROOT`。",
+			1)
+		if preNom == orig {
+			t.Fatal("前置定语同子句改写未生效")
+		}
+		writeFile(t, dPre, langDoc, preNom)
+		r23CommitAll(t, dPre, "prenominal-same-clause")
+		for _, flags := range [][]string{
+			{"upgrade", "--ci-version", "0.23.0", "--dry-run", "--json"},
+			{"upgrade", "--ci-version", "0.23.0", "--json"},
+		} {
+			r := r23MustRun(t, dPre, flags...)
+			res := decodeUpgradeGuidance(t, r.Stdout)
+			if len(res.Guidance) != 0 {
+				t.Fatalf("同子句前置定语双变量等义改写不应误报 guidance（flags=%v）：%+v", flags, res.Guidance)
+			}
+		}
+
 		// 2. 单语言单作业与产品模式均不产生多语言分片指引误报
 		for _, mode := range []string{"single", "product"} {
 			sd := t.TempDir()
@@ -125,6 +147,26 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 				wantTopic: "流水线标识与暂存根目录",
 			},
 			{
+				name: "var_role_swap_prenominal_same_clause",
+				mutate: func(s string) string {
+					return strings.Replace(s,
+						"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
+						"所有作业使用流水线标识 `HARNESS_SHARD_ROOT` 和暂存根目录 `HARNESS_SHARD_ID`。",
+						1)
+				},
+				wantTopic: "流水线标识与暂存根目录",
+			},
+			{
+				name: "var_role_swap_postnominal_same_clause",
+				mutate: func(s string) string {
+					return strings.Replace(s,
+						"所有作业共用流水线标识 `HARNESS_SHARD_ID`。可选的 `HARNESS_SHARD_ROOT` 仅限定暂存分片的检出根目录。",
+						"`HARNESS_SHARD_ID` 仅限定暂存根目录且 `HARNESS_SHARD_ROOT` 标识流水线。",
+						1)
+				},
+				wantTopic: "流水线标识与暂存根目录",
+			},
+			{
 				name: "collect_before_shard_produce",
 				mutate: func(s string) string {
 					const step2 = "2. 各语言依次运行 `harness check integration --lang <语言>`、`harness check lint --lang <语言>`、`harness check unit --lang <语言>`。上传整个 `.harness/session/shards/harness-reports-<语言>/`，保留报告、运行记录及 `integration.manifest`、`lint.manifest`、`unit.manifest`。"
@@ -150,6 +192,20 @@ func TestUpgradeSemantic_AC_118_1_N1_AC_118_1_E1_AC_118_1_B1(t *testing.T) {
 						"执行 `harness check collect` 或 `harness check collect --json`，整体汇总不支持 `--lang`，不重跑测试。成功后依次运行 `harness check smoke` 和 `harness check`。",
 						"先执行 `harness check smoke`，再执行 `harness check collect` 或 `harness check collect --json`（整体汇总不支持 `--lang`，不重跑测试），最后执行 `harness check`。",
 						1)
+				},
+				wantTopic: "步骤顺序",
+			},
+			{
+				name: "code_block_final_check_before_smoke",
+				mutate: func(s string) string {
+					return s + "\n```bash\nharness check\nharness check smoke\n```\n"
+				},
+				wantTopic: "步骤顺序",
+			},
+			{
+				name: "code_block_smoke_before_collect",
+				mutate: func(s string) string {
+					return s + "\n```bash\nharness check smoke\nharness check collect\nharness check\n```\n"
 				},
 				wantTopic: "步骤顺序",
 			},

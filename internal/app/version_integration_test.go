@@ -40,15 +40,26 @@ func buildInErr(dir string, extra ...string) (string, error) {
 			}
 		}
 	}
-	outPath := cachePath + ".tmp"
+	var outPath string
 	if !cacheable {
 		tmpDir, err := os.MkdirTemp("", "harness-build-")
 		if err != nil {
 			return "", err
 		}
 		outPath = filepath.Join(tmpDir, "harness")
-	} else if err := os.MkdirAll(filepath.Dir(cachePath), 0o755); err != nil {
-		return "", err
+	} else {
+		if err := os.MkdirAll(filepath.Dir(cachePath), 0o755); err != nil {
+			return "", err
+		}
+		f, err := os.CreateTemp(filepath.Dir(cachePath), ".build-*.tmp")
+		if err != nil {
+			return "", err
+		}
+		outPath = f.Name()
+		if err := f.Close(); err != nil {
+			os.Remove(outPath)
+			return "", err
+		}
 	}
 	cmd := exec.Command("go", append(append([]string{"build", "-o", outPath}, extra...), harnessPkg)...)
 	cmd.Dir = dir

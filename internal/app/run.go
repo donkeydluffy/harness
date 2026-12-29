@@ -24,9 +24,26 @@ var ToolKinds = []string{"lint", "unit", "smoke", "mutation", "perf", "integrati
 //
 // harness:IF-038
 func Run(root, kind, lang string) (engine.Report, error) {
+	return RunPlatform(root, kind, lang, "")
+}
+
+// RunPlatform 为 IF-038 的跨平台补充配套入口（FLOW-52，ADR-062）：
+// platform 非空时仅允许与 kind == "integration" 及非空 lang 组合，并透传至 toolrun.IntegrationPlatform。
+func RunPlatform(root, kind, lang, platform string) (engine.Report, error) {
 	registerRules()
 	if lang != "" && kind != "lint" && kind != "unit" && kind != "integration" {
 		return engine.Report{}, fmt.Errorf("--lang 只对 lint、unit、integration 有效，%s 不支持 --lang", kind)
+	}
+	if platform != "" {
+		if kind != "integration" {
+			return engine.Report{}, fmt.Errorf("--platform 只对 integration 有效，%s 不支持 --platform", kind)
+		}
+		if lang == "" {
+			return engine.Report{}, fmt.Errorf("--platform 需要同时指定 --lang")
+		}
+		if !workspace.ValidPlatform(platform) {
+			return engine.Report{}, fmt.Errorf("平台标识无效 %q", platform)
+		}
 	}
 	opt := workspace.LoadOptions{WithSources: true, WithTests: kind != "integration" && kind != "collect"}
 	s, err := workspace.Load(root, opt)
@@ -36,6 +53,9 @@ func Run(root, kind, lang string) (engine.Report, error) {
 	if lang != "" && !slices.Contains(s.Config.Languages, lang) {
 		return engine.Report{}, fmt.Errorf("语言 %s 未在项目配置的 languages 中声明（已声明：%s）", lang, strings.Join(s.Config.Languages, ", "))
 	}
+	if platform != "" && strings.TrimSpace(s.Config.Lang(lang).PlatformTests[platform]) == "" {
+		return engine.Report{}, fmt.Errorf("未配置 tools.%s.platformTests.%s", lang, platform)
+	}
 	var extra []engine.Violation
 	switch kind {
 	case "collect":
@@ -44,7 +64,7 @@ func Run(root, kind, lang string) (engine.Report, error) {
 		}
 		return engine.Report{}, nil
 	case "integration":
-		if err := toolrun.Integration(s, lang); err != nil {
+		if err := toolrun.IntegrationPlatform(s, lang, platform); err != nil {
 			return engine.Report{Violations: []engine.Violation{{Rule: kind, File: workspace.ConfigFile, Line: 1, Msg: err.Error(), Fix: "检查测试命令及报告路径，重新运行 harness check integration"}}}, nil
 		}
 		// IF-097 已核对本轮分片的产物。只有全语言执行才复核合并后的报告。

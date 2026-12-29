@@ -126,10 +126,24 @@ func TestTraceCmd_Quality(t *testing.T) {
 }
 
 func TestCheckIntegrationLanguage(t *testing.T) {
-	for _, args := range [][]string{{"integration", "--lang="}, {"integration", "--lang", ""}} {
+	for _, args := range [][]string{
+		{"integration", "--lang="},
+		{"integration", "--lang", ""},
+		{"integration", "--lang", "go", "--platform="},
+		{"integration", "--lang", "go", "--platform", ""},
+		{"integration", "--lang", "go", "--platform"},
+		{"integration", "--platform", "windows"},
+		{"collect", "--platform", "windows"},
+		{"lint", "--lang", "go", "--platform", "windows"},
+		{"--platform", "windows"},
+	} {
 		var out, errs bytes.Buffer
-		if code := check(t.TempDir(), args, &out, &errs); code != ExitInternal || !strings.Contains(errs.String(), "--lang") {
-			t.Fatal(code, errs.String())
+		if code := check(t.TempDir(), args, &out, &errs); code != ExitInternal {
+			t.Fatalf("args=%v got code=%d stderr=%s", args, code, errs.String())
 		}
+	}
+	var out, errs bytes.Buffer
+	if code := Main([]string{"help"}, &out, &errs); code != ExitOK || !strings.Contains(out.String(), "--platform") {
+		t.Fatalf("help 应包含 --platform：code=%d", code)
 	}
 }

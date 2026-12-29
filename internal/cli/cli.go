@@ -32,8 +32,8 @@ const usage = `用法：harness <命令> [参数]
                                    不指定规则时运行全部检查。commit 默认检查暂存区。
                                    --commits 逐提交检查，等价于 check commits origin/main..HEAD 等范围用法。
                                    --msg-file 指定提交信息文件，供 commit-msg 钩子使用。
-  check integration|lint|unit [--lang <语言>] [--json]
-                                   运行工具并核对本次报告。--lang 仅运行指定语言。
+  check integration|lint|unit [--lang <语言>] [--platform <平台>] [--json]
+                                   运行工具并核对本次报告。--lang 仅运行指定语言；--platform 仅与 integration 及 --lang 配合运行平台补充测试。
   check smoke|mutation|perf [--json]
                                    执行冒烟、变异或性能测试。mutation 检查相对基线的改动并给出告警。
                                    perf 对声明了 Measure 的非功能需求测量 3 次并取中位数。
@@ -186,6 +186,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 	start, trigger := time.Now(), "check"
 	opt := app.CheckOptions{Commands: commands}
 	onlyLang := ""
+	platform := ""
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
@@ -203,6 +204,18 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 			onlyLang = args[i]
 		case strings.HasPrefix(a, "--lang="):
 			onlyLang = strings.TrimPrefix(a, "--lang=")
+		case a == "--platform=" || a == "--platform" && i+1 < len(args) && args[i+1] == "":
+			fmt.Fprintln(stderr, "harness check: --platform 需要平台名")
+			return ExitInternal
+		case a == "--platform":
+			if i+1 >= len(args) {
+				fmt.Fprintf(stderr, "harness check: %s 需要参数\n", a)
+				return ExitInternal
+			}
+			i++
+			platform = args[i]
+		case strings.HasPrefix(a, "--platform="):
+			platform = strings.TrimPrefix(a, "--platform=")
 		case a == "--commits" || a == "--msg-file":
 			if i+1 >= len(args) {
 				fmt.Fprintf(stderr, "harness check: %s 需要参数\n", a)
@@ -227,7 +240,7 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if len(opt.Rules) == 1 && opt.Commits == "" && slices.Contains(app.ToolKinds, opt.Rules[0]) {
-		rep, err := app.Run(root, opt.Rules[0], onlyLang)
+		rep, err := app.RunPlatform(root, opt.Rules[0], onlyLang, platform)
 		var mt *app.MissingTool
 		if errors.As(err, &mt) {
 			fmt.Fprintf(stderr, "harness check %s: %s 的工具 %s 未安装，请先安装：%s\n", opt.Rules[0], mt.Language, mt.Command, mt.Hint)
@@ -242,6 +255,10 @@ func check(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	if onlyLang != "" {
 		fmt.Fprintln(stderr, "harness check: --lang 只对 lint、unit、integration 有效")
+		return ExitInternal
+	}
+	if platform != "" {
+		fmt.Fprintln(stderr, "harness check: --platform 只对 integration 有效")
 		return ExitInternal
 	}
 	rep, err := app.Check(root, opt)

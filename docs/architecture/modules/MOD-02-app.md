@@ -128,7 +128,7 @@ func UIBuild(root string, skeleton bool) ([]string, error)
 - Module: MOD-02
 - Covers: FR-014, FR-021, FR-023, FR-027, FR-061, FR-093, FR-103, FR-104, FR-105, FR-106, FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-114, FR-115, FR-116, FR-120
 
-FLOW-47、FLOW-48 沿用 IF-097 的语言锁和工作目录。执行失败原样保留受影响语言、原因类别及重跑指引。汇总只核对、还原本轮分片，遇到文件与父目录冲突、大小写输入别名冲突或 `scripts-v2` 跨版本失配时在落盘前整组零写入拒绝。缺少 `scripts-v2` 脚本选择证据的旧记录在读、汇总和全量验收中一律失效。跨进程恢复测试与默认集成测试复用进程内受控构建辅助，使默认入口在标准 10 分钟预算内完成（ADR-061）。FLOW-49 使用真实命令和工具调用哨兵验证上述边界。FLOW-52 经同包配套入口 `RunPlatform(root, kind, lang, platform string)` 透传可选 `--platform`（仅允许与 `kind == "integration"` 及非空 `--lang` 组合，拒绝 `collect` 或其他检查种类传 `--platform`）至 `toolrun.IntegrationPlatform`（ADR-062）。
+FLOW-47、FLOW-48 沿用 IF-097 的语言锁和工作目录。执行失败原样保留受影响语言、原因类别及重跑指引。汇总只核对、还原本轮分片，遇到文件与父目录冲突、大小写输入别名冲突或 `scripts-v2` 跨版本失配时在落盘前整组零写入拒绝。缺少 `scripts-v2` 脚本选择证据的旧记录在读、汇总和全量验收中一律失效。跨进程恢复测试与默认集成测试复用进程内受控构建辅助，使默认入口在标准 10 分钟预算内完成（ADR-061）。FLOW-49 使用真实命令和工具调用哨兵验证上述边界。FLOW-52 经同包配套入口 `RunPlatform(root, kind, lang, platform string)` 透传可选 `--platform` 至 `toolrun.IntegrationPlatform`（ADR-062），仅允许与 `integration` 及非空 `--lang` 组合。对汇总检查或其他非集成检查传入 `--platform` 时直接报错拒绝。
 
 按检查种类选择本地执行、分语言产出或整体汇总。IF-009 为 integration 和 collect 加载当前源码与配置，避免旧报告阻止重跑。
 

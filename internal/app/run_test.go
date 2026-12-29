@@ -42,4 +42,20 @@ func TestRun_IF_038(t *testing.T) {
 	if r, _ := testreport.ReadLint(testreport.LintPath(dir, "rust")); r != nil {
 		t.Fatal("不应生成 lint-rust.json")
 	}
+	// RunPlatform 参数前置校验（AC-120-2/B1）
+	if _, err := RunPlatform(dir, "collect", "", "windows"); err == nil || !strings.Contains(err.Error(), "collect") {
+		t.Fatalf("collect 不支持 --platform：%v", err)
+	}
+	if _, err := RunPlatform(dir, "lint", "go", "windows"); err == nil || !strings.Contains(err.Error(), "--platform") {
+		t.Fatalf("lint 不支持 --platform：%v", err)
+	}
+	if _, err := RunPlatform(dir, "integration", "", "windows"); err == nil || !strings.Contains(err.Error(), "--lang") {
+		t.Fatalf("缺少 --lang 应报错：%v", err)
+	}
+	if _, err := RunPlatform(dir, "integration", "go", "Bad_OS"); err == nil || !strings.Contains(err.Error(), "无效") {
+		t.Fatalf("非法平台名应报错：%v", err)
+	}
+	if _, err := RunPlatform(dir, "integration", "go", "windows"); err == nil || !strings.Contains(err.Error(), "platformTests") {
+		t.Fatalf("未配置 platformTests 应报错：%v", err)
+	}
 }

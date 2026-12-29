@@ -9,6 +9,13 @@
   ],
   "start": "go run ./cmd/harness version",
   "smoke": "go run ./cmd/harness version && go run ./cmd/harness check prd",
+  "tools": {
+    "go": {
+      "platformTests": {
+        "windows": "go test -json -run TestWindows ./internal/app > .harness/reports/go-windows.jsonl"
+      }
+    }
+  },
   "stability": {
     "maxFanOut": 11
   }

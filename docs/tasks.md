@@ -1542,7 +1542,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 在 `internal/toolrun/` 实现 `IntegrationPlatform(s *workspace.Snapshot, only, platform string) error`：当 `platform != ""` 时校验 `only != ""`、平台标识合法、`platform == runtime.GOOS`（禁止在非目标操作系统伪造平台证据）且已配置对应 `platformTests` 命令；使用独立平台锁与活动标记（`<语言>--<平台>`），隔离旧输出时仅移动本平台先前报告或命令输出路径、绝不误删主平台或其他平台的有效报告，且拒绝产出与其他平台记录重叠的报告路径。扩展 `stageCI` 与 `Collect` 支持平台补充分片目录 `.harness/session/shards/harness-reports-<语言>--<平台>/` 及带 `Platform` 字段的 `integration.manifest`（无需重复上传 `lint`/`unit`），整组核验流水线标识、跨片唯一 `RunID`、当前输入摘要与目标/祖先路径无冲突后原子排他落盘；在 integration_platform_test.go 补充单元测试。
 
 ### T-462 接入 MOD-01/MOD-02 --platform 命令行入口与 FR-120 端到端集成验收
-- Status: Todo
+- Status: Done
 - Covers: FR-120
 - Design: MOD-01, MOD-02, MOD-09, MOD-16, IF-038, IF-096, IF-097, FLOW-52, ADR-062
 - Flow: FLOW-52

@@ -1585,7 +1585,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 扩展 `internal/scaffold/ci.go`：当 `harness.json` 中任一语言声明非空 `platformTests` 时，无论单语言或多语言均切换为跨 OS 分片汇总 CI 模板（GitHub Actions 与 GitLab CI），为主语言生成标准语言作业，按平台字典序为每个平台补充命令生成独立平台补充作业（GitHub 映射 `windows`/`darwin`/`linux` 至 `windows-latest`/`macos-latest`/`ubuntu-latest`，仅运行 `harness check integration --lang <语言> --platform <平台>` 并上传 `harness-reports-<语言>--<平台>`，不重复跑 `lint` 与 `unit`），并将全部作业纳入汇总 `harness` 作业的 `needs`；仅对 `SelfHosted` 的 GitHub Actions `windows` 平台作业准备 WSL2 Ubuntu-24.04 与交叉编译的 Linux `harness` 二进制以真实覆盖 `AC-110-1/E1`，未配置 `platformTests` 的项目保持既有模板字节不变。在 `internal/scaffold/ci_test.go` 与 `internal/app/platform_integration_test.go` 补充单语言/多语言/自举/非自举及 `Expected` 一致性回归测试，并按新模板刷新仓库 `.github/workflows/harness.yml` 满足 `cfg.02`。
 
 ### T-466 修复自举 Windows CI 的 MSYS2 路径转换并适配 Current-Release 31 回归断言
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-003-5, AC-118-2, AC-120-2
 - Design: MOD-13, MOD-02, IF-020, IF-021, FLOW-52, ADR-062

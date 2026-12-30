@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -105,8 +106,10 @@ func TestRelease262ThreeBatchLedger(t *testing.T) {
 	if err != nil {
 		t.Fatalf("加载仓库快照失败：%v", err)
 	}
-	if prd := snap.Doc("docs/PRD.md"); prd == nil || strings.TrimSpace(prd.Header["Current-Release"]) != "26" {
-		t.Fatalf("Current-Release 必须保持 26：%+v", prd)
+	if prd := snap.Doc("docs/PRD.md"); prd == nil {
+		t.Fatalf("缺少 docs/PRD.md")
+	} else if cur, err := strconv.Atoi(strings.TrimSpace(prd.Header["Current-Release"])); err != nil || cur < 26 {
+		t.Fatalf("Current-Release 必须 >= 26：%+v", prd.Header["Current-Release"])
 	}
 	if snap.Config.Stability.MaxFanOut != 11 || snap.Config.StaleCommits != 10 {
 		t.Fatalf("不得修改门禁阈值：maxFanOut=%d staleCommits=%d", snap.Config.Stability.MaxFanOut, snap.Config.StaleCommits)

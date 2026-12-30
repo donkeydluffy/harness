@@ -261,6 +261,7 @@ func TestCI_PlatformTestsMatrix(t *testing.T) {
 		"uses: Vampire/setup-wsl@v7\n",
 		"distribution: Ubuntu-24.04\n",
 		"GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build",
+		"MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -u root -e sh -c 'cat > /usr/local/bin/harness && chmod 0755 /usr/local/bin/harness'",
 		"needs: [go, go-windows]\n",
 	} {
 		if !strings.Contains(string(selfGH), sub) {

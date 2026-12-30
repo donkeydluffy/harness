@@ -192,8 +192,7 @@ func writeGitHubPlatformJob(b *strings.Builder, jobName string, it ciLang, plat 
 		b.WriteString("      - name: 安装 WSL2 Linux harness\n")
 		b.WriteString("        run: |\n")
 		b.WriteString("          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o \"$RUNNER_TEMP/harness-linux\" ./cmd/harness\n")
-		b.WriteString("          linux_bin=\"$(wsl -d Ubuntu-24.04 -e wslpath -u \"$RUNNER_TEMP/harness-linux\")\"\n")
-		b.WriteString("          wsl -d Ubuntu-24.04 -u root -e install -m 0755 \"$linux_bin\" /usr/local/bin/harness\n")
+		b.WriteString("          MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -u root -e sh -c 'cat > /usr/local/bin/harness && chmod 0755 /usr/local/bin/harness' < \"$RUNNER_TEMP/harness-linux\"\n")
 	}
 	if it.name == "rust" {
 		b.WriteString(rustSetup("github"))

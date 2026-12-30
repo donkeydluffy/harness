@@ -346,9 +346,6 @@ func TestPlatformCollect_AC_120_2_N1_AC_120_2_E1_AC_120_2_B1(t *testing.T) {
 	}
 
 	// T-465：配置 platformTests 时生成的 GitHub/GitLab CI 模板产出跨 OS 矩阵与分片汇总，且 cfg.02 一致。
-	prevBuilds := scaffold.VerifiedCIBuilds
-	scaffold.VerifiedCIBuilds = "0.2.900:2"
-	t.Cleanup(func() { scaffold.VerifiedCIBuilds = prevBuilds })
 	ciRepo := makeClean()
 	if _, err := scaffold.Generate(ciRepo, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}); err != nil {
 		t.Fatalf("生成跨平台 GitHub CI 失败：%v", err)

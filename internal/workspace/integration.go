@@ -157,7 +157,7 @@ func (s *Snapshot) loadReports() {
 		if language == "" || len(s.Config.Languages) > 0 && !slices.Contains(s.Config.Languages, language) {
 			return "，请核对已移除语言的记录并运行 harness check integration"
 		}
-		if platform != "" {
+		if platform != "" && ValidPlatform(platform) {
 			return "，请运行 harness check integration --lang " + language + " --platform " + platform
 		}
 		return "，请运行 harness check integration --lang " + language
@@ -202,7 +202,13 @@ func (s *Snapshot) loadReports() {
 		problem("testReports", err.Error())
 		return
 	}
-	owners, ownerErr := s.ReportOwners(paths)
+	targets, targetErr := s.ReportTargets(paths)
+	targetOf := func(language, platform string) string {
+		if platform == "" {
+			return language
+		}
+		return language + "--" + platform
+	}
 	for _, p := range paths {
 		raw, err := root.ReadFile(filepath.FromSlash(p))
 		hash, ok := expected[p]
@@ -212,14 +218,14 @@ func (s *Snapshot) loadReports() {
 			continue
 		}
 		if !ok {
-			language := owners[p]
+			language, platform, _ := strings.Cut(targets[p], "--")
 			if language == "" {
 				language = strings.TrimSuffix(path.Base(p), path.Ext(p))
 			}
-			problem(p, "缺失运行记录"+rerun(language, ""))
+			problem(p, "缺失运行记录"+rerun(language, platform))
 		} else if hash != Digest(raw) {
 			problem(p, "报告内容已变化"+rerun(languages[p], platforms[p]))
-		} else if len(s.Config.Languages) > 0 && (ownerErr != nil || owners[p] != languages[p]) {
+		} else if len(s.Config.Languages) > 0 && (targetErr != nil || targets[p] != targetOf(languages[p], platforms[p])) {
 			problem(p, "报告归属冲突"+rerun(languages[p], platforms[p]))
 		}
 		cases, err := testreport.ParseIntegration(p, bytes.NewReader(raw))

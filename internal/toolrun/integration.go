@@ -9,6 +9,7 @@ import (
 	"path"
 	"runtime"
 	"slices"
+	"strings"
 
 	"github.com/donkeydluffy/harness/internal/testreport"
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -38,6 +39,9 @@ func IntegrationPlatform(s *workspace.Snapshot, only, platform string) error {
 	if err != nil {
 		return err
 	}
+	if platform != "" && strings.TrimSpace(s.Config.Lang(only).PlatformTests[platform]) == "" {
+		return fmt.Errorf("未配置 tools.%s.platformTests.%s", only, platform)
+	}
 	root, err := os.OpenRoot(s.Root)
 	if err != nil {
 		return err
@@ -61,6 +65,9 @@ func IntegrationPlatform(s *workspace.Snapshot, only, platform string) error {
 			}
 			if !slices.Contains(fresh.Config.Languages, name) {
 				return fmt.Errorf("%s 语言配置已变化", name)
+			}
+			if platform != "" && strings.TrimSpace(fresh.Config.Lang(name).PlatformTests[platform]) == "" {
+				return fmt.Errorf("未配置 tools.%s.platformTests.%s", name, platform)
 			}
 			return integrateTarget(root, fresh, name, platform)
 		}); err != nil {
@@ -180,6 +187,9 @@ func integrateTarget(root *os.Root, s *workspace.Snapshot, name, platform string
 		}
 		if platform == "" && name == "rust" && cmd == "cargo nextest run --profile ci" {
 			return fmt.Errorf("tools.rust.test 退出码 %d，请检查测试输出和 Rust 工具链，缺少 nextest 时运行 cargo install --locked cargo-nextest", exit)
+		}
+		if platform != "" {
+			return fmt.Errorf("tools.%s.platformTests.%s 退出码 %d，请检查工具是否已安装及测试输出", name, platform, exit)
 		}
 		return fmt.Errorf("tools.%s.test 退出码 %d，请检查工具是否已安装及测试输出", name, exit)
 	}

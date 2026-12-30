@@ -8134,6 +8134,36 @@
         "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
       }
     },
+    "T-463": {
+      "at": "2026-12-30T03:54:00Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:720ae2b1e40fd6aaf3692658435604e2ece3a09690eda4a9d22b041c81d3dfa1",
+      "upstream": {
+        "ADR-062": "sha256:aa5533c47cbc6b831ba3a59916c42d66a665c08d932e296d0b3be8b08135f648",
+        "FLOW-52": "sha256:8e0b600f1a1f8d46ed728a7e29f6e763edbc4291db5480786d9823ff862a50d3",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919",
+        "IF-096": "sha256:84a6b006a25659bd01343091b0eee68e8cb1a819e2c20a1ab652a9cb47221582",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-09": "sha256:85d2af2678f3bf1120f91c22fb9db6cffba8ab0d86e7fd88326311fb36ee2818",
+        "MOD-16": "sha256:ec61505921293353ed7f088792a4b50af962127d8e8c6c6c227974a606ca0990"
+      }
+    },
+    "T-464": {
+      "at": "2026-12-30T03:54:00Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:f92d47d8be43dbd958c464056cd680cbb09718708014e20954c6febf45a52f0c",
+      "upstream": {
+        "ADR-060": "sha256:d521a61c6c4d4817748723a5d6333ab9d789c577a38236783ba6329eb96c9366",
+        "ADR-062": "sha256:aa5533c47cbc6b831ba3a59916c42d66a665c08d932e296d0b3be8b08135f648",
+        "FLOW-48": "sha256:8d856e0388b70c2b860190a7b91a5045966c9f781323932c896bd600095df63a",
+        "FLOW-52": "sha256:8e0b600f1a1f8d46ed728a7e29f6e763edbc4291db5480786d9823ff862a50d3",
+        "FR-110": "sha256:bdb00005310a7255224c7d5008f8bf846026a58c93089c5abbce9d2bbcdeecce",
+        "FR-120": "sha256:e8c4753aabe0a9df6717455eeba49d988db057c5dee9157f799f94a28fb1e919",
+        "IF-038": "sha256:c2118c9b8dbe27ad5563fa373f54aecf77bfd91d393724a5134f49306928578a",
+        "IF-097": "sha256:a031ab31dd869eca8e47434e443a5d2be65ad4bee1561a0ba3ed6315a5e52857",
+        "MOD-02": "sha256:e7aaf3cc5c34d9162e44f8ee7b13f9c9d61b46c2cf441cae7d0eb5093cd885a8"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",

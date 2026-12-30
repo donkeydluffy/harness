@@ -209,8 +209,21 @@ func (s *Snapshot) reportOwnersTargetsFold(root *os.Root, paths []string, retire
 		if l == "go" {
 			goPkgs = map[string]bool{}
 		}
-		if e := s.inputResources(root, l, discovered, &choices, goPkgs, &goEmbeds); e != nil {
+		set := s.Config.Lang(l)
+		if e := s.inputResourcesFor(root, l, set, discovered, &choices, goPkgs, &goEmbeds); e != nil {
 			return nil, nil, e
+		}
+		plats := make([]string, 0, len(set.PlatformTests))
+		for plat := range set.PlatformTests {
+			plats = append(plats, plat)
+		}
+		slices.Sort(plats)
+		for _, plat := range plats {
+			pSet := set
+			pSet.Test = set.PlatformTests[plat]
+			if e := s.inputResourcesFor(root, l, pSet, discovered, &choices, goPkgs, &goEmbeds); e != nil {
+				return nil, nil, e
+			}
 		}
 		discoveredKeys := make(map[string]bool, len(discovered))
 		for f := range discovered {

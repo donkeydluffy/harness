@@ -1552,7 +1552,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 在 `internal/app/run.go` 新增 `RunPlatform(root, kind, lang, platform string)` 并在 `internal/cli/cli.go` 为 `harness check integration` 接入 `--platform <平台>` 参数解析与帮助说明（对 `collect` 及非 `integration` 种类或缺少 `--lang` 时明确报错拒绝）；在 platform_integration_test.go 完整覆盖 `FR-120` 全部 6 例（`AC-120-1/N1,E1,B1` 与 `AC-120-2/N1,E1,B1`），验证多平台有效报告按用例合并通过 `test.02` 与 `task.08`、非目标 OS 伪造执行/路径重叠/任一平台失败/单侧过期/全平台跳过均阻断、主分片与平台补充分片正反序 `collect` 与全量 `harness check` 0 违规、非法分片冲突零写入及单平台/多语言/产品模式兼容。
 
 ### T-463 修复 FR-120 跨平台归属校验、平台输入保护、前置拦截与单语言分片兼容
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-120-1, AC-120-2
 - Design: MOD-09, MOD-16, IF-096, IF-097, ADR-062

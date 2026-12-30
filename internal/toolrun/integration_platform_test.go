@@ -158,4 +158,79 @@ func TestPlatformExecutionAndCollect_IF_097(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(badClean, ".harness/reports/go.xml")); !os.IsNotExist(err) {
 		t.Fatalf("失败的 Collect 不得写入目标文件：%v", err)
 	}
+
+	// A-H2：主分片 integration-go.json 携带非空 platform 字段时 Collect 必须整组拒绝且零写入。
+	t.Setenv("HARNESS_SHARD_ID", "pipe-plat-1")
+	spoof := cloneClean()
+	mainRecPath := filepath.Join(spoof, ".harness/session/shards/harness-reports-go/.harness/reports/integration-go.json")
+	var mainRec workspace.IntegrationRun
+	rawMain, _ := os.ReadFile(mainRecPath)
+	_ = json.Unmarshal(rawMain, &mainRec)
+	mainRec.Platform = plat
+	patchedRec, _ := json.Marshal(mainRec)
+	_ = os.WriteFile(mainRecPath, patchedRec, 0o644)
+	manPath := filepath.Join(spoof, ".harness/session/shards/harness-reports-go/integration.manifest")
+	var man shipment
+	rawMan, _ := os.ReadFile(manPath)
+	_ = json.Unmarshal(rawMan, &man)
+	for i := range man.Files {
+		if man.Files[i].Path == ".harness/reports/integration-go.json" {
+			man.Files[i].Hash = workspace.Digest(patchedRec)
+		}
+	}
+	patchedMan, _ := json.Marshal(man)
+	_ = os.WriteFile(manPath, patchedMan, 0o644)
+	spSnap, _ := workspace.Load(spoof, workspace.LoadOptions{WithSources: true})
+	if err := Collect(spSnap); err == nil {
+		t.Fatal("带非空 platform 字段的主分片运行记录应被 Collect 拒绝")
+	}
+	if _, err := os.Stat(filepath.Join(spoof, ".harness/reports/go.xml")); !os.IsNotExist(err) {
+		t.Fatalf("A-H2 失败后不得写入任何报告：%v", err)
+	}
+
+	// A-H4：直接调用 IntegrationPlatform 但未配置 platformTests 时必须零写盘拒绝。
+	noPlatDir := t.TempDir()
+	write(noPlatDir, "harness.json", `{"languages":["go"],"sourcePaths":["api.go"]}`)
+	write(noPlatDir, "api.go", "package a\n")
+	ns, err := workspace.Load(noPlatDir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := IntegrationPlatform(ns, "go", plat); err == nil || !strings.Contains(err.Error(), "platformTests") {
+		t.Fatalf("未配置 platformTests 直接调用 IntegrationPlatform 应拒绝：%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(noPlatDir, ".harness/reports")); !os.IsNotExist(err) {
+		t.Fatalf("A-H4 拒绝后不得残留 .harness/reports：%v", err)
+	}
+
+	// A-M2：单语言分片使用 --lang go 暂存 lint-go.json / unit-go.json 时 verifyShard 与 Collect 应兼容通过。
+	langDir := t.TempDir()
+	write(langDir, "harness.json", cfg)
+	write(langDir, "api.go", "package a\n")
+	_ = os.WriteFile(filepath.Join(langDir, binName), binBytes, 0o755)
+	ls, err := workspace.Load(langDir, workspace.LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HARNESS_SHARD_ID", "pipe-lang-1")
+	t.Setenv("HARNESS_SHARD_ROOT", langDir)
+	if err := Integration(ls, "go"); err != nil {
+		t.Fatal(err)
+	}
+	lRoot, err := os.OpenRoot(langDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lRoot.Close()
+	lHdr, _ := json.Marshal(struct{ SourceHash string }{SourceHash: ls.LangSourceHash("go")})
+	for _, kind := range []string{"lint", "unit"} {
+		p := filepath.ToSlash(testreport.LintPath("", "go"))
+		if kind == "unit" {
+			p = filepath.ToSlash(testreport.UnitPath("", "go"))
+		}
+		write(langDir, p, string(lHdr))
+		if err := stageCI(lRoot, "go", kind, []workspace.ReportDigest{{Path: p}}); err != nil {
+			t.Fatalf("单语言分片带 --lang 暂存 %s 应通过：%v", kind, err)
+		}
+	}
 }

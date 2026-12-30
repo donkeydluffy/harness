@@ -68,13 +68,73 @@ func TestPlatformIntegration_IF_096(t *testing.T) {
 		t.Fatalf("源码变化后应同时报主/平台过期：%v", stale.IntegrationProblems)
 	}
 	write("harness.json", `{"languages":["go"],"sourcePaths":["**/*.go"],"tools":{"go":{"test":"go test -json ./... > .harness/reports/go.jsonl","platformTests":{"windows":"go test -json ./... > .harness/reports/go.jsonl"}}}}`)
-	if s2, err := Load(dir, LoadOptions{WithSources: true}); err == nil {
-		if _, err := s2.ReportTargets([]string{".harness/reports/go.jsonl"}); err == nil || !strings.Contains(err.Error(), "冲突") {
-			t.Fatalf("同路径输出应报冲突：%v", err)
-		}
+	s2, err := Load(dir, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s2.ReportTargets([]string{".harness/reports/go.jsonl"}); err == nil || !strings.Contains(err.Error(), "冲突") {
+		t.Fatalf("同路径输出应报冲突：%v", err)
 	}
 	write("harness.json", `{"languages":["go"],"tools":{"go":{"platformTests":{"BadPlat":"echo x"}}}}`)
 	if _, err := LoadConfig(filepath.Join(dir, "harness.json")); err == nil {
 		t.Fatal("非法平台名配置应被拒绝")
+	}
+
+	// A-H1：只读验收必须按目标平台核对报告归属，拒绝平台记录指向主平台报告（或互换路径），且缺失平台记录时提示 --platform。
+	swapDir := t.TempDir()
+	wSwap := func(rel, body string) {
+		p := filepath.Join(swapDir, filepath.FromSlash(rel))
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wSwap("harness.json", `{"languages":["go"],"sourcePaths":["**/*.go"],"tools":{"go":{"test":"go test -json ./... > .harness/reports/go.jsonl","platformTests":{"windows":"go test -json -run TestWin ./... > .harness/reports/go-windows.jsonl"}}}}`)
+	wSwap("api.go", "package a\n")
+	ss, err := Load(swapDir, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 场景 1：仅放 go-windows.jsonl 无运行记录，应提示 --platform windows。
+	wSwap(".harness/reports/go-windows.jsonl", jsonl("TestWin_AC_104_1_N1"))
+	if miss, _ := Load(swapDir, LoadOptions{WithSources: true, WithTests: true}); !strings.Contains(strings.Join(miss.IntegrationProblems, "\n"), "--platform windows") {
+		t.Fatalf("缺失平台运行记录应提示 --platform windows：%v", miss.IntegrationProblems)
+	}
+	// 场景 2：integration-go--windows.json 错指主平台报告 go.jsonl，必须报归属冲突。
+	_ = os.Remove(filepath.Join(swapDir, ".harness/reports/go-windows.jsonl"))
+	mainBody := jsonl("TestLinux_AC_001_1_N1")
+	wSwap(".harness/reports/go.jsonl", mainBody)
+	winRun, err := ss.IntegrationRunFor("go", "windows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	zero := 0
+	winRun.RunID, winRun.Complete, winRun.ExitCode = "RUN-SWAP", true, &zero
+	winRun.Reports = []ReportDigest{{Path: ".harness/reports/go.jsonl", Hash: Digest([]byte(mainBody))}}
+	rawWin, _ := json.Marshal(winRun)
+	wSwap(IntegrationPathFor("go", "windows"), string(rawWin))
+	if swapped, _ := Load(swapDir, LoadOptions{WithSources: true, WithTests: true}); !strings.Contains(strings.Join(swapped.IntegrationProblems, "\n"), "报告归属冲突") {
+		t.Fatalf("平台记录错指主平台报告必须报报告归属冲突：%v", swapped.IntegrationProblems)
+	}
+
+	// A-H3：platformTests 命令引用的 Go -overlay 替换目标必须纳入输出重合保护。
+	ovDir := t.TempDir()
+	wOv := func(rel, body string) {
+		p := filepath.Join(ovDir, filepath.FromSlash(rel))
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wOv("harness.json", `{"languages":["go"],"sourcePaths":["**/*.go"],"testReports":["reports/*.json",".harness/reports/*.jsonl"],"tools":{"go":{"test":"go test -json ./... > .harness/reports/go.jsonl","platformTests":{"windows":"go test -json -overlay build/win.json ./... > .harness/reports/go-windows.jsonl"}}}}`)
+	wOv("api.go", "package a\n")
+	wOv("build/win.json", `{"Replace":{"api.go":"reports/data.json"}}`)
+	wOv("reports/data.json", "package a\n")
+	so, err := Load(ovDir, LoadOptions{WithSources: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := so.ReportTargets([]string{"reports/data.json"}); err == nil || !strings.Contains(err.Error(), "报告与输入重合") {
+		t.Fatalf("platformTests -overlay 替换文件应受输出重合保护：%v", err)
 	}
 }

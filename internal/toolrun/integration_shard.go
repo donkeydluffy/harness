@@ -268,7 +268,7 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 	rec := workspace.IntegrationPath(name)
 	current, e := s.IntegrationRun(name)
 	var r workspace.IntegrationRun
-	if e != nil || json.Unmarshal(files[rec], &r) != nil || r.Language != name || r.Version != current.Version || r.CommandHash != current.CommandHash || r.Cwd != current.Cwd || r.IntegrationInputs != current.IntegrationInputs || strings.TrimSpace(r.RunID) == "" || !r.Complete || r.ExitCode == nil || *r.ExitCode != 0 || len(r.Reports) == 0 {
+	if e != nil || json.Unmarshal(files[rec], &r) != nil || r.Language != name || r.Platform != "" || r.Version != current.Version || r.CommandHash != current.CommandHash || r.Cwd != current.Cwd || r.IntegrationInputs != current.IntegrationInputs || strings.TrimSpace(r.RunID) == "" || !r.Complete || r.ExitCode == nil || *r.ExitCode != 0 || len(r.Reports) == 0 {
 		return "", fmt.Errorf("分片运行记录失效 %s", rec)
 	}
 	var paths []string
@@ -284,21 +284,12 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 	if e := validateReportTargets(s, name, paths); e != nil {
 		return "", e
 	}
-	only, hash := name, s.LangSourceHash(name)
-	if len(s.Config.Languages) == 1 {
-		only, hash = "", s.SourceHash()
-	}
 	for _, kind := range []string{"integration", "lint", "unit"} {
 		want := append(slices.Clone(paths), rec)
 		if kind != "integration" {
-			p := testreport.LintPath("", only)
-			if kind == "unit" {
-				p = testreport.UnitPath("", only)
-			}
-			p = filepath.ToSlash(p)
-			var header struct{ SourceHash string }
-			if json.Unmarshal(files[p], &header) != nil || header.SourceHash != hash {
-				return "", fmt.Errorf("分片过期 %s", p)
+			p, err := verifyShardToolReport(files, s, name, kind)
+			if err != nil {
+				return "", err
 			}
 			want = []string{p}
 		}
@@ -321,6 +312,33 @@ func verifyShard(root *os.Root, s *workspace.Snapshot, name string, out map[stri
 		return "", fmt.Errorf("%s 含未声明的分片文件", dir)
 	}
 	return r.RunID, nil
+}
+
+func shardToolPath(kind, only string) string {
+	if kind == "unit" {
+		return filepath.ToSlash(testreport.UnitPath("", only))
+	}
+	return filepath.ToSlash(testreport.LintPath("", only))
+}
+
+func verifyShardToolReport(files map[string][]byte, s *workspace.Snapshot, name, kind string) (string, error) {
+	p, hash := shardToolPath(kind, name), s.LangSourceHash(name)
+	if len(s.Config.Languages) == 1 {
+		plain := shardToolPath(kind, "")
+		_, hasPlain := files[plain]
+		_, hasLang := files[p]
+		if hasPlain && hasLang {
+			return "", fmt.Errorf("分片含冲突报告 %s 与 %s", plain, p)
+		}
+		if !hasLang {
+			p, hash = plain, s.SourceHash()
+		}
+	}
+	var header struct{ SourceHash string }
+	if json.Unmarshal(files[p], &header) != nil || header.SourceHash != hash {
+		return "", fmt.Errorf("分片过期 %s", p)
+	}
+	return p, nil
 }
 
 // Collect 在所有分片通过检查后才向干净检出写入，拒绝覆盖已有路径。

@@ -986,7 +986,7 @@ AC-106-2 的完整验收需等待 T-408 同步项目指引，由 T-409 负责。
 覆盖 AC-106-2 的 N1、E1。比对可执行检查集合与参数、IF-038、报告格式第 9 节、FLOW-44、两种 CI 和生成指引。对隔离副本逐项删除汇总入口或添加错误的 --lang，要求测试定位到文件与缺项。验证单语言和产品模式不误报，按语义比对，避免固定整段帮助文案。
 
 ### T-410 串联复验三批用例并复评九条告警
-- Status: Todo
+- Status: Done
 - Covers: AC-103-1, AC-103-2, AC-104-1, AC-104-2, AC-105-1, AC-105-2, AC-106-1, AC-106-2
 - Design: MOD-02, IF-038, IF-096, IF-097, FLOW-44, FLOW-45, FLOW-46, ADR-059
 - Scope: internal/app/release262_integration_test.go

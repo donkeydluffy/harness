@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/donkeydluffy/harness/internal/scaffold"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
 
@@ -84,6 +85,13 @@ func makePlatformRepo(t *testing.T, emit, binName string, binBytes []byte, plat,
 	}
 	if err := os.WriteFile(filepath.Join(dir, binName), binBytes, 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if snap, err := workspace.Load(dir, workspace.LoadOptions{}); err == nil {
+		if exp, err := scaffold.Expected(snap); err == nil {
+			if ci, ok := exp[".github/workflows/harness.yml"]; ok {
+				_ = os.WriteFile(filepath.Join(dir, ".github/workflows/harness.yml"), ci, 0o644)
+			}
+		}
 	}
 	if err := Lock(dir); err != nil {
 		if ve, ok := err.(*ViolationsError); ok {
@@ -335,5 +343,26 @@ func TestPlatformCollect_AC_120_2_N1_AC_120_2_E1_AC_120_2_B1(t *testing.T) {
 	prod := tree(t, map[string]string{"harness.json": `{"mode":"product"}`, "docs/PRD.md": string(prdBytes)})
 	if rep, err := Check(prod, CheckOptions{Rules: []string{"prd"}}); err != nil || len(rep.Violations) != 0 || slices.Contains(rep.Ran, "test.02") {
 		t.Fatalf("产品模式不应受影响：%v %+v", err, rep)
+	}
+
+	// T-465：配置 platformTests 时生成的 GitHub/GitLab CI 模板产出跨 OS 矩阵与分片汇总，且 cfg.02 一致。
+	prevBuilds := scaffold.VerifiedCIBuilds
+	scaffold.VerifiedCIBuilds = "0.2.900:2"
+	t.Cleanup(func() { scaffold.VerifiedCIBuilds = prevBuilds })
+	ciRepo := makeClean()
+	if _, err := scaffold.Generate(ciRepo, scaffold.InitOptions{Languages: []string{"go"}, CI: "github", CIVersion: "0.2.900"}); err != nil {
+		t.Fatalf("生成跨平台 GitHub CI 失败：%v", err)
+	}
+	ghText, err := os.ReadFile(filepath.Join(ciRepo, ".github/workflows/harness.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"go-" + plat + ":", "harness check integration --lang go --platform " + plat, "harness-reports-go--" + plat, "needs: [go, go-" + plat + "]", "harness check collect"} {
+		if !strings.Contains(string(ghText), want) {
+			t.Fatalf("跨平台 CI 模板缺少 %q：\n%s", want, string(ghText))
+		}
+	}
+	if rep, err := Check(ciRepo, CheckOptions{Rules: []string{"cfg.02"}}); err != nil || len(rep.Violations) != 0 {
+		t.Fatalf("跨平台 CI 模板 cfg.02 应 0 违规：%v %+v", err, rep)
 	}
 }

@@ -2,6 +2,7 @@ package scaffold
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/donkeydluffy/harness/internal/workspace"
@@ -21,9 +22,10 @@ func CIConfig(ci string, langs []string, pin string) ([]byte, error) {
 
 // ciLang 是一种语言在 CI 中的配置。
 type ciLang struct {
-	name   string
-	test   string
-	runner string
+	name          string
+	test          string
+	runner        string
+	platformTests map[string]string
 }
 
 func ciLangs(cfg *workspace.Config) []ciLang {
@@ -38,9 +40,38 @@ func ciLangs(cfg *workspace.Config) []ciLang {
 		}
 		seen[name] = true
 		set := cfg.Lang(name)
-		out = append(out, ciLang{name: name, test: set.Test, runner: set.Runner})
+		out = append(out, ciLang{name: name, test: set.Test, runner: set.Runner, platformTests: set.PlatformTests})
 	}
 	return out
+}
+
+func hasPlatformTests(items []ciLang) bool {
+	for _, it := range items {
+		if len(it.platformTests) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func platformNames(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for p := range m {
+		out = append(out, p)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func platformRunner(platform string) string {
+	switch strings.ToLower(strings.TrimSpace(platform)) {
+	case "windows":
+		return "windows-latest"
+	case "darwin":
+		return "macos-latest"
+	default:
+		return "ubuntu-latest"
+	}
 }
 
 // ciConfig 为 Expected 生成比较基准。检出中缺少固定版本时保留模板占位符，
@@ -67,7 +98,7 @@ func renderCI(ci string, cfg *workspace.Config, opt InitOptions) ([]byte, error)
 		return ciProductConfig(ci, opt), nil
 	}
 	items := ciLangs(cfg)
-	if len(items) > 1 {
+	if len(items) > 1 || hasPlatformTests(items) {
 		return ciMulti(ci, items, opt)
 	}
 	tmpl, err := templates.ReadFile("templates/ci/" + ci + ".yml")
@@ -112,6 +143,11 @@ func ciMulti(ci string, items []ciLang, opt InitOptions) ([]byte, error) {
 		for _, it := range items {
 			needs = append(needs, it.name)
 			writeGitHubLangJob(&jobs, it, opt)
+			for _, plat := range platformNames(it.platformTests) {
+				jobName := it.name + "-" + plat
+				needs = append(needs, jobName)
+				writeGitHubPlatformJob(&jobs, jobName, it, plat, opt)
+			}
 		}
 		out = strings.ReplaceAll(out, "{{langJobs}}", jobs.String())
 		out = strings.ReplaceAll(out, "{{needs}}", strings.Join(needs, ", "))
@@ -122,12 +158,62 @@ func ciMulti(ci string, items []ciLang, opt InitOptions) ([]byte, error) {
 		jobName := "harness-" + it.name
 		needs = append(needs, jobName)
 		writeGitLabLangJob(&jobs, jobName, it, opt)
+		for _, plat := range platformNames(it.platformTests) {
+			platJob := jobName + "-" + plat
+			needs = append(needs, platJob)
+			writeGitLabPlatformJob(&jobs, platJob, it, plat, opt)
+		}
 	}
 	out = strings.ReplaceAll(out, "{{langJobs}}", jobs.String())
 	out = strings.ReplaceAll(out, "{{needs}}", strings.Join(needs, ", "))
 	out = strings.ReplaceAll(out, "{{summaryImage}}", gitlabImage(opt.SelfHosted, nil))
 	out = strings.ReplaceAll(out, "{{summaryInstall}}", installSteps("gitlab", "ubuntu-latest", nil, opt))
 	return []byte(out), nil
+}
+
+func writeGitHubPlatformJob(b *strings.Builder, jobName string, it ciLang, plat string, opt InitOptions) {
+	runner := platformRunner(plat)
+	fmt.Fprintf(b, "  %s:\n", jobName)
+	fmt.Fprintf(b, "    runs-on: %s\n", runner)
+	b.WriteString("    defaults:\n      run:\n        shell: bash\n")
+	b.WriteString("    steps:\n")
+	if strings.HasPrefix(strings.ToLower(runner), "windows") {
+		b.WriteString("      - name: 禁用换行转换（保持跨平台输入摘要一致）\n        run: git config --global core.autocrlf false\n")
+	}
+	b.WriteString("      - uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n")
+	b.WriteString(installSteps("github", runner, []string{it.name}, opt))
+	if opt.SelfHosted && plat == "windows" {
+		b.WriteString("      - name: 准备 WSL2（Windows+WSL 跨环境验收）\n")
+		b.WriteString("        uses: Vampire/setup-wsl@v7\n")
+		b.WriteString("        with:\n")
+		b.WriteString("          distribution: Ubuntu-24.04\n")
+		b.WriteString("          wsl-version: 2\n")
+		b.WriteString("          update: false\n")
+		b.WriteString("      - name: 安装 WSL2 Linux harness\n")
+		b.WriteString("        run: |\n")
+		b.WriteString("          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o \"$RUNNER_TEMP/harness-linux\" ./cmd/harness\n")
+		b.WriteString("          linux_bin=\"$(wsl -d Ubuntu-24.04 -e wslpath -u \"$RUNNER_TEMP/harness-linux\")\"\n")
+		b.WriteString("          wsl -d Ubuntu-24.04 -u root -e install -m 0755 \"$linux_bin\" /usr/local/bin/harness\n")
+	}
+	if it.name == "rust" {
+		b.WriteString(rustSetup("github"))
+	}
+	fmt.Fprintf(b, "      - name: 集成测试（%s / %s）\n        run: harness check integration --lang %s --platform %s\n", it.name, plat, it.name, plat)
+	b.WriteString(shardUpload("github", it.name+"--"+plat))
+}
+
+func writeGitLabPlatformJob(b *strings.Builder, jobName string, it ciLang, plat string, opt InitOptions) {
+	fmt.Fprintf(b, "%s:\n", jobName)
+	b.WriteString("  stage: lang\n")
+	fmt.Fprintf(b, "  image: %s\n", gitlabImage(opt.SelfHosted, []string{it.name}))
+	b.WriteString("  variables:\n    GIT_DEPTH: \"0\"\n")
+	b.WriteString("  script:\n")
+	b.WriteString(installSteps("gitlab", "ubuntu-latest", []string{it.name}, opt))
+	if it.name == "rust" {
+		b.WriteString(rustSetup("gitlab"))
+	}
+	fmt.Fprintf(b, "    - harness check integration --lang %s --platform %s\n", it.name, plat)
+	b.WriteString(shardUpload("gitlab", it.name+"--"+plat) + "\n")
 }
 
 func writeGitHubLangJob(b *strings.Builder, it ciLang, opt InitOptions) {

@@ -1574,7 +1574,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 修复独立评审定位的验收测试假绿与恒真断言：（1）`windows_handoff_integration_test.go` 修正 `E2` 正则以完整运行 `TestJobAssociation_IF_097`/`TestJobExit_IF_097`/`TestJobLifetime_IF_097`/`TestDomain_IF_097`/`TestInterruptedStart_IF_097`/`TestUnknownOrigin_IF_097`/`TestMarkerReplacement_IF_097` 并补齐重试阻断与独立检出指引断言；`E1` 保持空跑命令调用 `attemptHandoff` 并核验 `winRecord`，强杀后补齐 Job 异步清空重试循环；（2）`release262_integration_test.go` 与 `release263_acceptance_integration_test.go` 改用 Go AST 扫描 `func Test...` 声明并排除验收测试文件自身，消除 `TestCheck_AC_003_2_B1` / `TestCheck_AC_007_1_B2` 自匹配恒真断言；`release262` 核验 `doc.05` 并改用真实 Windows `runId` 标记；`release263` 为 `FR-120` 跨 OS 伪造配置真实 `platformTests.<otherOS>` 并断言 `"不一致"`、为 `T-456` `sh -l` 增加执行哨兵与报错原因断言；（3）`platform_integration_test.go` 同步刷新 `dup-run-id` 的 `integration.manifest` 以命中 `Collect` 的 `"重复运行"` 路径，补齐平台与主分片报告路径重叠零写入拒绝、只读跨平台报告互换拒绝、单侧过期精确归属及多语言分片兼容校验。
 
 ### T-465 扩展 MOD-13 生成跨平台分片 CI 矩阵并刷新自举工作流
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-120-2
 - Design: MOD-13, MOD-02, IF-020, IF-021, FLOW-52, ADR-062

@@ -10,7 +10,7 @@
 
 ### IF-020 Generate
 - Module: MOD-13
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102, FR-105, FR-106, FR-112, FR-116, FR-118
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-043, FR-029, FR-044, FR-060, FR-061, FR-080, FR-100, FR-102, FR-105, FR-106, FR-112, FR-116, FR-118, FR-120
 
 按 FLOW-49 对照生成的两种 CI、技能和语言文档。初始化单语言、产品及多语言项目分别验证。把命令、选项、先后关系、是否重跑与适用模式作为可单独检查的行为，不能用其他入口的正确描述抵消本处错误。
 
@@ -47,7 +47,7 @@ func TokenSkeleton() []byte
 
 ### IF-021 Expected
 - Module: MOD-13
-- Covers: FR-041, FR-044, FR-061
+- Covers: FR-041, FR-044, FR-061, FR-120
 
 ```go
 // IF-021
@@ -205,3 +205,9 @@ Release 24（FR-090，ADR-055）：
 
 - `IF-020 Generate` 为代理 hook 配置文件在初始升级清单中登记 `tier: "merged"` 与对应 `ownedHooks` 列表。
 - 规则 `cfg.02` 对已登记代理的 hook 配置文件（`.claude/settings.json`、.codex/hooks.json、`.agents/hooks.json`）升级为经 `IF-093 VerifyHookConfig` 执行切片语义校验：允许用户保留自定义顶层字段与额外 hook，但任一 harness 门禁 hook 缺失、命令或 matcher 被删改降级时立即拦截并精确报告对应事件；同时导出 `VerifyHookFile` 供 `MOD-02` `doctor` 复用（不增加 `MOD-02` 扇出）。
+
+Release 26.5（FR-120，ADR-062）：
+
+- 当 `harness.json` 中任一语言声明非空 `platformTests` 时，无论单语言或多语言项目，`IF-020 Generate`、`IF-021 Expected` 与 `IF-091 PlanManaged` 均采用分片多作业 CI 模板（GitHub Actions 与 GitLab CI）：为主语言生成标准语言作业（运行集成、lint、unit 并上传 `.harness/session/shards/harness-reports-<语言>/`），按平台字典序为每个平台补充命令生成独立平台补充作业（GitHub 映射 `windows` 为 `windows-latest`、`darwin` 为 `macos-latest`、`linux` 为 `ubuntu-latest`，仅运行 `harness check integration --lang <语言> --platform <平台>` 并上传 `.harness/session/shards/harness-reports-<语言>--<平台>/`，不重复运行 `lint` 与 `unit`），并将全部主语言作业与平台补充作业纳入汇总作业 `needs`。
+- 仅在 `SelfHosted`（harness 自身仓库）的 GitHub Actions `windows` 平台补充作业中准备 WSL2（Ubuntu-24.04）并交叉编译安装 Linux `harness` 二进制，以在真实 Windows 与 WSL2 共享检出上运行 `AC-110-1/E1`，不向普通用户项目注入 WSL 步骤。
+- 未配置 `platformTests` 的单语言与多语言项目保持既有 CI 模板字节完全不变。

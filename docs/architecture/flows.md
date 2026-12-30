@@ -358,9 +358,10 @@ harness check ui：与全量检查相同的路径，ui.* 规则读 token 文件�
 
 ### FLOW-52 同语言跨平台集成测试证据分片与汇总
 - Covers: FR-120
-- Steps: MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-097, MOD-16 -> IF-096, MOD-16 -> IF-062, MOD-16 -> IF-061, MOD-16 -> IF-008, MOD-01 -> IF-022, MOD-02 -> IF-014, MOD-02 -> IF-012
+- Steps: MOD-01 -> IF-026, MOD-02 -> IF-020, MOD-13 -> IF-062, MOD-01 -> IF-038, MOD-02 -> IF-009, MOD-02 -> IF-097, MOD-16 -> IF-096, MOD-16 -> IF-062, MOD-16 -> IF-061, MOD-16 -> IF-008, MOD-01 -> IF-022, MOD-02 -> IF-014, MOD-02 -> IF-012
 
-1. 主平台运行 `harness check integration --lang <语言>` 生成主运行记录与报告；目标补充平台运行 `harness check integration --lang <语言> --platform <平台>`，MOD-01 校验参数并经 IF-038 调用 MOD-16 `IntegrationPlatform`。
-2. MOD-16 校验平台标识合法且等于 `runtime.GOOS`，经 IF-096 绑定同一语言的当前源码、测试、配置输入摘要及该平台的 `platformTests` 命令摘要，在独立平台锁内仅隔离本平台旧报告并通过 IF-061 运行平台命令，经 IF-008 核验本轮报告后发布 `.harness/reports/integration-<语言>--<平台>.json`（互不覆盖主平台报告）。
-3. 启用 `HARNESS_SHARD_ID` 时，平台补充运行暂存至独立分片目录并写入带 `Platform` 字段的 `integration.manifest`；在干净检出调用 `harness check collect` 时，MOD-16 一次性校验主分片与全部平台补充分片的流水线标识、跨片唯一 `RunID`、输入摘要与目标/祖先无冲突后原子还原。
-4. MOD-01 经 IF-022 执行只读全量检查，MOD-09 同时验证并加载全部主记录与平台补充记录至 `Snapshot.Tests`，MOD-05 的 `test.02` 与 `task.08` 按用例合并多平台通过结果（任一平台失败或全部平台跳过仍阻断）。
+1. 配置 `platformTests` 的项目经 IF-020 与 IF-021 生成并核验跨平台分片 CI 模板：主语言作业执行集成、lint、unit 并上传主分片，平台补充作业按目标操作系统仅执行 `--platform` 集成测试并上传平台补充分片，汇总作业待全部作业完成后收集还原。
+2. 主平台运行 `harness check integration --lang <语言>` 生成主运行记录与报告；目标补充平台运行 `harness check integration --lang <语言> --platform <平台>`，MOD-01 校验参数并经 IF-038 调用 MOD-16 `IntegrationPlatform`。
+3. MOD-16 校验平台标识合法且等于 `runtime.GOOS`，经 IF-096 绑定同一语言的当前源码、测试、配置输入摘要及该平台的 `platformTests` 命令摘要，在独立平台锁内仅隔离本平台旧报告并通过 IF-061 运行平台命令，经 IF-008 核验本轮报告后发布 `.harness/reports/integration-<语言>--<平台>.json`（互不覆盖主平台报告）。
+4. 启用 `HARNESS_SHARD_ID` 时，平台补充运行暂存至独立分片目录并写入带 `Platform` 字段的 `integration.manifest`；在干净检出调用 `harness check collect` 时，MOD-16 一次性校验主分片与全部平台补充分片的流水线标识、跨片唯一 `RunID`、输入摘要与目标/祖先无冲突后原子还原。
+5. MOD-01 经 IF-022 执行只读全量检查，MOD-09 同时验证并加载全部主记录与平台补充记录至 `Snapshot.Tests`，MOD-05 的 `test.02` 与 `task.08` 按用例合并多平台通过结果（任一平台失败或全部平台跳过仍阻断）。

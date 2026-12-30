@@ -213,11 +213,11 @@ git 访问：提交范围、提交改动、指定版本的文件内容，以及�
 - Public: internal/scaffold/scaffold.go
 - Depends: MOD-04, MOD-06, MOD-07, MOD-09, MOD-12, MOD-14, MOD-18
 - Interfaces: IF-020, IF-021, IF-058, IF-091, IF-094
-- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089, FR-090, FR-100, FR-102, FR-105, FR-106, FR-112, FR-116, FR-118
+- Covers: FR-001, FR-002, FR-013, FR-016, FR-041, FR-043, FR-048, FR-051, FR-027, FR-029, FR-044, FR-015, FR-060, FR-061, FR-070, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-083, FR-089, FR-090, FR-100, FR-102, FR-105, FR-106, FR-112, FR-116, FR-118, FR-120
 - Core: false
 - Coverage: 80
 
-`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）及托管资产四态升级计划规划（IF-091，ADR-054）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）；Release 20 更新 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板衔接无参全局预检与后台只读 harness wait-approve 自动续跑（ADR-050）；Release 23 在 `init` 同步写出初始升级清单、新增只读四态托管资产规划接口（IF-091）并将 `cfg.02` 漂移修复建议升级为引导 `harness upgrade`（ADR-054）；Release 24 接入 `IF-093 HookMerger` 实现代理 hook 配置文件键控合并与 `cfg.02` 切片语义校验，并新增纯 Go 离线逐行三方合并接口 `IF-094 Merge3` 结合本地 Git 历史基线自动消解非重叠托管文件冲突（ADR-055）。
+`go:embed` 模板（产物骨架、skill、rule、CI、git hook、代理说明）；生成与"期望内容"计算（供生成文件一致性检查）及托管资产四态升级计划规划（IF-091，ADR-054）。skill 写入每个启用代理的 skill 目录；评审 skill 随其他 skill 分发（FR-029）；Release 17 更新产物与实现阶段 skill 模板衔接 `harness preflight`、`harness index` 与 `harness context` 子命令（ADR-046、ADR-047）；Release 18 新增 `evolve`、`init`、`prune` 三个全生命周期 skill 模板（ADR-048）；Release 19 支持 `--mode product` 产品模式初始化（仅分发 `clarify`/`change`/`ui` 与产品期 CI 模板）并新增四阶段 `migrate` 老工程迁移 skill 模板（ADR-049）；Release 20 更新 `clarify`、`change`、`architect`、`plan` 四个产物阶段 skill 模板衔接无参全局预检与后台只读 harness wait-approve 自动续跑（ADR-050）；Release 23 在 `init` 同步写出初始升级清单、新增只读四态托管资产规划接口（IF-091）并将 `cfg.02` 漂移修复建议升级为引导 `harness upgrade`（ADR-054）；Release 24 接入 `IF-093 HookMerger` 实现代理 hook 配置文件键控合并与 `cfg.02` 切片语义校验，并新增纯 Go 离线逐行三方合并接口 `IF-094 Merge3` 结合本地 Git 历史基线自动消解非重叠托管文件冲突（ADR-055）；Release 26.5 在配置 `platformTests` 时生成跨操作系统分片与汇总 CI 矩阵（ADR-062）。
 
 ### MOD-14 lang
 - Status: Active

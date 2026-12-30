@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-29
-- Relates: FR-120, IF-038, IF-096, IF-097, FLOW-52, harness.json
+- Relates: FR-120, IF-020, IF-021, IF-038, IF-096, IF-097, FLOW-52, harness.json
 
 ## 背景
 
@@ -17,9 +17,10 @@
 2. **复用现有只读多报告按用例合并语义（MOD-09、MOD-05）**：
    - `Snapshot.loadReports()` 统一加载并校验所有主记录与平台补充记录，要求任意源码、测试或配置变更同时令该语言的全部平台记录失效，确保多平台报告严格对齐同一代码快照。
    - `caseResults` 保持“至少一份有效报告通过且全报告零失败方为通过，全平台均为 skipped 仍判失败”的严格语义，无需修改 `test.02` 或 `task.08` 规则，也不新增任何模块依赖边（`MOD-02`、`MOD-05` 扇出维持 11/11 不变）。
-3. **扩展 CI 分片与原子汇总支持平台补充分片（MOD-16）**：
+3. **扩展 CI 分片、模板矩阵生成与原子汇总支持平台补充分片（MOD-16、MOD-13）**：
    - 启用 `HARNESS_SHARD_ID` 时，平台补充运行暂存至 `.harness/session/shards/harness-reports-<语言>--<平台>/`，仅需 `integration.manifest`（带 `Platform` 字段），避免在补充平台上重复跑 `lint` 与 `unit`。
    - `harness check collect` 一次性验证全部主语言分片与存在的平台补充分片的流水线标识、跨片唯一 `RunID`、输入摘要以及目标/祖先路径无冲突后再排他原子落盘。
+   - `MOD-13`（`IF-020` / `IF-021`）在 `harness.json` 任一语言配置 `platformTests` 时自动切换为跨 OS 分片汇总 CI 模板（GitHub Actions 与 GitLab CI），为主语言与各目标平台分别生成独立作业（映射 `windows`/`darwin`/`linux` 到对应 runner，平台作业仅运行 `--platform` 集成并上传 `harness-reports-<语言>--<平台>`）并汇总至 `harness` 作业；仅在 `SelfHosted` 仓库自身的 GitHub Actions `windows` 作业中准备 WSL2 Ubuntu 与 Linux `harness` 二进制以覆盖 `AC-110-1/E1`，普通用户项目不注入额外 WSL 步骤。未配置 `platformTests` 时既有 CI 模板保持字节不变。
 4. **被否决的替代方案**：
    - *否决将 `skipped` 视为通过或在规则中按 OS 豁免 `task.08`/`test.02`*：会掩盖真实跳过回归，违背可验证证据原则。
    - *否决仅靠在原生 Windows 补齐所有 POSIX 测试桩来绕开单平台限制*：即使 Windows 单机可跑全量，Linux/macOS 开发机与远端 `ubuntu-latest` CI 仍因跳过 Windows 原生用例而无法通过 `task.08`/`test.02`。

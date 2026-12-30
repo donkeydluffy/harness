@@ -1550,3 +1550,25 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-459, T-461
 
 在 `internal/app/run.go` 新增 `RunPlatform(root, kind, lang, platform string)` 并在 `internal/cli/cli.go` 为 `harness check integration` 接入 `--platform <平台>` 参数解析与帮助说明（对 `collect` 及非 `integration` 种类或缺少 `--lang` 时明确报错拒绝）；在 platform_integration_test.go 完整覆盖 `FR-120` 全部 6 例（`AC-120-1/N1,E1,B1` 与 `AC-120-2/N1,E1,B1`），验证多平台有效报告按用例合并通过 `test.02` 与 `task.08`、非目标 OS 伪造执行/路径重叠/任一平台失败/单侧过期/全平台跳过均阻断、主分片与平台补充分片正反序 `collect` 与全量 `harness check` 0 违规、非法分片冲突零写入及单平台/多语言/产品模式兼容。
+
+### T-463 修复 FR-120 跨平台归属校验、平台输入保护、前置拦截与单语言分片兼容
+- Status: Todo
+- Kind: fix
+- Covers: AC-120-1, AC-120-2
+- Design: MOD-09, MOD-16, IF-096, IF-097, ADR-062
+- Flow: FLOW-52
+- Scope: internal/workspace/integration.go, internal/workspace/integration_outputs.go, internal/workspace/integration_platform_test.go, internal/toolrun/integration.go, internal/toolrun/integration_shard.go, internal/toolrun/integration_platform_test.go
+- Depends: T-462
+
+复现独立评审定位的 `FR-120` 生产边界缺陷并修复：（1）`internal/workspace/integration.go` 的 `loadReports()` 改用 `ReportTargets` 按 `<语言>` / `<语言>--<平台>` 核验报告归属并补齐平台重跑提示（非合法平台名不拼接无效 `--platform`）；（2）`internal/workspace/integration_outputs.go` 的 `reportOwnersTargetsFold()` 对每个 `platformTests` 补充命令同步调用 `inputResourcesFor`，将平台包装脚本与 Go `-overlay` 替换输入纳入输出重合保护；（3）`internal/toolrun/integration.go` 的 `IntegrationPlatform()` 在加锁与写出未完成记录前校验已配置 `platformTests[platform]`（零写盘），并将平台非零退出提示改为 `tools.<语言>.platformTests.<平台>`；（4）`internal/toolrun/integration_shard.go` 的 `verifyShard()` 补校 `r.Platform == ""`，并在单语言分片下兼容带 `--lang <语言>` 或省略 `--lang` 的 `lint`/`unit` 报告暂存与校验；（5）在 `integration_platform_test.go` 补齐先复现再转绿的单元测试并运行双端 `-race`。
+
+### T-464 收口原生 Windows/WSL2 与多批验收测试假绿、恒真断言及跨平台分片覆盖缺口
+- Status: Todo
+- Kind: fix
+- Covers: AC-110-1, AC-110-2, AC-120-1, AC-120-2
+- Design: MOD-02, IF-038, IF-097, FLOW-48, FLOW-52, ADR-060, ADR-062
+- Flow: FLOW-52
+- Scope: internal/app/windows_handoff_integration_test.go, internal/app/platform_integration_test.go, internal/app/release262_integration_test.go, internal/app/release263_acceptance_integration_test.go
+- Depends: T-432, T-463
+
+修复独立评审定位的验收测试假绿与恒真断言：（1）`windows_handoff_integration_test.go` 修正 `E2` 正则以完整运行 `TestJobAssociation_IF_097`/`TestJobExit_IF_097`/`TestJobLifetime_IF_097`/`TestDomain_IF_097`/`TestInterruptedStart_IF_097`/`TestUnknownOrigin_IF_097`/`TestMarkerReplacement_IF_097` 并补齐重试阻断与独立检出指引断言；`E1` 保持空跑命令调用 `attemptHandoff` 并核验 `winRecord`，强杀后补齐 Job 异步清空重试循环；（2）`release262_integration_test.go` 与 `release263_acceptance_integration_test.go` 改用 Go AST 扫描 `func Test...` 声明并排除验收测试文件自身，消除 `TestCheck_AC_003_2_B1` / `TestCheck_AC_007_1_B2` 自匹配恒真断言；`release262` 核验 `doc.05` 并改用真实 Windows `runId` 标记；`release263` 为 `FR-120` 跨 OS 伪造配置真实 `platformTests.<otherOS>` 并断言 `"不一致"`、为 `T-456` `sh -l` 增加执行哨兵与报错原因断言；（3）`platform_integration_test.go` 同步刷新 `dup-run-id` 的 `integration.manifest` 以命中 `Collect` 的 `"重复运行"` 路径，补齐平台与主分片报告路径重叠零写入拒绝、只读跨平台报告互换拒绝、单侧过期精确归属及多语言分片兼容校验。

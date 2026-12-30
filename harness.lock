@@ -1517,6 +1517,7 @@
     "CHG-090": "sha256:6b7ad9438c526fa5eea4511731c3b22fa6ea032ed1b56471461e29fc8496e135",
     "CHG-091": "sha256:f0f17c134848de9a444d61aa925c3feec414322c8f88606b5e12671268d2cdbc",
     "CHG-092": "sha256:2149a7b61ead9160d47187900ee45ab115f1f76d1097828b7161ea75f7ac202c",
+    "CHG-093": "sha256:7ad8a1365d1b47b3d0a71dd0be6394d4a081c1a38414bae55834edc33b36e0d7",
     "FR-001": "sha256:3d3161ed1ebffc0c0cc4808d744f6ea94f2c6c334ac2753acc120ee35cbb2ecf",
     "FR-002": "sha256:26b639028bbd3261ba7d6892b11e1b63deeed0126c61d5bc2a147837f8ffe07c",
     "FR-003": "sha256:63697b1e98fa73f9929fbdefefb5f79557b450b8c17c02f1ed9e3afd8f840809",
@@ -8478,9 +8479,9 @@
       "upstream": {}
     },
     "docs/PRD.md#正文": {
-      "at": "2026-12-26T07:01:52Z",
-      "by": "rainbow taxi <tomyforever@gmail.com>",
-      "hash": "sha256:ffb557cded3c98c019822b7a4f8d015efd240b02028d66b0be526e895568aee1",
+      "at": "2026-12-30T11:14:24Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:84e546571ce8b87b7d029ae2b20c7b1c7a13ccbf22670e3a60277cf78b206ae7",
       "upstream": {}
     },
     "docs/architecture/flows.md#正文": {

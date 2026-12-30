@@ -2,8 +2,8 @@
 
 - Status: Approved
 - Version: 1.0-rc3
-- Current-Release: 26
-- Updated: 2026-12-26
+- Current-Release: 31
+- Updated: 2026-12-30
 
 > 本文件是 harness 的唯一需求来源，同时也是 harness 自举的第一个受检产物。格式即规范：harness 的 `check prd` 会按本文件的结构解析。
 
@@ -3357,3 +3357,4 @@ FR-013 通过本地 git hook、CI，还是两者都要？
 | CHG-090 | 2026-12-26 | 新增 | FR-114, FR-115, FR-116, FR-117, FR-118, FR-119 | Release 26.4（批次 30）融入工作流路线图 14 项评审发现与底座等价精简：scripts-v2 跨版本隔离、实际脚本三路径与解释器选项兼容、强制覆盖重定向与跨语言大小写输入及整组零写入还原、恢复测试时序与默认 10 分钟耗时预算、拒绝日志隐私与分语言归属及万级路径事件容量、升级指引深层语义与设计对齐、6 项底座能力规范切片合入 |
 | CHG-091 | 2026-12-29 | 新增 | FR-120 | Release 26.5（批次 31）新增同语言跨平台集成测试证据分片与汇总（`--platform` 与 `platformTests`），支持在共享检出与跨 OS CI 矩阵中按用例合并多平台通过证据且保持输入一致性、失败阻断与反跳过语义 |
 | CHG-092 | 2026-12-29 | 修改 | harness.json | 为本仓库 Go 语言启用 `tools.go.platformTests.windows` 补充测试命令，产出原生 Windows 集成证据 `.harness/reports/go-windows.jsonl` 与主平台报告合并 |
+| CHG-093 | 2026-12-30 | 修改 | T-432 | 按 AC-003-5 将 PRD 头部 Current-Release 从 26 切换到 31。FR-096 至 FR-120（Release 26.1–26.5 共 166 例，连同 Release 26 29 例共 195 例）纳入当前强制验收范围，需求正文及用例不变 |

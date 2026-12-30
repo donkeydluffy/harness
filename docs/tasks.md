@@ -1583,3 +1583,14 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-464
 
 扩展 `internal/scaffold/ci.go`：当 `harness.json` 中任一语言声明非空 `platformTests` 时，无论单语言或多语言均切换为跨 OS 分片汇总 CI 模板（GitHub Actions 与 GitLab CI），为主语言生成标准语言作业，按平台字典序为每个平台补充命令生成独立平台补充作业（GitHub 映射 `windows`/`darwin`/`linux` 至 `windows-latest`/`macos-latest`/`ubuntu-latest`，仅运行 `harness check integration --lang <语言> --platform <平台>` 并上传 `harness-reports-<语言>--<平台>`，不重复跑 `lint` 与 `unit`），并将全部作业纳入汇总 `harness` 作业的 `needs`；仅对 `SelfHosted` 的 GitHub Actions `windows` 平台作业准备 WSL2 Ubuntu-24.04 与交叉编译的 Linux `harness` 二进制以真实覆盖 `AC-110-1/E1`，未配置 `platformTests` 的项目保持既有模板字节不变。在 `internal/scaffold/ci_test.go` 与 `internal/app/platform_integration_test.go` 补充单语言/多语言/自举/非自举及 `Expected` 一致性回归测试，并按新模板刷新仓库 `.github/workflows/harness.yml` 满足 `cfg.02`。
+
+### T-466 修复自举 Windows CI 的 MSYS2 路径转换并适配 Current-Release 31 回归断言
+- Status: Todo
+- Kind: fix
+- Covers: AC-003-5, AC-118-2, AC-120-2
+- Design: MOD-13, MOD-02, IF-020, IF-021, FLOW-52, ADR-062
+- Flow: FLOW-52
+- Scope: internal/scaffold/ci.go, internal/scaffold/ci_test.go, internal/app/platform_integration_test.go, internal/app/release262_integration_test.go, internal/app/release263_acceptance_integration_test.go, internal/app/release264_integration_test.go
+- Depends: T-465
+
+修复远端 GitHub Actions（run 52712775040）与 `CHG-093` 切换 `Current-Release: 26 → 31` 后暴露的三项问题：（1）`internal/scaffold/ci.go` 自举 `windows` 平台作业安装 WSL2 Linux `harness` 时禁用 MSYS2 路径自动转换（`MSYS_NO_PATHCONV=1`）并通过标准输入管道写入 /usr/local/bin/harness，避免 Git Bash 改写 POSIX 绝对路径，同步更新 `internal/scaffold/ci_test.go` 与 `.github/workflows/harness.yml`；（2）移除 `internal/app/platform_integration_test.go` 中冗余改写包全局变量 `scaffold.VerifiedCIBuilds` 的 3 行代码以消除并发污染；（3）将 `release262_integration_test.go`、`release263_acceptance_integration_test.go` 与 `release264_integration_test.go` 中 3 处硬编码 `Current-Release != "26"` 断言放宽为整型 `>= 26`（同时保持 `maxFanOut=11`、`staleCommits=10` 等阈值不变）。

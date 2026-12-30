@@ -111,6 +111,24 @@ func runToolrunTests(t *testing.T, pattern string) {
 	}
 }
 
+func waitNoBorrow(t *testing.T, dir string) {
+	t.Helper()
+	deadline := time.Now().Add(8 * time.Second)
+	for {
+		r := runHarness(t, dir, "check", "integration", "--lang", "go")
+		if r.Code != 0 && strings.Contains(r.Stdout+r.Stderr, "未生成新报告") {
+			if _, err := os.Stat(filepath.Join(dir, treeOutput)); !os.IsNotExist(err) {
+				t.Fatalf("空跑不应保留旧报告：%v", err)
+			}
+			return
+		}
+		if time.Now().After(deadline) || r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "忙") {
+			t.Fatalf("等待 Job 回收并空跑隔离失败：%+v", r)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func TestWindowsHandoff_AC_110_1_N1_AC_110_1_E1_AC_110_1_E2_AC_110_1_B1(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("T-431 需要原生 Windows 与 WSL 共享检出，未验收")
@@ -131,7 +149,7 @@ func TestWindowsHandoff_AC_110_1_N1_AC_110_1_E1_AC_110_1_E2_AC_110_1_B1(t *testi
 		}
 		editFile(t, d, "harness.json", "writer.exe hold", "writer.exe empty")
 		attemptHandoff(t, d, false)
-		noBorrow(t, d)
+		waitNoBorrow(t, d)
 		if !hasBackupBytes(t, d, "orig-n1") {
 			t.Fatal("原报告备份 orig-n1 未保留")
 		}
@@ -241,7 +259,10 @@ func TestWindowsHandoff_AC_110_1_N1_AC_110_1_E1_AC_110_1_E2_AC_110_1_B1(t *testi
 	})
 
 	t.Run("E2_faults_and_marker_replacement", func(t *testing.T) {
-		runToolrunTests(t, "^(TestJob|TestDomain_IF_097)$")
+		runToolrunTests(t, "^(TestJob.*|TestDomain_IF_097|TestUnknownOrigin_IF_097|TestInterruptedStart_IF_097/(partial|wait|query|replace|drain_poll_success))$")
+		if _, err := exec.LookPath("sh"); err == nil {
+			runToolrunTests(t, "^TestInterruptedStart_IF_097/association$")
+		}
 		d := winTree(t, "ok", false)
 		writeFile(t, d, treeOutput, "orig-e2")
 		c, out := winRun(t, d)
@@ -252,6 +273,10 @@ func TestWindowsHandoff_AC_110_1_N1_AC_110_1_E1_AC_110_1_E2_AC_110_1_B1(t *testi
 		writeFile(t, d, "release", "")
 		if err := c.Wait(); err == nil || !strings.Contains(out.String(), "运行标记已变化") {
 			t.Fatalf("标记换代后应拒绝发布：%v %s", err, out.String())
+		}
+		retry := runHarness(t, d, "check", "integration", "--lang", "go")
+		if retry.Code == 0 || !strings.Contains(retry.Stdout+retry.Stderr, "忙") || !strings.Contains(retry.Stdout+retry.Stderr, "独立检出") {
+			t.Fatalf("标记换代后续重试应继续阻断并提示独立检出：%+v", retry)
 		}
 		if raw, err := os.ReadFile(markerPath); err != nil || string(raw) != "foreign-marker" || !hasBackupBytes(t, d, "orig-e2") {
 			t.Fatalf("标记换代现场未完整保留：%v %q", err, raw)
@@ -335,8 +360,11 @@ func TestWindowsHandoff_AC_110_2_N1_AC_110_2_E1_AC_110_2_B1(t *testing.T) {
 			if (err == nil) != (mode == "ok") || (mode == "fail" && !strings.Contains(out.String(), "退出码 7")) {
 				t.Fatalf("mode=%s wait=%v out=%s", mode, err, out.String())
 			}
+			if got := winRecord(t, d, mode == "ok"); got != id {
+				t.Fatalf("mode=%s 运行记录编号或完成状态异常：got=%s want=%s", mode, got, id)
+			}
 			editFile(t, d, "harness.json", "writer.exe "+mode, "writer.exe empty")
-			noBorrow(t, d)
+			waitNoBorrow(t, d)
 			t.Logf("E1 parent-exit=%s id=%s leaf-done=ok", mode, id)
 		}
 		for _, target := range []string{"harness", "parent"} {
@@ -369,8 +397,8 @@ func TestWindowsHandoff_AC_110_2_N1_AC_110_2_E1_AC_110_2_B1(t *testing.T) {
 			if target == "harness" {
 				attemptHandoff(t, d, false)
 			}
-			noBorrow(t, d)
-			noBorrow(t, d)
+			waitNoBorrow(t, d)
+			waitNoBorrow(t, d)
 			if !hasBackupBytes(t, d, "orig-"+target) {
 				t.Fatalf("kill %s 丢失原件备份", target)
 			}

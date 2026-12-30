@@ -152,15 +152,18 @@ func TestPlatformIntegration_AC_120_1_N1_AC_120_1_E1_AC_120_1_B1(t *testing.T) {
 		t.Fatalf("报告路径重叠应阻断：%v %+v", err, rep)
 	}
 	failDir := setup(plat, "main", "fail", ".harness/reports/go-"+plat+".xml")
-	if rep, err := RunPlatform(failDir, "integration", "go", plat); err != nil || len(rep.Violations) == 0 {
-		t.Fatalf("补充平台失败应阻断：%v %+v", err, rep)
+	if rep, err := RunPlatform(failDir, "integration", "go", plat); err != nil || len(rep.Violations) == 0 || !strings.Contains(rep.Violations[0].Msg, "platformTests."+plat) {
+		t.Fatalf("补充平台失败应阻断并指明 platformTests.%s：%v %+v", plat, err, rep)
+	}
+	if rep, err := Check(failDir, CheckOptions{Rules: []string{"test.02"}}); err != nil || len(rep.Violations) == 0 {
+		t.Fatalf("补充平台失败后只读验收亦须阻断：%v %+v", err, rep)
 	}
 	_ = os.WriteFile(filepath.Join(dir, "internal/a/a.go"), []byte("package a\n\n// harness:IF-001\nfunc A() error { return nil }\n// changed\n"), 0o644)
 	if rep, err := RunPlatform(dir, "integration", "go", ""); err != nil || len(rep.Violations) != 0 {
 		t.Fatalf("改源码后重跑主平台失败：%v %+v", err, rep)
 	}
-	if rep, err := Check(dir, CheckOptions{Rules: []string{"test.02"}}); err != nil || len(rep.Violations) == 0 {
-		t.Fatalf("仅重跑单侧后另一平台记录过期应阻断 test.02：%v %+v", err, rep)
+	if rep, err := Check(dir, CheckOptions{Rules: []string{"test.02"}}); err != nil || len(rep.Violations) == 0 || !strings.Contains(rep.Violations[0].Msg, "--platform "+plat) {
+		t.Fatalf("仅重跑单侧后另一平台记录过期应阻断并提示 --platform %s：%v %+v", plat, err, rep)
 	}
 
 	// AC-120-1/B1：全平台均 skipped 仍阻断；未配置 platformTests 的默认单平台保持原行为。
@@ -196,7 +199,7 @@ func TestPlatformCollect_AC_120_2_N1_AC_120_2_E1_AC_120_2_B1(t *testing.T) {
 	t.Setenv("HARNESS_SHARD_ID", "pipe-r265-1")
 	t.Setenv("HARNESS_SHARD_ROOT", src)
 	for _, step := range []struct{ k, l, p string }{
-		{"integration", "go", ""}, {"integration", "go", plat}, {"lint", "", ""}, {"unit", "", ""},
+		{"integration", "go", ""}, {"integration", "go", plat}, {"lint", "go", ""}, {"unit", "go", ""},
 	} {
 		if rep, err := RunPlatform(src, step.k, step.l, step.p); err != nil || len(rep.Violations) != 0 {
 			t.Fatalf("step %+v 失败：%v %+v", step, err, rep)
@@ -248,11 +251,12 @@ func TestPlatformCollect_AC_120_2_N1_AC_120_2_E1_AC_120_2_B1(t *testing.T) {
 		}
 	}
 
-	// AC-120-2/E1：标识不符、非法平台目录、输入过期、重复 RunID 均拒绝且目标零写入。
-	assertZeroWrite := func(name, d string) {
+	// AC-120-2/E1：标识不符、非法平台目录、输入过期、重复 RunID 与报告路径重叠均拒绝且目标零写入。
+	assertZeroWrite := func(name, d, wantErr string) {
 		t.Helper()
-		if rep, err := Run(d, "collect", ""); err != nil || len(rep.Violations) == 0 {
-			t.Fatalf("%s 应拒绝 collect：%v %+v", name, err, rep)
+		rep, err := Run(d, "collect", "")
+		if err != nil || len(rep.Violations) == 0 || !strings.Contains(rep.Violations[0].Msg, wantErr) {
+			t.Fatalf("%s 应拒绝 collect 且包含 %q：err=%v rep=%+v", name, wantErr, err, rep)
 		}
 		if entries, err := os.ReadDir(filepath.Join(d, ".harness/reports")); err == nil && len(entries) > 0 {
 			t.Fatalf("%s 失败后不得写入报告目录：%v", name, entries)
@@ -261,31 +265,57 @@ func TestPlatformCollect_AC_120_2_N1_AC_120_2_E1_AC_120_2_B1(t *testing.T) {
 	badID := makeClean()
 	copyShards(badID, []string{"harness-reports-go", "harness-reports-go--" + plat})
 	t.Setenv("HARNESS_SHARD_ID", "other-pipe")
-	assertZeroWrite("wrong-id", badID)
+	assertZeroWrite("wrong-id", badID, "分片清单不匹配")
 	t.Setenv("HARNESS_SHARD_ID", "pipe-r265-1")
 
 	badPlat := makeClean()
 	copyShards(badPlat, []string{"harness-reports-go"})
 	_ = os.MkdirAll(filepath.Join(badPlat, ".harness/session/shards/harness-reports-go--Bad_OS"), 0o755)
-	assertZeroWrite("bad-platform-dir", badPlat)
+	assertZeroWrite("bad-platform-dir", badPlat, "未知分片")
 
 	stale := makeClean()
 	copyShards(stale, []string{"harness-reports-go", "harness-reports-go--" + plat})
 	_ = os.WriteFile(filepath.Join(stale, "internal/a/a.go"), []byte("package a\n\n// harness:IF-001\nfunc A() error { return nil }\n// stale\n"), 0o644)
-	assertZeroWrite("stale-input", stale)
+	assertZeroWrite("stale-input", stale, "失效")
 
+	// A-M1：同步刷新平台分片 integration.manifest 的 RunID 与记录摘要，确保命中 Collect 的“重复运行”分支。
 	dupRun := makeClean()
 	copyShards(dupRun, []string{"harness-reports-go", "harness-reports-go--" + plat})
 	var mainRec, platRec workspace.IntegrationRun
 	rawMain, _ := os.ReadFile(filepath.Join(dupRun, ".harness/session/shards/harness-reports-go/.harness/reports/integration-go.json"))
 	_ = json.Unmarshal(rawMain, &mainRec)
-	platRecPath := filepath.Join(dupRun, ".harness/session/shards/harness-reports-go--"+plat+"/.harness/reports/integration-go--"+plat+".json")
+	platShardDir := filepath.Join(dupRun, ".harness/session/shards/harness-reports-go--"+plat)
+	platRecRel := ".harness/reports/integration-go--" + plat + ".json"
+	platRecPath := filepath.Join(platShardDir, filepath.FromSlash(platRecRel))
 	rawPlat, _ := os.ReadFile(platRecPath)
 	_ = json.Unmarshal(rawPlat, &platRec)
 	platRec.RunID = mainRec.RunID
 	patched, _ := json.Marshal(platRec)
 	_ = os.WriteFile(platRecPath, patched, 0o644)
-	assertZeroWrite("dup-run-id", dupRun)
+	manPath := filepath.Join(platShardDir, "integration.manifest")
+	var man struct {
+		Job, Language, RunID string
+		Platform             string `json:"platform,omitempty"`
+		Files                []workspace.ReportDigest
+	}
+	rawMan, _ := os.ReadFile(manPath)
+	_ = json.Unmarshal(rawMan, &man)
+	man.RunID = mainRec.RunID
+	for i := range man.Files {
+		if man.Files[i].Path == platRecRel {
+			man.Files[i].Hash = workspace.Digest(patched)
+		}
+	}
+	patchedMan, _ := json.Marshal(man)
+	_ = os.WriteFile(manPath, patchedMan, 0o644)
+	assertZeroWrite("dup-run-id", dupRun, "重复运行")
+
+	// A-M3：平台分片报告路径与主分片重叠时 Collect 整组拒绝且零写入。
+	ovShard := makeClean()
+	copyShards(ovShard, []string{"harness-reports-go", "harness-reports-go--" + plat})
+	ovPlatDir := filepath.Join(ovShard, ".harness/session/shards/harness-reports-go--"+plat)
+	_ = os.WriteFile(filepath.Join(ovPlatDir, ".harness/reports/go.xml"), []byte("<testsuite><testcase name='TestPlat_AC_001_1_E1'/></testsuite>"), 0o644)
+	assertZeroWrite("overlap-shard", ovShard, "未声明")
 
 	// AC-120-2/B1：缺少 platformTests 命令、collect --platform、缺 --lang 及产品模式兼容。
 	noPlat := makePlatformRepo(t, emit, binName, binBytes, "", "all", "", "")

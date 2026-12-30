@@ -2,8 +2,6 @@ package app_test
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -74,36 +72,29 @@ func TestRelease263FiveBatchAcceptance(t *testing.T) {
 		t.Fatalf("汇总口径异常：four=%d(want 147) five=%d(want 189)", fourBatches, fiveBatches)
 	}
 
-	// 3. 核对全部 195 例在 internal/ 集成测试中均有明确锚定，且保留两个活跃 Release 1 用例。
-	var corpus strings.Builder
-	if err := filepath.WalkDir(filepath.Join(repoRoot, "internal"), func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), "_integration_test.go") {
-			return err
-		}
-		b, e := os.ReadFile(p)
-		if e != nil {
-			return e
-		}
-		corpus.Write(b)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	text := corpus.String()
+	// 3. 通过 AST 扫描真实 Test 函数声明（排除台账文件自身），核对全部 195 例锚定并严防恒真自匹配地保留两个活跃 Release 1 用例。
+	funcs := integrationTestFuncs(t, "release263_acceptance_integration_test.go", "release262_integration_test.go")
 	all := append(append(append(append(append(append([]string{}, r26...), r261...), r262...), r263...), r264...), r265...)
 	var missing []string
 	for _, id := range all {
 		tok := strings.NewReplacer("-", "_", "/", "_").Replace(id)
-		if !strings.Contains(text, tok) {
+		found := false
+		for fn := range funcs {
+			if strings.Contains(fn, tok) {
+				found = true
+				break
+			}
+		}
+		if !found {
 			missing = append(missing, id)
 		}
 	}
 	if len(missing) > 0 {
-		t.Fatalf("以下用例缺少集成测试锚定：%v", missing)
+		t.Fatalf("以下用例缺少集成测试函数声明：%v", missing)
 	}
 	for _, keep := range []string{"TestCheck_AC_003_2_B1", "TestCheck_AC_007_1_B2"} {
-		if !strings.Contains(text, keep) {
-			t.Fatalf("不得删除活跃用例 %s", keep)
+		if !funcs[keep] {
+			t.Fatalf("不得删除活跃用例函数 %s", keep)
 		}
 	}
 
@@ -144,19 +135,20 @@ func TestRelease263EndToEndRegression(t *testing.T) {
 		t.Fatal("拒绝日志泄漏了 BSD sed 敏感替换哨兵")
 	}
 
-	// 2. T-453/T-456：sh -l（登录 shell 短选项）在集成命令预检中必须失败关闭。
-	writeFile(t, d, "run.sh", "exit 0\n")
-	writeFile(t, d, "harness.json", `{"languages":["go"],"sourcePaths":["internal/**"],"tools":{"go":{"test":"sh -l run.sh && go test -json ./... > .harness/reports/go.jsonl"}}}`)
-	if r := runHarness(t, d, "check", "integration"); r.Code == 0 {
-		t.Fatalf("T-456 sh -l 应阻断集成执行：%v", r)
+	// 2. T-453/T-456：sh -l（登录 shell 短选项）在集成命令预检阶段即失败关闭，绝不执行 run.sh。
+	writeFile(t, d, "run.sh", "touch ran-sentinel\nexit 0\n")
+	writeFile(t, d, "harness.json", `{"languages":["go"],"sourcePaths":["internal/**"],"integrationInputs":{"go":["run.sh"]},"tools":{"go":{"test":"sh -l run.sh && go test -json ./... > .harness/reports/go.jsonl"}}}`)
+	if r := runHarness(t, d, "check", "integration"); r.Code == 0 || exists(d, "ran-sentinel") || !strings.Contains(r.Stdout+r.Stderr, "无法确认") {
+		t.Fatalf("T-456 sh -l 应在运行前阻断且不触发哨兵：ran=%v out=%v", exists(d, "ran-sentinel"), r)
 	}
 
-	// 3. FR-120：在非目标 OS 上伪造执行 --platform 必须在执行前被拒绝。
+	// 3. FR-120：已配置 platformTests.<otherOS> 时，在非目标 OS 伪造执行必须命中跨 OS 不一致校验而非缺配置。
 	otherOS := "windows"
 	if runtime.GOOS == "windows" {
 		otherOS = "darwin"
 	}
-	if r := runHarness(t, d, "check", "integration", "--lang", "go", "--platform", otherOS); r.Code == 0 {
-		t.Fatalf("跨 OS 伪造执行 --platform %s 应阻断：%v", otherOS, r)
+	writeFile(t, d, "harness.json", `{"languages":["go"],"sourcePaths":["internal/**"],"tools":{"go":{"test":"go test -json ./... > .harness/reports/go.jsonl","platformTests":{"`+otherOS+`":"go test -json ./... > .harness/reports/go-`+otherOS+`.jsonl"}}}}`)
+	if r := runHarness(t, d, "check", "integration", "--lang", "go", "--platform", otherOS); r.Code == 0 || !strings.Contains(r.Stdout+r.Stderr, "不一致") {
+		t.Fatalf("跨 OS 伪造执行 --platform %s 应命中不一致拦截：%v", otherOS, r)
 	}
 }

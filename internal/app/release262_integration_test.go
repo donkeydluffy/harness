@@ -2,15 +2,44 @@ package app_test
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/donkeydluffy/harness/internal/app"
 	"github.com/donkeydluffy/harness/internal/workspace"
 )
+
+// integrationTestFuncs 通过 Go AST 扫描 internal/ 下全部 *_integration_test.go 的顶层 Test 函数名（排除指定台账文件自身）。
+func integrationTestFuncs(t *testing.T, exclude ...string) map[string]bool {
+	t.Helper()
+	out := map[string]bool{}
+	fset := token.NewFileSet()
+	if err := filepath.WalkDir(filepath.Join(repoRoot, "internal"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), "_integration_test.go") || slices.Contains(exclude, d.Name()) {
+			return err
+		}
+		af, e := parser.ParseFile(fset, p, nil, 0)
+		if e != nil {
+			return e
+		}
+		for _, decl := range af.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "Test") {
+				out[fn.Name.Name] = true
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
 
 // TestRelease262Workflow 在独立项目中串联包装脚本改选、递归输出、分片还原、旧证据阻断与修复重跑（AC-103..AC-106）。
 func TestRelease262Workflow(t *testing.T) {
@@ -118,42 +147,40 @@ func TestRelease262ThreeBatchLedger(t *testing.T) {
 		t.Fatalf("三批合计数异常：%d", len(all))
 	}
 
-	// 扫描仓库内全部 *_integration_test.go 文本，确认 105 例（含原生 Windows AC-104 6 例）均具备集成测试引用。
-	var corpus strings.Builder
-	if err := filepath.WalkDir(filepath.Join(repoRoot, "internal"), func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), "_integration_test.go") {
-			return err
-		}
-		b, e := os.ReadFile(p)
-		if e != nil {
-			return e
-		}
-		corpus.Write(b)
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-	text := corpus.String()
+	// 通过 AST 扫描全部 *_integration_test.go 的真实 Test 函数声明（排除自身），确认 105 例均有测试函数锚定。
+	funcs := integrationTestFuncs(t, "release262_integration_test.go", "release263_acceptance_integration_test.go")
 	var missing []string
 	for _, id := range all {
 		token := strings.NewReplacer("-", "_", "/", "_").Replace(id)
-		if !strings.Contains(text, token) {
+		found := false
+		for fn := range funcs {
+			if strings.Contains(fn, token) {
+				found = true
+				break
+			}
+		}
+		if !found {
 			missing = append(missing, id)
 		}
 	}
 	if len(missing) > 0 {
-		t.Fatalf("以下三批用例缺少集成测试引用：%v", missing)
+		t.Fatalf("以下三批用例缺少集成测试函数声明：%v", missing)
 	}
 
-	// 2. 核对原生 Windows 台账证据（T-401 与 T-431 进度记录）及 doc.05 / cfg.02 / 演进约束。
+	// 2. 核对原生 Windows 台账证据（T-401 与 T-431 进度记录）及 doc.05 / cfg.02。
 	progress := readFile(t, repoRoot, "docs/progress.md")
-	for _, marker := range []string{"### 2026-12-29 T-401", "### 2026-12-29 T-431", "UI56YZFSQ4LDHCHD4HCZWLDDIK", "RLDWKYQCH62PLAGDZFKLXLCBVH"} {
+	for _, marker := range []string{"### 2026-12-29 T-401", "### 2026-12-29 T-431", "TestWindowsLate_AC_104_1", "RLDWKYQCH62PLAGDZFKLXLCBVH"} {
 		if !strings.Contains(progress, marker) {
 			t.Fatalf("docs/progress.md 缺少原生 Windows 验收证据标记 %q", marker)
 		}
 	}
-	rep, err := app.Check(repoRoot, app.CheckOptions{Rules: []string{"cfg.02"}})
+	rep, err := app.Check(repoRoot, app.CheckOptions{Rules: []string{"doc.05", "cfg.02"}})
 	if err != nil || len(rep.Violations) != 0 {
-		t.Fatalf("cfg.02 应 0 违规：err=%v v=%+v", err, rep.Violations)
+		t.Fatalf("doc.05/cfg.02 应 0 违规：err=%v v=%+v", err, rep.Violations)
+	}
+	for _, w := range rep.Warnings {
+		if w.Rule == "doc.05" && (strings.Contains(w.File, "MOD-02") || strings.Contains(w.File, "MOD-09")) {
+			t.Fatalf("MOD-02/MOD-09 不应残留未同步 doc.05 告警：%+v", w)
+		}
 	}
 }

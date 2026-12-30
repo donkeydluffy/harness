@@ -1563,7 +1563,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 复现独立评审定位的 `FR-120` 生产边界缺陷并修复：（1）`internal/workspace/integration.go` 的 `loadReports()` 改用 `ReportTargets` 按 `<语言>` / `<语言>--<平台>` 核验报告归属并补齐平台重跑提示（非合法平台名不拼接无效 `--platform`）；（2）`internal/workspace/integration_outputs.go` 的 `reportOwnersTargetsFold()` 对每个 `platformTests` 补充命令同步调用 `inputResourcesFor`，将平台包装脚本与 Go `-overlay` 替换输入纳入输出重合保护；（3）`internal/toolrun/integration.go` 的 `IntegrationPlatform()` 在加锁与写出未完成记录前校验已配置 `platformTests[platform]`（零写盘），并将平台非零退出提示改为 `tools.<语言>.platformTests.<平台>`；（4）`internal/toolrun/integration_shard.go` 的 `verifyShard()` 补校 `r.Platform == ""`，并在单语言分片下兼容带 `--lang <语言>` 或省略 `--lang` 的 `lint`/`unit` 报告暂存与校验；（5）在 `integration_platform_test.go` 补齐先复现再转绿的单元测试并运行双端 `-race`。
 
 ### T-464 收口原生 Windows/WSL2 与多批验收测试假绿、恒真断言及跨平台分片覆盖缺口
-- Status: Todo
+- Status: Done
 - Kind: fix
 - Covers: AC-110-1, AC-110-2, AC-120-1, AC-120-2
 - Design: MOD-02, IF-038, IF-097, FLOW-48, FLOW-52, ADR-060, ADR-062

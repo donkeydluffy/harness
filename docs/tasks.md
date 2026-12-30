@@ -1229,7 +1229,7 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 原生 Windows 与 WSL 共享检出实测。覆盖 AC-110-1 的 N1、E1、E2、B1 及 AC-110-2 的 N1、E1、B1。分别中断 Harness 与父进程，覆盖子孙迟到写、父进程退出 0 或 7、空跑接管、重复恢复、旧标记与身份不明。核对忙或安全隔离的实际证据、新旧字节、编号、备份、其他语言和工作区。保留环境、步骤、信号与进程状态。缺原生或共享检出证据保持阻断，交叉编译与模拟不计通过。
 
 ### T-432 核对五批验收证据、性能基线与发布阻断
-- Status: Todo
+- Status: Done
 - Covers: FR-107, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-115, FR-116, FR-117, FR-118, FR-119
 - Design: MOD-02, IF-038, IF-039, IF-096, IF-097, IF-092, IF-044, IF-071, IF-078, FLOW-47, FLOW-48, FLOW-49, FLOW-50, FLOW-51, ADR-060, ADR-061
 - Scope: internal/app/release263_acceptance_integration_test.go

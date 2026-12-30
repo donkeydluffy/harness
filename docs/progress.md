@@ -662,3 +662,21 @@
 | MOD-05 | 13 / 101 / 1 / 11 / 0 | 热点 `commit_06.go`/`task_07.go`（各 3 次），无文件共现对；规则数随需求增长但 Fan-Out 稳定在 11 未增边，跨规则持续共变时复查。 |
 | MOD-09 | 36 / 23 / 8 / 6 / 1（`if.05`） | 热点 `integration_resources.go`（14）、`integration_outputs.go`（12），仅测试-实现配对共现（`integration_runner.go`/`integration_resources.go` ↔ `integration_script_test.go`）；本次 1 次 `if.05` 为预期拦截并改用包内私有辅助，若只读集成分析再增职责则评估独立子包。 |
 | MOD-16 | 21 / 20 / 7 / 6 / 0 | 热点 `integration.go`（11）、`integration_guard.go`（7）、`integration_shard.go`（6），无文件共现对；已完成原生 Windows+WSL2 交接与跨平台分片闭环，若新增执行器职责则评估拆分分片与进程守护。 |
+
+### 2026-12-30 T-432
+- 结论：Done。新增 `internal/app/release263_acceptance_integration_test.go`（153 行 ≤ 400：`TestRelease263FiveBatchAcceptance` 与 `TestRelease263EndToEndRegression`），在同一候选提交（基于 `588e123`）上完成五批 189 例（原四批 147 + Release 26.4 新增 42）及 Release 26.5 `FR-120` 6 例（共 195 例）双端全量汇合验收、NFR-003 性能基线重测、`T-453..T-458` 回归覆核与最终演进复评：（1）按同一候选提交双端实跑报告（WSL2 Ubuntu `.harness/reports/go.jsonl` `runId: WHZHGGMBOKZ5TOKLHDT6UWSBGQ` 耗时 `950s` + 原生 Windows `.harness/reports/go-windows.jsonl` `runId: NSHRGAXTW6G4AOK6ACAVCBGWKI` 耗时 `26.85s`，`sourceHash`/`testHash` 逐字节一致）分批核对全部用例：Release 26（`FR-092..FR-095`）29/29 通过、Release 26.1（`FR-096..FR-102`）50/50 通过、Release 26.2（`FR-103..FR-106`）26/26 通过（含原生 Windows `AC-104` 6 例）、Release 26.3（`FR-107..FR-113`）42/42 通过（含原生 Windows+WSL2 共享检出 `AC-110` 7 例）、Release 26.4（`FR-114..FR-119`）42/42 通过，五批合计 **189 / 189 全部通过（0 失败 / 0 仅跳过 / 0 未执行）**，叠加 Release 26.5 `FR-120` 6/6 共 **195 / 195 全部通过**，同时覆核 `T-453..T-458` 评审整改防护与回归全过、保留 `TestCheck_AC_003_2_B1` / `TestCheck_AC_007_1_B2`；（2）NFR-003 性能基线重测（WSL2 Ubuntu `TestPerf_AC_N003_*`，`3.739s`）：5000 源文件 / 200 任务仓库 `PreToolUse` 写门禁 p95 **`11.83 ms`**（阈值 `< 200 ms`）、全量检查 **`516.10 ms`**（阈值 `< 10 s`）、50020 行 PRD `harness check prd` **`69.85 ms`**（阈值 `< 2 s`）；（3）竞态与全套门禁通过：原生 Windows `-race` 通过 `TestRelease263FiveBatchAcceptance`（`0.41s`）及 8 个核心包（`vcs` `7.56s`、`gate` `21.72s`、`metrics` `11.04s`、`model` `1.66s`、`lock` `5.44s`、`approval` `3.05s`、`version` `1.24s`、`audit` `1.91s`）；默认无 `GOFLAGS` 完整套件耗时：原生 Windows `integration --lang go --platform windows` `26.85s` + `smoke` 0 违规，WSL2 `integration` `950s`（15m50s，NTFS 9P 跨文件系统全包测试）、`lint` `187s`、`unit` `2400s`（40m00s）；`doc.05` 0 违规 0 告警，`harness check commits origin/main..HEAD` 0 违规，最终全量 `harness check`（99 条规则）在 Windows 与 WSL2 双端均 0 违规；保持 `Current-Release: 26`、`maxFanOut=11`、`staleCommits=10` 不变。
+- 遗留：全部计划内原生 Windows/WSL2 验收任务（`T-401`、`T-431`、`T-410`、`T-432`）及跨平台分片底座（`FR-120` `T-459..T-462`）均已 `Done` 且双端 0 违规闭环；远端 CI 矩阵尚未在 GitHub Actions / GitLab 远端执行（本地双模板与原生双端已完整验证），待独立只读评审确认后另行按 `change` 流程决定是否切换 `Current-Release`。
+
+#### 五批 189 例与 NFR-003 / 演进最终复评（T-432）
+
+| 批次 | 需求范围 | 用例数 | 通过（含原生 Windows） | 失败 / 仅跳过 / 未执行 | 证据来源 |
+|---|---|---|---|---|---|
+| Release 26 | FR-092..FR-095 | 29 | 29（0） | 0 / 0 / 0 | WSL2 `go.jsonl` (`WHZHGGMBOKZ5TOKLHDT6UWSBGQ`) |
+| Release 26.1 | FR-096..FR-102 | 50 | 50（0） | 0 / 0 / 0 | WSL2 `go.jsonl` (`WHZHGGMBOKZ5TOKLHDT6UWSBGQ`) |
+| Release 26.2 | FR-103..FR-106 | 26 | 26（6） | 0 / 0 / 0 | WSL2 `go.jsonl` + Windows `go-windows.jsonl` (`NSHRGAXTW6G4AOK6ACAVCBGWKI`) |
+| Release 26.3 | FR-107..FR-113 | 42 | 42（7） | 0 / 0 / 0 | WSL2 `go.jsonl` + Windows `go-windows.jsonl` (`NSHRGAXTW6G4AOK6ACAVCBGWKI`) |
+| Release 26.4 | FR-114..FR-119 | 42 | 42（0） | 0 / 0 / 0 | WSL2 `go.jsonl` (`WHZHGGMBOKZ5TOKLHDT6UWSBGQ`) |
+| **五批合计** | **FR-092..FR-119** | **189** | **189（13）** | **0 / 0 / 0** | **双端同提交合并（0 模拟 / 0 跳过）** |
+| Release 26.5 | FR-120 | 6 | 6（0） | 0 / 0 / 0 | WSL2 `go.jsonl` + Windows `-race` 专项全过 |
+
+近 200 次提交演进最终复评（维度 `task`，有效样本 138，0 隐性耦合，0 跨 Owner 耦合，`doc.05` 0 告警）：历史 7 条 `evo.02` 告警中 `MOD-11` 与 `MOD-13` 已退出告警，当前仅余 5 条提示性 `evo.02` 告警（`MOD-01` 18 变更/Fan-Out 10、`MOD-02` 94 变更/Fan-Out 11、`MOD-05` 13 变更/Fan-Out 11、`MOD-09` 36 变更/接口 8、`MOD-16` 21 变更/非测试文件 20），各项 Fan-Out 与依赖图均未扩张，维持现有边界与阈值不变。

@@ -1594,3 +1594,14 @@ T-401 保持 Blocked，既有六例原生验收要求不变。进程身份与测
 - Depends: T-465
 
 修复远端 GitHub Actions（run 52712775040）与 `CHG-093` 切换 `Current-Release: 26 → 31` 后暴露的三项问题：（1）`internal/scaffold/ci.go` 自举 `windows` 平台作业安装 WSL2 Linux `harness` 时禁用 MSYS2 路径自动转换（`MSYS_NO_PATHCONV=1`）并通过标准输入管道写入 /usr/local/bin/harness，避免 Git Bash 改写 POSIX 绝对路径，同步更新 `internal/scaffold/ci_test.go` 与 `.github/workflows/harness.yml`；（2）移除 `internal/app/platform_integration_test.go` 中冗余改写包全局变量 `scaffold.VerifiedCIBuilds` 的 3 行代码以消除并发污染；（3）将 `release262_integration_test.go`、`release263_acceptance_integration_test.go` 与 `release264_integration_test.go` 中 3 处硬编码 `Current-Release != "26"` 断言放宽为整型 `>= 26`（同时保持 `maxFanOut=11`、`staleCommits=10` 等阈值不变）。
+
+### T-467 在 GoReleaser 构建参数注入 VerifiedCIBuilds 以启用发布版 CI 固定能力
+- Status: Todo
+- Kind: fix
+- Covers: AC-N002-1, AC-102-2
+- Design: MOD-01, MOD-13, IF-020, ADR-008
+- Flow: FLOW-44
+- Scope: .goreleaser.yaml
+- Depends: T-466
+
+在 `.goreleaser.yaml` 的 `builds[0].ldflags` 中补充 `-X github.com/donkeydluffy/harness/internal/scaffold.VerifiedCIBuilds={{ .Version }}:2`，使通过 GoReleaser 构建的 `v0.26.0+` 正式发布二进制在构建期登记自身版本与证据格式 v2 的兼容能力，外部项目安装该发布包后可直接执行 `harness init` 与 `harness upgrade` 固定 CI 版本并通过 `cfg.02`；不改变测试构建语义，继续拒绝 `0.25.2` 与未登记旧版本。本地使用同等 `ldflags` 构建并实测外部临时目录 `harness init --lang go`、`harness check cfg.02` 与 `0.25.2` 拒绝路径，并复核全量门禁。

@@ -8200,6 +8200,20 @@
         "MOD-13": "sha256:fb54a41ad49b737d84acc00e3bebdc542b48bc5f2e2fa06ce9aedc54bcd05a85"
       }
     },
+    "T-467": {
+      "at": "2026-12-31T03:31:44Z",
+      "by": "Haifeng Zhang <haifeng.zhang@3d-scantech.com>",
+      "hash": "sha256:4f1fd185ca7a009713a1ec5785223f529cc4752591990ff1f9cca722accefe77",
+      "upstream": {
+        "ADR-008": "sha256:6281afdaad97da7f54384b77e8c7ae719d11fb814385914f1d3e703cf98c319f",
+        "FLOW-44": "sha256:8a1a7f707e1285eaaa6a8b207cf3bb26b97c584789b98aa5071766c8e0aa676f",
+        "FR-102": "sha256:a4834b92eb30501033303472026fdf97d548e3fe797d53e828c8904c751e8d2b",
+        "IF-020": "sha256:ae2ddc4ffba9ed3d4dc135c8a8cc358dbc0bff723b1cff4513e743055ad7a725",
+        "MOD-01": "sha256:0dd922bf188b0a971f331c338a57f96c0718e393376d268284b77d336ead7ca2",
+        "MOD-13": "sha256:fb54a41ad49b737d84acc00e3bebdc542b48bc5f2e2fa06ce9aedc54bcd05a85",
+        "NFR-002": "sha256:82738bf54f1cb55a353165438ec43f5742d0e5ec581329721734e93d06a6a886"
+      }
+    },
     "TERM": {
       "at": "2026-11-26T12:17:49Z",
       "by": "rainbow taxi <tomyforever@gmail.com>",
